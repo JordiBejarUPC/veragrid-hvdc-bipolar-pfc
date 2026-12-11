@@ -4,13 +4,16 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING
+from copy import copy
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import_gui import Ui_CgmesImportDialog
 from VeraGrid.Gui.FileDialogues.RosetaExplorer.RosetaExplorer import RosetaExplorerGUI
+from VeraGrid.Session.file_handler import FileOpenThread
 from VeraGridEngine.IO.file_open import FileOpenOptions
 from VeraGridEngine.enumerations import CGMESVersions, CgmesTopologyMode, FileType
 from VeraGridEngine.IO.cim.cgmes.cgmes_enums import CgmesRecoveryMode
@@ -22,7 +25,8 @@ if TYPE_CHECKING:
 class CgmesImportDialogue(QtWidgets.QDialog):
     """CGMES import options dialogue bound to :class:`FileOpenOptions`."""
 
-    def __init__(self, app: VeraGridMainGUI, options: FileOpenOptions, select_files: bool = False):
+    def __init__(self, app: VeraGridMainGUI, options: FileOpenOptions, select_files: bool = False,
+                 filenames: list[str] | None = None) -> None:
         """Initialize the CGMES import options dialogue.
 
         :param app: Main I/O application controller.
@@ -32,16 +36,17 @@ class CgmesImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self)
         self.ui = Ui_CgmesImportDialog()
         self.ui.setupUi(self)
-        self.ui.iconLabel.setPixmap(QtGui.QIcon(":/Icons/icons/cgmes.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/cgmes.png"))
-        self.ui.importButton.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
-        self.setWindowTitle(self.tr('CGMES import'))
         self.setModal(True)
 
         self.app: VeraGridMainGUI = app
         self.options: FileOpenOptions = options
         self.select_files: bool = select_files
-        self.selected_files: list[str] = list()
+        self.selected_files: list[str] = list(filenames) if filenames is not None else list()
+        self.files_model: QtCore.QStringListModel = QtCore.QStringListModel(self.selected_files, self)
+        self.ui.listView.setModel(self.files_model)
+        self.ui.listView.viewport().installEventFilter(self)
+        self.view_thread: FileOpenThread | None = None
+        self.cgmes_explorer: RosetaExplorerGUI | None = None
         self.ui.selectFilesButton.setVisible(select_files)
         self.ui.clearFilesButton.setVisible(select_files)
         self.ui.filesLineEdit.setVisible(select_files)
@@ -59,70 +64,46 @@ class CgmesImportDialogue(QtWidgets.QDialog):
         self._set_initial_values()
         self.ui.importButton.clicked.connect(self.do_it)
 
-        # Build a two-card workflow: Card 0 = Import Options, Card 1 = CGMES Explorer.
-        self.cgmes_explorer: RosetaExplorerGUI = RosetaExplorerGUI(parent=self)
-        self.cgmes_explorer.setWindowFlags(QtCore.Qt.WindowType.Widget)
+        self.ui.openCgmesDataButton.clicked.connect(self._open_cgmes_data)
 
-        self._card_stack: QtWidgets.QStackedWidget = QtWidgets.QStackedWidget(self)
-        options_card: QtWidgets.QWidget = QtWidgets.QWidget(self._card_stack)
-        options_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(options_card)
-        options_layout.setContentsMargins(0, 0, 0, 0)
-        options_layout.addWidget(self.ui.frame)
-
-        explorer_card: QtWidgets.QWidget = QtWidgets.QWidget(self._card_stack)
-        explorer_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(explorer_card)
-        explorer_layout.setContentsMargins(0, 0, 0, 0)
-        explorer_layout.addWidget(self.cgmes_explorer)
-
-        self._card_stack.addWidget(options_card)
-        self._card_stack.addWidget(explorer_card)
-
-        nav_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout()
-        self.options_card_button: QtWidgets.QPushButton = QtWidgets.QPushButton(self.tr("1. Import Options"), self)
-        self.options_card_button.setCheckable(True)
-        self.options_card_button.setChecked(True)
-        self.explorer_card_button: QtWidgets.QPushButton = QtWidgets.QPushButton(self.tr("2. CGMES Explorer"), self)
-        self.explorer_card_button.setCheckable(True)
-        self.explorer_card_button.setIcon(QtGui.QIcon(":/Icons/icons/cgmes.png"))
-        nav_layout.addWidget(self.options_card_button)
-        nav_layout.addWidget(self.explorer_card_button)
-        nav_layout.addStretch()
-
-        self.options_card_button.clicked.connect(self._show_options_card)
-        self.explorer_card_button.clicked.connect(self._show_explorer_card)
-
-        self.ui.verticalLayout.insertLayout(2, nav_layout)
-        self.ui.verticalLayout.insertWidget(3, self._card_stack)
-
-    def _show_options_card(self) -> None:
-        """Switch the workflow card to CGMES import options.
+    def _open_cgmes_data(self) -> None:
+        """Read the selected files in the background for the CGMES explorer.
 
         :return: None.
         """
-        self._card_stack.setCurrentIndex(0)
-        self.options_card_button.setChecked(True)
-        self.explorer_card_button.setChecked(False)
+        if self.selected_files:
+            self._store_options()
+            options: FileOpenOptions = copy(self.options)
+            options.file_type = FileType.CGMES
+            self.view_thread = FileOpenThread(file_name=list(self.selected_files), options=options)
+            self.view_thread.setParent(self.app)
+            self.view_thread.finished.connect(self._show_cgmes_data)
+            self.view_thread.finished.connect(self.view_thread.deleteLater)
+            self.ui.openCgmesDataButton.setEnabled(False)
+            self.view_thread.start()
+        else:
+            self.app.show_warning_toast(self.tr("Select CGMES files first."))
 
-    def _show_explorer_card(self) -> None:
-        """Switch the workflow card to the CGMES Explorer.
+    def _show_cgmes_data(self) -> None:
+        """Display the loaded CGMES model or report a reading failure.
 
         :return: None.
         """
-        self._card_stack.setCurrentIndex(1)
-        self.options_card_button.setChecked(False)
-        self.explorer_card_button.setChecked(True)
-
-    def set_cgmes_circuit(self, cgmes_circuit: Any) -> None:
-        """Populate the embedded CGMES Explorer with an imported CGMES circuit and open its card.
-
-        :param cgmes_circuit: Imported CGMES circuit model.
-        :return: None.
-        """
-        if cgmes_circuit is not None:
-            self.cgmes_explorer.set_grid_model(cgmes_circuit)
+        self.ui.openCgmesDataButton.setEnabled(True)
+        thread: FileOpenThread | None = self.view_thread
+        if thread is not None and thread.cgmes_circuit is not None:
+            self.cgmes_explorer = RosetaExplorerGUI(parent=self)
+            self.cgmes_explorer.set_grid_model(thread.cgmes_circuit)
+            self.cgmes_explorer.set_logger(thread.cgmes_logger, message=False)
+            self.cgmes_explorer.show()
+        elif thread is not None:
+            self.app.show_warning_toast(self.tr("Could not read CGMES files: {error}").format(error=str(thread.logger)))
         else:
             pass
-        self._show_explorer_card()
+        if thread is not None:
+            self.view_thread = None
+        else:
+            pass
 
     def _set_initial_values(self) -> None:
         """Populate widgets from current :class:`FileOpenOptions` values.
@@ -154,28 +135,76 @@ class CgmesImportDialogue(QtWidgets.QDialog):
             self, self.tr("Select CGMES files"), self.app.project_directory or "",
             self.tr("CGMES files (*.zip *.xml *.rdf);;All files (*)"),
         )
-        if filenames:
-            for filename in filenames:
-                if filename not in self.selected_files:
-                    self.selected_files.append(filename)
+        self._add_files(filenames)
+
+    def _add_files(self, filenames: list[str]) -> None:
+        """Append files without duplicating existing entries.
+
+        :param filenames: Files to add to the import selection.
+        :return: None.
+        """
+        for filename in filenames:
+            if filename not in self.selected_files:
+                self.selected_files.append(filename)
+            else:
+                pass
+        self.files_model.setStringList(self.selected_files)
+        self.ui.filesLineEdit.setText("; ".join(self.selected_files))
+        self.ui.filesLineEdit.setToolTip("\n".join(self.selected_files))
+
+    def eventFilter(self, watched: QtCore.QObject, event: QtCore.QEvent) -> bool:
+        """Accept local CGMES files dropped onto the file list.
+
+        :param watched: Object receiving the event.
+        :param event: Qt event to process.
+        :return: Whether the event was handled.
+        """
+        if watched is self.ui.listView.viewport() and isinstance(event, (QtGui.QDragEnterEvent, QtGui.QDropEvent)):
+            filenames: list[str] = list()
+            for url in event.mimeData().urls():
+                path: Path = Path(url.toLocalFile())
+                if url.isLocalFile() and path.is_file() and path.suffix.lower() in (".zip", ".xml", ".rdf"):
+                    filenames.append(str(path))
                 else:
                     pass
-            self.ui.filesLineEdit.setText("; ".join(self.selected_files))
-            self.ui.filesLineEdit.setToolTip("\n".join(self.selected_files))
+            if filenames:
+                if event.type() == QtCore.QEvent.Type.Drop:
+                    self._add_files(filenames)
+                else:
+                    pass
+                event.setDropAction(QtCore.Qt.DropAction.CopyAction)
+                event.accept()
+            else:
+                event.ignore()
+            return True
         else:
-            pass
+            return super().eventFilter(watched, event)
 
     def _clear_files(self) -> None:
         """Clear the selected CGMES files.
 
         :return: None.
         """
-        self.selected_files.clear()
-        self.ui.filesLineEdit.clear()
-        self.ui.filesLineEdit.setToolTip("")
+        indexes: list[QtCore.QModelIndex] = self.ui.listView.selectionModel().selectedIndexes()
+        if indexes:
+            for index in sorted(indexes, key=QtCore.QModelIndex.row, reverse=True):
+                del self.selected_files[index.row()]
+        elif self.selected_files:
+            answer: QtWidgets.QMessageBox.StandardButton = QtWidgets.QMessageBox.question(
+                self, self.tr("Clear CGMES files"), self.tr("Remove all selected CGMES files?")
+            )
+            if answer == QtWidgets.QMessageBox.StandardButton.Yes:
+                self.selected_files.clear()
+            else:
+                pass
+        else:
+            pass
+        self.files_model.setStringList(self.selected_files)
+        self.ui.filesLineEdit.setText("; ".join(self.selected_files))
+        self.ui.filesLineEdit.setToolTip("\n".join(self.selected_files))
 
-    def do_it(self) -> None:
-        """Store GUI values into :class:`FileOpenOptions` and close.
+    def _store_options(self) -> None:
+        """Store GUI values into :class:`FileOpenOptions`.
 
         :return: None.
         """
@@ -187,6 +216,13 @@ class CgmesImportDialogue(QtWidgets.QDialog):
         self.options.cgmes_create_busbar_section_for_every_connectivity_node = (
             self.ui.cgmesCreateBusbarPerCnCheckBox.isChecked()
         )
+
+    def do_it(self) -> None:
+        """Store the options and start the import or accept the dialogue.
+
+        :return: None.
+        """
+        self._store_options()
         if self.select_files:
             if self.selected_files:
                 self.options.file_type = FileType.CGMES

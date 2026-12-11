@@ -22,28 +22,40 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFormLayout,
 from VeraGrid.Gui.Icons.icons_rc import *
 from VeraGrid.Gui.Icons.icons_rc import *
 from VeraGrid.Gui.Icons.icons_rc import *
+from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_PsseImportDialog(object):
     def setupUi(self, PsseImportDialog):
         if not PsseImportDialog.objectName():
             PsseImportDialog.setObjectName(u"PsseImportDialog")
         PsseImportDialog.resize(318, 202)
+        icon = QIcon()
+        icon.addFile(u":/Icons/icons/psse.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        PsseImportDialog.setWindowIcon(icon)
         self.verticalLayout_2 = QVBoxLayout(PsseImportDialog)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
+        self.verticalLayout_2.setContentsMargins(16, 16, 16, 16)
         self.headerFrame = QFrame(PsseImportDialog)
         self.headerFrame.setObjectName(u"headerFrame")
         self.headerFrame.setFrameShape(QFrame.Shape.NoFrame)
+        self.headerFrame.setMinimumSize(QSize(0, 24))
+        self.headerFrame.setMaximumSize(QSize(16777215, 24))
         self.headerLayout = QHBoxLayout(self.headerFrame)
+        self.headerLayout.setSpacing(6)
         self.headerLayout.setObjectName(u"headerLayout")
+        self.headerLayout.setContentsMargins(0, 0, 0, 0)
         self.iconLabel = QLabel(self.headerFrame)
         self.iconLabel.setObjectName(u"iconLabel")
         self.iconLabel.setMaximumSize(QSize(24, 24))
+        self.iconLabel.setPixmap(QPixmap(u":/Icons/icons/psse.png"))
+        self.iconLabel.setScaledContents(True)
+        self.iconLabel.setMinimumSize(QSize(24, 24))
 
         self.headerLayout.addWidget(self.iconLabel)
 
         self.titleLabel = QLabel(self.headerFrame)
         self.titleLabel.setObjectName(u"titleLabel")
-        self.titleLabel.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        self.titleLabel.setAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         font = QFont()
         font.setPointSize(13)
         font.setBold(True)
@@ -67,9 +79,9 @@ class Ui_PsseImportDialog(object):
 
         self.selectFileButton = QPushButton(self.selectionFrame)
         self.selectFileButton.setObjectName(u"selectFileButton")
-        icon = QIcon()
-        icon.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.selectFileButton.setIcon(icon)
+        icon1 = QIcon()
+        icon1.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.selectFileButton.setIcon(icon1)
 
         self.selectionLayout.addWidget(self.selectFileButton)
 
@@ -116,6 +128,9 @@ class Ui_PsseImportDialog(object):
 
         self.importButton = QPushButton(self.buttonFrame)
         self.importButton.setObjectName(u"importButton")
+        icon2 = QIcon()
+        icon2.addFile(u":/Icons/icons/import.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.importButton.setIcon(icon2)
 
         self.buttonLayout.addWidget(self.importButton)
 
@@ -129,7 +144,7 @@ class Ui_PsseImportDialog(object):
     # setupUi
 
     def retranslateUi(self, PsseImportDialog):
-        PsseImportDialog.setWindowTitle(QCoreApplication.translate("PsseImportDialog", u"PSS/e Import", None))
+        PsseImportDialog.setWindowTitle(QCoreApplication.translate("PsseImportDialog", u"PSS/e import", None))
         self.titleLabel.setText(QCoreApplication.translate("PsseImportDialog", u"PSS/e Import", None))
         self.fileLineEdit.setPlaceholderText(QCoreApplication.translate("PsseImportDialog", u"Select a RAW or RAWX file...", None))
         self.selectFileButton.setText(QCoreApplication.translate("PsseImportDialog", u"Select file...", None))
@@ -147,4 +162,3 @@ class Ui_PsseImportDialog(object):
         self.flatten_virtual_taps_checkBox.setText(QCoreApplication.translate("PsseImportDialog", u"Flatten virtual taps", None))
         self.importButton.setText(QCoreApplication.translate("PsseImportDialog", u"Import", None))
     # retranslateUi
-

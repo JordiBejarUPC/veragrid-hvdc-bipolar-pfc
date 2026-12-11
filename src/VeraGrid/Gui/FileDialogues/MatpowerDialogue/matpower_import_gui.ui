@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>Form</class>
  <widget class="QDialog" name="Form">
@@ -9,6 +9,21 @@
       <enum>QFrame::Shape::NoFrame</enum>
      </property>
      <layout class="QHBoxLayout" name="header_layout">
+      <property name="spacing">
+       <number>6</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
       <item>
        <widget class="QLabel" name="icon_label">
         <property name="maximumSize">
@@ -23,12 +38,18 @@
           <height>24</height>
          </size>
         </property>
+        <property name="pixmap">
+         <pixmap resource="../../Icons/icons.qrc">:/Icons/icons/matpower.png</pixmap>
+        </property>
+        <property name="scaledContents">
+         <bool>true</bool>
+        </property>
        </widget>
       </item>
       <item>
        <widget class="QLabel" name="title_label">
         <property name="alignment">
-         <set>Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
+         <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
         </property>
         <property name="font">
          <font>
@@ -36,9 +57,24 @@
           <bold>true</bold>
          </font>
         </property>
+        <property name="text">
+         <string>MATPOWER Import</string>
+        </property>
        </widget>
       </item>
      </layout>
+     <property name="minimumSize">
+      <size>
+       <width>0</width>
+       <height>24</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>16777215</width>
+       <height>24</height>
+      </size>
+     </property>
     </widget>
    </item>
    <property name="leftMargin">
@@ -57,19 +93,12 @@
     <number>12</number>
    </property>
    <item>
-    <widget class="QFrame" name="header_line">
-     <property name="frameShape">
-      <enum>QFrame::Shape::HLine</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Shadow::Sunken</enum>
-     </property>
-    </widget>
-   </item>
-   <item>
     <widget class="QLabel" name="description_label">
      <property name="wordWrap">
       <bool>true</bool>
+     </property>
+     <property name="text">
+      <string>Import a MATPOWER case file (.m) into VeraGrid.</string>
      </property>
     </widget>
    </item>
@@ -140,12 +169,23 @@
         <property name="text">
          <string>Import</string>
         </property>
+        <property name="icon">
+         <iconset resource="../../Icons/icons.qrc">
+          <normaloff>:/Icons/icons/import.png</normaloff>:/Icons/icons/import.png</iconset>
+        </property>
        </widget>
       </item>
      </layout>
     </widget>
    </item>
   </layout>
+  <property name="windowIcon">
+   <iconset resource="../../Icons/icons.qrc">
+    <normaloff>:/Icons/icons/matpower.png</normaloff>:/Icons/icons/matpower.png</iconset>
+  </property>
+  <property name="windowTitle">
+   <string>MATPOWER Import</string>
+  </property>
  </widget>
  <resources>
   <include location="../../Icons/icons.qrc" />

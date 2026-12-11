@@ -41,9 +41,9 @@ class PgmExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('Power Grid Models Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('Power Grid Models Export'))
         self.ui.description_label.setText(self.tr('Export the active circuit to a Power Grid Model file (.pgm).'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('Power Grid Models (*.pgm)')
         self._file_type = FileType.PGM

@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple, TYPE_CHECKING
+from typing import Any, Dict, List, TYPE_CHECKING
 
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_export import CgmesExportDialogue
 from VeraGrid.Gui.FileDialogues.CimDialogue.cim_export import CimExportDialogue
@@ -29,119 +29,6 @@ from VeraGrid.Gui.FileDialogues.export_shell_ui import Ui_ExportShell
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
-
-def add_dialogue_header(
-    widget: QtWidgets.QWidget,
-    title: str,
-    icon_path: str,
-) -> None:
-    """
-    Prepend a standardized 24x24 icon, bold title, and horizontal divider to a page widget.
-
-    :param widget: Target dialogue or page widget.
-    :param title: Header title text.
-    :param icon_path: Qt resource icon path.
-    :return: None.
-    """
-    header_container: QtWidgets.QWidget = QtWidgets.QWidget(widget)
-    container_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(header_container)
-    container_layout.setContentsMargins(0, 0, 0, 4)
-    container_layout.setSpacing(6)
-
-    header_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout()
-    icon_label: QtWidgets.QLabel = QtWidgets.QLabel(header_container)
-    icon_label.setPixmap(QtGui.QIcon(icon_path).pixmap(24, 24))
-    icon_label.setFixedSize(24, 24)
-    header_layout.addWidget(icon_label)
-
-    title_label: QtWidgets.QLabel = QtWidgets.QLabel(title, header_container)
-    title_font: QtGui.QFont = title_label.font()
-    title_font.setPointSize(13)
-    title_font.setBold(True)
-    title_label.setFont(title_font)
-    header_layout.addWidget(title_label)
-    header_layout.addStretch()
-    container_layout.addLayout(header_layout)
-
-    divider: QtWidgets.QFrame = QtWidgets.QFrame(header_container)
-    divider.setFrameShape(QtWidgets.QFrame.Shape.HLine)
-    divider.setFrameShadow(QtWidgets.QFrame.Shadow.Sunken)
-    container_layout.addWidget(divider)
-
-    if isinstance(widget, QtWidgets.QMainWindow):
-        central: QtWidgets.QWidget | None = widget.centralWidget()
-        if central is not None:
-            central_layout: QtWidgets.QLayout | None = central.layout()
-            if isinstance(central_layout, QtWidgets.QBoxLayout):
-                central_layout.insertWidget(0, header_container)
-            else:
-                pass
-        else:
-            pass
-    else:
-        layout: QtWidgets.QLayout | None = widget.layout()
-        if isinstance(layout, QtWidgets.QBoxLayout):
-            layout.insertWidget(0, header_container)
-        else:
-            pass
-
-
-def create_bottom_button_frame(
-    parent: QtWidgets.QWidget,
-    button: QtWidgets.QPushButton,
-    button_text: str,
-    icon_path: str,
-) -> QtWidgets.QFrame:
-    """
-    Wrap an action button in a borderless frame with a left spacer so it sits on the right.
-
-    :param parent: Parent widget owning the frame.
-    :param button: Action button to place inside the frame.
-    :param button_text: Unified label text for the button.
-    :param icon_path: Qt resource icon path for the button.
-    :return: Configured borderless QFrame containing the right-aligned button.
-    """
-    button.setText(button_text)
-    button.setIcon(QtGui.QIcon(icon_path))
-
-    button_frame: QtWidgets.QFrame = QtWidgets.QFrame(parent)
-    button_frame.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
-    button_frame.setFrameShadow(QtWidgets.QFrame.Shadow.Plain)
-
-    frame_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout(button_frame)
-    frame_layout.setContentsMargins(0, 0, 0, 0)
-    frame_layout.addStretch(1)
-    frame_layout.addWidget(button)
-    return button_frame
-
-
-def place_button_at_bottom_right(
-    page_widget: QtWidgets.QWidget,
-    button: QtWidgets.QPushButton,
-    button_text: str,
-    icon_path: str,
-) -> None:
-    """
-    Move an existing button into a borderless bottom-right frame below a vertical spacer.
-
-    :param page_widget: Dialogue or page widget containing the button.
-    :param button: Existing QPushButton to standardize and reposition.
-    :param button_text: Unified label text for the button.
-    :param icon_path: Qt resource icon path for the button.
-    :return: None.
-    """
-    button_frame: QtWidgets.QFrame = create_bottom_button_frame(
-        parent=page_widget,
-        button=button,
-        button_text=button_text,
-        icon_path=icon_path,
-    )
-    layout: QtWidgets.QLayout | None = page_widget.layout()
-    if isinstance(layout, QtWidgets.QBoxLayout):
-        layout.addStretch(1)
-        layout.addWidget(button_frame)
-    else:
-        pass
 
 class ExportShell(QtWidgets.QDialog):
     """
@@ -191,23 +78,23 @@ class ExportShell(QtWidgets.QDialog):
         self.contingencies_dialogue: ContingenciesExportDialogue = ContingenciesExportDialogue(app=self._app, parent=self)
         self.catalogue_dialogue: CatalogueExportDialogue = CatalogueExportDialogue(app=self._app, parent=self)
 
-        self._page_entries: List[Tuple[QtWidgets.QDialog, str, str]] = [
-            (self.cgmes_dialogue, "CGMES", ":/Icons/icons/cgmes.png"),
-            (self.cim_dialogue, "CIM", ":/Icons/icons/cim.png"),
-            (self.psse_dialogue, "PSS/e (RAW / RAWX)", ":/Icons/icons/psse.png"),
-            (self.dgs_dialogue, "PowerFactory (DGS)", ":/Icons/icons/pfdgs.png"),
-            (self.matpower_dialogue, "MATPOWER", ":/Icons/icons/matpower.png"),
-            (self.ucte_dialogue, "UCTE", ":/Icons/icons/cgmes.png"),
-            (self.pgm_dialogue, "Power Grid Models", ":/Icons/icons/pgm.png"),
-            (self.json_dialogue, "JSON (ejson3)", ":/Icons/icons/json.png"),
-            (self.h5_dialogue, "HDF5 (gch5)", ":/Icons/icons/h5.png"),
-            (self.excel_dialogue, "Microsoft Excel", ":/Icons/icons/excel.png"),
-            (self.sqlite_dialogue, "SQLite", ":/Icons/icons/sqlite.png"),
-            (self.scenario_dialogue, "VeraGrid Scenario", ":/Program icon/icons/VeraGrid_icon.png"),
-            (self.results_dialogue, "Simulation Results (ZIP)", ":/Icons/icons/save.png"),
-            (self.profiles_dialogue, "Device Profiles (Excel)", ":/Icons/icons/array.png"),
-            (self.contingencies_dialogue, "Contingencies (JSON)", ":/Icons/icons/contingency.png"),
-            (self.catalogue_dialogue, "Custom Catalogue", ":/Icons/icons/Catalogue.png"),
+        self._page_entries: List[QtWidgets.QWidget] = [
+            self.cgmes_dialogue,
+            self.cim_dialogue,
+            self.psse_dialogue,
+            self.dgs_dialogue,
+            self.matpower_dialogue,
+            self.ucte_dialogue,
+            self.pgm_dialogue,
+            self.json_dialogue,
+            self.h5_dialogue,
+            self.excel_dialogue,
+            self.sqlite_dialogue,
+            self.scenario_dialogue,
+            self.results_dialogue,
+            self.profiles_dialogue,
+            self.contingencies_dialogue,
+            self.catalogue_dialogue,
         ]
 
         self._widget_to_index: Dict[QtWidgets.QWidget, int] = dict()
@@ -216,77 +103,44 @@ class ExportShell(QtWidgets.QDialog):
         # Embed every dialogue inside the stacked widget and forward accept/reject signals.
         idx: int
         page_widget: QtWidgets.QDialog
-        title: str
-        icon_path: str
-        for idx, (page_widget, title, icon_path) in enumerate(self._page_entries):
+        for idx, page_widget in enumerate(self._page_entries):
             page_widget.setWindowFlags(QtCore.Qt.WindowType.Widget)
             page_widget.setSizeGripEnabled(False)
             page_widget.accepted.connect(self.accept)
             page_widget.rejected.connect(self.reject)
-            if page_widget is self.cgmes_dialogue:
-                self.cgmes_dialogue.ui.label_134.hide()
-                self.cgmes_dialogue.ui.label_137.hide()
-                self.cgmes_dialogue.ui.line_31.hide()
-                add_dialogue_header(widget=page_widget, title=f"{title} Export", icon_path=icon_path)
-            elif page_widget in (
-                self.psse_dialogue,
-                self.dgs_dialogue,
-                self.matpower_dialogue,
-                self.ucte_dialogue,
-            ):
-                add_dialogue_header(widget=page_widget, title=f"{title} Export", icon_path=icon_path)
-            else:
-                pass
-            export_btn: QtWidgets.QPushButton | None = page_widget.findChild(QtWidgets.QPushButton, "exportButton")
-            if export_btn is not None:
-                place_button_at_bottom_right(
-                    page_widget=page_widget,
-                    button=export_btn,
-                    button_text=self.tr("Export"),
-                    icon_path=":/Icons/icons/savec.png",
-                )
-            else:
-                pass
             self.ui.exportStackedWidget.addWidget(page_widget)
             self._widget_to_index[page_widget] = idx
 
-        # Build the hierarchical navigation tree with icons.
-        formats_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
-            parent=None,
-            title="Grid Formats",
-            icon_path=":/Icons/icons/export_pickle.png",
-            target_widget=self.cgmes_dialogue,
-        )
-        self._add_tree_item(formats_node, "CGMES", ":/Icons/icons/cgmes.png", self.cgmes_dialogue)
-        self._add_tree_item(formats_node, "UCTE", ":/Icons/icons/cgmes.png", self.ucte_dialogue)
-        self._add_tree_item(formats_node, "CIM", ":/Icons/icons/cim.png", self.cim_dialogue)
-        self._add_tree_item(formats_node, "PSS/e (RAW / RAWX)", ":/Icons/icons/psse.png", self.psse_dialogue)
-        self._add_tree_item(formats_node, "PowerFactory (DGS)", ":/Icons/icons/pfdgs.png", self.dgs_dialogue)
-        self._add_tree_item(formats_node, "MATPOWER", ":/Icons/icons/matpower.png", self.matpower_dialogue)
-        self._add_tree_item(formats_node, "Power Grid Models", ":/Icons/icons/pgm.png", self.pgm_dialogue)
-
-        veragrid_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
-            parent=None,
-            title="VeraGrid Formats",
-            icon_path=":/Program icon/icons/VeraGrid_icon.png",
-            target_widget=self.json_dialogue,
-        )
-        self._add_tree_item(veragrid_node, "JSON (ejson3)", ":/Icons/icons/json.png", self.json_dialogue)
-        self._add_tree_item(veragrid_node, "HDF5 (gch5)", ":/Icons/icons/h5.png", self.h5_dialogue)
-        self._add_tree_item(veragrid_node, "Microsoft Excel", ":/Icons/icons/excel.png", self.excel_dialogue)
-        self._add_tree_item(veragrid_node, "SQLite", ":/Icons/icons/sqlite.png", self.sqlite_dialogue)
-        self._add_tree_item(veragrid_node, "VeraGrid Scenario", ":/Program icon/icons/VeraGrid_icon.png", self.scenario_dialogue)
-
-        data_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
-            parent=None,
-            title="Data & Results",
-            icon_path=":/Icons/icons/save.png",
-            target_widget=self.results_dialogue,
-        )
-        self._add_tree_item(data_node, "Simulation Results (ZIP)", ":/Icons/icons/save.png", self.results_dialogue)
-        self._add_tree_item(data_node, "Device Profiles (Excel)", ":/Icons/icons/array.png", self.profiles_dialogue)
-        self._add_tree_item(data_node, "Contingencies (JSON)", ":/Icons/icons/contingency.png", self.contingencies_dialogue)
-        self._add_tree_item(data_node, "Custom Catalogue", ":/Icons/icons/Catalogue.png", self.catalogue_dialogue)
+        # Bind the Designer tree items to their corresponding pages.
+        tree_entries = [
+            (0, -1, 'Grid Formats', self.cgmes_dialogue),
+            (0, 0, 'CGMES', self.cgmes_dialogue),
+            (0, 1, 'UCTE', self.ucte_dialogue),
+            (0, 2, 'CIM', self.cim_dialogue),
+            (0, 3, 'PSS/e (RAW / RAWX)', self.psse_dialogue),
+            (0, 4, 'PowerFactory (DGS)', self.dgs_dialogue),
+            (0, 5, 'MATPOWER', self.matpower_dialogue),
+            (0, 6, 'Power Grid Models', self.pgm_dialogue),
+            (1, -1, 'VeraGrid Formats', self.json_dialogue),
+            (1, 0, 'JSON (ejson3)', self.json_dialogue),
+            (1, 1, 'HDF5 (gch5)', self.h5_dialogue),
+            (1, 2, 'Microsoft Excel', self.excel_dialogue),
+            (1, 3, 'SQLite', self.sqlite_dialogue),
+            (1, 4, 'VeraGrid Scenario', self.scenario_dialogue),
+            (2, -1, 'Data & Results', self.results_dialogue),
+            (2, 0, 'Simulation Results (ZIP)', self.results_dialogue),
+            (2, 1, 'Device Profiles (Excel)', self.profiles_dialogue),
+            (2, 2, 'Contingencies (JSON)', self.contingencies_dialogue),
+            (2, 3, 'Custom Catalogue', self.catalogue_dialogue),
+        ]
+        for group_index, child_index, title, target_widget in tree_entries:
+            item: QtWidgets.QTreeWidgetItem = self.ui.exportTreeWidget.topLevelItem(group_index)
+            if child_index >= 0:
+                item = item.child(child_index)
+            else:
+                pass
+            item.setData(0, QtCore.Qt.ItemDataRole.UserRole, self._widget_to_index[target_widget])
+            self._title_to_item[title] = item
 
         self.ui.exportTreeWidget.expandAll()
         self.ui.exportTreeWidget.currentItemChanged.connect(self._on_tree_item_changed)
@@ -298,32 +152,6 @@ class ExportShell(QtWidgets.QDialog):
             self.ui.exportTreeWidget.setCurrentItem(self._title_to_item[initial_page])
         else:
             self.ui.exportTreeWidget.setCurrentItem(self._title_to_item["CGMES"])
-
-    def _add_tree_item(
-        self,
-        parent: QtWidgets.QTreeWidgetItem | None,
-        title: str,
-        icon_path: str,
-        target_widget: QtWidgets.QWidget,
-    ) -> QtWidgets.QTreeWidgetItem:
-        """
-        Create one icon-decorated tree item mapped to a stacked export page.
-
-        :param parent: Optional parent tree item for nested pages.
-        :param title: Display label for the tree item.
-        :param icon_path: Qt resource icon path.
-        :param target_widget: Page widget displayed when this item is selected.
-        :return: Created QTreeWidgetItem.
-        """
-        item: QtWidgets.QTreeWidgetItem = QtWidgets.QTreeWidgetItem([self.tr(title)])
-        item.setIcon(0, QtGui.QIcon(icon_path))
-        item.setData(0, QtCore.Qt.ItemDataRole.UserRole, self._widget_to_index[target_widget])
-        if parent is None:
-            self.ui.exportTreeWidget.addTopLevelItem(item)
-        else:
-            parent.addChild(item)
-        self._title_to_item[title] = item
-        return item
 
     def _on_tree_item_changed(
         self,

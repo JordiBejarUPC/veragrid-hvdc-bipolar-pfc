@@ -38,13 +38,10 @@ class MatpowerImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/matpower.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/matpower.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('MATPOWER Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('MATPOWER Import'))
         self.ui.description_label.setText(self.tr('Import a MATPOWER case file (.m) into VeraGrid.'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('MATPOWER (*.m *.M *.matpower *.MATPOWER)')
         self._file_type = FileType.Matpower

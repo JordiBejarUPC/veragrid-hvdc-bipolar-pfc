@@ -38,13 +38,10 @@ class EurostagImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/eurostag.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/eurostag.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('Eurostag Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('Eurostag Import'))
         self.ui.description_label.setText(self.tr('Select the Eurostag network (.ech) and dynamic (.dta) files.'))
+        self.setModal(True)
         self._app = app
         self._file_type = FileType.Eurostag
         self.merge_checkbox = self.ui.merge_checkbox

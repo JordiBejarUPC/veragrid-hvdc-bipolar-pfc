@@ -11,7 +11,8 @@ import tempfile
 from typing import TYPE_CHECKING
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtWidgets
+from VeraGrid.Gui.FileDialogues.file_selection_dialogue import FileSelectionDialogue
 from VeraGrid.Gui.FileDialogues.FmuImportDialogue.fmu_import_gui import Ui_Form as Ui_FmuImportDialogue
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
-class FmuImportDialogue(QtWidgets.QDialog):
+class FmuImportDialogue(FileSelectionDialogue):
     """Present the FmuImportDialogue action."""
 
     def __init__(self, app: VeraGridMainGUI, parent: QtWidgets.QWidget | None = None) -> None:
@@ -35,19 +36,17 @@ class FmuImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_FmuImportDialogue = Ui_FmuImportDialogue()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/fmi_file.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/fmi_file.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
-        self.ui.merge_checkbox.hide()
         self.setWindowTitle(self.tr("FMU Model Import"))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr("FMU Model Import"))
         self.ui.description_label.setText(self.tr(
             "Select FMU archives and optional matching libraries (.so, .dll, .dylib). "
             "Paired archives are stored in VeraGrid's data folder and referenced by the project."
         ))
+        self.ui.merge_checkbox.hide()
+        self.setModal(True)
         self._app: VeraGridMainGUI = app
         self.selected_files: list[str] = list()
+        self._setup_file_list(self.ui.files_list_view, self.ui.path_edit, (".fmu", ".so", ".dll", ".dylib"))
         self.ui.browse_button.clicked.connect(self._select_file)
         self.ui.clear_button.clicked.connect(self._clear_files)
         self.ui.import_button.clicked.connect(self._on_import)
@@ -63,25 +62,7 @@ class FmuImportDialogue(QtWidgets.QDialog):
             self, self.tr("Select FMUs and libraries"), self._app.project_directory or "",
             self.tr("FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)"),
         )
-        if filenames:
-            for filename in filenames:
-                if filename not in self.selected_files:
-                    self.selected_files.append(filename)
-                else:
-                    pass
-            self.ui.path_edit.setText("; ".join(self.selected_files))
-            self.ui.path_edit.setToolTip("\n".join(self.selected_files))
-        else:
-            pass
-
-    def _clear_files(self) -> None:
-        """Clear the selected FMUs and libraries.
-
-        :return: None.
-        """
-        self.selected_files.clear()
-        self.ui.path_edit.clear()
-        self.ui.path_edit.setToolTip("")
+        self._add_files(filenames)
 
     def _on_import(self) -> None:
         """Configure and import the selected FMU.
@@ -131,8 +112,7 @@ class FmuImportDialogue(QtWidgets.QDialog):
                         remaining.append(filename)
                         remaining.extend(companions)
             self.selected_files = remaining
-            self.ui.path_edit.setText("; ".join(remaining))
-            self.ui.path_edit.setToolTip("\n".join(remaining))
+            self._sync_file_list()
             if not remaining:
                 self.accept()
             else:

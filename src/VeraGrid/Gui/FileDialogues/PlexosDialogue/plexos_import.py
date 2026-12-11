@@ -38,16 +38,13 @@ class PlexosImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/plexos.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/plexos.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('PLEXOS Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('PLEXOS Import'))
         self.ui.description_label.setText(self.tr(
             'Select a PLEXOS project. An exported results folder is optional; '
             'if provided, it must contain interval generation and node-load CSV files.'
         ))
+        self.setModal(True)
         self._app = app
         self._file_type = FileType.Plexos
         self.merge_checkbox = self.ui.merge_checkbox

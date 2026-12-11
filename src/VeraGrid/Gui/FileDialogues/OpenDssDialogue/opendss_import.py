@@ -38,13 +38,10 @@ class OpenDssImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/opendss.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/opendss.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('OpenDSS Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('OpenDSS Import'))
         self.ui.description_label.setText(self.tr('Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('OpenDSS (*.dss)')
         self._file_type = FileType.OpenDSS

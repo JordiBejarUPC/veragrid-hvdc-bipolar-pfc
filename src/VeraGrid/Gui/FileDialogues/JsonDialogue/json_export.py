@@ -40,9 +40,9 @@ class JsonExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('JSON Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('JSON Export'))
         self.ui.description_label.setText(self.tr('Export the active circuit to an Electrical Json V3 file (.ejson3).'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('Electrical Json V3 (*.ejson3)')
         self._file_type = FileType.VeraGrid_json

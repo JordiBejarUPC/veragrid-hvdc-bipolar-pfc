@@ -40,9 +40,9 @@ class CimExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('CIM Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('CIM Export'))
         self.ui.description_label.setText(self.tr('Export the active circuit to a CIM XML file (.xml).'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('CIM (*.xml)')
         self._file_type = FileType.CIM

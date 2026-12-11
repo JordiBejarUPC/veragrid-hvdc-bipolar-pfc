@@ -2641,12 +2641,12 @@ class VeraGridMainGUI(QMainWindow):
                     self.UNLOCK()
                     return False
                 elif options.file_type == FileType.CGMES:
-                    cgmes_import_dialogue: CgmesImportDialogue = CgmesImportDialogue(app=self, options=options)
+                    cgmes_import_dialogue: CgmesImportDialogue = CgmesImportDialogue(app=self, options=options, filenames=normalized_filenames)
                     if exec_dialog_safely(dialog=cgmes_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
                         self.UNLOCK()
                         return False
                     else:
-                        pass
+                        file_name = cgmes_import_dialogue.selected_files
                 else:
                     pass
 
@@ -2659,12 +2659,12 @@ class VeraGridMainGUI(QMainWindow):
                     pass
                 # NOTE: options will be modified inside
             elif not options_provided and options.file_type == FileType.CGMES:
-                cgmes_import_dialogue = CgmesImportDialogue(app=self, options=options)
+                cgmes_import_dialogue = CgmesImportDialogue(app=self, options=options, filenames=normalized_filenames)
                 if exec_dialog_safely(dialog=cgmes_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
                     self.UNLOCK()
                     return False
                 else:
-                    pass
+                    file_name = cgmes_import_dialogue.selected_files
             elif not options_provided and options.file_type == FileType.DGS:
                 dgs_import_dialogue: DgsImportDialogue = DgsImportDialogue(options=options)
                 if exec_dialog_safely(dialog=dgs_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:

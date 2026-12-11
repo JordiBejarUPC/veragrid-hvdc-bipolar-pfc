@@ -29,14 +29,11 @@ class DeltaImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self._app: VeraGridMainGUI = app
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/veragrid_delta.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/veragrid_delta.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr("VeraGrid Differential Import"))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr("VeraGrid Differential Import"))
         self.ui.description_label.setText(self.tr("Select changes to merge into the current base circuit."))
+        self._app: VeraGridMainGUI = app
+        self.setModal(True)
         self.ui.merge_checkbox.hide()
         self.ui.browse_button.clicked.connect(self._select_file)
         self.ui.import_button.clicked.connect(self._on_import)

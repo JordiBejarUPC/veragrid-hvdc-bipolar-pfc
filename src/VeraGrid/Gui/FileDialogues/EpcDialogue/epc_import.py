@@ -38,13 +38,10 @@ class EpcImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/epc.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/epc.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('GE PSLF EPC Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('GE PSLF EPC Import'))
         self.ui.description_label.setText(self.tr('Import a General Electric PSLF EPC file into VeraGrid.'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('GE PSLF EPC (*.epc *.EPC)')
         self._file_type = FileType.EPC

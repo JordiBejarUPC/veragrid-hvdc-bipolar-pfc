@@ -40,9 +40,9 @@ class ScenarioExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('VeraGrid Scenario Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('VeraGrid Scenario Export'))
         self.ui.description_label.setText(self.tr('Export the selected stochastic scenario to a standalone .veragrid file.'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('VeraGrid (*.veragrid)')
         self._file_type = FileType.VeraGridScenario

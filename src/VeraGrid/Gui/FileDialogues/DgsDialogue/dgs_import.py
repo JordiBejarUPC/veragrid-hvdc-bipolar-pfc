@@ -28,13 +28,10 @@ class DgsImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self)
         self.ui = Ui_DgsImportDialog()
         self.ui.setupUi(self)
-        self.ui.iconLabel.setPixmap(QtGui.QIcon(":/Icons/icons/pfdgs.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/pfdgs.png"))
-        self.ui.importButton.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
+        self.setWindowTitle(self.tr('DGS import'))
         self.ui.selectionFrame.setVisible(app is not None)
         self.ui.selectFileButton.clicked.connect(self._select_file)
         self.app: VeraGridMainGUI | None = app
-        self.setWindowTitle(self.tr('DGS import'))
         self.setModal(True)
 
         self.options: FileOpenOptions = options

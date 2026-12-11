@@ -38,13 +38,10 @@ class DpxImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/dpx.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/dpx.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('DPX Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('DPX Import'))
         self.ui.description_label.setText(self.tr('Import a DPX file into VeraGrid.'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('DPX (*.dpx *.DPX)')
         self._file_type = FileType.DPX

@@ -350,7 +350,7 @@ class RosetaExplorerGUI(QMainWindow):
         logger_model = get_logger_tree_model(logger)  # crete tree model
         self.ui.loggerTreeView.setModel(logger_model)  # display
 
-        if logger.size():
+        if message and logger.size():
             error_msg(logger.get_message(), self.tr('Logger'))
 
     def on_class_click(self):

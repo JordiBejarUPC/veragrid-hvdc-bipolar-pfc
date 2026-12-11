@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple, TYPE_CHECKING
+from typing import Any, Dict, List, TYPE_CHECKING
 
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import import CgmesImportDialogue
 from VeraGrid.Gui.FileDialogues.CimDialogue.cim_import import CimImportDialogue
@@ -118,35 +118,35 @@ class ImportShell(QtWidgets.QDialog):
         self.fmu_dialogue: FmuImportDialogue = FmuImportDialogue(app=self._app, parent=self)
         self.native_dll_dialogue: NativeDllImportDialogue = NativeDllImportDialogue(app=self._app, parent=self)
 
-        self._page_entries: List[Tuple[QtWidgets.QWidget, str, str]] = [
-            (self.cgmes_dialogue, "CGMES", ":/Icons/icons/cgmes.png"),
-            (self.cim_dialogue, "CIM", ":/Icons/icons/cim.png"),
-            (self.psse_dialogue, "PSS/e (RAW / RAWX)", ":/Icons/icons/psse.png"),
-            (self.dgs_dialogue, "PowerFactory (DGS)", ":/Icons/icons/pfdgs.png"),
-            (self.matpower_dialogue, "MATPOWER", ":/Icons/icons/matpower.png"),
-            (self.ucte_dialogue, "UCTE", ":/Icons/icons/cgmes.png"),
-            (self.iidm_dialogue, "IIDM (PowSyBl)", ":/Icons/icons/iidm.png"),
-            (self.pandapower_dialogue, "Pandapower", ":/Icons/icons/pp.png"),
-            (self.pgm_dialogue, "Power Grid Models", ":/Icons/icons/pgm.png"),
-            (self.pypsa_dialogue, "PyPSA", ":/Icons/icons/pypsa.png"),
-            (self.opendss_dialogue, "OpenDSS", ":/Icons/icons/opendss.png"),
-            (self.eurostag_dialogue, "Eurostag", ":/Icons/icons/eurostag.png"),
-            (self.dpx_dialogue, "DPX", ":/Icons/icons/dpx.png"),
-            (self.pwf_dialogue, "ANAREDE PWF", ":/Icons/icons/pwf.png"),
-            (self.epc_dialogue, "GE PSLF EPC", ":/Icons/icons/epc.png"),
-            (self.plexos_dialogue, "PLEXOS", ":/Icons/icons/plexos.png"),
-            (self.json_dialogue, "JSON (ejson3)", ":/Icons/icons/json.png"),
-            (self.delta_dialogue, "VeraGrid Differential", ":/Icons/icons/veragrid_delta.png"),
-            (self.veragrid_dialogue, "VeraGrid Project", ":/Icons/icons/veragrid_project.png"),
-            (self.h5_dialogue, "HDF5 (gch5)", ":/Icons/icons/h5.png"),
-            (self.excel_dialogue, "Microsoft Excel", ":/Icons/icons/excel.png"),
-            (self.sqlite_dialogue, "SQLite", ":/Icons/icons/sqlite.png"),
-            (self.coordinates_dialogue, "Bus Coordinates", ":/Icons/icons/import_osm_power.png"),
-            (self.contingencies_dialogue, "Contingencies", ":/Icons/icons/contingency.png"),
-            (self.catalogue_dialogue, "Component Catalogue", ":/Icons/icons/Catalogue.png"),
-            (self.symbolic_blocks_dialogue, "Symbolic Blocks", ":/Icons/icons/export_symbolic_file.png"),
-            (self.fmu_dialogue, "FMU Model", ":/Icons/icons/fmi_file.png"),
-            (self.native_dll_dialogue, "IEEE / CIGRE DLL", ":/Icons/icons/ieee_cigre_file.png"),
+        self._page_entries: List[QtWidgets.QWidget] = [
+            self.cgmes_dialogue,
+            self.cim_dialogue,
+            self.psse_dialogue,
+            self.dgs_dialogue,
+            self.matpower_dialogue,
+            self.ucte_dialogue,
+            self.iidm_dialogue,
+            self.pandapower_dialogue,
+            self.pgm_dialogue,
+            self.pypsa_dialogue,
+            self.opendss_dialogue,
+            self.eurostag_dialogue,
+            self.dpx_dialogue,
+            self.pwf_dialogue,
+            self.epc_dialogue,
+            self.plexos_dialogue,
+            self.json_dialogue,
+            self.delta_dialogue,
+            self.veragrid_dialogue,
+            self.h5_dialogue,
+            self.excel_dialogue,
+            self.sqlite_dialogue,
+            self.coordinates_dialogue,
+            self.contingencies_dialogue,
+            self.catalogue_dialogue,
+            self.symbolic_blocks_dialogue,
+            self.fmu_dialogue,
+            self.native_dll_dialogue,
         ]
 
         self._widget_to_index: Dict[QtWidgets.QWidget, int] = dict()
@@ -155,9 +155,7 @@ class ImportShell(QtWidgets.QDialog):
         # Embed every dialogue inside the stacked widget and forward accept/reject signals.
         idx: int
         page_widget: QtWidgets.QWidget
-        title: str
-        icon_path: str
-        for idx, (page_widget, title, icon_path) in enumerate(self._page_entries):
+        for idx, page_widget in enumerate(self._page_entries):
             page_widget.setWindowFlags(QtCore.Qt.WindowType.Widget)
             if isinstance(page_widget, QtWidgets.QDialog):
                 page_widget.setSizeGripEnabled(False)
@@ -168,71 +166,49 @@ class ImportShell(QtWidgets.QDialog):
             self.ui.importStackedWidget.addWidget(page_widget)
             self._widget_to_index[page_widget] = idx
 
-        # Build the hierarchical navigation tree with icons.
-        formats_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
-            parent=None,
-            title="Grid Formats",
-            icon_path=":/Icons/icons/import.png",
-            target_widget=self.cgmes_dialogue,
-        )
-        self._add_tree_item(formats_node, "CGMES", ":/Icons/icons/cgmes.png", self.cgmes_dialogue)
-        self._add_tree_item(formats_node, "UCTE", ":/Icons/icons/cgmes.png", self.ucte_dialogue)
-        self._add_tree_item(formats_node, "CIM", ":/Icons/icons/cim.png", self.cim_dialogue)
-        self._add_tree_item(formats_node, "PSS/e (RAW / RAWX)", ":/Icons/icons/psse.png", self.psse_dialogue)
-        self._add_tree_item(formats_node, "PowerFactory (DGS)", ":/Icons/icons/pfdgs.png", self.dgs_dialogue)
-        self._add_tree_item(formats_node, "MATPOWER", ":/Icons/icons/matpower.png", self.matpower_dialogue)
-        self._add_tree_item(formats_node, "IIDM (PowSyBl)", ":/Icons/icons/iidm.png", self.iidm_dialogue)
-        self._add_tree_item(formats_node, "Pandapower", ":/Icons/icons/pp.png", self.pandapower_dialogue)
-        self._add_tree_item(formats_node, "Power Grid Models", ":/Icons/icons/pgm.png", self.pgm_dialogue)
-
-        self._add_tree_item(formats_node, "PyPSA", ":/Icons/icons/pypsa.png", self.pypsa_dialogue)
-
-        self._add_tree_item(formats_node, "OpenDSS", ":/Icons/icons/opendss.png", self.opendss_dialogue)
-
-        self._add_tree_item(formats_node, "Eurostag", ":/Icons/icons/eurostag.png", self.eurostag_dialogue)
-
-        self._add_tree_item(formats_node, "DPX", ":/Icons/icons/dpx.png", self.dpx_dialogue)
-
-        self._add_tree_item(formats_node, "ANAREDE PWF", ":/Icons/icons/pwf.png", self.pwf_dialogue)
-
-        self._add_tree_item(formats_node, "GE PSLF EPC", ":/Icons/icons/epc.png", self.epc_dialogue)
-
-
-
-        self._add_tree_item(formats_node, "PLEXOS", ":/Icons/icons/plexos.png", self.plexos_dialogue)
-
-        veragrid_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
-            parent=None,
-            title="VeraGrid Formats",
-            icon_path=":/Program icon/icons/VeraGrid_icon.png",
-            target_widget=self.json_dialogue,
-        )
-        self._add_tree_item(veragrid_node, "JSON (ejson3)", ":/Icons/icons/json.png", self.json_dialogue)
-        self._add_tree_item(veragrid_node, "VeraGrid Differential", ":/Icons/icons/veragrid_delta.png", self.delta_dialogue)
-        self._add_tree_item(veragrid_node, "VeraGrid Project", ":/Icons/icons/veragrid_project.png", self.veragrid_dialogue)
-        self._add_tree_item(veragrid_node, "HDF5 (gch5)", ":/Icons/icons/h5.png", self.h5_dialogue)
-        self._add_tree_item(veragrid_node, "Microsoft Excel", ":/Icons/icons/excel.png", self.excel_dialogue)
-        self._add_tree_item(veragrid_node, "SQLite", ":/Icons/icons/sqlite.png", self.sqlite_dialogue)
-
-        data_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
-            parent=None,
-            title="Data & Catalogues",
-            icon_path=":/Icons/icons/load.png",
-            target_widget=self.coordinates_dialogue,
-        )
-        self._add_tree_item(data_node, "Bus Coordinates", ":/Icons/icons/import_osm_power.png", self.coordinates_dialogue)
-        self._add_tree_item(data_node, "Contingencies", ":/Icons/icons/contingency.png", self.contingencies_dialogue)
-        self._add_tree_item(data_node, "Component Catalogue", ":/Icons/icons/Catalogue.png", self.catalogue_dialogue)
-
-        models_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
-            parent=None,
-            title="Dynamic Models",
-            icon_path=":/Icons/icons/import_models.png",
-            target_widget=self.symbolic_blocks_dialogue,
-        )
-        self._add_tree_item(models_node, "Symbolic Blocks", ":/Icons/icons/export_symbolic_file.png", self.symbolic_blocks_dialogue)
-        self._add_tree_item(models_node, "FMU Model", ":/Icons/icons/fmi_file.png", self.fmu_dialogue)
-        self._add_tree_item(models_node, "IEEE / CIGRE DLL", ":/Icons/icons/ieee_cigre_file.png", self.native_dll_dialogue)
+        # Bind the Designer tree items to their corresponding pages.
+        tree_entries = [
+            (0, -1, 'Grid Formats', self.cgmes_dialogue),
+            (0, 0, 'CGMES', self.cgmes_dialogue),
+            (0, 1, 'UCTE', self.ucte_dialogue),
+            (0, 2, 'CIM', self.cim_dialogue),
+            (0, 3, 'PSS/e (RAW / RAWX)', self.psse_dialogue),
+            (0, 4, 'PowerFactory (DGS)', self.dgs_dialogue),
+            (0, 5, 'MATPOWER', self.matpower_dialogue),
+            (0, 6, 'IIDM (PowSyBl)', self.iidm_dialogue),
+            (0, 7, 'Pandapower', self.pandapower_dialogue),
+            (0, 8, 'Power Grid Models', self.pgm_dialogue),
+            (0, 9, 'PyPSA', self.pypsa_dialogue),
+            (0, 10, 'OpenDSS', self.opendss_dialogue),
+            (0, 11, 'Eurostag', self.eurostag_dialogue),
+            (0, 12, 'DPX', self.dpx_dialogue),
+            (0, 13, 'ANAREDE PWF', self.pwf_dialogue),
+            (0, 14, 'GE PSLF EPC', self.epc_dialogue),
+            (0, 15, 'PLEXOS', self.plexos_dialogue),
+            (1, -1, 'VeraGrid Formats', self.json_dialogue),
+            (1, 0, 'JSON (ejson3)', self.json_dialogue),
+            (1, 1, 'VeraGrid Differential', self.delta_dialogue),
+            (1, 2, 'VeraGrid Project', self.veragrid_dialogue),
+            (1, 3, 'HDF5 (gch5)', self.h5_dialogue),
+            (1, 4, 'Microsoft Excel', self.excel_dialogue),
+            (1, 5, 'SQLite', self.sqlite_dialogue),
+            (2, -1, 'Data & Catalogues', self.coordinates_dialogue),
+            (2, 0, 'Bus Coordinates', self.coordinates_dialogue),
+            (2, 1, 'Contingencies', self.contingencies_dialogue),
+            (2, 2, 'Component Catalogue', self.catalogue_dialogue),
+            (3, -1, 'Dynamic Models', self.symbolic_blocks_dialogue),
+            (3, 0, 'Symbolic Blocks', self.symbolic_blocks_dialogue),
+            (3, 1, 'FMU Model', self.fmu_dialogue),
+            (3, 2, 'IEEE / CIGRE DLL', self.native_dll_dialogue),
+        ]
+        for group_index, child_index, title, target_widget in tree_entries:
+            item: QtWidgets.QTreeWidgetItem = self.ui.importTreeWidget.topLevelItem(group_index)
+            if child_index >= 0:
+                item = item.child(child_index)
+            else:
+                pass
+            item.setData(0, QtCore.Qt.ItemDataRole.UserRole, self._widget_to_index[target_widget])
+            self._title_to_item[title] = item
 
         self.ui.importTreeWidget.expandAll()
         self.ui.importTreeWidget.currentItemChanged.connect(self._on_tree_item_changed)
@@ -244,32 +220,6 @@ class ImportShell(QtWidgets.QDialog):
             self.ui.importTreeWidget.setCurrentItem(self._title_to_item[initial_page])
         else:
             self.ui.importTreeWidget.setCurrentItem(self._title_to_item["CGMES"])
-
-    def _add_tree_item(
-        self,
-        parent: QtWidgets.QTreeWidgetItem | None,
-        title: str,
-        icon_path: str,
-        target_widget: QtWidgets.QWidget,
-    ) -> QtWidgets.QTreeWidgetItem:
-        """
-        Create one icon-decorated tree item mapped to a stacked import page.
-
-        :param parent: Optional parent tree item for nested pages.
-        :param title: Display label for the tree item.
-        :param icon_path: Qt resource icon path.
-        :param target_widget: Page widget displayed when this item is selected.
-        :return: Created QTreeWidgetItem.
-        """
-        item: QtWidgets.QTreeWidgetItem = QtWidgets.QTreeWidgetItem([self.tr(title)])
-        item.setIcon(0, QtGui.QIcon(icon_path))
-        item.setData(0, QtCore.Qt.ItemDataRole.UserRole, self._widget_to_index[target_widget])
-        if parent is None:
-            self.ui.importTreeWidget.addTopLevelItem(item)
-        else:
-            parent.addChild(item)
-        self._title_to_item[title] = item
-        return item
 
     def _on_tree_item_changed(
         self,

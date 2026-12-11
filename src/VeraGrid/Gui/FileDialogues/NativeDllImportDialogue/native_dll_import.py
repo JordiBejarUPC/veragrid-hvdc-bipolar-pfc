@@ -4,14 +4,15 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtWidgets
+from VeraGrid.Gui.FileDialogues.file_selection_dialogue import FileSelectionDialogue
 from VeraGrid.Gui.FileDialogues.NativeDllImportDialogue.native_dll_import_gui import Ui_Form as Ui_NativeDllImportDialogue
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
-class NativeDllImportDialogue(QtWidgets.QDialog):
+class NativeDllImportDialogue(FileSelectionDialogue):
     """Present the NativeDllImportDialogue action."""
 
     def __init__(self, app: VeraGridMainGUI, parent: QtWidgets.QWidget | None = None) -> None:
@@ -24,16 +25,14 @@ class NativeDllImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_NativeDllImportDialogue = Ui_NativeDllImportDialogue()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/ieee_cigre_file.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/ieee_cigre_file.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
-        self.ui.merge_checkbox.hide()
         self.setWindowTitle(self.tr("IEEE / CIGRE DLL Import"))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr("IEEE / CIGRE DLL Import"))
         self.ui.description_label.setText(self.tr("Import manufacturer dynamic models for Windows (.dll) or Linux (.so)."))
+        self.ui.merge_checkbox.hide()
+        self.setModal(True)
         self._app: VeraGridMainGUI = app
         self.selected_files: list[str] = list()
+        self._setup_file_list(self.ui.files_list_view, self.ui.path_edit, (".dll", ".so"))
         self.ui.browse_button.clicked.connect(self._select_file)
         self.ui.clear_button.clicked.connect(self._clear_files)
         self.ui.import_button.clicked.connect(self._on_import)
@@ -49,25 +48,7 @@ class NativeDllImportDialogue(QtWidgets.QDialog):
             self, self.tr("Select manufacturer library"), self._app.project_directory or "",
             self.tr("Native libraries (*.dll *.DLL *.so *.SO)"),
         )
-        if filenames:
-            for filename in filenames:
-                if filename not in self.selected_files:
-                    self.selected_files.append(filename)
-                else:
-                    pass
-            self.ui.path_edit.setText("; ".join(self.selected_files))
-            self.ui.path_edit.setToolTip("\n".join(self.selected_files))
-        else:
-            pass
-
-    def _clear_files(self) -> None:
-        """Clear the selected native libraries.
-
-        :return: None.
-        """
-        self.selected_files.clear()
-        self.ui.path_edit.clear()
-        self.ui.path_edit.setToolTip("")
+        self._add_files(filenames)
 
     def _on_import(self) -> None:
         """Qualify and import the selected native library.
@@ -82,8 +63,7 @@ class NativeDllImportDialogue(QtWidgets.QDialog):
                 else:
                     remaining.append(filename)
             self.selected_files = remaining
-            self.ui.path_edit.setText("; ".join(remaining))
-            self.ui.path_edit.setToolTip("\n".join(remaining))
+            self._sync_file_list()
             if not remaining:
                 self.accept()
             else:

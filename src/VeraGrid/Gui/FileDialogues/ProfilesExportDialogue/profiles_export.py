@@ -25,10 +25,10 @@ class ProfilesExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_ProfilesExportDialogue = Ui_ProfilesExportDialogue()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('Device Profiles Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('Device Profiles Export'))
         self.ui.description_label.setText(self.tr('Export all device time-series profiles to an Excel workbook (.xlsx).'))
         self.ui.launch_button.setText(self.tr('Export'))
+        self.setModal(True)
         self._callback = app.export_object_profiles
         self.ui.launch_button.clicked.connect(self._on_launch)
 

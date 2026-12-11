@@ -26,13 +26,10 @@ class PsseImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self)
         self.ui = Ui_PsseImportDialog()
         self.ui.setupUi(self)
-        self.ui.iconLabel.setPixmap(QtGui.QIcon(":/Icons/icons/psse.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/psse.png"))
-        self.ui.importButton.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
+        self.setWindowTitle(self.tr('PSS/e import'))
         self.ui.selectionFrame.setVisible(select_files)
         self.ui.selectFileButton.clicked.connect(self._select_file)
         self.select_files: bool = select_files
-        self.setWindowTitle(self.tr('PSS/e import'))
         self.setModal(True)
 
         self.app = app

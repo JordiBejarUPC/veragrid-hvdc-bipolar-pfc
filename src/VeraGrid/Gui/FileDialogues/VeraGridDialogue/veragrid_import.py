@@ -29,14 +29,11 @@ class VeraGridImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self._app: VeraGridMainGUI = app
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/veragrid_project.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/veragrid_project.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr("VeraGrid Project Import"))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr("VeraGrid Project Import"))
         self.ui.description_label.setText(self.tr("Import a VeraGrid or legacy GridCal project."))
+        self._app: VeraGridMainGUI = app
+        self.setModal(True)
         self.ui.browse_button.clicked.connect(self._select_file)
         self.ui.import_button.clicked.connect(self._on_import)
 

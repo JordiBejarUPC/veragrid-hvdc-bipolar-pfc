@@ -25,6 +25,9 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
+        icon = QIcon()
+        icon.addFile(u":/Icons/icons/pgm.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        Form.setWindowIcon(icon)
         self.verticalLayout = QVBoxLayout(Form)
         self.verticalLayout.setSpacing(12)
         self.verticalLayout.setObjectName(u"verticalLayout")
@@ -32,18 +35,24 @@ class Ui_Form(object):
         self.header_frame = QFrame(Form)
         self.header_frame.setObjectName(u"header_frame")
         self.header_frame.setFrameShape(QFrame.Shape.NoFrame)
+        self.header_frame.setMinimumSize(QSize(0, 24))
+        self.header_frame.setMaximumSize(QSize(16777215, 24))
         self.header_layout = QHBoxLayout(self.header_frame)
+        self.header_layout.setSpacing(6)
         self.header_layout.setObjectName(u"header_layout")
+        self.header_layout.setContentsMargins(0, 0, 0, 0)
         self.icon_label = QLabel(self.header_frame)
         self.icon_label.setObjectName(u"icon_label")
         self.icon_label.setMaximumSize(QSize(24, 24))
         self.icon_label.setMinimumSize(QSize(24, 24))
+        self.icon_label.setPixmap(QPixmap(u":/Icons/icons/pgm.png"))
+        self.icon_label.setScaledContents(True)
 
         self.header_layout.addWidget(self.icon_label)
 
         self.title_label = QLabel(self.header_frame)
         self.title_label.setObjectName(u"title_label")
-        self.title_label.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        self.title_label.setAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         font = QFont()
         font.setPointSize(13)
         font.setBold(True)
@@ -53,13 +62,6 @@ class Ui_Form(object):
 
 
         self.verticalLayout.addWidget(self.header_frame)
-
-        self.header_line = QFrame(Form)
-        self.header_line.setObjectName(u"header_line")
-        self.header_line.setFrameShape(QFrame.Shape.HLine)
-        self.header_line.setFrameShadow(QFrame.Shadow.Sunken)
-
-        self.verticalLayout.addWidget(self.header_line)
 
         self.description_label = QLabel(Form)
         self.description_label.setObjectName(u"description_label")
@@ -79,9 +81,9 @@ class Ui_Form(object):
 
         self.browse_button = QPushButton(self.selection_frame)
         self.browse_button.setObjectName(u"browse_button")
-        icon = QIcon()
-        icon.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.browse_button.setIcon(icon)
+        icon1 = QIcon()
+        icon1.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.browse_button.setIcon(icon1)
 
         self.path_layout.addWidget(self.browse_button)
 
@@ -168,6 +170,9 @@ class Ui_Form(object):
 
         self.import_button = QPushButton(self.button_frame)
         self.import_button.setObjectName(u"import_button")
+        icon2 = QIcon()
+        icon2.addFile(u":/Icons/icons/import.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.import_button.setIcon(icon2)
 
         self.button_layout.addWidget(self.import_button)
 
@@ -181,6 +186,9 @@ class Ui_Form(object):
     # setupUi
 
     def retranslateUi(self, Form):
+        Form.setWindowTitle(QCoreApplication.translate("Form", u"Power Grid Models Import", None))
+        self.title_label.setText(QCoreApplication.translate("Form", u"Power Grid Models Import", None))
+        self.description_label.setText(QCoreApplication.translate("Form", u"Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.", None))
         self.browse_button.setText(QCoreApplication.translate("Form", u"Browse...", None))
         self.base_label.setText(QCoreApplication.translate("Form", u"Base power (MVA)", None))
         self.frequency_label.setText(QCoreApplication.translate("Form", u"Frequency (Hz)", None))
@@ -189,6 +197,4 @@ class Ui_Form(object):
         self.interval_label.setText(QCoreApplication.translate("Form", u"Profile interval (minutes)", None))
         self.merge_checkbox.setText(QCoreApplication.translate("Form", u"Merge into current circuit instead of replacing it", None))
         self.import_button.setText(QCoreApplication.translate("Form", u"Import", None))
-        pass
     # retranslateUi
-

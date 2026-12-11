@@ -37,17 +37,14 @@ class PgmImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/pgm.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/pgm.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('Power Grid Models Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('Power Grid Models Import'))
         self.ui.description_label.setText(self.tr(
             'Import a VeraGrid-exported Power Grid Model file (.pgm). '
             'The file does not contain base power, frequency or profile timestamps; '
             'enter those values below.'
         ))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('Power Grid Models (*.pgm *.PGM)')
         self._file_type = FileType.PGM

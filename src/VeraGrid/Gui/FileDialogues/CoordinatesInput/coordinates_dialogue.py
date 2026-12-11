@@ -217,11 +217,8 @@ class CoordinatesInputGUI(QtWidgets.QDialog):
         self.grid: MultiCircuit = grid
         self.ui = Ui_Dialog()
         self.ui.setupUi(self)
-        self.toast_manager: ToastManager = ToastManager(parent=self)
-        self.ui.iconLabel.setPixmap(QtGui.QIcon(":/Icons/icons/import_osm_power.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/import_osm_power.png"))
-        self.ui.acceptButton.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('Coordinates import dialogue'))
+        self.toast_manager: ToastManager = ToastManager(parent=self)
         self.setAcceptDrops(True)
 
         self.project_directory = None

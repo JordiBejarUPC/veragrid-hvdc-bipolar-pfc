@@ -39,15 +39,12 @@ class CimImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/cim.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/cim.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
-        self.selected_files: list[str] = list()
-        self.ui.path_edit.setReadOnly(True)
         self.setWindowTitle(self.tr('CIM Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('CIM Import'))
         self.ui.description_label.setText(self.tr('Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.'))
+        self.selected_files: list[str] = list()
+        self.ui.path_edit.setReadOnly(True)
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('CIM (*.xml *.zip)')
         self._file_type = FileType.CIM

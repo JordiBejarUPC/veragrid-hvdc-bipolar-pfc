@@ -30,14 +30,11 @@ class PypsaImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self._app: VeraGridMainGUI = app
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/pypsa.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/pypsa.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr("PyPSA Import"))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr("PyPSA Import"))
         self.ui.description_label.setText(self.tr("Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables."))
+        self._app: VeraGridMainGUI = app
+        self.setModal(True)
         self.ui.browse_button.clicked.connect(self._select_file)
         self.ui.import_button.clicked.connect(self._on_import)
 

@@ -5,7 +5,7 @@ import pytest
 import struct
 from pathlib import Path
 from zipfile import ZipFile
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.FileDialogues.FmuImportDialogue.fmu_import import FmuImportDialogue
 from VeraGrid.Gui.FileDialogues.NativeDllImportDialogue.native_dll_import import NativeDllImportDialogue
@@ -79,6 +79,7 @@ def test_batch_import_keeps_unsuccessful_files_for_retry(
     dialogue.ui.import_button.click()
     assert controller.calls == ["first.fmu", "second.fmu", "third.fmu"]
     assert dialogue.selected_files == ["second.fmu"]
+    assert dialogue.files_model.stringList() == ["second.fmu"]
     assert dialogue.ui.path_edit.text() == "second.fmu"
     assert dialogue.result() != QtWidgets.QDialog.DialogCode.Accepted
 
@@ -317,3 +318,80 @@ def test_fmu_packages_multiple_linux_architectures(
             assert archive.read("binaries/aarch64-linux/NativeModel.so") == libraries[1].read_bytes()
     finally:
         output.unlink()
+
+
+def reject_file_clear() -> None:
+    """Reject the active file-clear confirmation.
+
+    :return: None.
+    """
+    box: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+    if isinstance(box, QtWidgets.QMessageBox):
+        box.button(QtWidgets.QMessageBox.StandardButton.No).click()
+    else:
+        pass
+
+
+def accept_file_clear() -> None:
+    """Accept the active file-clear confirmation.
+
+    :return: None.
+    """
+    box: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+    if isinstance(box, QtWidgets.QMessageBox):
+        box.button(QtWidgets.QMessageBox.StandardButton.Yes).click()
+    else:
+        pass
+
+
+@pytest.mark.parametrize("dialogue_class,extensions", [
+    (SymbolicBlocksImportDialogue, (".vgblock", ".veragrid")),
+    (FmuImportDialogue, (".fmu", ".so", ".dll", ".dylib")),
+    (NativeDllImportDialogue, (".dll", ".so")),
+])
+def test_model_file_list_drop_and_clear(qt_app: QtWidgets.QApplication, tmp_path: Path,
+                                        dialogue_class: type[QtWidgets.QDialog],
+                                        extensions: tuple[str, ...]) -> None:
+    """Drop supported files, remove selected rows and confirm clearing all.
+
+    :param qt_app: Qt application.
+    :param tmp_path: Temporary files directory.
+    :param dialogue_class: Import page under test.
+    :param extensions: Supported extensions for this page.
+    :return: None.
+    """
+    dialogue = dialogue_class(app=ImportController())
+    paths: list[Path] = [tmp_path / ("model" + extension.upper()) for extension in extensions]
+    unsupported: Path = tmp_path / "other.txt"
+    for path in paths:
+        path.touch()
+    unsupported.touch()
+    mime: QtCore.QMimeData = QtCore.QMimeData()
+    mime.setUrls([QtCore.QUrl.fromLocalFile(str(path)) for path in paths + [unsupported, tmp_path]])
+    enter: QtGui.QDragEnterEvent = QtGui.QDragEnterEvent(QtCore.QPoint(1, 1), QtCore.Qt.DropAction.CopyAction,
+                                                        mime, QtCore.Qt.MouseButton.LeftButton,
+                                                        QtCore.Qt.KeyboardModifier.NoModifier)
+    qt_app.sendEvent(dialogue.ui.files_list_view.viewport(), enter)
+    assert enter.isAccepted()
+    drop: QtGui.QDropEvent = QtGui.QDropEvent(QtCore.QPointF(1, 1), QtCore.Qt.DropAction.CopyAction,
+                                             mime, QtCore.Qt.MouseButton.LeftButton,
+                                             QtCore.Qt.KeyboardModifier.NoModifier)
+    qt_app.sendEvent(dialogue.ui.files_list_view.viewport(), drop)
+    assert drop.isAccepted()
+    assert dialogue.selected_files == [str(path) for path in paths]
+    dialogue._add_files([str(paths[0])])
+    assert dialogue.files_model.rowCount() == len(paths)
+    dialogue.ui.files_list_view.selectionModel().select(
+        dialogue.files_model.index(0, 0), QtCore.QItemSelectionModel.SelectionFlag.Select
+    )
+    dialogue.ui.clear_button.click()
+    assert dialogue.selected_files == [str(path) for path in paths[1:]]
+    assert dialogue.files_model.stringList() == dialogue.selected_files
+    QtCore.QTimer.singleShot(0, reject_file_clear)
+    dialogue.ui.clear_button.click()
+    assert dialogue.selected_files == [str(path) for path in paths[1:]]
+    QtCore.QTimer.singleShot(0, accept_file_clear)
+    dialogue.ui.clear_button.click()
+    assert not dialogue.selected_files
+    assert dialogue.files_model.rowCount() == 0
+    dialogue.close()

@@ -25,10 +25,10 @@ class CatalogueExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_CatalogueExportDialogue = Ui_CatalogueExportDialogue()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('Custom Catalogue Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('Custom Catalogue Export'))
         self.ui.description_label.setText(self.tr('Save the circuit equipment catalogue to a reusable custom catalogue file.'))
         self.ui.launch_button.setText(self.tr('Export'))
+        self.setModal(True)
         self._callback = app.save_custom_catalogue
         self.ui.launch_button.clicked.connect(self._on_launch)
 

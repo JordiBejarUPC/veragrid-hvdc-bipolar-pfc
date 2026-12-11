@@ -38,13 +38,10 @@ class JsonImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self, parent)
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
-        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/json.png").pixmap(24, 24))
-        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/json.png"))
-        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('JSON Import'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('JSON Import'))
         self.ui.description_label.setText(self.tr('Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('Electrical Json (*.ejson3 *.json)')
         self._file_type = FileType.VeraGrid_json

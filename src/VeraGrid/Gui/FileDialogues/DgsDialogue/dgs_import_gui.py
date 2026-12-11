@@ -26,22 +26,33 @@ class Ui_DgsImportDialog(object):
         if not DgsImportDialog.objectName():
             DgsImportDialog.setObjectName(u"DgsImportDialog")
         DgsImportDialog.resize(380, 230)
+        icon = QIcon()
+        icon.addFile(u":/Icons/icons/pfdgs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        DgsImportDialog.setWindowIcon(icon)
         self.verticalLayout = QVBoxLayout(DgsImportDialog)
         self.verticalLayout.setObjectName(u"verticalLayout")
+        self.verticalLayout.setContentsMargins(16, 16, 16, 16)
         self.headerFrame = QFrame(DgsImportDialog)
         self.headerFrame.setObjectName(u"headerFrame")
         self.headerFrame.setFrameShape(QFrame.Shape.NoFrame)
+        self.headerFrame.setMinimumSize(QSize(0, 24))
+        self.headerFrame.setMaximumSize(QSize(16777215, 24))
         self.headerLayout = QHBoxLayout(self.headerFrame)
+        self.headerLayout.setSpacing(6)
         self.headerLayout.setObjectName(u"headerLayout")
+        self.headerLayout.setContentsMargins(0, 0, 0, 0)
         self.iconLabel = QLabel(self.headerFrame)
         self.iconLabel.setObjectName(u"iconLabel")
         self.iconLabel.setMaximumSize(QSize(24, 24))
+        self.iconLabel.setPixmap(QPixmap(u":/Icons/icons/pfdgs.png"))
+        self.iconLabel.setScaledContents(True)
+        self.iconLabel.setMinimumSize(QSize(24, 24))
 
         self.headerLayout.addWidget(self.iconLabel)
 
         self.titleLabel = QLabel(self.headerFrame)
         self.titleLabel.setObjectName(u"titleLabel")
-        self.titleLabel.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        self.titleLabel.setAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         font = QFont()
         font.setPointSize(13)
         font.setBold(True)
@@ -65,9 +76,9 @@ class Ui_DgsImportDialog(object):
 
         self.selectFileButton = QPushButton(self.selectionFrame)
         self.selectFileButton.setObjectName(u"selectFileButton")
-        icon = QIcon()
-        icon.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.selectFileButton.setIcon(icon)
+        icon1 = QIcon()
+        icon1.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.selectFileButton.setIcon(icon1)
 
         self.selectionLayout.addWidget(self.selectFileButton)
 
@@ -117,6 +128,9 @@ class Ui_DgsImportDialog(object):
 
         self.importButton = QPushButton(self.buttonFrame)
         self.importButton.setObjectName(u"importButton")
+        icon2 = QIcon()
+        icon2.addFile(u":/Icons/icons/import.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.importButton.setIcon(icon2)
 
         self.buttonLayout.addWidget(self.importButton)
 
@@ -130,7 +144,7 @@ class Ui_DgsImportDialog(object):
     # setupUi
 
     def retranslateUi(self, DgsImportDialog):
-        DgsImportDialog.setWindowTitle(QCoreApplication.translate("DgsImportDialog", u"DGS Import", None))
+        DgsImportDialog.setWindowTitle(QCoreApplication.translate("DgsImportDialog", u"DGS import", None))
         self.titleLabel.setText(QCoreApplication.translate("DgsImportDialog", u"PowerFactory DGS Import", None))
         self.fileLineEdit.setPlaceholderText(QCoreApplication.translate("DgsImportDialog", u"Select a DGS file...", None))
         self.selectFileButton.setText(QCoreApplication.translate("DgsImportDialog", u"Select file...", None))
@@ -139,4 +153,3 @@ class Ui_DgsImportDialog(object):
         self.dgsDynamicSimulationModeLabel.setText(QCoreApplication.translate("DgsImportDialog", u"Dynamic simulation mode", None))
         self.importButton.setText(QCoreApplication.translate("DgsImportDialog", u"Import", None))
     # retranslateUi
-

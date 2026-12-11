@@ -40,9 +40,9 @@ class ExcelExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('Microsoft Excel Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('Microsoft Excel Export'))
         self.ui.description_label.setText(self.tr('Export the active circuit to a VeraGrid Excel workbook (.xlsx).'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('Excel (*.xlsx)')
         self._file_type = FileType.VeraGrid_xlsx4

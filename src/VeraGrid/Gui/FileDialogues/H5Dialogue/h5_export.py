@@ -40,9 +40,9 @@ class H5ExportDialogue(QtWidgets.QDialog):
         self.ui: Ui_Form = Ui_Form()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('HDF5 Export'))
-        self.setModal(True)
         self.ui.title_label.setText(self.tr('HDF5 Export'))
         self.ui.description_label.setText(self.tr('Export the active circuit to a VeraGrid HDF5 file (.gch5).'))
+        self.setModal(True)
         self._app = app
         self._file_filter = self.tr('VeraGrid HDF5 (*.gch5)')
         self._file_type = FileType.VeraGrid_h5
