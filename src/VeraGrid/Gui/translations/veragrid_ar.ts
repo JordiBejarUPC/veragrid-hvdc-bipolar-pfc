@@ -466,54 +466,44 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
 <context>
     <name>AiChatDialog</name>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="14"/>
         <source>AI dialogue</source>
-        <translation>حوار AI</translation>
+        <translation type="vanished">حوار AI</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="36"/>
         <source>Dialogue</source>
-        <translation>حوار</translation>
+        <translation type="vanished">حوار</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="135"/>
         <source>Ask about the active VeraGrid project, the selected study or the current network model.</source>
-        <translation>اسأل عن مشروع VeraGrid النشط أو الدراسة المختارة أو نموذج الشبكة الحالي.</translation>
+        <translation type="vanished">اسأل عن مشروع VeraGrid النشط أو الدراسة المختارة أو نموذج الشبكة الحالي.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="167"/>
         <source>Clear chat</source>
-        <translation>مسح الدردشة</translation>
+        <translation type="vanished">مسح الدردشة</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="180"/>
         <source>Ready.</source>
-        <translation>مستعد.</translation>
+        <translation type="vanished">مستعد.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="190"/>
         <source>Send</source>
-        <translation>يرسل</translation>
+        <translation type="vanished">يرسل</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="201"/>
         <source>Settings</source>
-        <translation>إعدادات</translation>
+        <translation type="vanished">إعدادات</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="213"/>
         <source>Ollama</source>
-        <translation>Ollama</translation>
+        <translation type="vanished">Ollama</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="219"/>
         <source>Status</source>
-        <translation>الحالة</translation>
+        <translation type="vanished">الحالة</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="226"/>
         <source>Checked automatically when the chat opens.</source>
-        <translation>يتم التحقق تلقائيًا عند فتح الدردشة.</translation>
+        <translation type="vanished">يتم التحقق تلقائيًا عند فتح الدردشة.</translation>
     </message>
     <message>
         <source>Local AI</source>
@@ -540,9 +530,8 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
         <translation type="vanished">مسار النموذج</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="274"/>
         <source>Timeout [s]</source>
-        <translation>المهلة [ق]</translation>
+        <translation type="vanished">المهلة [ق]</translation>
     </message>
     <message>
         <source>Context tokens</source>
@@ -597,35 +586,31 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
         <translation type="vanished">مزود API</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="250"/>
         <source>Model</source>
-        <translation>نموذج</translation>
+        <translation type="vanished">نموذج</translation>
     </message>
     <message>
         <source>API AI settings</source>
         <translation type="vanished">إعدادات API AI</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="236"/>
         <source>Base URL</source>
-        <translation>عنوان URL الأساسي</translation>
+        <translation type="vanished">عنوان URL الأساسي</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="243"/>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="267"/>
         <source>Refresh</source>
-        <translation>ينعش</translation>
+        <translation type="vanished">ينعش</translation>
     </message>
 </context>
 <context>
     <name>AiChatDialogue</name>
     <message>
         <source>VeraGrid AI dialogue</source>
-        <translation>حوار VeraGrid AI</translation>
+        <translation type="vanished">حوار VeraGrid AI</translation>
     </message>
     <message>
         <source>Pick or type a GGUF file name</source>
@@ -637,7 +622,7 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
     </message>
     <message>
         <source>VeraGrid AI</source>
-        <translation>VeraGrid AI</translation>
+        <translation type="vanished">VeraGrid AI</translation>
     </message>
     <message>
         <source>Scan the configured path for GGUF files.</source>
@@ -657,167 +642,210 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
     </message>
     <message>
         <source>Type a message before sending.</source>
-        <translation>اكتب رسالة قبل إرسالها.</translation>
+        <translation type="vanished">اكتب رسالة قبل إرسالها.</translation>
     </message>
     <message>
         <source>Resolve the pending tool approval or clear the chat first.</source>
-        <translation>حل مشكلة الموافقة على الأداة المعلقة أو مسح الدردشة أولاً.</translation>
+        <translation type="vanished">حل مشكلة الموافقة على الأداة المعلقة أو مسح الدردشة أولاً.</translation>
     </message>
     <message>
         <source>Stopping AI turn...</source>
-        <translation>جارٍ إيقاف الدوران AI...</translation>
+        <translation type="vanished">جارٍ إيقاف الدوران AI...</translation>
     </message>
     <message>
         <source>There is no running AI turn to stop.</source>
-        <translation>لا يوجد دوران AI قيد التشغيل للتوقف.</translation>
+        <translation type="vanished">لا يوجد دوران AI قيد التشغيل للتوقف.</translation>
     </message>
     <message>
         <source>Running simulation and analyzing the results...</source>
-        <translation>تشغيل المحاكاة وتحليل النتائج...</translation>
+        <translation type="vanished">تشغيل المحاكاة وتحليل النتائج...</translation>
     </message>
     <message>
         <source>There is no pending tool call to approve.</source>
-        <translation>لا توجد مكالمة أداة معلقة للموافقة عليها.</translation>
+        <translation type="vanished">لا توجد مكالمة أداة معلقة للموافقة عليها.</translation>
     </message>
     <message>
         <source>Wait for the current AI turn to finish.</source>
-        <translation>انتظر حتى ينتهي دور AI الحالي.</translation>
+        <translation type="vanished">انتظر حتى ينتهي دور AI الحالي.</translation>
     </message>
     <message>
         <source>Running AI turn...</source>
-        <translation>جارٍ تشغيل AI...</translation>
+        <translation type="vanished">جارٍ تشغيل AI...</translation>
     </message>
     <message>
         <source>Generating response</source>
-        <translation>توليد الاستجابة</translation>
+        <translation type="vanished">توليد الاستجابة</translation>
     </message>
     <message>
         <source>Running AI turn</source>
-        <translation>تشغيل بدوره AI</translation>
+        <translation type="vanished">تشغيل بدوره AI</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation>قف</translation>
+        <translation type="vanished">قف</translation>
     </message>
     <message>
         <source>Send</source>
-        <translation>يرسل</translation>
+        <translation type="vanished">يرسل</translation>
     </message>
     <message>
         <source>You</source>
-        <translation>أنت</translation>
+        <translation type="vanished">أنت</translation>
     </message>
     <message>
         <source>Tool</source>
-        <translation>أداة</translation>
+        <translation type="vanished">أداة</translation>
     </message>
     <message>
         <source>AI turn failed: {error_message}</source>
-        <translation>فشل دور الذكاء الاصطناعي: {error_message}</translation>
+        <translation type="vanished">فشل دور الذكاء الاصطناعي: {error_message}</translation>
     </message>
     <message>
         <source>Checking automatically when the chat opens.</source>
-        <translation>يتم التحقق تلقائيًا عند فتح الدردشة.</translation>
+        <translation type="vanished">يتم التحقق تلقائيًا عند فتح الدردشة.</translation>
     </message>
     <message>
         <source>Could not refresh models: {error_message}</source>
-        <translation>تعذر تحديث النماذج: {error_message}</translation>
+        <translation type="vanished">تعذر تحديث النماذج: {error_message}</translation>
     </message>
     <message>
         <source>Loaded {model_count} models from the backend.</source>
-        <translation>تم تحميل {model_count} نموذجًا من الواجهة الخلفية.</translation>
+        <translation type="vanished">تم تحميل {model_count} نموذجًا من الواجهة الخلفية.</translation>
     </message>
     <message>
         <source>Not ready. {error_message}</source>
-        <translation>غير جاهز. {error_message}</translation>
+        <translation type="vanished">غير جاهز. {error_message}</translation>
     </message>
     <message>
         <source>Ollama base URL</source>
-        <translation>عنوان URL الأساسي لـ Ollama</translation>
+        <translation type="vanished">عنوان URL الأساسي لـ Ollama</translation>
     </message>
     <message>
         <source>Ollama did not report models: {error_message}</source>
-        <translation>لم يبلغ Ollama عن النماذج: {error_message}</translation>
+        <translation type="vanished">لم يبلغ Ollama عن النماذج: {error_message}</translation>
     </message>
     <message>
         <source>Ollama is ready.</source>
-        <translation>Ollama جاهز.</translation>
+        <translation type="vanished">Ollama جاهز.</translation>
     </message>
     <message>
         <source>Ollama is running, but it reported no installed models.</source>
-        <translation>يعمل Ollama، لكنه لم يبلغ عن أي نماذج مثبتة.</translation>
+        <translation type="vanished">يعمل Ollama، لكنه لم يبلغ عن أي نماذج مثبتة.</translation>
     </message>
     <message>
         <source>Ollama is running. Loaded {model_count} models.</source>
-        <translation>يعمل Ollama. تم تحميل {model_count} نموذجًا.</translation>
+        <translation type="vanished">يعمل Ollama. تم تحميل {model_count} نموذجًا.</translation>
     </message>
     <message>
         <source>Ollama model</source>
-        <translation>نموذج Ollama</translation>
+        <translation type="vanished">نموذج Ollama</translation>
     </message>
     <message>
         <source>Ollama reports installed models automatically</source>
-        <translation>يبلغ Ollama عن النماذج المثبتة تلقائيًا</translation>
+        <translation type="vanished">يبلغ Ollama عن النماذج المثبتة تلقائيًا</translation>
     </message>
     <message>
         <source>Ollama will be detected and checked automatically when the chat opens.</source>
-        <translation>سيتم اكتشاف Ollama والتحقق منه تلقائيًا عند فتح الدردشة.</translation>
+        <translation type="vanished">سيتم اكتشاف Ollama والتحقق منه تلقائيًا عند فتح الدردشة.</translation>
     </message>
     <message>
         <source>Pick or type an Ollama model</source>
-        <translation>اختر أو اكتب نموذج Ollama</translation>
+        <translation type="vanished">اختر أو اكتب نموذج Ollama</translation>
     </message>
     <message>
         <source>Query Ollama for models.</source>
-        <translation>استعلام Ollama عن النماذج.</translation>
+        <translation type="vanished">استعلام Ollama عن النماذج.</translation>
     </message>
     <message>
         <source>Refreshing models from Ollama...</source>
-        <translation>تحديث النماذج من Ollama...</translation>
+        <translation type="vanished">تحديث النماذج من Ollama...</translation>
     </message>
     <message>
         <source>Refreshing models from the configured backend...</source>
-        <translation>تحديث النماذج من الواجهة الخلفية المكوّنة...</translation>
+        <translation type="vanished">تحديث النماذج من الواجهة الخلفية المكوّنة...</translation>
     </message>
     <message>
         <source>Reply with one short greeting sentence. Say that VeraGrid AI is ready and Ollama is working with model {model_name}. Do not ask a question.</source>
-        <translation>الرد بجملة ترحيب قصيرة. قل إن ذكاء VeraGrid الاصطناعي جاهز وأن Ollama يعمل بنموذج {model_name}. لا تطرح سؤالاً.</translation>
+        <translation type="vanished">الرد بجملة ترحيب قصيرة. قل إن ذكاء VeraGrid الاصطناعي جاهز وأن Ollama يعمل بنموذج {model_name}. لا تطرح سؤالاً.</translation>
     </message>
     <message>
         <source>Running, but no installed models were reported.</source>
-        <translation>يعمل، ولكن لم يتم الإبلاغ عن أي نماذج مثبتة.</translation>
+        <translation type="vanished">يعمل، ولكن لم يتم الإبلاغ عن أي نماذج مثبتة.</translation>
     </message>
     <message>
         <source>Running. Using {model_name}.</source>
-        <translation>يعمل. يستخدم {model_name}.</translation>
+        <translation type="vanished">يعمل. يستخدم {model_name}.</translation>
     </message>
     <message>
         <source>Running. {model_count} installed models reported.</source>
-        <translation>يعمل. تم الإبلاغ عن {model_count} نموذجًا مثبتًا.</translation>
+        <translation type="vanished">يعمل. تم الإبلاغ عن {model_count} نموذجًا مثبتًا.</translation>
     </message>
     <message>
         <source>The Ollama base URL field is empty.</source>
-        <translation>حقل عنوان URL الأساسي لـ Ollama فارغ.</translation>
+        <translation type="vanished">حقل عنوان URL الأساسي لـ Ollama فارغ.</translation>
     </message>
     <message>
         <source>The base URL field is empty.</source>
-        <translation>حقل عنوان URL الأساسي فارغ.</translation>
+        <translation type="vanished">حقل عنوان URL الأساسي فارغ.</translation>
     </message>
     <message>
         <source>The model field is empty.</source>
-        <translation>حقل النموذج فارغ.</translation>
+        <translation type="vanished">حقل النموذج فارغ.</translation>
     </message>
     <message>
         <source>Turn completed.</source>
-        <translation>اكتمل الدور.</translation>
+        <translation type="vanished">اكتمل الدور.</translation>
     </message>
     <message>
         <source>VeraGrid checks Ollama automatically and uses the model reported by the local server.</source>
-        <translation>يقوم VeraGrid بالتحقق من Ollama تلقائيًا ويستخدم النموذج الذي يبلغه الخادم المحلي.</translation>
+        <translation type="vanished">يقوم VeraGrid بالتحقق من Ollama تلقائيًا ويستخدم النموذج الذي يبلغه الخادم المحلي.</translation>
     </message>
     <message>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
+    </message>
+</context>
+<context>
+    <name>AiConnectionSettingsWidget</name>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="13"/>
+        <source>AI connection</source>
+        <translation>اتصال الذكاء الاصطناعي</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="16"/>
+        <source>Local agent access</source>
+        <translation>الوصول بالوكيل المحلي</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="18"/>
+        <source>Connect a trusted coding agent to this open VeraGrid window. The agent can run Python with your permissions and change the project and files.</source>
+        <translation>قم بتوصيل وكيل برمجة موثوق بهذه النافذة المفتوحة في VeraGrid. يمكن للوكيل تشغيل Python بصلاحياتك وتغيير المشروع والملفات.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="19"/>
+        <source>Disconnected</source>
+        <translation>غير متصل</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="21"/>
+        <source>Enable AI agent connection</source>
+        <translation>تمكين اتصال وكيل الذكاء الاصطناعي</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="22"/>
+        <source>Copy connection instructions</source>
+        <translation>نسخ تعليمات الاتصال</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="23"/>
+        <source>Disconnect AI agent</source>
+        <translation>فصل وكيل الذكاء الاصطناعي</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="26"/>
+        <source>Enable the connection to see instructions for your agent.</source>
+        <translation>قم بتمكين الاتصال لرؤية تعليمات الوكيل الخاص بك.</translation>
     </message>
 </context>
 <context>
@@ -1226,6 +1254,21 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
     </message>
 </context>
 <context>
+    <name>CatalogueExportDialogue</name>
+    <message>
+        <source>Custom Catalogue Export</source>
+        <translation>تصدير الكتالوج المخصص</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>يصدّر</translation>
+    </message>
+    <message>
+        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
+        <translation>حفظ كتالوج معدات الدائرة في ملف كتالوج مخصص قابل لإعادة الاستخدام.</translation>
+    </message>
+</context>
+<context>
     <name>CatalogueGUI</name>
     <message>
         <source>Can&apos;t upload file</source>
@@ -1442,6 +1485,56 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
     </message>
 </context>
 <context>
+    <name>CimExportDialogue</name>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CIM Export</source>
+        <translation>تصدير CIM</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a CIM XML file (.xml).</source>
+        <translation>تصدير الدائرة النشطة إلى ملف CIM XML (.xml).</translation>
+    </message>
+</context>
+<context>
+    <name>CimImportDialogue</name>
+    <message>
+        <source>CIM (*.xml *.zip)</source>
+        <translation>CIM (*.xml *.zip)</translation>
+    </message>
+    <message>
+        <source>CIM Import</source>
+        <translation>استيراد CIM</translation>
+    </message>
+    <message>
+        <source>CIM XML files must have different names, even when selected from different folders.</source>
+        <translation>يجب أن يكون لملفات CIM XML أسماء مختلفة، حتى عند اختيارها من مجلدات مختلفة.</translation>
+    </message>
+    <message>
+        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
+        <translation>يجب أن تستخدم أرشيفات CIM ZIP الامتداد .xml بأحرف صغيرة لكل ملف XML.</translation>
+    </message>
+    <message>
+        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
+        <translation>استيراد ملفات CIM XML (.xml) أو أرشيفات ZIP (.zip) إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>No CIM XML files found in {file_name}.</source>
+        <translation>لم يتم العثور على ملفات CIM XML في {file_name}.</translation>
+    </message>
+    <message>
+        <source>Select CIM files first.</source>
+        <translation>يرجى تحديد ملفات CIM أولاً.</translation>
+    </message>
+    <message>
+        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
+        <translation>تحتوي ملفات CIM المحددة على إدخالات XML بنفس المسار. يرجى اختيار ملفات ذات مسارات XML متميزة.</translation>
+    </message>
+</context>
+<context>
     <name>ClusteringSettingsWidget</name>
     <message>
         <location filename="../Settings/clustering_settings_ui.ui" line="122"/>
@@ -1576,6 +1669,37 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
     <message>
         <source>Save file</source>
         <translation>احفظ الملف</translation>
+    </message>
+</context>
+<context>
+    <name>ComponentCatalogueImportDialogue</name>
+    <message>
+        <source>Catalogue (*.xlsx)</source>
+        <translation>الكتالوج (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Component Catalogue Import</source>
+        <translation>استيراد كتالوج المكونات</translation>
+    </message>
+    <message>
+        <source>Could not import catalogue: {error}</source>
+        <translation>تعذّر استيراد الكتالوج: {error}</translation>
+    </message>
+    <message>
+        <source>Import a custom component catalogue from an Excel workbook.</source>
+        <translation>استيراد كتالوج مكونات مخصص من مصنف Excel.</translation>
+    </message>
+    <message>
+        <source>Select a catalogue workbook first.</source>
+        <translation>يرجى تحديد مصنف الكتالوج أولاً.</translation>
+    </message>
+    <message>
+        <source>Select component catalogue</source>
+        <translation>تحديد كتالوج المكونات</translation>
+    </message>
+    <message>
+        <source>The catalogue file does not exist.</source>
+        <translation>ملف الكتالوج غير موجود.</translation>
     </message>
 </context>
 <context>
@@ -2169,6 +2293,44 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
     <message>
         <source>add Short circuit</source>
         <translation>إضافة ماس كهربائى</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesExportDialogue</name>
+    <message>
+        <source>Contingencies Export</source>
+        <translation>تصدير الظروف الطارئة</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>يصدّر</translation>
+    </message>
+    <message>
+        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
+        <translation>تصدير الظروف الطارئة للدائرة ومجموعات الظروف الطارئة إلى ملف JSON (.json).</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesImportDialogue</name>
+    <message>
+        <source>Contingencies Import</source>
+        <translation>استيراد الظروف الطارئة</translation>
+    </message>
+    <message>
+        <source>Import contingencies and contingency groups from a JSON file.</source>
+        <translation>استيراد الظروف الطارئة ومجموعات الظروف الطارئة من ملف JSON.</translation>
+    </message>
+    <message>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>Select a contingencies file first.</source>
+        <translation>يرجى تحديد ملف الظروف الطارئة أولاً.</translation>
+    </message>
+    <message>
+        <source>Select contingencies</source>
+        <translation>تحديد الظروف الطارئة</translation>
     </message>
 </context>
 <context>
@@ -3062,7 +3224,7 @@ Use the schematic instead.</source>
 استخدم المخطط بدلاً من ذلك.</translation>
     </message>
     <message>
-        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don't knowwhat you are doing. 
+        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don&apos;t knowwhat you are doing. 
 Are you sure?</source>
         <translation>سيؤدي هذا إلى حذف جميع المحطات وعناصرها المتصلة التي لم يتم تحديدها. لا يمكن التراجع عن هذا وهو أمر خطير إذا كنت لا تعرف ما تفعله. 
 هل أنت متأكد؟</translation>
@@ -3541,6 +3703,25 @@ Are you sure?</source>
         <location filename="../DeviceEditors/DcLineEditor/dc_line_editor_gui.ui" line="98"/>
         <source>Accept</source>
         <translation>يقبل</translation>
+    </message>
+</context>
+<context>
+    <name>DeltaImportDialogue</name>
+    <message>
+        <source>Select a differential file first.</source>
+        <translation>يرجى تحديد ملف التفاضل أولاً.</translation>
+    </message>
+    <message>
+        <source>Select changes to merge into the current base circuit.</source>
+        <translation>تحديد التغييرات المراد دمجها في الدائرة الأساسية الحالية.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Differential Import</source>
+        <translation>استيراد التفاضل في VeraGrid</translation>
+    </message>
+    <message>
+        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
+        <translation>تفاضل VeraGrid (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -4296,8 +4477,8 @@ Are you sure?</source>
         <translation>إضافة المحدد إلى الإجراء التصحيحي</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation>هل أنت متأكد أنك تريد حذف المجلد '{0}' وجميع محتوياته؟</translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>هل أنت متأكد أنك تريد حذف المجلد &apos;{0}&apos; وجميع محتوياته؟</translation>
     </message>
     <message>
         <source>Cannot group: no buses have the selected association.</source>
@@ -4356,10 +4537,10 @@ Are you sure?</source>
         <translation>دمج الأبناء</translation>
     </message>
     <message>
-        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
+        <source>Merge {child_count} child scenario(s) into &apos;{scenario_name}&apos;?
 
 This will remove the direct child scenarios after their changes are applied.</source>
-        <translation>هل تريد دمج {child_count} سيناريو فرعي في '{scenario_name}'؟
+        <translation>هل تريد دمج {child_count} سيناريو فرعي في &apos;{scenario_name}&apos;؟
 
 سيؤدي هذا إلى إزالة السيناريوهات الفرعية المباشرة بعد تطبيق تغييراتها.</translation>
     </message>
@@ -4976,6 +5157,25 @@ This will remove the direct child scenarios after their changes are applied.</so
         <location filename="../SystemScaler/system_scaler_ui.ui" line="174"/>
         <source>Plot the proposed scaling</source>
         <translation>ارسم القياس المقترح</translation>
+    </message>
+</context>
+<context>
+    <name>DpxImportDialogue</name>
+    <message>
+        <source>DPX (*.dpx *.DPX)</source>
+        <translation>DPX (*.dpx *.DPX)</translation>
+    </message>
+    <message>
+        <source>DPX Import</source>
+        <translation>استيراد DPX</translation>
+    </message>
+    <message>
+        <source>Import a DPX file into VeraGrid.</source>
+        <translation>استيراد ملف DPX إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select a DPX file first.</source>
+        <translation>يرجى تحديد ملف DPX أولاً.</translation>
     </message>
 </context>
 <context>
@@ -6998,6 +7198,25 @@ Do you want to continue?</translation>
     </message>
 </context>
 <context>
+    <name>EpcImportDialogue</name>
+    <message>
+        <source>GE PSLF EPC (*.epc *.EPC)</source>
+        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
+    </message>
+    <message>
+        <source>GE PSLF EPC Import</source>
+        <translation>استيراد GE PSLF EPC</translation>
+    </message>
+    <message>
+        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
+        <translation>استيراد ملف General Electric PSLF EPC إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select a GE PSLF EPC file first.</source>
+        <translation>يرجى تحديد ملف GE PSLF EPC أولاً.</translation>
+    </message>
+</context>
+<context>
     <name>EquationLatexModel</name>
     <message>
         <source>Equation</source>
@@ -7006,6 +7225,71 @@ Do you want to continue?</translation>
     <message>
         <source>Type</source>
         <translation type="vanished">النوع</translation>
+    </message>
+</context>
+<context>
+    <name>EurostagImportDialogue</name>
+    <message>
+        <source>Eurostag Import</source>
+        <translation>استيراد Eurostag</translation>
+    </message>
+    <message>
+        <source>Eurostag dynamic data (*.dta *.DTA)</source>
+        <translation>بيانات Eurostag الديناميكية (*.dta *.DTA)</translation>
+    </message>
+    <message>
+        <source>Eurostag network (*.ech *.ECH)</source>
+        <translation>شبكة Eurostag (*.ech *.ECH)</translation>
+    </message>
+    <message>
+        <source>Select Eurostag dynamic data</source>
+        <translation>تحديد بيانات Eurostag الديناميكية</translation>
+    </message>
+    <message>
+        <source>Select Eurostag network</source>
+        <translation>تحديد شبكة Eurostag</translation>
+    </message>
+    <message>
+        <source>Select one .ech file and one .dta file.</source>
+        <translation>حدد ملف .ech وملف .dta واحدًا.</translation>
+    </message>
+    <message>
+        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
+        <translation>حدد ملف شبكة Eurostag (.ech) وملف البيانات الديناميكية (.dta).</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelExportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx)</source>
+        <translation>اكسل (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
+        <translation>تصدير الدائرة النشطة إلى مصنف Excel الخاص بـ VeraGrid (.xlsx).</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Export</source>
+        <translation>تصدير Microsoft Excel</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelImportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx *.xls)</source>
+        <translation>Excel (*.xlsx *.xls)</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
+        <translation>استيراد مصنف Excel الخاص بـ VeraGrid (.xlsx, .xls) إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Import</source>
+        <translation>استيراد Microsoft Excel</translation>
+    </message>
+    <message>
+        <source>Select an Excel file first.</source>
+        <translation>يرجى تحديد ملف Excel أولاً.</translation>
     </message>
 </context>
 <context>
@@ -7079,6 +7363,85 @@ select the expected processing format</source>
     <message>
         <source>Convert fluid path</source>
         <translation>تحويل مسار المائع</translation>
+    </message>
+</context>
+<context>
+    <name>FmuImportDialogue</name>
+    <message>
+        <source>Could not import {file}: {error}</source>
+        <translation>تعذر استيراد {file}: {error}</translation>
+    </message>
+    <message>
+        <source>Could not inspect FMU: {error}</source>
+        <translation>تعذر فحص FMU: {error}</translation>
+    </message>
+    <message>
+        <source>FMU Model Import</source>
+        <translation>استيراد نموذج FMU</translation>
+    </message>
+    <message>
+        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
+        <translation>نماذج ومكتبات FMU (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
+    </message>
+    <message>
+        <source>More than one library matches the same FMU platform.</source>
+        <translation>تطابق أكثر من مكتبة مع منصة FMU نفسها.</translation>
+    </message>
+    <message>
+        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid&apos;s data folder and referenced by the project.</source>
+        <translation>حدد أرشيفات FMU والمكتبات المطابقة الاختيارية (.so، .dll، .dylib). يتم تخزين الأرشيفات المزدوجة في مجلد بيانات VeraGrid ويتم الإشارة إليها بواسطة المشروع.</translation>
+    </message>
+    <message>
+        <source>Select FMUs and libraries</source>
+        <translation>تحديد نماذج ومكتبات FMU</translation>
+    </message>
+    <message>
+        <source>Select an FMU file first.</source>
+        <translation>يرجى تحديد ملف FMU أولاً.</translation>
+    </message>
+    <message>
+        <source>Select an FMU for each library.</source>
+        <translation>حدد نموذج FMU لكل مكتبة.</translation>
+    </message>
+    <message>
+        <source>The FMU model identifier is invalid.</source>
+        <translation>معرّف نموذج FMU غير صالح.</translation>
+    </message>
+    <message>
+        <source>The library name must identify one FMU interface.</source>
+        <translation>يجب أن يحدد اسم المكتبة واجهة FMU واحدة.</translation>
+    </message>
+    <message>
+        <source>The selected Linux library is not a valid ELF file.</source>
+        <translation>المكتبة المحددة لنظام Linux ليست ملف ELF صالحًا.</translation>
+    </message>
+    <message>
+        <source>The selected macOS library has an invalid Mach-O header.</source>
+        <translation>تحتوي المكتبة المحددة لنظام macOS على رأس Mach-O غير صالح.</translation>
+    </message>
+    <message>
+        <source>The universal macOS library has an invalid architecture table.</source>
+        <translation>تحتوي المكتبة الشاملة لنظام macOS على جدول بنية غير صالح.</translation>
+    </message>
+    <message>
+        <source>Unsupported Linux library architecture.</source>
+        <translation>بنية مكتبة Linux غير مدعومة.</translation>
+    </message>
+    <message>
+        <source>Unsupported Windows library architecture.</source>
+        <translation>بنية مكتبة Windows غير مدعومة.</translation>
+    </message>
+    <message>
+        <source>Unsupported library type.</source>
+        <translation>نوع مكتبة غير مدعوم.</translation>
+    </message>
+    <message>
+        <source>Unsupported macOS library architecture.</source>
+        <translation>بنية مكتبة macOS غير مدعومة.</translation>
+    </message>
+    <message>
+        <source>{file} must match exactly one FMU name or model identifier.</source>
+        <translation>يجب أن يتطابق {file} تمامًا مع اسم FMU واحد أو معرّف نموذج.</translation>
     </message>
 </context>
 <context>
@@ -8214,6 +8577,40 @@ East: {2:.4f}  North: {3:.4f}</source>
     </message>
 </context>
 <context>
+    <name>H5ExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
+        <translation>تصدير الدائرة النشطة إلى ملف HDF5 الخاص بـ VeraGrid (.gch5).</translation>
+    </message>
+    <message>
+        <source>HDF5 Export</source>
+        <translation>تصدير HDF5</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+</context>
+<context>
+    <name>H5ImportDialogue</name>
+    <message>
+        <source>HDF5 Import</source>
+        <translation>استيراد HDF5</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
+        <translation>استيراد ملف HDF5 الخاص بـ VeraGrid (.gch5, .h5) إلى VeraGrid. يتطلب PyTables.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid HDF5 file first.</source>
+        <translation>يرجى تحديد ملف HDF5 الخاص بـ VeraGrid أولاً.</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
+        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
+    </message>
+</context>
+<context>
     <name>HarmonicSpectrumEditor</name>
     <message>
         <source>Harmonic order</source>
@@ -8316,6 +8713,25 @@ East: {2:.4f}  North: {3:.4f}</source>
     <message>
         <source>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</source>
         <translation>هل تريد تغيير خط HvdcLine بواسطة 2 محول VSC + 1 خط DC؟</translation>
+    </message>
+</context>
+<context>
+    <name>IidmImportDialogue</name>
+    <message>
+        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
+        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
+    </message>
+    <message>
+        <source>IIDM Import</source>
+        <translation>استيراد IIDM</translation>
+    </message>
+    <message>
+        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
+        <translation>استيراد ملف شبكة PowSyBl (.xiidm, .xiidm.bz2, .iidm, .xml) إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select an IIDM file first.</source>
+        <translation>يرجى تحديد ملف IIDM أولاً.</translation>
     </message>
 </context>
 <context>
@@ -8992,6 +9408,40 @@ Cancel and retry?</source>
     <message>
         <source>The {window_name} window must stay inside the configured sweep band.</source>
         <translation type="vanished">يجب أن تظل نافذة {window_name} داخل نطاق المسح المحدد.</translation>
+    </message>
+</context>
+<context>
+    <name>JsonExportDialogue</name>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>Electrical Json V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
+        <translation>تصدير الدائرة النشطة إلى ملف JSON كهربائي V3 (.ejson3).</translation>
+    </message>
+    <message>
+        <source>JSON Export</source>
+        <translation>تصدير JSON</translation>
+    </message>
+</context>
+<context>
+    <name>JsonImportDialogue</name>
+    <message>
+        <source>Electrical Json (*.ejson3 *.json)</source>
+        <translation>JSON الكهربائي (*.ejson3 *.json)</translation>
+    </message>
+    <message>
+        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
+        <translation>استيراد ملف JSON كهربائي v3 (.ejson3) أو JSON قديم (.json).</translation>
+    </message>
+    <message>
+        <source>JSON Import</source>
+        <translation>استيراد JSON</translation>
+    </message>
+    <message>
+        <source>Select a JSON file first.</source>
+        <translation>يرجى تحديد ملف JSON أولاً.</translation>
     </message>
 </context>
 <context>
@@ -11553,6 +12003,25 @@ EMT templates created: {emt}</source>
     </message>
 </context>
 <context>
+    <name>MatpowerImportDialogue</name>
+    <message>
+        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
+        <translation>استيراد ملف حالة MATPOWER (.m) إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
+        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
+    </message>
+    <message>
+        <source>MATPOWER Import</source>
+        <translation>استيراد MATPOWER</translation>
+    </message>
+    <message>
+        <source>Select a MATPOWER file first.</source>
+        <translation>حدد ملف MATPOWER أولاً.</translation>
+    </message>
+</context>
+<context>
     <name>MeasurementsDialog</name>
     <message>
         <location filename="../DynamicModelEditor/Editor/ElementDialogues/MeasurementsDialog/measurements_dialog_ui.ui" line="14"/>
@@ -11613,6 +12082,29 @@ EMT templates created: {emt}</source>
 Cancel it and close the window?</source>
         <translation>هناك إجراء استيراد قيد التشغيل.
 هل تريد إلغاؤه وإغلاق النافذة؟</translation>
+    </message>
+</context>
+<context>
+    <name>NativeDllImportDialogue</name>
+    <message>
+        <source>IEEE / CIGRE DLL Import</source>
+        <translation>استيراد DLL الخاص بـ IEEE / CIGRE</translation>
+    </message>
+    <message>
+        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
+        <translation>استيراد النماذج الديناميكية للمصنع لنظام Windows (.dll) أو Linux (.so).</translation>
+    </message>
+    <message>
+        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
+        <translation>المكتبات الأصلية (*.dll *.DLL *.so *.SO)</translation>
+    </message>
+    <message>
+        <source>Select a native library first.</source>
+        <translation>حدد مكتبة أصلية أولاً.</translation>
+    </message>
+    <message>
+        <source>Select manufacturer library</source>
+        <translation>تحديد مكتبة الشركة المصنعة</translation>
     </message>
 </context>
 <context>
@@ -11919,6 +12411,25 @@ Cancel it and close the window?</source>
     <message>
         <source>Sort Z to A</source>
         <translation>الفرز من ي إلى أ</translation>
+    </message>
+</context>
+<context>
+    <name>OpenDssImportDialogue</name>
+    <message>
+        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
+        <translation>استيراد ملف رئيسي لـ OpenDSS إلى VeraGrid. يتطلب OpenDSSDirect.py.</translation>
+    </message>
+    <message>
+        <source>OpenDSS (*.dss)</source>
+        <translation>OpenDSS (*.dss)</translation>
+    </message>
+    <message>
+        <source>OpenDSS Import</source>
+        <translation>استيراد OpenDSS</translation>
+    </message>
+    <message>
+        <source>Select an OpenDSS master file first.</source>
+        <translation>حدد ملف رئيسي لـ OpenDSS أولاً.</translation>
     </message>
 </context>
 <context>
@@ -12342,6 +12853,63 @@ Cancel it and close the window?</source>
     </message>
 </context>
 <context>
+    <name>PandapowerImportDialogue</name>
+    <message>
+        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
+        <translation>استيراد ملف شبكة pandapower (.json, .p, .sqlite, .xlsx) إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
+        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Pandapower Import</source>
+        <translation>استيراد Pandapower</translation>
+    </message>
+    <message>
+        <source>Select a pandapower file first.</source>
+        <translation>حدد ملف pandapower أولاً.</translation>
+    </message>
+</context>
+<context>
+    <name>PgmExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
+        <translation>تصدير الدائرة النشطة إلى ملف نموذج شبكة الطاقة (.pgm).</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>نموذج شبكة الطاقة غير متاح: {reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>نماذج شبكة الطاقة (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Export</source>
+        <translation>تصدير نماذج شبكة الطاقة</translation>
+    </message>
+</context>
+<context>
+    <name>PgmImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
+        <translation>استيراد ملف نموذج شبكة الطاقة المُصدَّر من VeraGrid (.pgm). لا يحتوي الملف على طوابع زمنية للطاقة الأساسية أو التردد أو الملف الشخصي؛ أدخل هذه القيم أدناه.</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm *.PGM)</source>
+        <translation>نماذج شبكة الطاقة (*.pgm *.PGM)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Import</source>
+        <translation>استيراد نماذج شبكة الطاقة</translation>
+    </message>
+    <message>
+        <source>Select a Power Grid Model file first.</source>
+        <translation>حدد ملف نموذج شبكة الطاقة أولاً.</translation>
+    </message>
+</context>
+<context>
     <name>PictureSettingsWindow</name>
     <message>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
@@ -12357,6 +12925,37 @@ Cancel it and close the window?</source>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
         <source>Colour results</source>
         <translation>تلوين النتائج</translation>
+    </message>
+</context>
+<context>
+    <name>PlexosImportDialogue</name>
+    <message>
+        <source>PLEXOS Import</source>
+        <translation>استيراد PLEXOS</translation>
+    </message>
+    <message>
+        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
+        <translation>مشروع PLEXOS (*.xml *.zip *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS project</source>
+        <translation>تحديد مشروع PLEXOS</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS results folder</source>
+        <translation>تحديد مجلد نتائج PLEXOS</translation>
+    </message>
+    <message>
+        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
+        <translation>تحديد مشروع PLEXOS. مجلد النتائج المُصدَّر اختياري؛ إذا تم توفيره، فيجب أن يحتوي على ملفات CSV لتوليد الفترة وتحميل العقدة.</translation>
+    </message>
+    <message>
+        <source>Select an existing PLEXOS project file.</source>
+        <translation>تحديد ملف مشروع PLEXOS موجود.</translation>
+    </message>
+    <message>
+        <source>The results folder must contain the generation and node-load CSV files.</source>
+        <translation>يجب أن يحتوي مجلد النتائج على ملفات CSV لتوليد الطاقة وتحميل العقدة.</translation>
     </message>
 </context>
 <context>
@@ -13074,6 +13673,21 @@ Consider loading a valid source of data.</source>
     </message>
 </context>
 <context>
+    <name>ProfilesExportDialogue</name>
+    <message>
+        <source>Device Profiles Export</source>
+        <translation>تصدير ملفات تعريف الأجهزة</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>يصدّر</translation>
+    </message>
+    <message>
+        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
+        <translation>تصدير جميع ملفات تعريف السلاسل الزمنية للأجهزة إلى مصنف Excel (.xlsx).</translation>
+    </message>
+</context>
+<context>
     <name>ProtectionCoordinationDialog</name>
     <message>
         <source>Add at least one pair.</source>
@@ -13706,6 +14320,44 @@ Consider loading a valid source of data.</source>
     </message>
 </context>
 <context>
+    <name>PwfImportDialogue</name>
+    <message>
+        <source>ANAREDE PWF (*.pwf *.PWF)</source>
+        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
+    </message>
+    <message>
+        <source>ANAREDE PWF Import</source>
+        <translation>استيراد ANAREDE PWF</translation>
+    </message>
+    <message>
+        <source>Import a ANAREDE PWF file into VeraGrid.</source>
+        <translation>استيراد ملف ANAREDE PWF إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select an ANAREDE PWF file first.</source>
+        <translation>حدد ملف ANAREDE PWF أولاً.</translation>
+    </message>
+</context>
+<context>
+    <name>PypsaImportDialogue</name>
+    <message>
+        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
+        <translation>استيراد شبكة PyPSA NetCDF أو HDF5. يتطلب HDF5 مكتبة PyTables.</translation>
+    </message>
+    <message>
+        <source>PyPSA Import</source>
+        <translation>استيراد PyPSA</translation>
+    </message>
+    <message>
+        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
+        <translation>شبكات PyPSA (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
+    </message>
+    <message>
+        <source>Select a PyPSA NetCDF or HDF5 file.</source>
+        <translation>تحديد ملف PyPSA NetCDF أو HDF5.</translation>
+    </message>
+</context>
+<context>
     <name>PythonConsole</name>
     <message>
         <source>Copy</source>
@@ -13907,6 +14559,21 @@ Consider loading a valid source of data.</source>
         <location filename="../Settings/reliability_settings_ui.ui" line="166"/>
         <source>Method</source>
         <translation>طريقة</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsExportDialogue</name>
+    <message>
+        <source>Export</source>
+        <translation>يصدّر</translation>
+    </message>
+    <message>
+        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
+        <translation>تصدير جميع نتائج المحاكاة المتاحة إلى أرشيف ZIP واحد (.zip).</translation>
+    </message>
+    <message>
+        <source>Simulation Results Export</source>
+        <translation>تصدير نتائج المحاكاة</translation>
     </message>
 </context>
 <context>
@@ -14967,6 +15634,21 @@ Are you ok with potentially waiting a lot?</source>
     <message>
         <source>Validate runtime logic</source>
         <translation type="vanished">التحقق من منطق التشغيل</translation>
+    </message>
+</context>
+<context>
+    <name>ScenarioExportDialogue</name>
+    <message>
+        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
+        <translation>تصدير السيناريو العشوائي المحدد إلى ملف .veragrid مستقل.</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid Scenario Export</source>
+        <translation>تصدير سيناريو VeraGrid</translation>
     </message>
 </context>
 <context>
@@ -16764,6 +17446,18 @@ Monte Carlo power flow results:</source>
         <source>Topology</source>
         <translation>الطوبولوجيا</translation>
     </message>
+    <message>
+        <source>AI connection</source>
+        <translation>اتصال الذكاء الاصطناعي</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>متصل</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>غير متصل</translation>
+    </message>
 </context>
 <context>
     <name>ShortCircuitSelector</name>
@@ -17866,6 +18560,40 @@ Modify the number of clusters in the ML settings.</source>
     </message>
 </context>
 <context>
+    <name>SqliteExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
+        <translation>تصدير الدائرة النشطة إلى قاعدة بيانات SQLite الخاصة بـ VeraGrid (.sqlite).</translation>
+    </message>
+    <message>
+        <source>SQLite Export</source>
+        <translation>تصدير SQLite</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
+        <translation>استيراد قاعدة بيانات SQLite الخاصة بـ VeraGrid (.sqlite) إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>SQLite Import</source>
+        <translation>استيراد SQLite</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid SQLite file first.</source>
+        <translation>حدد ملف SQLite الخاص بـ VeraGrid أولاً.</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
     <name>SsscDeviceEditor</name>
     <message>
         <source>SSSC editor</source>
@@ -18421,6 +19149,29 @@ Continue with the conversion?</source>
 RMS phasor connections are not equivalent to EMT instantaneous three-phase ABC connections. This conversion is intended only for domain-independent blocks, such as controllers.
 
 Continue with the conversion?</translation>
+    </message>
+</context>
+<context>
+    <name>SymbolicBlocksImportDialogue</name>
+    <message>
+        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
+        <translation>استيراد القوالب الرمزية من ملفات .vgblock أو .veragrid.</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source first.</source>
+        <translation>حدد مصدرًا رمزيًا أولاً.</translation>
+    </message>
+    <message>
+        <source>Select symbolic templates</source>
+        <translation>تحديد القوالب الرمزية</translation>
+    </message>
+    <message>
+        <source>Symbolic Blocks Import</source>
+        <translation>استيراد الكتل الرمزية</translation>
+    </message>
+    <message>
+        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
+        <translation>مصادر رمزية (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
     </message>
 </context>
 <context>
@@ -19319,6 +20070,25 @@ You need to load or create a grid!</source>
     </message>
 </context>
 <context>
+    <name>UcteImportDialogue</name>
+    <message>
+        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
+        <translation>استيراد ملف تبادل شبكة UCTE (.uct) إلى VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select a UCTE file first.</source>
+        <translation>حدد ملف UCTE أولاً.</translation>
+    </message>
+    <message>
+        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
+        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
+    </message>
+    <message>
+        <source>UCTE Import</source>
+        <translation>استيراد UCTE</translation>
+    </message>
+</context>
+<context>
     <name>UndergroundCableBuilderDialog</name>
     <message>
         <location filename="../DeviceEditors/UndergroundCableBuilder/underground_cable_builder.ui" line="19"/>
@@ -19682,6 +20452,25 @@ You need to load or create a grid!</source>
     <message>
         <source>{check_count} checks · {issue_section_count} checks with issues · {finding_count} findings</source>
         <translation>{check_count} فحص · {issue_section_count} فحص بها مشكلات · {finding_count} نتائج</translation>
+    </message>
+</context>
+<context>
+    <name>VeraGridImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid or legacy GridCal project.</source>
+        <translation>استيراد مشروع VeraGrid أو GridCal القديم.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid project first.</source>
+        <translation>حدد مشروع VeraGrid أولاً.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Project Import</source>
+        <translation>استيراد مشروع VeraGrid</translation>
+    </message>
+    <message>
+        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
+        <translation>مشاريع VeraGrid (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -20629,8 +21418,8 @@ The results are needed to initialize this simulation.</source>
         <translation>تحميل النتائج من القرص</translation>
     </message>
     <message>
-        <source>Loaded '{study_name}' results from disk</source>
-        <translation>تم تحميل نتائج '{study_name}' من القرص</translation>
+        <source>Loaded &apos;{study_name}&apos; results from disk</source>
+        <translation>تم تحميل نتائج &apos;{study_name}&apos; من القرص</translation>
     </message>
     <message>
         <source>No file driver declared :/</source>
@@ -20782,7 +21571,7 @@ The results are needed to initialize this simulation.</source>
     </message>
     <message>
         <source>Wait until the AI operation finishes before replacing the project.</source>
-        <translation>الرجاء الانتظار حتى تنتهي عملية الذكاء الاصطناعي قبل استبدال المشروع.</translation>
+        <translation type="vanished">الرجاء الانتظار حتى تنتهي عملية الذكاء الاصطناعي قبل استبدال المشروع.</translation>
     </message>
     <message>
         <source>Zip file (*.zip)</source>
@@ -20799,6 +21588,26 @@ The results are needed to initialize this simulation.</source>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
         <translation>{name} {version} يتطلب VeraGrid {veragrid_version}</translation>
+    </message>
+    <message>
+        <source>AI connection</source>
+        <translation>اتصال الذكاء الاصطناعي</translation>
+    </message>
+    <message>
+        <source>Allow a local AI agent to run Python in this VeraGrid session? It will have your user permissions and can change the open project and files.</source>
+        <translation>هل تسمح لوكيل ذكاء اصطناعي محلي بتشغيل Python في جلسة VeraGrid هذه؟ سيكون لديه صلاحيات المستخدم الخاصة بك ويمكنه تغيير المشروع والملفات المفتوحة.</translation>
+    </message>
+    <message>
+        <source>Connect AI agent</source>
+        <translation>توصيل وكيل الذكاء الاصطناعي</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>متصل</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>غير متصل</translation>
     </message>
 </context>
 <context>
@@ -23544,48 +24353,48 @@ The results are needed to initialize this simulation.</source>
         <translation>TCSC</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (0)</source>
-        <translation>زاوية التيار الفرعي "من" (0)</translation>
+        <source>Branch current angle &quot;from&quot; (0)</source>
+        <translation>زاوية التيار الفرعي &quot;من&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (1)</source>
-        <translation>زاوية التيار الفرعي "من" (1)</translation>
+        <source>Branch current angle &quot;from&quot; (1)</source>
+        <translation>زاوية التيار الفرعي &quot;من&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (2)</source>
-        <translation>زاوية التيار الفرعي "من" (2)</translation>
+        <source>Branch current angle &quot;from&quot; (2)</source>
+        <translation>زاوية التيار الفرعي &quot;من&quot; (2)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (0)</source>
-        <translation>وحدة التيار الفرعي "من" (0)</translation>
+        <source>Branch current module &quot;from&quot; (0)</source>
+        <translation>وحدة التيار الفرعي &quot;من&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (1)</source>
-        <translation>وحدة التيار الفرعي "من" (1)</translation>
+        <source>Branch current module &quot;from&quot; (1)</source>
+        <translation>وحدة التيار الفرعي &quot;من&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (2)</source>
-        <translation>وحدة التيار الفرعي "من" (2)</translation>
+        <source>Branch current module &quot;from&quot; (2)</source>
+        <translation>وحدة التيار الفرعي &quot;من&quot; (2)</translation>
     </message>
     <message>
-        <source>Imf: Current module "from"</source>
-        <translation>Imf: وحدة التيار "من"</translation>
+        <source>Imf: Current module &quot;from&quot;</source>
+        <translation>Imf: وحدة التيار &quot;من&quot;</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" A</source>
-        <translation>Imf: وحدة التيار "من" A</translation>
+        <source>Imf: Current module &quot;from&quot; A</source>
+        <translation>Imf: وحدة التيار &quot;من&quot; A</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" B</source>
-        <translation>Imf: وحدة التيار "من" B</translation>
+        <source>Imf: Current module &quot;from&quot; B</source>
+        <translation>Imf: وحدة التيار &quot;من&quot; B</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" C</source>
-        <translation>Imf: وحدة التيار "من" C</translation>
+        <source>Imf: Current module &quot;from&quot; C</source>
+        <translation>Imf: وحدة التيار &quot;من&quot; C</translation>
     </message>
     <message>
-        <source>Imt: Current module "to"</source>
-        <translation>Imt: وحدة التيار "إلى"</translation>
+        <source>Imt: Current module &quot;to&quot;</source>
+        <translation>Imt: وحدة التيار &quot;إلى&quot;</translation>
     </message>
     <message>
         <source>Short circuit current angle</source>
@@ -23620,24 +24429,24 @@ The results are needed to initialize this simulation.</source>
         <translation>مقدار تيار القصر C</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from"</source>
-        <translation>θIf: زاوية التيار "من"</translation>
+        <source>θIf: Current angle &quot;from&quot;</source>
+        <translation>θIf: زاوية التيار &quot;من&quot;</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" A</source>
-        <translation>θIf: زاوية التيار "من" A</translation>
+        <source>θIf: Current angle &quot;from&quot; A</source>
+        <translation>θIf: زاوية التيار &quot;من&quot; A</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" B</source>
-        <translation>θIf: زاوية التيار "من" B</translation>
+        <source>θIf: Current angle &quot;from&quot; B</source>
+        <translation>θIf: زاوية التيار &quot;من&quot; B</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" C</source>
-        <translation>θIf: زاوية التيار "من" C</translation>
+        <source>θIf: Current angle &quot;from&quot; C</source>
+        <translation>θIf: زاوية التيار &quot;من&quot; C</translation>
     </message>
     <message>
-        <source>θIt: Current angle "to"</source>
-        <translation>θIt: زاوية التيار "إلى"</translation>
+        <source>θIt: Current angle &quot;to&quot;</source>
+        <translation>θIt: زاوية التيار &quot;إلى&quot;</translation>
     </message>
 </context>
 <context>
@@ -23883,6 +24692,13 @@ The results are needed to initialize this simulation.</source>
     <message>
         <source>Wind turbine power curve</source>
         <translation>منحنى طاقة توربينات الرياح</translation>
+    </message>
+</context>
+<context>
+    <name>WindowManager</name>
+    <message>
+        <source>Detach tab</source>
+        <translation>فصل علامة التبويب</translation>
     </message>
 </context>
 <context>
@@ -24312,7 +25128,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">فتح نافذة البرمجة النصية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="674"/>
+        <location filename="../Main/MainWindow.ui" line="673"/>
         <source>Compiled arrays</source>
         <translation>المصفوفات المجمعة</translation>
     </message>
@@ -24349,7 +25165,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">اكتب هنا تعليقاتك حول النموذج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1667"/>
+        <location filename="../Main/MainWindow.ui" line="1666"/>
         <source>Results</source>
         <translation>نتائج</translation>
     </message>
@@ -24426,37 +25242,36 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">فتح الواجهة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1586"/>
+        <location filename="../Main/MainWindow.ui" line="1585"/>
         <source>Add RMS event</source>
         <translation>إضافة حدث RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1589"/>
+        <location filename="../Main/MainWindow.ui" line="1588"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إضافة حدث RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الأحداث الديناميكية مع تفضيل أحداث RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1718"/>
+        <location filename="../Main/MainWindow.ui" line="1717"/>
         <source>Candidate investment generator</source>
         <translation>مولد الاستثمار المرشح</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1721"/>
+        <location filename="../Main/MainWindow.ui" line="1720"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1781"/>
         <source>AI Chat</source>
-        <translation>الدردشة بالذكاء الاصطناعي</translation>
+        <translation type="vanished">الدردشة بالذكاء الاصطناعي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1814"/>
+        <location filename="../Main/MainWindow.ui" line="1798"/>
         <source>Add EMT event</source>
         <translation>إضافة حدث EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1817"/>
+        <location filename="../Main/MainWindow.ui" line="1801"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إضافة حدث EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الأحداث الديناميكية مع تفضيل أحداث EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24465,7 +25280,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">محرر النماذج الديناميكية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1856"/>
+        <location filename="../Main/MainWindow.ui" line="1840"/>
         <source>Community chat</source>
         <translation>دردشة المجتمع</translation>
     </message>
@@ -24866,7 +25681,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">هدف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="512"/>
+        <location filename="../Main/MainWindow.ui" line="511"/>
         <source>Continuation power flow</source>
         <translation>استمرار تدفق الطاقة</translation>
     </message>
@@ -24891,7 +25706,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">الركود الثابت</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1604"/>
+        <location filename="../Main/MainWindow.ui" line="1603"/>
         <source>State estimation</source>
         <translation>تقدير الدولة</translation>
     </message>
@@ -25128,7 +25943,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1883"/>
+        <location filename="../Main/MainWindow.ui" line="1867"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>البرمجة الديناميكية الثنائية العشوائية (SDDP)</translation>
     </message>
@@ -25409,8 +26224,8 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">معايير اختيار مراقبة الفروع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1658"/>
-        <location filename="../Main/MainWindow.ui" line="1685"/>
+        <location filename="../Main/MainWindow.ui" line="1657"/>
+        <location filename="../Main/MainWindow.ui" line="1684"/>
         <source>Contingencies</source>
         <translation>الطوارئ</translation>
     </message>
@@ -25651,67 +26466,67 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">وقت التقييم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="677"/>
+        <location filename="../Main/MainWindow.ui" line="676"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>فحص مصفوفات الدائرة المترجمة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="782"/>
+        <location filename="../Main/MainWindow.ui" line="781"/>
         <source>Add circuit</source>
         <translation>إضافة دائرة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="812"/>
+        <location filename="../Main/MainWindow.ui" line="811"/>
         <source>Symbolic blocks...</source>
         <translation>الكتل الرمزية...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="815"/>
+        <location filename="../Main/MainWindow.ui" line="814"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>استيراد قوالب الكتل الرمزية من ملف .vgblock أو .veragrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="920"/>
+        <location filename="../Main/MainWindow.ui" line="919"/>
         <source>Grid generator</source>
         <translation>مولد الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1394"/>
+        <location filename="../Main/MainWindow.ui" line="1393"/>
         <source>Scale wizard</source>
         <translation>معالج المقياس</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1520"/>
+        <location filename="../Main/MainWindow.ui" line="1519"/>
         <source>Connect geographic islands</source>
         <translation>توصيل الجزر الجغرافية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1523"/>
+        <location filename="../Main/MainWindow.ui" line="1522"/>
         <source>Repair snapshot data and connect nearby geographic islands</source>
         <translation>إصلاح بيانات اللقطة وتوصيل الجزر الجغرافية القريبة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1631"/>
+        <location filename="../Main/MainWindow.ui" line="1630"/>
         <source>Export</source>
         <translation>يصدّر</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1640"/>
+        <location filename="../Main/MainWindow.ui" line="1639"/>
         <source>Import</source>
         <translation>يستورد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1868"/>
+        <location filename="../Main/MainWindow.ui" line="1852"/>
         <source>Operator View</source>
         <translation>عرض المشغل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1871"/>
+        <location filename="../Main/MainWindow.ui" line="1855"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>نافذة لرؤية المعلومات بطريقة مألوفة لمشغلي الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1886"/>
+        <location filename="../Main/MainWindow.ui" line="1870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تشغيل SDDP متعدد المراحل لحساب قيم المياه وقيم كهرباء البطارية وتوزيع التخزين الحراري المائي الأمثل&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25840,7 +26655,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">× عدد الاستثمارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1244"/>
+        <location filename="../Main/MainWindow.ui" line="1243"/>
         <source>Clustering</source>
         <translation>التجميع</translation>
     </message>
@@ -25917,7 +26732,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">المتتالية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="497"/>
+        <location filename="../Main/MainWindow.ui" line="496"/>
         <source>Stochastic power flow</source>
         <translation>تدفق الطاقة العشوائية</translation>
     </message>
@@ -25954,7 +26769,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">الإعدادات المتعلقة بالطوبولوجيا</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1508"/>
+        <location filename="../Main/MainWindow.ui" line="1507"/>
         <source>Grid reduction</source>
         <translation>تخفيض الشبكة</translation>
     </message>
@@ -26016,7 +26831,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">معلومات الملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1901"/>
+        <location filename="../Main/MainWindow.ui" line="1885"/>
         <source>Server</source>
         <translation>الخادم</translation>
     </message>
@@ -26103,27 +26918,27 @@ The results are needed to initialize this simulation.</source>
         <translation>الأدوات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="352"/>
+        <location filename="../Main/MainWindow.ui" line="351"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="413"/>
+        <location filename="../Main/MainWindow.ui" line="412"/>
         <source>Open file</source>
         <translation>افتح الملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="419"/>
+        <location filename="../Main/MainWindow.ui" line="418"/>
         <source>Ctrl+O</source>
         <translation>السيطرة + O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="428"/>
+        <location filename="../Main/MainWindow.ui" line="427"/>
         <source>Save</source>
         <translation>يحفظ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="434"/>
+        <location filename="../Main/MainWindow.ui" line="433"/>
         <source>Ctrl+S</source>
         <translation>السيطرة + س</translation>
     </message>
@@ -26132,42 +26947,42 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">التقاط صورة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="443"/>
+        <location filename="../Main/MainWindow.ui" line="442"/>
         <source>New project</source>
         <translation>مشروع جديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="449"/>
+        <location filename="../Main/MainWindow.ui" line="448"/>
         <source>Ctrl+N</source>
         <translation>السيطرة + ن</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="458"/>
+        <location filename="../Main/MainWindow.ui" line="457"/>
         <source>Power Flow</source>
         <translation>تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="461"/>
+        <location filename="../Main/MainWindow.ui" line="460"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء تحليل تدفق الطاقة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="467"/>
+        <location filename="../Main/MainWindow.ui" line="466"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="479"/>
+        <location filename="../Main/MainWindow.ui" line="478"/>
         <source>Power flow time series</source>
         <translation>سلسلة زمنية لتدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="482"/>
+        <location filename="../Main/MainWindow.ui" line="481"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء دراسة تدفق الطاقة باستخدام بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="488"/>
+        <location filename="../Main/MainWindow.ui" line="487"/>
         <source>Ctrl+F5</source>
         <translation>السيطرة+F5</translation>
     </message>
@@ -26204,17 +27019,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="500"/>
+        <location filename="../Main/MainWindow.ui" line="499"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة العشوائية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تنفيذ تدفق الطاقة العشوائية على بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="515"/>
+        <location filename="../Main/MainWindow.ui" line="514"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;استمرار تدفق الطاقة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل تدفق طاقة مستمر عبر بيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="527"/>
+        <location filename="../Main/MainWindow.ui" line="526"/>
         <source>About</source>
         <translation>عن</translation>
     </message>
@@ -26231,12 +27046,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">السيطرة+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="539"/>
+        <location filename="../Main/MainWindow.ui" line="538"/>
         <source>Short Circuit</source>
         <translation>ماس كهربائى</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="542"/>
+        <location filename="../Main/MainWindow.ui" line="541"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;ماس كهربائى&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء دراسة ماس كهربائى على بيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26249,102 +27064,102 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">التخطيط التلقائي للشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="557"/>
+        <location filename="../Main/MainWindow.ui" line="556"/>
         <source>Blackout cascade</source>
         <translation>سلسلة التعتيم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="560"/>
+        <location filename="../Main/MainWindow.ui" line="559"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>قم بإجراء محاكاة أو سلسلة من التعتيم خطوة بخطوة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="572"/>
+        <location filename="../Main/MainWindow.ui" line="571"/>
         <source>Optimal power flow</source>
         <translation>تدفق الطاقة الأمثل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="575"/>
+        <location filename="../Main/MainWindow.ui" line="574"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة الأمثل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;يؤدي هذا إلى تشغيل تدفق الطاقة الأمثل&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="581"/>
+        <location filename="../Main/MainWindow.ui" line="580"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="590"/>
+        <location filename="../Main/MainWindow.ui" line="589"/>
         <source>Optimal power flow time series</source>
         <translation>السلسلة الزمنية لتدفق الطاقة الأمثل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="593"/>
+        <location filename="../Main/MainWindow.ui" line="592"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة الأمثل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;يؤدي هذا إلى تشغيل تدفق الطاقة الأمثل لبيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="599"/>
+        <location filename="../Main/MainWindow.ui" line="598"/>
         <source>Ctrl+F6</source>
         <translation>السيطرة + F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="608"/>
+        <location filename="../Main/MainWindow.ui" line="607"/>
         <source>Detect transformers</source>
         <translation>كشف المحولات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="611"/>
+        <location filename="../Main/MainWindow.ui" line="610"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;كشف المحولات.&lt;/p&gt;&lt;p&gt;استخدم الجهد الاسمي للعقد لتحديد الفروع التي يجب أن تكون محولاً.&lt;/p&gt;&lt;p&gt;إذا قام فرع بربط عقدتين بمستويات جهد مختلفة، فيجب أن يكون الفرع محولاً.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="623"/>
+        <location filename="../Main/MainWindow.ui" line="622"/>
         <source>Auto rate branches</source>
         <translation>فروع معدل السيارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="626"/>
+        <location filename="../Main/MainWindow.ui" line="625"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;التصنيف التلقائي للفروع.&lt;/p&gt;&lt;p&gt;استخدم القوة المحسوبة للفروع لتحديد المعدل، إذا كان معدل الفرع غير معروف. هناك عامل متاح في الإعدادات.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="641"/>
+        <location filename="../Main/MainWindow.ui" line="640"/>
         <source>Storage location suggestion</source>
         <translation>اقتراح موقع التخزين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="644"/>
+        <location filename="../Main/MainWindow.ui" line="643"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>اقترح الأماكن التي تكون فيها أجهزة التخزين مفيدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="656"/>
+        <location filename="../Main/MainWindow.ui" line="655"/>
         <source>Launch data analysis tool</source>
         <translation>إطلاق أداة تحليل البيانات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="659"/>
+        <location filename="../Main/MainWindow.ui" line="658"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل البيانات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل أداة تحليل البيانات التي تبحث عن مشكلات نمذجة الشبكة الشائعة وتحاول إصلاحها&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="665"/>
+        <location filename="../Main/MainWindow.ui" line="664"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="686"/>
+        <location filename="../Main/MainWindow.ui" line="685"/>
         <source>Online documentation</source>
         <translation>التوثيق عبر الإنترنت</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="692"/>
+        <location filename="../Main/MainWindow.ui" line="691"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="701"/>
+        <location filename="../Main/MainWindow.ui" line="700"/>
         <source>Save as</source>
         <translation>حفظ باسم</translation>
     </message>
@@ -26361,17 +27176,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">ديل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="713"/>
+        <location filename="../Main/MainWindow.ui" line="712"/>
         <source>Linear analysis</source>
         <translation>التحليل الخطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="716"/>
+        <location filename="../Main/MainWindow.ui" line="715"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التحليل الخطي&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل خطي مع عوامل التوزيع (PTDF، LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="722"/>
+        <location filename="../Main/MainWindow.ui" line="721"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
@@ -26380,12 +27195,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">إعادة ضبط وحدة التحكم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="734"/>
+        <location filename="../Main/MainWindow.ui" line="733"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>اضبط نتائج OPF على تدفق الطاقة (غير مدمر)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="737"/>
+        <location filename="../Main/MainWindow.ui" line="736"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;انسخ بيانات OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتعيين نتائج OPF في محاكاة تدفق الطاقة أو السلاسل الزمنية (غير مدمرة)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26398,27 +27213,27 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">قم بتعيين موقع الحافلات المحددة بالقرب من جيرانهم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="749"/>
+        <location filename="../Main/MainWindow.ui" line="748"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>نسخ جيل OPF إلى قاعدة البيانات (مدمر)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="752"/>
+        <location filename="../Main/MainWindow.ui" line="751"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;انسخ بيانات OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;نسخة مدمرة من نتائج توليد OPF لملفات تعريف الإدخال&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="764"/>
+        <location filename="../Main/MainWindow.ui" line="763"/>
         <source>Linear analysis time series power flow</source>
         <translation>التحليل الخطي لتدفق الطاقة للسلسلة الزمنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="767"/>
+        <location filename="../Main/MainWindow.ui" line="766"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التحليل الخطي&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تدفق الطاقة على أساس سلسلة زمنية PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="773"/>
+        <location filename="../Main/MainWindow.ui" line="772"/>
         <source>Ctrl+F7</source>
         <translation>السيطرة+F7</translation>
     </message>
@@ -26427,57 +27242,57 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">دائرة الاستيراد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="785"/>
+        <location filename="../Main/MainWindow.ui" line="784"/>
         <source>Add circuit to the current circuit</source>
         <translation>إضافة الدائرة إلى الدائرة الحالية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="791"/>
+        <location filename="../Main/MainWindow.ui" line="790"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>السيطرة + N، السيطرة + O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="800"/>
+        <location filename="../Main/MainWindow.ui" line="799"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="803"/>
+        <location filename="../Main/MainWindow.ui" line="802"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>استيراد وحدة FMU من المصنع كنموذج ديناميكي قابل لإعادة الاستخدام</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="824"/>
+        <location filename="../Main/MainWindow.ui" line="823"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>المكتبة الأصلية (IEEE/CIGRE أو IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="827"/>
+        <location filename="../Main/MainWindow.ui" line="826"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>استيراد مكتبة نموذج أصلية مقدمة من المصنع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="839"/>
+        <location filename="../Main/MainWindow.ui" line="838"/>
         <source>Sync</source>
         <translation>مزامنة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="842"/>
+        <location filename="../Main/MainWindow.ui" line="841"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>قم بالمزامنة مع الملف للتحرير التعاوني للشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="851"/>
+        <location filename="../Main/MainWindow.ui" line="850"/>
         <source>Draw schematic</source>
         <translation>رسم تخطيطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="860"/>
+        <location filename="../Main/MainWindow.ui" line="859"/>
         <source>Sigma analysis</source>
         <translation>تحليل سيجما</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="863"/>
+        <location filename="../Main/MainWindow.ui" line="862"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل سيجما&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل HELM-Sigma على بيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26486,17 +27301,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">مسح &quot;الأشياء قيد التشغيل الآن&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="890"/>
+        <location filename="../Main/MainWindow.ui" line="889"/>
         <source>Add default catalogue</source>
         <translation>إضافة الكتالوج الافتراضي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="905"/>
+        <location filename="../Main/MainWindow.ui" line="904"/>
         <source>Find node groups</source>
         <translation>ابحث عن مجموعات العقدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="908"/>
+        <location filename="../Main/MainWindow.ui" line="907"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;يبحث عن العقد المرتبطة كهربائيًا باستخدام المسافة الكهربائية الخاصة بها وطريقة التجميع DBSCAN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26505,52 +27320,52 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">مولد الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="926"/>
+        <location filename="../Main/MainWindow.ui" line="925"/>
         <source>Ctrl+G</source>
         <translation>السيطرة+ز</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="935"/>
+        <location filename="../Main/MainWindow.ui" line="934"/>
         <source>Node load</source>
         <translation>تحميل العقدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="944"/>
+        <location filename="../Main/MainWindow.ui" line="943"/>
         <source>Generator generation</source>
         <translation>جيل المولدات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="953"/>
+        <location filename="../Main/MainWindow.ui" line="952"/>
         <source>Contingency analysis time series</source>
         <translation>سلسلة زمنية لتحليل الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="956"/>
+        <location filename="../Main/MainWindow.ui" line="955"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء تحليل للطوارئ باستخدام الطريقة المحددة عبر بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="962"/>
+        <location filename="../Main/MainWindow.ui" line="961"/>
         <source>Ctrl+F8</source>
         <translation>السيطرة+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="971"/>
+        <location filename="../Main/MainWindow.ui" line="970"/>
         <source>Branch rates</source>
         <translation>أسعار الفروع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="980"/>
+        <location filename="../Main/MainWindow.ui" line="979"/>
         <source>Set selected buses&apos; Area</source>
         <translation>ضبط منطقة الحافلات المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="992"/>
+        <location filename="../Main/MainWindow.ui" line="991"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>ضبط منطقة الحافلات المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1004"/>
+        <location filename="../Main/MainWindow.ui" line="1003"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>تعيين بلد الحافلات المختارة</translation>
     </message>
@@ -26559,58 +27374,58 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">استيراد إحداثيات الحافلة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="875"/>
-        <location filename="../Main/MainWindow.ui" line="878"/>
+        <location filename="../Main/MainWindow.ui" line="874"/>
+        <location filename="../Main/MainWindow.ui" line="877"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>إيقاف &quot;العمليات الجارية حاليًا&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1016"/>
+        <location filename="../Main/MainWindow.ui" line="1015"/>
         <source>Coordinates</source>
         <translation>الإحداثيات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1028"/>
+        <location filename="../Main/MainWindow.ui" line="1027"/>
         <source>Available Transfer Capacity</source>
         <translation>سعة النقل المتاحة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1031"/>
+        <location filename="../Main/MainWindow.ui" line="1030"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;صافي سعة النقل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تقييم قدرة النقل الصافي الخطي لبيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1043"/>
+        <location filename="../Main/MainWindow.ui" line="1042"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>السلسلة الزمنية لسعة النقل المتوفرة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1046"/>
+        <location filename="../Main/MainWindow.ui" line="1045"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;صافي سعة النقل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تقييم قدرة النقل الصافي الخطي لبيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1058"/>
+        <location filename="../Main/MainWindow.ui" line="1057"/>
         <source>Contingency analysis</source>
         <translation>تحليل الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1061"/>
+        <location filename="../Main/MainWindow.ui" line="1060"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل للطوارئ بالطريقة المحددة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1067"/>
+        <location filename="../Main/MainWindow.ui" line="1066"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1076"/>
+        <location filename="../Main/MainWindow.ui" line="1075"/>
         <source>Optimal net transfer capacity</source>
         <translation>قدرة النقل الصافية المثلى</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1079"/>
+        <location filename="../Main/MainWindow.ui" line="1078"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;سعة النقل الصافية المثالية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء التحسين الأمثل لسعة النقل الصافي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26619,99 +27434,99 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">تعيين التخطيطي (x،y) من (lat،lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1091"/>
+        <location filename="../Main/MainWindow.ui" line="1090"/>
         <source>Inputs analysis</source>
         <translation>تحليل المدخلات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1094"/>
+        <location filename="../Main/MainWindow.ui" line="1093"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل المدخلات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل للمدخلات لكل من بيانات اللقطة والسلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1100"/>
+        <location filename="../Main/MainWindow.ui" line="1099"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1109"/>
+        <location filename="../Main/MainWindow.ui" line="1108"/>
         <source>Fuse devices</source>
         <translation>أجهزة الصمامات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1112"/>
+        <location filename="../Main/MainWindow.ui" line="1111"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>دمج الأجهزة في جهاز واحد من كل فئة لكل عقدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1124"/>
-        <location filename="../Main/MainWindow.ui" line="1127"/>
+        <location filename="../Main/MainWindow.ui" line="1123"/>
+        <location filename="../Main/MainWindow.ui" line="1126"/>
         <source>Delete inconsistencies</source>
         <translation>حذف التناقضات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1139"/>
+        <location filename="../Main/MainWindow.ui" line="1138"/>
         <source>Optimal NTC time series</source>
         <translation>السلسلة الزمنية الأمثل لـ NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1142"/>
+        <location filename="../Main/MainWindow.ui" line="1141"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;صافي سعة النقل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحسين صافي قدرة النقل عبر بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1154"/>
+        <location filename="../Main/MainWindow.ui" line="1153"/>
         <source>re-index time</source>
         <translation>إعادة فهرسة الوقت</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1166"/>
+        <location filename="../Main/MainWindow.ui" line="1165"/>
         <source>Fix generators active based on the power</source>
         <translation>إصلاح المولدات النشطة على أساس الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1178"/>
-        <location filename="../Main/MainWindow.ui" line="1181"/>
+        <location filename="../Main/MainWindow.ui" line="1177"/>
+        <location filename="../Main/MainWindow.ui" line="1180"/>
         <source>Fix loads active based on the power</source>
         <translation>إصلاح الأحمال النشطة على أساس الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1193"/>
+        <location filename="../Main/MainWindow.ui" line="1192"/>
         <source>Initialize contingencies</source>
         <translation>تهيئة الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1196"/>
+        <location filename="../Main/MainWindow.ui" line="1195"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;معالج الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل معالج الحالات الطارئة لإعداد كائنات الطوارئ تلقائيًا&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1208"/>
+        <location filename="../Main/MainWindow.ui" line="1207"/>
         <source>Add selected as new contingency</source>
         <translation>إضافة المحدد كحالة طوارئ جديدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1211"/>
+        <location filename="../Main/MainWindow.ui" line="1210"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;أضف الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إنشاء حالة طوارئ جديدة من التحديد التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1217"/>
+        <location filename="../Main/MainWindow.ui" line="1216"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>السيطرة + أ، السيطرة + C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1226"/>
+        <location filename="../Main/MainWindow.ui" line="1225"/>
         <source>Add selected as new investment</source>
         <translation>إضافة المحدد كاستثمار جديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1229"/>
+        <location filename="../Main/MainWindow.ui" line="1228"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;الاستثمارات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإنشاء استثمار جديد باستخدام التحديد التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1235"/>
+        <location filename="../Main/MainWindow.ui" line="1234"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>السيطرة + أ، السيطرة + أنا</translation>
     </message>
@@ -26732,32 +27547,32 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">السيطرة+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1247"/>
+        <location filename="../Main/MainWindow.ui" line="1246"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التجميع&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء دراسة تجميعية لبيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1265"/>
+        <location filename="../Main/MainWindow.ui" line="1264"/>
         <source>Use clustering</source>
         <translation>استخدم التجميع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1268"/>
+        <location filename="../Main/MainWindow.ui" line="1267"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التجميع&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إذا كانت نشطة، يتم استخدام نتائج التجميع المتاحة في جميع عمليات المحاكاة التي تتعامل مع بيانات السلاسل الزمنية بشكل غير مدمر&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1280"/>
+        <location filename="../Main/MainWindow.ui" line="1279"/>
         <source>Investments evaluation</source>
         <translation>تقييم الاستثمارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1283"/>
+        <location filename="../Main/MainWindow.ui" line="1282"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;الاستثمارات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تقييم الاستثمارات&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1289"/>
+        <location filename="../Main/MainWindow.ui" line="1288"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>السيطرة + أنا، السيطرة + E</translation>
     </message>
@@ -26774,57 +27589,57 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">خريطة جديدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1298"/>
+        <location filename="../Main/MainWindow.ui" line="1297"/>
         <source>Remove selected diagram</source>
         <translation>إزالة الرسم التخطيطي المحدد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1307"/>
+        <location filename="../Main/MainWindow.ui" line="1306"/>
         <source>Report a bug or feature</source>
         <translation>الإبلاغ عن خطأ أو ميزة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1319"/>
+        <location filename="../Main/MainWindow.ui" line="1318"/>
         <source>Search</source>
         <translation>يبحث</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1331"/>
+        <location filename="../Main/MainWindow.ui" line="1330"/>
         <source>Process topology</source>
         <translation>طوبولوجيا العملية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1343"/>
+        <location filename="../Main/MainWindow.ui" line="1342"/>
         <source>Edit simulation time limits</source>
         <translation>تعديل الحدود الزمنية للمحاكاة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1346"/>
+        <location filename="../Main/MainWindow.ui" line="1345"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;سلسلة زمنية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تعديل الحدود الزمنية للمحاكاة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1361"/>
+        <location filename="../Main/MainWindow.ui" line="1360"/>
         <source>activate time series</source>
         <translation>تفعيل السلسلة الزمنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1364"/>
+        <location filename="../Main/MainWindow.ui" line="1363"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;وضع السلسلة الزمنية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;عند تفعيلها، تقوم عمليات المحاكاة بتشغيل إصدار السلاسل الزمنية الخاصة بها&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1370"/>
+        <location filename="../Main/MainWindow.ui" line="1369"/>
         <source>Ctrl+T</source>
         <translation>السيطرة + T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1379"/>
+        <location filename="../Main/MainWindow.ui" line="1378"/>
         <source>Clean database</source>
         <translation>قاعدة بيانات نظيفة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1385"/>
+        <location filename="../Main/MainWindow.ui" line="1384"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>السيطرة+C، السيطرة+د</translation>
     </message>
@@ -26833,7 +27648,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">حجم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1397"/>
+        <location filename="../Main/MainWindow.ui" line="1396"/>
         <source>Scale the system load and or generation</source>
         <translation>قم بقياس تحميل النظام و/أو توليده</translation>
     </message>
@@ -26846,22 +27661,22 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">تمكين جميع علامات النتائج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1409"/>
+        <location filename="../Main/MainWindow.ui" line="1408"/>
         <source>Detect substations</source>
         <translation>كشف المحطات الفرعية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1421"/>
+        <location filename="../Main/MainWindow.ui" line="1420"/>
         <source>Optimal hosting capacity</source>
         <translation>سعة الاستضافة المثالية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1424"/>
+        <location filename="../Main/MainWindow.ui" line="1423"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;قدرة الاستضافة العقدية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل حساب سعة الاستضافة العقدية باستخدام طريقة التحسين المحددة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1439"/>
+        <location filename="../Main/MainWindow.ui" line="1438"/>
         <source>Enable server mode</source>
         <translation>تمكين وضع الخادم</translation>
     </message>
@@ -26874,7 +27689,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">تسجيل فيديو للتخطيطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1451"/>
+        <location filename="../Main/MainWindow.ui" line="1450"/>
         <source>Save  differential</source>
         <translation>حفظ التفاضلية</translation>
     </message>
@@ -26883,22 +27698,22 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">توحيد الإحداثيات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1463"/>
+        <location filename="../Main/MainWindow.ui" line="1462"/>
         <source>Add selected as new remedial action</source>
         <translation>إضافة المحدد كإجراء علاجي جديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1466"/>
+        <location filename="../Main/MainWindow.ui" line="1465"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;أضف الإجراء العلاجي&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإنشاء إجراء علاجي جديد من التحديد التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1472"/>
+        <location filename="../Main/MainWindow.ui" line="1471"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>السيطرة + أ، السيطرة + ر</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1481"/>
+        <location filename="../Main/MainWindow.ui" line="1480"/>
         <source>Detect facilities</source>
         <translation>كشف المرافق</translation>
     </message>
@@ -26911,12 +27726,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">إعادة تعيين إحداثيات الرسم البياني لقيم قاعدة البيانات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1490"/>
+        <location filename="../Main/MainWindow.ui" line="1489"/>
         <source>Reliability analysis</source>
         <translation>تحليل الموثوقية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1493"/>
+        <location filename="../Main/MainWindow.ui" line="1492"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;دراسة الموثوقية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل حساب الموثوقية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26933,27 +27748,27 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">اختر الحافلات حسب...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1535"/>
+        <location filename="../Main/MainWindow.ui" line="1534"/>
         <source>Substation wizard</source>
         <translation>معالج المحطة الفرعية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1538"/>
+        <location filename="../Main/MainWindow.ui" line="1537"/>
         <source>Add substation with a wizard form</source>
         <translation>إضافة محطة فرعية مع نموذج المعالج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1541"/>
+        <location filename="../Main/MainWindow.ui" line="1540"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>السيطرة + أ، السيطرة + S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1553"/>
+        <location filename="../Main/MainWindow.ui" line="1552"/>
         <source>Dynamic RMS Simulation</source>
         <translation>محاكاة ديناميكية RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1556"/>
+        <location filename="../Main/MainWindow.ui" line="1555"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة RMS الديناميكية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26966,13 +27781,13 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إعداد المؤامرات الديناميكية RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الرسم الديناميكي RMS قبل تشغيل المحاكاة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1568"/>
-        <location filename="../Main/MainWindow.ui" line="1571"/>
+        <location filename="../Main/MainWindow.ui" line="1567"/>
+        <location filename="../Main/MainWindow.ui" line="1570"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>محاكاة الإشارة الصغيرة RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1574"/>
+        <location filename="../Main/MainWindow.ui" line="1573"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة الإشارة الصغيرة (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة تحليل استقرار الإشارة الصغيرة RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26989,12 +27804,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">أبرز واضحة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1607"/>
+        <location filename="../Main/MainWindow.ui" line="1606"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تقدير الدولة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تشغيل تحليل تقدير الحالة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1619"/>
+        <location filename="../Main/MainWindow.ui" line="1618"/>
         <source>Add short circuit events</source>
         <translation>إضافة أحداث الدائرة القصيرة</translation>
     </message>
@@ -27043,48 +27858,48 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1649"/>
+        <location filename="../Main/MainWindow.ui" line="1648"/>
         <source>Profiles</source>
         <translation>الملفات الشخصية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1676"/>
-        <location filename="../Main/MainWindow.ui" line="1694"/>
+        <location filename="../Main/MainWindow.ui" line="1675"/>
+        <location filename="../Main/MainWindow.ui" line="1693"/>
         <source>Catalogue</source>
         <translation>كتالوج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1703"/>
+        <location filename="../Main/MainWindow.ui" line="1702"/>
         <source>Clean Room</source>
         <translation>غرفة نظيفة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1706"/>
+        <location filename="../Main/MainWindow.ui" line="1705"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>أداة Cleam Room لإنتاج تمثيل إحصائي للتعلم الآلي للسلسلة الزمنية الثابتة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1730"/>
+        <location filename="../Main/MainWindow.ui" line="1729"/>
         <source>Procedural grid expansion</source>
         <translation>توسيع الشبكة الإجرائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1739"/>
+        <location filename="../Main/MainWindow.ui" line="1738"/>
         <source>Catalogue element optimization</source>
         <translation>تحسين عنصر الكتالوج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1748"/>
+        <location filename="../Main/MainWindow.ui" line="1747"/>
         <source>Dynamic EMT Simulation</source>
         <translation>محاكاة ديناميكية EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1751"/>
+        <location filename="../Main/MainWindow.ui" line="1750"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة EMT الديناميكية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1904"/>
+        <location filename="../Main/MainWindow.ui" line="1888"/>
         <source>Show or hide server window</source>
         <translation>إظهار أو إخفاء نافذة الخادم</translation>
     </message>
@@ -27097,13 +27912,13 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إعداد المؤامرات الديناميكية EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الرسم الديناميكي EMT قبل تشغيل المحاكاة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1763"/>
-        <location filename="../Main/MainWindow.ui" line="1766"/>
+        <location filename="../Main/MainWindow.ui" line="1762"/>
+        <location filename="../Main/MainWindow.ui" line="1765"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>محاكاة الإشارة الصغيرة EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1769"/>
+        <location filename="../Main/MainWindow.ui" line="1768"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة الإشارة الصغيرة (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة تحليل استقرار الإشارة الصغيرة EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -27120,17 +27935,16 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1784"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إظهار الدردشة VeraGrid AI&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إظهار الدردشة VeraGrid AI&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1796"/>
+        <location filename="../Main/MainWindow.ui" line="1780"/>
         <source>Power Flow 3-phase</source>
         <translation>تدفق الطاقة 3 مراحل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1799"/>
+        <location filename="../Main/MainWindow.ui" line="1783"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة 3 مراحل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء تحليل تدفق الطاقة غير المتوازن على ثلاث مراحل&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -27143,12 +27957,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إضافة حدث EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإنشاء حدث EMT جديد للاختيار التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1826"/>
+        <location filename="../Main/MainWindow.ui" line="1810"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>تعيين النموذج (x,y) بناءً على (خط العرض، خط الطول)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1835"/>
+        <location filename="../Main/MainWindow.ui" line="1819"/>
         <source>Restore investments</source>
         <translation>استعادة الاستثمارات</translation>
     </message>
@@ -27165,7 +27979,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">مخطط الإصلاح</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1847"/>
+        <location filename="../Main/MainWindow.ui" line="1831"/>
         <source>Clear cache</source>
         <translation>مسح ذاكرة التخزين المؤقت</translation>
     </message>
@@ -27187,762 +28001,6 @@ The results are needed to initialize this simulation.</source>
     <message>
         <source>Question</source>
         <translation>سؤال</translation>
-    </message>
-</context>
-<context>
-    <name>CatalogueExportDialogue</name>
-    <message>
-        <source>Custom Catalogue Export</source>
-        <translation>تصدير الكتالوج المخصص</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>يصدّر</translation>
-    </message>
-    <message>
-        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
-        <translation>حفظ كتالوج معدات الدائرة في ملف كتالوج مخصص قابل لإعادة الاستخدام.</translation>
-    </message>
-</context>
-<context>
-    <name>CimExportDialogue</name>
-    <message>
-        <source>CIM (*.xml)</source>
-        <translation>CIM (*.xml)</translation>
-    </message>
-    <message>
-        <source>CIM Export</source>
-        <translation>تصدير CIM</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a CIM XML file (.xml).</source>
-        <translation>تصدير الدائرة النشطة إلى ملف CIM XML (.xml).</translation>
-    </message>
-</context>
-<context>
-    <name>CimImportDialogue</name>
-    <message>
-        <source>CIM (*.xml *.zip)</source>
-        <translation>CIM (*.xml *.zip)</translation>
-    </message>
-    <message>
-        <source>CIM Import</source>
-        <translation>استيراد CIM</translation>
-    </message>
-    <message>
-        <source>CIM XML files must have different names, even when selected from different folders.</source>
-        <translation>يجب أن يكون لملفات CIM XML أسماء مختلفة، حتى عند اختيارها من مجلدات مختلفة.</translation>
-    </message>
-    <message>
-        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
-        <translation>يجب أن تستخدم أرشيفات CIM ZIP الامتداد .xml بأحرف صغيرة لكل ملف XML.</translation>
-    </message>
-    <message>
-        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
-        <translation>استيراد ملفات CIM XML (.xml) أو أرشيفات ZIP (.zip) إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>No CIM XML files found in {file_name}.</source>
-        <translation>لم يتم العثور على ملفات CIM XML في {file_name}.</translation>
-    </message>
-    <message>
-        <source>Select CIM files first.</source>
-        <translation>يرجى تحديد ملفات CIM أولاً.</translation>
-    </message>
-    <message>
-        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
-        <translation>تحتوي ملفات CIM المحددة على إدخالات XML بنفس المسار. يرجى اختيار ملفات ذات مسارات XML متميزة.</translation>
-    </message>
-</context>
-<context>
-    <name>ComponentCatalogueImportDialogue</name>
-    <message>
-        <source>Catalogue (*.xlsx)</source>
-        <translation>الكتالوج (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Component Catalogue Import</source>
-        <translation>استيراد كتالوج المكونات</translation>
-    </message>
-    <message>
-        <source>Could not import catalogue: {error}</source>
-        <translation>تعذّر استيراد الكتالوج: {error}</translation>
-    </message>
-    <message>
-        <source>Import a custom component catalogue from an Excel workbook.</source>
-        <translation>استيراد كتالوج مكونات مخصص من مصنف Excel.</translation>
-    </message>
-    <message>
-        <source>Select a catalogue workbook first.</source>
-        <translation>يرجى تحديد مصنف الكتالوج أولاً.</translation>
-    </message>
-    <message>
-        <source>Select component catalogue</source>
-        <translation>تحديد كتالوج المكونات</translation>
-    </message>
-    <message>
-        <source>The catalogue file does not exist.</source>
-        <translation>ملف الكتالوج غير موجود.</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesExportDialogue</name>
-    <message>
-        <source>Contingencies Export</source>
-        <translation>تصدير الظروف الطارئة</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>يصدّر</translation>
-    </message>
-    <message>
-        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
-        <translation>تصدير الظروف الطارئة للدائرة ومجموعات الظروف الطارئة إلى ملف JSON (.json).</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesImportDialogue</name>
-    <message>
-        <source>Contingencies Import</source>
-        <translation>استيراد الظروف الطارئة</translation>
-    </message>
-    <message>
-        <source>Import contingencies and contingency groups from a JSON file.</source>
-        <translation>استيراد الظروف الطارئة ومجموعات الظروف الطارئة من ملف JSON.</translation>
-    </message>
-    <message>
-        <source>JSON (*.json)</source>
-        <translation>JSON (*.json)</translation>
-    </message>
-    <message>
-        <source>Select a contingencies file first.</source>
-        <translation>يرجى تحديد ملف الظروف الطارئة أولاً.</translation>
-    </message>
-    <message>
-        <source>Select contingencies</source>
-        <translation>تحديد الظروف الطارئة</translation>
-    </message>
-</context>
-<context>
-    <name>DeltaImportDialogue</name>
-    <message>
-        <source>Select a differential file first.</source>
-        <translation>يرجى تحديد ملف التفاضل أولاً.</translation>
-    </message>
-    <message>
-        <source>Select changes to merge into the current base circuit.</source>
-        <translation>تحديد التغييرات المراد دمجها في الدائرة الأساسية الحالية.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Differential Import</source>
-        <translation>استيراد التفاضل في VeraGrid</translation>
-    </message>
-    <message>
-        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
-        <translation>تفاضل VeraGrid (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>DpxImportDialogue</name>
-    <message>
-        <source>DPX (*.dpx *.DPX)</source>
-        <translation>DPX (*.dpx *.DPX)</translation>
-    </message>
-    <message>
-        <source>DPX Import</source>
-        <translation>استيراد DPX</translation>
-    </message>
-    <message>
-        <source>Import a DPX file into VeraGrid.</source>
-        <translation>استيراد ملف DPX إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select a DPX file first.</source>
-        <translation>يرجى تحديد ملف DPX أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>EpcImportDialogue</name>
-    <message>
-        <source>GE PSLF EPC (*.epc *.EPC)</source>
-        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
-    </message>
-    <message>
-        <source>GE PSLF EPC Import</source>
-        <translation>استيراد GE PSLF EPC</translation>
-    </message>
-    <message>
-        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
-        <translation>استيراد ملف General Electric PSLF EPC إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select a GE PSLF EPC file first.</source>
-        <translation>يرجى تحديد ملف GE PSLF EPC أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>EurostagImportDialogue</name>
-    <message>
-        <source>Eurostag Import</source>
-        <translation>استيراد Eurostag</translation>
-    </message>
-    <message>
-        <source>Eurostag dynamic data (*.dta *.DTA)</source>
-        <translation>بيانات Eurostag الديناميكية (*.dta *.DTA)</translation>
-    </message>
-    <message>
-        <source>Eurostag network (*.ech *.ECH)</source>
-        <translation>شبكة Eurostag (*.ech *.ECH)</translation>
-    </message>
-    <message>
-        <source>Select Eurostag dynamic data</source>
-        <translation>تحديد بيانات Eurostag الديناميكية</translation>
-    </message>
-    <message>
-        <source>Select Eurostag network</source>
-        <translation>تحديد شبكة Eurostag</translation>
-    </message>
-    <message>
-        <source>Select one .ech file and one .dta file.</source>
-        <translation>حدد ملف .ech وملف .dta واحدًا.</translation>
-    </message>
-    <message>
-        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
-        <translation>حدد ملف شبكة Eurostag (.ech) وملف البيانات الديناميكية (.dta).</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelExportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx)</source>
-        <translation>اكسل (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
-        <translation>تصدير الدائرة النشطة إلى مصنف Excel الخاص بـ VeraGrid (.xlsx).</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Export</source>
-        <translation>تصدير Microsoft Excel</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelImportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx *.xls)</source>
-        <translation>Excel (*.xlsx *.xls)</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
-        <translation>استيراد مصنف Excel الخاص بـ VeraGrid (.xlsx, .xls) إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Import</source>
-        <translation>استيراد Microsoft Excel</translation>
-    </message>
-    <message>
-        <source>Select an Excel file first.</source>
-        <translation>يرجى تحديد ملف Excel أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>FmuImportDialogue</name>
-    <message>
-        <source>Could not import {file}: {error}</source>
-        <translation>تعذر استيراد {file}: {error}</translation>
-    </message>
-    <message>
-        <source>Could not inspect FMU: {error}</source>
-        <translation>تعذر فحص FMU: {error}</translation>
-    </message>
-    <message>
-        <source>FMU Model Import</source>
-        <translation>استيراد نموذج FMU</translation>
-    </message>
-    <message>
-        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
-        <translation>نماذج ومكتبات FMU (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
-    </message>
-    <message>
-        <source>More than one library matches the same FMU platform.</source>
-        <translation>تطابق أكثر من مكتبة مع منصة FMU نفسها.</translation>
-    </message>
-    <message>
-        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</source>
-        <translation>حدد أرشيفات FMU والمكتبات المطابقة الاختيارية (.so، .dll، .dylib). يتم تخزين الأرشيفات المزدوجة في مجلد بيانات VeraGrid ويتم الإشارة إليها بواسطة المشروع.</translation>
-    </message>
-    <message>
-        <source>Select FMUs and libraries</source>
-        <translation>تحديد نماذج ومكتبات FMU</translation>
-    </message>
-    <message>
-        <source>Select an FMU file first.</source>
-        <translation>يرجى تحديد ملف FMU أولاً.</translation>
-    </message>
-    <message>
-        <source>Select an FMU for each library.</source>
-        <translation>حدد نموذج FMU لكل مكتبة.</translation>
-    </message>
-    <message>
-        <source>The FMU model identifier is invalid.</source>
-        <translation>معرّف نموذج FMU غير صالح.</translation>
-    </message>
-    <message>
-        <source>The library name must identify one FMU interface.</source>
-        <translation>يجب أن يحدد اسم المكتبة واجهة FMU واحدة.</translation>
-    </message>
-    <message>
-        <source>The selected Linux library is not a valid ELF file.</source>
-        <translation>المكتبة المحددة لنظام Linux ليست ملف ELF صالحًا.</translation>
-    </message>
-    <message>
-        <source>The selected macOS library has an invalid Mach-O header.</source>
-        <translation>تحتوي المكتبة المحددة لنظام macOS على رأس Mach-O غير صالح.</translation>
-    </message>
-    <message>
-        <source>The universal macOS library has an invalid architecture table.</source>
-        <translation>تحتوي المكتبة الشاملة لنظام macOS على جدول بنية غير صالح.</translation>
-    </message>
-    <message>
-        <source>Unsupported Linux library architecture.</source>
-        <translation>بنية مكتبة Linux غير مدعومة.</translation>
-    </message>
-    <message>
-        <source>Unsupported Windows library architecture.</source>
-        <translation>بنية مكتبة Windows غير مدعومة.</translation>
-    </message>
-    <message>
-        <source>Unsupported library type.</source>
-        <translation>نوع مكتبة غير مدعوم.</translation>
-    </message>
-    <message>
-        <source>Unsupported macOS library architecture.</source>
-        <translation>بنية مكتبة macOS غير مدعومة.</translation>
-    </message>
-    <message>
-        <source>{file} must match exactly one FMU name or model identifier.</source>
-        <translation>يجب أن يتطابق {file} تمامًا مع اسم FMU واحد أو معرّف نموذج.</translation>
-    </message>
-</context>
-<context>
-    <name>H5ExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
-        <translation>تصدير الدائرة النشطة إلى ملف HDF5 الخاص بـ VeraGrid (.gch5).</translation>
-    </message>
-    <message>
-        <source>HDF5 Export</source>
-        <translation>تصدير HDF5</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation>VeraGrid HDF5 (*.gch5)</translation>
-    </message>
-</context>
-<context>
-    <name>H5ImportDialogue</name>
-    <message>
-        <source>HDF5 Import</source>
-        <translation>استيراد HDF5</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
-        <translation>استيراد ملف HDF5 الخاص بـ VeraGrid (.gch5, .h5) إلى VeraGrid. يتطلب PyTables.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid HDF5 file first.</source>
-        <translation>يرجى تحديد ملف HDF5 الخاص بـ VeraGrid أولاً.</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
-        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
-    </message>
-</context>
-<context>
-    <name>IidmImportDialogue</name>
-    <message>
-        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
-        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
-    </message>
-    <message>
-        <source>IIDM Import</source>
-        <translation>استيراد IIDM</translation>
-    </message>
-    <message>
-        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
-        <translation>استيراد ملف شبكة PowSyBl (.xiidm, .xiidm.bz2, .iidm, .xml) إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select an IIDM file first.</source>
-        <translation>يرجى تحديد ملف IIDM أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>JsonExportDialogue</name>
-    <message>
-        <source>Electrical Json V3 (*.ejson3)</source>
-        <translation>Electrical Json V3 (*.ejson3)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
-        <translation>تصدير الدائرة النشطة إلى ملف JSON كهربائي V3 (.ejson3).</translation>
-    </message>
-    <message>
-        <source>JSON Export</source>
-        <translation>تصدير JSON</translation>
-    </message>
-</context>
-<context>
-    <name>JsonImportDialogue</name>
-    <message>
-        <source>Electrical Json (*.ejson3 *.json)</source>
-        <translation>JSON الكهربائي (*.ejson3 *.json)</translation>
-    </message>
-    <message>
-        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
-        <translation>استيراد ملف JSON كهربائي v3 (.ejson3) أو JSON قديم (.json).</translation>
-    </message>
-    <message>
-        <source>JSON Import</source>
-        <translation>استيراد JSON</translation>
-    </message>
-    <message>
-        <source>Select a JSON file first.</source>
-        <translation>يرجى تحديد ملف JSON أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>MatpowerImportDialogue</name>
-    <message>
-        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
-        <translation>استيراد ملف حالة MATPOWER (.m) إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
-        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
-    </message>
-    <message>
-        <source>MATPOWER Import</source>
-        <translation>استيراد MATPOWER</translation>
-    </message>
-    <message>
-        <source>Select a MATPOWER file first.</source>
-        <translation>حدد ملف MATPOWER أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>NativeDllImportDialogue</name>
-    <message>
-        <source>IEEE / CIGRE DLL Import</source>
-        <translation>استيراد DLL الخاص بـ IEEE / CIGRE</translation>
-    </message>
-    <message>
-        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
-        <translation>استيراد النماذج الديناميكية للمصنع لنظام Windows (.dll) أو Linux (.so).</translation>
-    </message>
-    <message>
-        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
-        <translation>المكتبات الأصلية (*.dll *.DLL *.so *.SO)</translation>
-    </message>
-    <message>
-        <source>Select a native library first.</source>
-        <translation>حدد مكتبة أصلية أولاً.</translation>
-    </message>
-    <message>
-        <source>Select manufacturer library</source>
-        <translation>تحديد مكتبة الشركة المصنعة</translation>
-    </message>
-</context>
-<context>
-    <name>OpenDssImportDialogue</name>
-    <message>
-        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
-        <translation>استيراد ملف رئيسي لـ OpenDSS إلى VeraGrid. يتطلب OpenDSSDirect.py.</translation>
-    </message>
-    <message>
-        <source>OpenDSS (*.dss)</source>
-        <translation>OpenDSS (*.dss)</translation>
-    </message>
-    <message>
-        <source>OpenDSS Import</source>
-        <translation>استيراد OpenDSS</translation>
-    </message>
-    <message>
-        <source>Select an OpenDSS master file first.</source>
-        <translation>حدد ملف رئيسي لـ OpenDSS أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>PandapowerImportDialogue</name>
-    <message>
-        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
-        <translation>استيراد ملف شبكة pandapower (.json, .p, .sqlite, .xlsx) إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
-        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Pandapower Import</source>
-        <translation>استيراد Pandapower</translation>
-    </message>
-    <message>
-        <source>Select a pandapower file first.</source>
-        <translation>حدد ملف pandapower أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>PgmExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
-        <translation>تصدير الدائرة النشطة إلى ملف نموذج شبكة الطاقة (.pgm).</translation>
-    </message>
-    <message>
-        <source>Power Grid Model unavailable: {reason}</source>
-        <translation>نموذج شبكة الطاقة غير متاح: {reason}</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm)</source>
-        <translation>نماذج شبكة الطاقة (*.pgm)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Export</source>
-        <translation>تصدير نماذج شبكة الطاقة</translation>
-    </message>
-</context>
-<context>
-    <name>PgmImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
-        <translation>استيراد ملف نموذج شبكة الطاقة المُصدَّر من VeraGrid (.pgm). لا يحتوي الملف على طوابع زمنية للطاقة الأساسية أو التردد أو الملف الشخصي؛ أدخل هذه القيم أدناه.</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm *.PGM)</source>
-        <translation>نماذج شبكة الطاقة (*.pgm *.PGM)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Import</source>
-        <translation>استيراد نماذج شبكة الطاقة</translation>
-    </message>
-    <message>
-        <source>Select a Power Grid Model file first.</source>
-        <translation>حدد ملف نموذج شبكة الطاقة أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>PlexosImportDialogue</name>
-    <message>
-        <source>PLEXOS Import</source>
-        <translation>استيراد PLEXOS</translation>
-    </message>
-    <message>
-        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
-        <translation>مشروع PLEXOS (*.xml *.zip *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS project</source>
-        <translation>تحديد مشروع PLEXOS</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS results folder</source>
-        <translation>تحديد مجلد نتائج PLEXOS</translation>
-    </message>
-    <message>
-        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
-        <translation>تحديد مشروع PLEXOS. مجلد النتائج المُصدَّر اختياري؛ إذا تم توفيره، فيجب أن يحتوي على ملفات CSV لتوليد الفترة وتحميل العقدة.</translation>
-    </message>
-    <message>
-        <source>Select an existing PLEXOS project file.</source>
-        <translation>تحديد ملف مشروع PLEXOS موجود.</translation>
-    </message>
-    <message>
-        <source>The results folder must contain the generation and node-load CSV files.</source>
-        <translation>يجب أن يحتوي مجلد النتائج على ملفات CSV لتوليد الطاقة وتحميل العقدة.</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilesExportDialogue</name>
-    <message>
-        <source>Device Profiles Export</source>
-        <translation>تصدير ملفات تعريف الأجهزة</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>يصدّر</translation>
-    </message>
-    <message>
-        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
-        <translation>تصدير جميع ملفات تعريف السلاسل الزمنية للأجهزة إلى مصنف Excel (.xlsx).</translation>
-    </message>
-</context>
-<context>
-    <name>PwfImportDialogue</name>
-    <message>
-        <source>ANAREDE PWF (*.pwf *.PWF)</source>
-        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
-    </message>
-    <message>
-        <source>ANAREDE PWF Import</source>
-        <translation>استيراد ANAREDE PWF</translation>
-    </message>
-    <message>
-        <source>Import a ANAREDE PWF file into VeraGrid.</source>
-        <translation>استيراد ملف ANAREDE PWF إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select an ANAREDE PWF file first.</source>
-        <translation>حدد ملف ANAREDE PWF أولاً.</translation>
-    </message>
-</context>
-<context>
-    <name>PypsaImportDialogue</name>
-    <message>
-        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
-        <translation>استيراد شبكة PyPSA NetCDF أو HDF5. يتطلب HDF5 مكتبة PyTables.</translation>
-    </message>
-    <message>
-        <source>PyPSA Import</source>
-        <translation>استيراد PyPSA</translation>
-    </message>
-    <message>
-        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
-        <translation>شبكات PyPSA (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
-    </message>
-    <message>
-        <source>Select a PyPSA NetCDF or HDF5 file.</source>
-        <translation>تحديد ملف PyPSA NetCDF أو HDF5.</translation>
-    </message>
-</context>
-<context>
-    <name>ResultsExportDialogue</name>
-    <message>
-        <source>Export</source>
-        <translation>يصدّر</translation>
-    </message>
-    <message>
-        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
-        <translation>تصدير جميع نتائج المحاكاة المتاحة إلى أرشيف ZIP واحد (.zip).</translation>
-    </message>
-    <message>
-        <source>Simulation Results Export</source>
-        <translation>تصدير نتائج المحاكاة</translation>
-    </message>
-</context>
-<context>
-    <name>ScenarioExportDialogue</name>
-    <message>
-        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
-        <translation>تصدير السيناريو العشوائي المحدد إلى ملف .veragrid مستقل.</translation>
-    </message>
-    <message>
-        <source>VeraGrid (*.veragrid)</source>
-        <translation>VeraGrid (*.veragrid)</translation>
-    </message>
-    <message>
-        <source>VeraGrid Scenario Export</source>
-        <translation>تصدير سيناريو VeraGrid</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
-        <translation>تصدير الدائرة النشطة إلى قاعدة بيانات SQLite الخاصة بـ VeraGrid (.sqlite).</translation>
-    </message>
-    <message>
-        <source>SQLite Export</source>
-        <translation>تصدير SQLite</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
-        <translation>استيراد قاعدة بيانات SQLite الخاصة بـ VeraGrid (.sqlite) إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>SQLite Import</source>
-        <translation>استيراد SQLite</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid SQLite file first.</source>
-        <translation>حدد ملف SQLite الخاص بـ VeraGrid أولاً.</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SymbolicBlocksImportDialogue</name>
-    <message>
-        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
-        <translation>استيراد القوالب الرمزية من ملفات .vgblock أو .veragrid.</translation>
-    </message>
-    <message>
-        <source>Select a symbolic source first.</source>
-        <translation>حدد مصدرًا رمزيًا أولاً.</translation>
-    </message>
-    <message>
-        <source>Select symbolic templates</source>
-        <translation>تحديد القوالب الرمزية</translation>
-    </message>
-    <message>
-        <source>Symbolic Blocks Import</source>
-        <translation>استيراد الكتل الرمزية</translation>
-    </message>
-    <message>
-        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
-        <translation>مصادر رمزية (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
-    </message>
-</context>
-<context>
-    <name>UcteImportDialogue</name>
-    <message>
-        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
-        <translation>استيراد ملف تبادل شبكة UCTE (.uct) إلى VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select a UCTE file first.</source>
-        <translation>حدد ملف UCTE أولاً.</translation>
-    </message>
-    <message>
-        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
-        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
-    </message>
-    <message>
-        <source>UCTE Import</source>
-        <translation>استيراد UCTE</translation>
-    </message>
-</context>
-<context>
-    <name>VeraGridImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid or legacy GridCal project.</source>
-        <translation>استيراد مشروع VeraGrid أو GridCal القديم.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid project first.</source>
-        <translation>حدد مشروع VeraGrid أولاً.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Project Import</source>
-        <translation>استيراد مشروع VeraGrid</translation>
-    </message>
-    <message>
-        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
-        <translation>مشاريع VeraGrid (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>WindowManager</name>
-    <message>
-        <source>Detach tab</source>
-        <translation>فصل علامة التبويب</translation>
     </message>
 </context>
 </TS>

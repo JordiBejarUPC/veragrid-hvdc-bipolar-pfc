@@ -468,54 +468,44 @@ li.checked::marker { content: &quot;\2612&quot;; }
 <context>
     <name>AiChatDialog</name>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="14"/>
         <source>AI dialogue</source>
-        <translation>AI dialogue</translation>
+        <translation type="vanished">AI dialogue</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="36"/>
         <source>Dialogue</source>
-        <translation>Dialogue</translation>
+        <translation type="vanished">Dialogue</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="135"/>
         <source>Ask about the active VeraGrid project, the selected study or the current network model.</source>
-        <translation>Galdetu VeraGrid proiektu aktiboaz, hautatutako azterketaz edo egungo sare-ereduaz.</translation>
+        <translation type="vanished">Galdetu VeraGrid proiektu aktiboaz, hautatutako azterketaz edo egungo sare-ereduaz.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="167"/>
         <source>Clear chat</source>
-        <translation>Clear chat</translation>
+        <translation type="vanished">Clear chat</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="180"/>
         <source>Ready.</source>
-        <translation>Prest.</translation>
+        <translation type="vanished">Prest.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="190"/>
         <source>Send</source>
-        <translation>Bidali</translation>
+        <translation type="vanished">Bidali</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="201"/>
         <source>Settings</source>
-        <translation>Ezarpenak</translation>
+        <translation type="vanished">Ezarpenak</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="213"/>
         <source>Ollama</source>
-        <translation>Ollama</translation>
+        <translation type="vanished">Ollama</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="219"/>
         <source>Status</source>
-        <translation>Status</translation>
+        <translation type="vanished">Status</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="226"/>
         <source>Checked automatically when the chat opens.</source>
-        <translation>Egaituta dago otomatikoki bate-hazta irekitzen denean.</translation>
+        <translation type="vanished">Egaituta dago otomatikoki bate-hazta irekitzen denean.</translation>
     </message>
     <message>
         <source>Local AI</source>
@@ -542,9 +532,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <translation type="vanished">Model path</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="274"/>
         <source>Timeout [s]</source>
-        <translation>Timeout [s]</translation>
+        <translation type="vanished">Timeout [s]</translation>
     </message>
     <message>
         <source>Context tokens</source>
@@ -599,35 +588,31 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <translation type="vanished">API hornitzailea</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="250"/>
         <source>Model</source>
-        <translation>Eredua</translation>
+        <translation type="vanished">Eredua</translation>
     </message>
     <message>
         <source>API AI settings</source>
         <translation type="vanished">API AI ezarpenak</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="236"/>
         <source>Base URL</source>
-        <translation>Oinarrizko URLa</translation>
+        <translation type="vanished">Oinarrizko URLa</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="243"/>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="267"/>
         <source>Refresh</source>
-        <translation>Freskatu</translation>
+        <translation type="vanished">Freskatu</translation>
     </message>
 </context>
 <context>
     <name>AiChatDialogue</name>
     <message>
         <source>VeraGrid AI dialogue</source>
-        <translation>VeraGrid AI dialogue</translation>
+        <translation type="vanished">VeraGrid AI dialogue</translation>
     </message>
     <message>
         <source>Pick or type a GGUF file name</source>
@@ -639,7 +624,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>VeraGrid AI</source>
-        <translation>VeraGrid AI</translation>
+        <translation type="vanished">VeraGrid AI</translation>
     </message>
     <message>
         <source>Scan the configured path for GGUF files.</source>
@@ -659,167 +644,210 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>Type a message before sending.</source>
-        <translation>Idatzi mezu bat bidali aurretik.</translation>
+        <translation type="vanished">Idatzi mezu bat bidali aurretik.</translation>
     </message>
     <message>
         <source>Resolve the pending tool approval or clear the chat first.</source>
-        <translation>Ebatzi zain dagoen tresnaren onarpena edo garbitu txata lehenik.</translation>
+        <translation type="vanished">Ebatzi zain dagoen tresnaren onarpena edo garbitu txata lehenik.</translation>
     </message>
     <message>
         <source>Stopping AI turn...</source>
-        <translation>AI txanda gelditzen...</translation>
+        <translation type="vanished">AI txanda gelditzen...</translation>
     </message>
     <message>
         <source>There is no running AI turn to stop.</source>
-        <translation>Ez dago martxan gelditzeko AI txandarik.</translation>
+        <translation type="vanished">Ez dago martxan gelditzeko AI txandarik.</translation>
     </message>
     <message>
         <source>Running simulation and analyzing the results...</source>
-        <translation>Simulazioa martxan jarri eta emaitzak aztertzen...</translation>
+        <translation type="vanished">Simulazioa martxan jarri eta emaitzak aztertzen...</translation>
     </message>
     <message>
         <source>There is no pending tool call to approve.</source>
-        <translation>Ez dago tresna-deialdirik onartzeko.</translation>
+        <translation type="vanished">Ez dago tresna-deialdirik onartzeko.</translation>
     </message>
     <message>
         <source>Wait for the current AI turn to finish.</source>
-        <translation>Itxaron oraingo AI txanda amaitu arte.</translation>
+        <translation type="vanished">Itxaron oraingo AI txanda amaitu arte.</translation>
     </message>
     <message>
         <source>Running AI turn...</source>
-        <translation>AI txanda martxan...</translation>
+        <translation type="vanished">AI txanda martxan...</translation>
     </message>
     <message>
         <source>Generating response</source>
-        <translation>Erantzuna sortzea</translation>
+        <translation type="vanished">Erantzuna sortzea</translation>
     </message>
     <message>
         <source>Running AI turn</source>
-        <translation>AI txanda martxan</translation>
+        <translation type="vanished">AI txanda martxan</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation>Gelditu</translation>
+        <translation type="vanished">Gelditu</translation>
     </message>
     <message>
         <source>Send</source>
-        <translation>Bidali</translation>
+        <translation type="vanished">Bidali</translation>
     </message>
     <message>
         <source>You</source>
-        <translation>Zuk</translation>
+        <translation type="vanished">Zuk</translation>
     </message>
     <message>
         <source>Tool</source>
-        <translation>Tresna</translation>
+        <translation type="vanished">Tresna</translation>
     </message>
     <message>
         <source>AI turn failed: {error_message}</source>
-        <translation>AI-aren burutzea askortuta: {error_message}</translation>
+        <translation type="vanished">AI-aren burutzea askortuta: {error_message}</translation>
     </message>
     <message>
         <source>Checking automatically when the chat opens.</source>
-        <translation>Egasteko da otomatikoki bate-hazta irekitzen denean.</translation>
+        <translation type="vanished">Egasteko da otomatikoki bate-hazta irekitzen denean.</translation>
     </message>
     <message>
         <source>Could not refresh models: {error_message}</source>
-        <translation>Modeloak eguneratzea egiaztu daiteke: {error_message}</translation>
+        <translation type="vanished">Modeloak eguneratzea egiaztu daiteke: {error_message}</translation>
     </message>
     <message>
         <source>Loaded {model_count} models from the backend.</source>
-        <translation>Modelo {model_count} dago backend-etik.</translation>
+        <translation type="vanished">Modelo {model_count} dago backend-etik.</translation>
     </message>
     <message>
         <source>Not ready. {error_message}</source>
-        <translation>Prestatu ez dago. {error_message}</translation>
+        <translation type="vanished">Prestatu ez dago. {error_message}</translation>
     </message>
     <message>
         <source>Ollama base URL</source>
-        <translation>Ollama base URL</translation>
+        <translation type="vanished">Ollama base URL</translation>
     </message>
     <message>
         <source>Ollama did not report models: {error_message}</source>
-        <translation>Ollama-k modeloak ez dituzkoiz: {error_message}</translation>
+        <translation type="vanished">Ollama-k modeloak ez dituzkoiz: {error_message}</translation>
     </message>
     <message>
         <source>Ollama is ready.</source>
-        <translation>Ollama prest dago.</translation>
+        <translation type="vanished">Ollama prest dago.</translation>
     </message>
     <message>
         <source>Ollama is running, but it reported no installed models.</source>
-        <translation>Ollama-k funtzionatzen da, baina ez du instalatu modelak ziurtatu.</translation>
+        <translation type="vanished">Ollama-k funtzionatzen da, baina ez du instalatu modelak ziurtatu.</translation>
     </message>
     <message>
         <source>Ollama is running. Loaded {model_count} models.</source>
-        <translation>Ollama-k funtzionatzen da. {model_count} modelo dago dagoela.</translation>
+        <translation type="vanished">Ollama-k funtzionatzen da. {model_count} modelo dago dagoela.</translation>
     </message>
     <message>
         <source>Ollama model</source>
-        <translation>Ollama modeloa</translation>
+        <translation type="vanished">Ollama modeloa</translation>
     </message>
     <message>
         <source>Ollama reports installed models automatically</source>
-        <translation>Ollama-k instalatu modelak otomatikoki ziurtatzen ditu</translation>
+        <translation type="vanished">Ollama-k instalatu modelak otomatikoki ziurtatzen ditu</translation>
     </message>
     <message>
         <source>Ollama will be detected and checked automatically when the chat opens.</source>
-        <translation>Ollama-k itzultuko eta egialdi utziko otomatikoki bate-hazta irekitzen denean.</translation>
+        <translation type="vanished">Ollama-k itzultuko eta egialdi utziko otomatikoki bate-hazta irekitzen denean.</translation>
     </message>
     <message>
         <source>Pick or type an Ollama model</source>
-        <translation>Ollama modelo bat aukeratu edo idatzi</translation>
+        <translation type="vanished">Ollama modelo bat aukeratu edo idatzi</translation>
     </message>
     <message>
         <source>Query Ollama for models.</source>
-        <translation>Sorgu Ollama-an modeloak.</translation>
+        <translation type="vanished">Sorgu Ollama-an modeloak.</translation>
     </message>
     <message>
         <source>Refreshing models from Ollama...</source>
-        <translation>Ollama-tik modeloak eguneratzen ari da...</translation>
+        <translation type="vanished">Ollama-tik modeloak eguneratzen ari da...</translation>
     </message>
     <message>
         <source>Refreshing models from the configured backend...</source>
-        <translation>Modeloak eguneratzen ari da konfiguratu backend-etik...</translation>
+        <translation type="vanished">Modeloak eguneratzen ari da konfiguratu backend-etik...</translation>
     </message>
     <message>
         <source>Reply with one short greeting sentence. Say that VeraGrid AI is ready and Ollama is working with model {model_name}. Do not ask a question.</source>
-        <translation>Hitzaldi onena labur batekin erantzut. Eratu VeraGrid AI prest dagoela eta Ollama-k {model_name} modeloarekin lan egiten ari dela. Ez egin galdetako hitzaldia.</translation>
+        <translation type="vanished">Hitzaldi onena labur batekin erantzut. Eratu VeraGrid AI prest dagoela eta Ollama-k {model_name} modeloarekin lan egiten ari dela. Ez egin galdetako hitzaldia.</translation>
     </message>
     <message>
         <source>Running, but no installed models were reported.</source>
-        <translation>Funtzionatzen ari da, baina ez du instalatu modelak ziurtatu.</translation>
+        <translation type="vanished">Funtzionatzen ari da, baina ez du instalatu modelak ziurtatu.</translation>
     </message>
     <message>
         <source>Running. Using {model_name}.</source>
-        <translation>Funtzionatzen ari da. {model_name} erabiltzen ari da.</translation>
+        <translation type="vanished">Funtzionatzen ari da. {model_name} erabiltzen ari da.</translation>
     </message>
     <message>
         <source>Running. {model_count} installed models reported.</source>
-        <translation>Funtzionatzen ari da. {model_count} instalatu modelo ziurtatu.</translation>
+        <translation type="vanished">Funtzionatzen ari da. {model_count} instalatu modelo ziurtatu.</translation>
     </message>
     <message>
         <source>The Ollama base URL field is empty.</source>
-        <translation>Ollama base URL lehiak joan dago.</translation>
+        <translation type="vanished">Ollama base URL lehiak joan dago.</translation>
     </message>
     <message>
         <source>The base URL field is empty.</source>
-        <translation>Base URL lehiak joan dago.</translation>
+        <translation type="vanished">Base URL lehiak joan dago.</translation>
     </message>
     <message>
         <source>The model field is empty.</source>
-        <translation>Modelo lehiak joan dago.</translation>
+        <translation type="vanished">Modelo lehiak joan dago.</translation>
     </message>
     <message>
         <source>Turn completed.</source>
-        <translation>Burutzea amaitu.</translation>
+        <translation type="vanished">Burutzea amaitu.</translation>
     </message>
     <message>
         <source>VeraGrid checks Ollama automatically and uses the model reported by the local server.</source>
-        <translation>VeraGrid-ek Ollama-k egialdi utzi eta lokal server-ek ziurtatutako modeloa erabiltzen du otomatikoki.</translation>
+        <translation type="vanished">VeraGrid-ek Ollama-k egialdi utzi eta lokal server-ek ziurtatutako modeloa erabiltzen du otomatikoki.</translation>
     </message>
     <message>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
+    </message>
+</context>
+<context>
+    <name>AiConnectionSettingsWidget</name>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="13"/>
+        <source>AI connection</source>
+        <translation>AI connection</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="16"/>
+        <source>Local agent access</source>
+        <translation>Local agent access</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="18"/>
+        <source>Connect a trusted coding agent to this open VeraGrid window. The agent can run Python with your permissions and change the project and files.</source>
+        <translation>Connect a trusted coding agent to this open VeraGrid window. The agent can run Python with your permissions and change the project and files.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="19"/>
+        <source>Disconnected</source>
+        <translation>Disconnected</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="21"/>
+        <source>Enable AI agent connection</source>
+        <translation>Enable AI agent connection</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="22"/>
+        <source>Copy connection instructions</source>
+        <translation>Copy connection instructions</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="23"/>
+        <source>Disconnect AI agent</source>
+        <translation>Disconnect AI agent</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="26"/>
+        <source>Enable the connection to see instructions for your agent.</source>
+        <translation>Enable the connection to see instructions for your agent.</translation>
     </message>
 </context>
 <context>
@@ -1228,6 +1256,21 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
 </context>
 <context>
+    <name>CatalogueExportDialogue</name>
+    <message>
+        <source>Custom Catalogue Export</source>
+        <translation>Katalogo Kustomiko Exportazioa</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Esportatu</translation>
+    </message>
+    <message>
+        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
+        <translation>Zigkloaren ekipamendu katalogoa erabiltzeko katalogo kustomiko adierazteko. arau</translation>
+    </message>
+</context>
+<context>
     <name>CatalogueGUI</name>
     <message>
         <source>Can&apos;t upload file</source>
@@ -1444,6 +1487,56 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
 </context>
 <context>
+    <name>CimExportDialogue</name>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CIM Export</source>
+        <translation>CIM Exportazioa</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a CIM XML file (.xml).</source>
+        <translation>Zigklo aktiboa CIM XML adierazteko (.xml).</translation>
+    </message>
+</context>
+<context>
+    <name>CimImportDialogue</name>
+    <message>
+        <source>CIM (*.xml *.zip)</source>
+        <translation>CIM (*.xml *.zip)</translation>
+    </message>
+    <message>
+        <source>CIM Import</source>
+        <translation>CIM Importazioa</translation>
+    </message>
+    <message>
+        <source>CIM XML files must have different names, even when selected from different folders.</source>
+        <translation>CIM XML adierazkiak izen ezberdinak izan behar dute, gauek ezberdinetako dosierretatik aukeratzen dituzte.</translation>
+    </message>
+    <message>
+        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
+        <translation>CIM ZIP arkiboeak itxurpen txikiaren .xml auzketa erabiltela behar dute XML adierazki guztienetarako.</translation>
+    </message>
+    <message>
+        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
+        <translation>Importatu CIM XML adierazkiak (.xml) edo ZIP arkiboeak (.zip) VeraGrid-era.</translation>
+    </message>
+    <message>
+        <source>No CIM XML files found in {file_name}.</source>
+        <translation>CIM XML adierazkiak ez dira aurkitako {file_name}-ean.</translation>
+    </message>
+    <message>
+        <source>Select CIM files first.</source>
+        <translation>Aukeratu CIM adierazkiak lehenago.</translation>
+    </message>
+    <message>
+        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
+        <translation>Aukertutako CIM adierazkiak botoi berriak izaten dituzte isunak. Aukeratu XML isunak ezberdinak dituzten adierazkiak.</translation>
+    </message>
+</context>
+<context>
     <name>ClusteringSettingsWidget</name>
     <message>
         <location filename="../Settings/clustering_settings_ui.ui" line="122"/>
@@ -1578,6 +1671,37 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <message>
         <source>Save file</source>
         <translation>Gorde fitxategia</translation>
+    </message>
+</context>
+<context>
+    <name>ComponentCatalogueImportDialogue</name>
+    <message>
+        <source>Catalogue (*.xlsx)</source>
+        <translation>Katalogo (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Component Catalogue Import</source>
+        <translation>Komponente Katalogo Importazioa</translation>
+    </message>
+    <message>
+        <source>Could not import catalogue: {error}</source>
+        <translation>Katalogoa importatu nahi ez da: {error}</translation>
+    </message>
+    <message>
+        <source>Import a custom component catalogue from an Excel workbook.</source>
+        <translation>Importatu komponente katalogo kustomiko bat Excel liburuatik.</translation>
+    </message>
+    <message>
+        <source>Select a catalogue workbook first.</source>
+        <translation>Aukeratu katalogo liburu bat lehenago.</translation>
+    </message>
+    <message>
+        <source>Select component catalogue</source>
+        <translation>Aukeratu komponente katalogoa</translation>
+    </message>
+    <message>
+        <source>The catalogue file does not exist.</source>
+        <translation>Katalogo adierazkia ez dago.</translation>
     </message>
 </context>
 <context>
@@ -2171,6 +2295,44 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <message>
         <source>add Short circuit</source>
         <translation>gehitu Zirkuitu laburra</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesExportDialogue</name>
+    <message>
+        <source>Contingencies Export</source>
+        <translation>Kontingentziak Exportazioa</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Esportatu</translation>
+    </message>
+    <message>
+        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
+        <translation>Exportatu zigkloaren kontingentziak eta kontingentzia grupoak JSON adierazteko (.json).</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesImportDialogue</name>
+    <message>
+        <source>Contingencies Import</source>
+        <translation>Kontingentziak Importazioa</translation>
+    </message>
+    <message>
+        <source>Import contingencies and contingency groups from a JSON file.</source>
+        <translation>Importatu kontingentziak eta kontingentzia grupoak JSON adierazteko.</translation>
+    </message>
+    <message>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>Select a contingencies file first.</source>
+        <translation>Aukeratu kontingentzia adierazki bat lehenago.</translation>
+    </message>
+    <message>
+        <source>Select contingencies</source>
+        <translation>Aukeratu kontingentziak</translation>
     </message>
 </context>
 <context>
@@ -3064,7 +3226,7 @@ Use the schematic instead.</source>
 Bai, esquematikoa erabili.</translation>
     </message>
     <message>
-        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don't knowwhat you are doing. 
+        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don&apos;t knowwhat you are doing. 
 Are you sure?</source>
         <translation>Hauko ekaketa kritikoak busuak eta haien lotutako elementu guztiak bete dezake, aukeratutakoak ez direnak. Hau ezin da berritzeko eta arriskatuz da, zure egiteko zer den ez uste. 
 Zure ziurtasunez dagozu?</translation>
@@ -3543,6 +3705,25 @@ Are you sure?</translation>
         <location filename="../DeviceEditors/DcLineEditor/dc_line_editor_gui.ui" line="98"/>
         <source>Accept</source>
         <translation>Onartu</translation>
+    </message>
+</context>
+<context>
+    <name>DeltaImportDialogue</name>
+    <message>
+        <source>Select a differential file first.</source>
+        <translation>Aukeratu diferentzial adierazki bat lehenago.</translation>
+    </message>
+    <message>
+        <source>Select changes to merge into the current base circuit.</source>
+        <translation>Aukeratu aldatutakoak egutzeko euskadiko zigklo bazen kontuan.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Differential Import</source>
+        <translation>VeraGrid Diferentzial Importazioa</translation>
+    </message>
+    <message>
+        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
+        <translation>VeraGrid diferentzial (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -4298,8 +4479,8 @@ Are you sure?</translation>
         <translation>Aukeratu eragile ekakariari gehitu</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation>Zure ziurtasunez dagozu '{0}' dosiera eta baten dena bete nahi duzu?</translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>Zure ziurtasunez dagozu &apos;{0}&apos; dosiera eta baten dena bete nahi duzu?</translation>
     </message>
     <message>
         <source>Cannot group: no buses have the selected association.</source>
@@ -4358,10 +4539,10 @@ Are you sure?</translation>
         <translation>Huliak konbiratu</translation>
     </message>
     <message>
-        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
+        <source>Merge {child_count} child scenario(s) into &apos;{scenario_name}&apos;?
 
 This will remove the direct child scenarios after their changes are applied.</source>
-        <translation>Konbiratu {child_count} senario huli '{scenario_name}'an?
+        <translation>Konbiratu {child_count} senario huli &apos;{scenario_name}&apos;an?
 
 Horrek ez duantzat senario huli zuzenak bete honek aplikatuta.</translation>
     </message>
@@ -4978,6 +5159,25 @@ Horrek ez duantzat senario huli zuzenak bete honek aplikatuta.</translation>
         <location filename="../SystemScaler/system_scaler_ui.ui" line="174"/>
         <source>Plot the proposed scaling</source>
         <translation>Marraztu proposatutako eskalatzea</translation>
+    </message>
+</context>
+<context>
+    <name>DpxImportDialogue</name>
+    <message>
+        <source>DPX (*.dpx *.DPX)</source>
+        <translation>DPX (*.dpx *.DPX)</translation>
+    </message>
+    <message>
+        <source>DPX Import</source>
+        <translation>DPX Importazioa</translation>
+    </message>
+    <message>
+        <source>Import a DPX file into VeraGrid.</source>
+        <translation>Importatu DPX adierazki bat VeraGrid-era.</translation>
+    </message>
+    <message>
+        <source>Select a DPX file first.</source>
+        <translation>Aukeratu DPX adierazki bat lehenago.</translation>
     </message>
 </context>
 <context>
@@ -7000,6 +7200,25 @@ Jarri nahi duzu?</translation>
     </message>
 </context>
 <context>
+    <name>EpcImportDialogue</name>
+    <message>
+        <source>GE PSLF EPC (*.epc *.EPC)</source>
+        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
+    </message>
+    <message>
+        <source>GE PSLF EPC Import</source>
+        <translation>GE PSLF EPC Importazioa</translation>
+    </message>
+    <message>
+        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
+        <translation>Importatu General Electric PSLF EPC adierazki bat VeraGrid-era.</translation>
+    </message>
+    <message>
+        <source>Select a GE PSLF EPC file first.</source>
+        <translation>Aurrituz GE PSLF EPC arreta bat aukeratu.</translation>
+    </message>
+</context>
+<context>
     <name>EquationLatexModel</name>
     <message>
         <source>Equation</source>
@@ -7008,6 +7227,71 @@ Jarri nahi duzu?</translation>
     <message>
         <source>Type</source>
         <translation type="vanished">Tipoa</translation>
+    </message>
+</context>
+<context>
+    <name>EurostagImportDialogue</name>
+    <message>
+        <source>Eurostag Import</source>
+        <translation>Eurostag Importazioa</translation>
+    </message>
+    <message>
+        <source>Eurostag dynamic data (*.dta *.DTA)</source>
+        <translation>Eurostag dinamikoak (*.dta *.DTA)</translation>
+    </message>
+    <message>
+        <source>Eurostag network (*.ech *.ECH)</source>
+        <translation>Eurostag reteak (*.ech *.ECH)</translation>
+    </message>
+    <message>
+        <source>Select Eurostag dynamic data</source>
+        <translation>Eurostag dinamikoak aukeratu</translation>
+    </message>
+    <message>
+        <source>Select Eurostag network</source>
+        <translation>Eurostag retea aukeratu</translation>
+    </message>
+    <message>
+        <source>Select one .ech file and one .dta file.</source>
+        <translation>Aukeratu .ech arreta bat eta .dta arreta bat.</translation>
+    </message>
+    <message>
+        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
+        <translation>Aukeratu Eurostag retea (.ech) eta dinamikoak (.dta) arretaak.</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelExportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx)</source>
+        <translation>Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
+        <translation>Ekportatu arreta aktiboa VeraGrid Excel liburketara (.xlsx).</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Export</source>
+        <translation>Microsoft Excel Ekportazioa</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelImportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx *.xls)</source>
+        <translation>Excel (*.xlsx *.xls)</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
+        <translation>Importatu VeraGrid Excel liburketara (.xlsx, .xls) VeraGrid-an.</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Import</source>
+        <translation>Microsoft Excel Importazioa</translation>
+    </message>
+    <message>
+        <source>Select an Excel file first.</source>
+        <translation>Aukeratu Excel arreta bat lehenago.</translation>
     </message>
 </context>
 <context>
@@ -7081,6 +7365,85 @@ prozesatzeko formatu espero denak aukeratu</translation>
     <message>
         <source>Convert fluid path</source>
         <translation>Fluid path konvertiatu</translation>
+    </message>
+</context>
+<context>
+    <name>FmuImportDialogue</name>
+    <message>
+        <source>Could not import {file}: {error}</source>
+        <translation>Importatu nahi ez da {file}: {error}</translation>
+    </message>
+    <message>
+        <source>Could not inspect FMU: {error}</source>
+        <translation>FMU-a ikusko nahi ez da: {error}</translation>
+    </message>
+    <message>
+        <source>FMU Model Import</source>
+        <translation>FMU Modelo Importazioa</translation>
+    </message>
+    <message>
+        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
+        <translation>FMUak eta bibliotekak (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
+    </message>
+    <message>
+        <source>More than one library matches the same FMU platform.</source>
+        <translation>Biblioteka gehiago bat dago istron FMU plataformaarekin.</translation>
+    </message>
+    <message>
+        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid&apos;s data folder and referenced by the project.</source>
+        <translation>Aukeratu FMU arkivoak eta bibliotekak aukeratuak lotutakoak (.so, .dll, .dylib). Arkivo biak lotutakoak VeraGrid-aren data maizkanan dago eta proiektuan referentziatzen dira.</translation>
+    </message>
+    <message>
+        <source>Select FMUs and libraries</source>
+        <translation>Aukeratu FMUak eta bibliotekak</translation>
+    </message>
+    <message>
+        <source>Select an FMU file first.</source>
+        <translation>Aukeratu FMU arreta bat lehenago.</translation>
+    </message>
+    <message>
+        <source>Select an FMU for each library.</source>
+        <translation>Aukeratu FMU bat biblioteka bakoitzako.</translation>
+    </message>
+    <message>
+        <source>The FMU model identifier is invalid.</source>
+        <translation>FMU modelo identifikadorea ez da balioa.</translation>
+    </message>
+    <message>
+        <source>The library name must identify one FMU interface.</source>
+        <translation>Bibliotekaren izena FMU interfaze bat identifikatu behar du.</translation>
+    </message>
+    <message>
+        <source>The selected Linux library is not a valid ELF file.</source>
+        <translation>Aukertutako Linux biblioteka ELF arreta balioa ez da.</translation>
+    </message>
+    <message>
+        <source>The selected macOS library has an invalid Mach-O header.</source>
+        <translation>Aukertutako macOS bibliotekak Mach-O header ez balioa du.</translation>
+    </message>
+    <message>
+        <source>The universal macOS library has an invalid architecture table.</source>
+        <translation>macOS biblioteka unibertsala berriarkitektura taula ez balioa du.</translation>
+    </message>
+    <message>
+        <source>Unsupported Linux library architecture.</source>
+        <translation>Linux biblioteka berriarkitektura ez babestuta.</translation>
+    </message>
+    <message>
+        <source>Unsupported Windows library architecture.</source>
+        <translation>Windows biblioteka berriarkitektura ez babestuta.</translation>
+    </message>
+    <message>
+        <source>Unsupported library type.</source>
+        <translation>Biblioteka mota ez babestuta.</translation>
+    </message>
+    <message>
+        <source>Unsupported macOS library architecture.</source>
+        <translation>macOS biblioteka berriarkitektura ez babestuta.</translation>
+    </message>
+    <message>
+        <source>{file} must match exactly one FMU name or model identifier.</source>
+        <translation>{file} izena edo modelo identifikadorea FMU batarekin eginez lotu behar da.</translation>
     </message>
 </context>
 <context>
@@ -8216,6 +8579,40 @@ East: {2:.4f}  North: {3:.4f}</translation>
     </message>
 </context>
 <context>
+    <name>H5ExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
+        <translation>Ekportatu arreta aktiboa VeraGrid HDF5 arreta batara (.gch5).</translation>
+    </message>
+    <message>
+        <source>HDF5 Export</source>
+        <translation>HDF5 Ekportazioa</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+</context>
+<context>
+    <name>H5ImportDialogue</name>
+    <message>
+        <source>HDF5 Import</source>
+        <translation>HDF5 Importazioa</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
+        <translation>Importatu VeraGrid HDF5 arreta bat (.gch5, .h5) VeraGrid-an. PyTables beharrezko da.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid HDF5 file first.</source>
+        <translation>Aukeratu VeraGrid HDF5 arreta bat lehenago.</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
+        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
+    </message>
+</context>
+<context>
     <name>HarmonicSpectrumEditor</name>
     <message>
         <source>Harmonic order</source>
@@ -8318,6 +8715,25 @@ East: {2:.4f}  North: {3:.4f}</translation>
     <message>
         <source>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</source>
         <translation>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</translation>
+    </message>
+</context>
+<context>
+    <name>IidmImportDialogue</name>
+    <message>
+        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
+        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
+    </message>
+    <message>
+        <source>IIDM Import</source>
+        <translation>IIDM Importazioa</translation>
+    </message>
+    <message>
+        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
+        <translation>Importatu PowSyBl rete arreta bat (.xiidm, .xiidm.bz2, .iidm, .xml) VeraGrid-an.</translation>
+    </message>
+    <message>
+        <source>Select an IIDM file first.</source>
+        <translation>Aukeratu IIDM arreta bat lehenago.</translation>
     </message>
 </context>
 <context>
@@ -8994,6 +9410,40 @@ Utzi eta berriro saiatu?</translation>
     <message>
         <source>The {window_name} window must stay inside the configured sweep band.</source>
         <translation type="vanished">The {window_name} window must stay inside the configured sweep band.</translation>
+    </message>
+</context>
+<context>
+    <name>JsonExportDialogue</name>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>Json Elektriko V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
+        <translation>Ekportatu arreta aktiboa Electrical Json V3 arreta batara (.ejson3).</translation>
+    </message>
+    <message>
+        <source>JSON Export</source>
+        <translation>JSON Ekportazioa</translation>
+    </message>
+</context>
+<context>
+    <name>JsonImportDialogue</name>
+    <message>
+        <source>Electrical Json (*.ejson3 *.json)</source>
+        <translation>Electrical Json (*.ejson3 *.json)</translation>
+    </message>
+    <message>
+        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
+        <translation>Importatu Electrical JSON v3 arreta bat (.ejson3) edo JSON leganeko arreta bat (.json).</translation>
+    </message>
+    <message>
+        <source>JSON Import</source>
+        <translation>JSON Importazioa</translation>
+    </message>
+    <message>
+        <source>Select a JSON file first.</source>
+        <translation>Aukeratu JSON arreta bat lehenago.</translation>
     </message>
 </context>
 <context>
@@ -11554,6 +12004,25 @@ EMT templateak sortu: {emt}</translation>
     </message>
 </context>
 <context>
+    <name>MatpowerImportDialogue</name>
+    <message>
+        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
+        <translation>Importatu MATPOWER kasu arreta bat (.m) VeraGrid-an.</translation>
+    </message>
+    <message>
+        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
+        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
+    </message>
+    <message>
+        <source>MATPOWER Import</source>
+        <translation>MATPOWER Importazioa</translation>
+    </message>
+    <message>
+        <source>Select a MATPOWER file first.</source>
+        <translation>MATPOWER fitxotile bat aukeratu lehenago.</translation>
+    </message>
+</context>
+<context>
     <name>MeasurementsDialog</name>
     <message>
         <location filename="../DynamicModelEditor/Editor/ElementDialogues/MeasurementsDialog/measurements_dialog_ui.ui" line="14"/>
@@ -11614,6 +12083,29 @@ EMT templateak sortu: {emt}</translation>
 Cancel it and close the window?</source>
         <translation>Ingizko prozedura bat lanatzen da.
 Tixatu eta ingurukoak xijutatu?</translation>
+    </message>
+</context>
+<context>
+    <name>NativeDllImportDialogue</name>
+    <message>
+        <source>IEEE / CIGRE DLL Import</source>
+        <translation>IEEE / CIGRE DLL Importazioa</translation>
+    </message>
+    <message>
+        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
+        <translation>Importatu etxeak dagokuneko dinamiko modeloak Windows-eko (.dll) edo Linux-eko (.so) sistemako.</translation>
+    </message>
+    <message>
+        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
+        <translation>Native bibliotekak (*.dll *.DLL *.so *.SO)</translation>
+    </message>
+    <message>
+        <source>Select a native library first.</source>
+        <translation>Native biblioteka bat aukeratu lehenago.</translation>
+    </message>
+    <message>
+        <source>Select manufacturer library</source>
+        <translation>Fabrika-liburutegia hautatu</translation>
     </message>
 </context>
 <context>
@@ -11920,6 +12412,25 @@ Tixatu eta ingurukoak xijutatu?</translation>
     <message>
         <source>Sort Z to A</source>
         <translation>Zetik Adera iraunatu</translation>
+    </message>
+</context>
+<context>
+    <name>OpenDssImportDialogue</name>
+    <message>
+        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
+        <translation>Importatu OpenDSS master fitxotile bat VeraGrid-era. OpenDSSDirect.py beharrezko da.</translation>
+    </message>
+    <message>
+        <source>OpenDSS (*.dss)</source>
+        <translation>OpenDSS (*.dss)</translation>
+    </message>
+    <message>
+        <source>OpenDSS Import</source>
+        <translation>OpenDSS Importazioa</translation>
+    </message>
+    <message>
+        <source>Select an OpenDSS master file first.</source>
+        <translation>OpenDSS master fitxotile bat aukeratu lehenago.</translation>
     </message>
 </context>
 <context>
@@ -12343,6 +12854,63 @@ Tixatu eta ingurukoak xijutatu?</translation>
     </message>
 </context>
 <context>
+    <name>PandapowerImportDialogue</name>
+    <message>
+        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
+        <translation>Importatu pandapower rete fitxotile bat VeraGrid-era (.json, .p, .sqlite, .xlsx).</translation>
+    </message>
+    <message>
+        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
+        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Pandapower Import</source>
+        <translation>Pandapower Importazioa</translation>
+    </message>
+    <message>
+        <source>Select a pandapower file first.</source>
+        <translation>pandapower fitxotile bat aukeratu lehenago.</translation>
+    </message>
+</context>
+<context>
+    <name>PgmExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
+        <translation>Ekportatu kuitz aktiboa Power Grid Model fitxotile batera (.pgm).</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>Modelo potentza-sareak eskuragarri ez dago: {reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>Modelo potentza-sareak (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Export</source>
+        <translation>Power Grid Modelak Ekportazioa</translation>
+    </message>
+</context>
+<context>
+    <name>PgmImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
+        <translation>Importatu VeraGrid-ek ekportatu Power Grid Model fitxotile bat (.pgm). Fitxotilek ez dute potentzia nagusi, frekuentzia edo profilaren timestampak barneet; sairaatu hauek zehar.</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm *.PGM)</source>
+        <translation>Power Grid Modelak (*.pgm *.PGM)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Import</source>
+        <translation>Power Grid Modelak Importazioa</translation>
+    </message>
+    <message>
+        <source>Select a Power Grid Model file first.</source>
+        <translation>Power Grid Model fitxotile bat aukeratu lehenago.</translation>
+    </message>
+</context>
+<context>
     <name>PictureSettingsWindow</name>
     <message>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
@@ -12358,6 +12926,37 @@ Tixatu eta ingurukoak xijutatu?</translation>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
         <source>Colour results</source>
         <translation>Koloreatu rezultatuak</translation>
+    </message>
+</context>
+<context>
+    <name>PlexosImportDialogue</name>
+    <message>
+        <source>PLEXOS Import</source>
+        <translation>PLEXOS Importazioa</translation>
+    </message>
+    <message>
+        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
+        <translation>PLEXOS proiektua (*.xml *.zip *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS project</source>
+        <translation>PLEXOS proiektua aukeratu</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS results folder</source>
+        <translation>PLEXOS emaitzak lekuak aukeratu</translation>
+    </message>
+    <message>
+        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
+        <translation>PLEXOS proiektua bat aukeratu. Emaitzak ekportatu lekuak aukeratu da; ematen bada, interval generation eta node-load CSV fitxotileak barneet behar ditu.</translation>
+    </message>
+    <message>
+        <source>Select an existing PLEXOS project file.</source>
+        <translation>PLEXOS proiektu fitxotile beste dagoen bat aukeratu.</translation>
+    </message>
+    <message>
+        <source>The results folder must contain the generation and node-load CSV files.</source>
+        <translation>Emaitzak lekuak generation eta node-load CSV fitxotileak barneet behar ditu.</translation>
     </message>
 </context>
 <context>
@@ -13075,6 +13674,21 @@ Ezaretatu balio datuaren urratzaile bat.</translation>
     </message>
 </context>
 <context>
+    <name>ProfilesExportDialogue</name>
+    <message>
+        <source>Device Profiles Export</source>
+        <translation>Device Profileak Ekportazioa</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Esportatu</translation>
+    </message>
+    <message>
+        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
+        <translation>Ekportatu gaien time-series profileak guztie Excel liburketan (.xlsx).</translation>
+    </message>
+</context>
+<context>
     <name>ProtectionCoordinationDialog</name>
     <message>
         <source>Add at least one pair.</source>
@@ -13707,6 +14321,44 @@ Ezaretatu balio datuaren urratzaile bat.</translation>
     </message>
 </context>
 <context>
+    <name>PwfImportDialogue</name>
+    <message>
+        <source>ANAREDE PWF (*.pwf *.PWF)</source>
+        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
+    </message>
+    <message>
+        <source>ANAREDE PWF Import</source>
+        <translation>ANAREDE PWF Importazioa</translation>
+    </message>
+    <message>
+        <source>Import a ANAREDE PWF file into VeraGrid.</source>
+        <translation>Importatu ANAREDE PWF fitxotile bat VeraGrid-era.</translation>
+    </message>
+    <message>
+        <source>Select an ANAREDE PWF file first.</source>
+        <translation>ANAREDE PWF fitxotile bat aukeratu lehenago.</translation>
+    </message>
+</context>
+<context>
+    <name>PypsaImportDialogue</name>
+    <message>
+        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
+        <translation>Importatu PyPSA NetCDF edo HDF5 rete bat. HDF5-ek PyTables behar ditu.</translation>
+    </message>
+    <message>
+        <source>PyPSA Import</source>
+        <translation>PyPSA Importazioa</translation>
+    </message>
+    <message>
+        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
+        <translation>PyPSA reteak (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
+    </message>
+    <message>
+        <source>Select a PyPSA NetCDF or HDF5 file.</source>
+        <translation>PyPSA NetCDF edo HDF5 fitxotile bat aukeratu.</translation>
+    </message>
+</context>
+<context>
     <name>PythonConsole</name>
     <message>
         <source>Copy</source>
@@ -13908,6 +14560,21 @@ Ezaretatu balio datuaren urratzaile bat.</translation>
         <location filename="../Settings/reliability_settings_ui.ui" line="166"/>
         <source>Method</source>
         <translation>Metodoa</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsExportDialogue</name>
+    <message>
+        <source>Export</source>
+        <translation>Esportatu</translation>
+    </message>
+    <message>
+        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
+        <translation>Ekportatu simulazio emaitzak guztie ZIP arkiva batean (.zip).</translation>
+    </message>
+    <message>
+        <source>Simulation Results Export</source>
+        <translation>Simulazio Emaitzak Ekportazioa</translation>
     </message>
 </context>
 <context>
@@ -14968,6 +15635,21 @@ Zuzendaratuz asko itxurak itxuratzeko prest dagozu?</translation>
     <message>
         <source>Validate runtime logic</source>
         <translation type="vanished">Aurreko logika balioatu</translation>
+    </message>
+</context>
+<context>
+    <name>ScenarioExportDialogue</name>
+    <message>
+        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
+        <translation>Ekportatu senario stokastiko aukeratua .veragrid fitxotile nahian.</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid Scenario Export</source>
+        <translation>VeraGrid Senario Ekportazioa</translation>
     </message>
 </context>
 <context>
@@ -16784,6 +17466,18 @@ Monte Carloko potentzia-fluxuaren emaitzak:</translation>
         <source>Topology</source>
         <translation>Topologia</translation>
     </message>
+    <message>
+        <source>AI connection</source>
+        <translation>AI connection</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connected</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Disconnected</translation>
+    </message>
 </context>
 <context>
     <name>ShortCircuitSelector</name>
@@ -17887,6 +18581,40 @@ Modifikatzi klasterrak ML ingurukoan.</translation>
     </message>
 </context>
 <context>
+    <name>SqliteExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
+        <translation>Ekportatu kuitz aktiboa VeraGrid SQLite base deitate batera (.sqlite).</translation>
+    </message>
+    <message>
+        <source>SQLite Export</source>
+        <translation>SQLite Ekportazioa</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
+        <translation>Importatu VeraGrid SQLite base deitate bat VeraGrid-era (.sqlite).</translation>
+    </message>
+    <message>
+        <source>SQLite Import</source>
+        <translation>SQLite Importazioa</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid SQLite file first.</source>
+        <translation>VeraGrid SQLite fitxotile bat aukeratu lehenago.</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
     <name>SsscDeviceEditor</name>
     <message>
         <source>SSSC editor</source>
@@ -18442,6 +19170,29 @@ Continue with the conversion?</source>
 RMS phasor koneksioak EMT instantaneous three-phase ABC koneksioak ez dira ekibalentek. Konbertsio hau dominio-independentziaren blokeetarako, kontroladoreak bezalakoak, intendatuta da.
 
 Konbertsioarekin jarraitu?</translation>
+    </message>
+</context>
+<context>
+    <name>SymbolicBlocksImportDialogue</name>
+    <message>
+        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
+        <translation>Importatu symbolic templateak .vgblock edo .veragrid fitxotilektik.</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source first.</source>
+        <translation>Symbolic zure urura aukeratu lehenago.</translation>
+    </message>
+    <message>
+        <source>Select symbolic templates</source>
+        <translation>Symbolic templateak aukeratu</translation>
+    </message>
+    <message>
+        <source>Symbolic Blocks Import</source>
+        <translation>Importazio Zigilaratzak</translation>
+    </message>
+    <message>
+        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
+        <translation>Zigilaratzaku iturrak (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
     </message>
 </context>
 <context>
@@ -19340,6 +20091,25 @@ Ekarri edo sortu ekarri-erakunde bat!</translation>
     </message>
 </context>
 <context>
+    <name>UcteImportDialogue</name>
+    <message>
+        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
+        <translation>UCTE zaste-alola alola (*.uct) VeraGrid-era importatzea.</translation>
+    </message>
+    <message>
+        <source>Select a UCTE file first.</source>
+        <translation>Lehenago UCTE arreta izatea.</translation>
+    </message>
+    <message>
+        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
+        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
+    </message>
+    <message>
+        <source>UCTE Import</source>
+        <translation>UCTE Importazioa</translation>
+    </message>
+</context>
+<context>
     <name>UndergroundCableBuilderDialog</name>
     <message>
         <location filename="../DeviceEditors/UndergroundCableBuilder/underground_cable_builder.ui" line="19"/>
@@ -19703,6 +20473,25 @@ Ekarri edo sortu ekarri-erakunde bat!</translation>
     <message>
         <source>{check_count} checks · {issue_section_count} checks with issues · {finding_count} findings</source>
         <translation>{check_count} kontsulta · {issue_section_count} kontsulta zailtasunekin · {finding_count} zailtasunak</translation>
+    </message>
+</context>
+<context>
+    <name>VeraGridImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid or legacy GridCal project.</source>
+        <translation>VeraGrid edo GridCal alturako proiektu bat importatzea.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid project first.</source>
+        <translation>Lehenago VeraGrid proiektu bat izatea.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Project Import</source>
+        <translation>VeraGrid Proiektu Importazioa</translation>
+    </message>
+    <message>
+        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
+        <translation>VeraGrid proiektuak (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -20651,8 +21440,8 @@ The results are needed to initialize this simulation.</translation>
         <translation>Emaitzak disketik kargatzea</translation>
     </message>
     <message>
-        <source>Loaded '{study_name}' results from disk</source>
-        <translation>Emaitzak disketik kargatu ziren '{study_name}'</translation>
+        <source>Loaded &apos;{study_name}&apos; results from disk</source>
+        <translation>Emaitzak disketik kargatu ziren &apos;{study_name}&apos;</translation>
     </message>
     <message>
         <source>No file driver declared :/</source>
@@ -20804,7 +21593,7 @@ The results are needed to initialize this simulation.</translation>
     </message>
     <message>
         <source>Wait until the AI operation finishes before replacing the project.</source>
-        <translation>Proiektuaren ordezkoak egitea aurretik AI operazioa amaituko da itxarot.</translation>
+        <translation type="vanished">Proiektuaren ordezkoak egitea aurretik AI operazioa amaituko da itxarot.</translation>
     </message>
     <message>
         <source>Zip file (*.zip)</source>
@@ -20821,6 +21610,26 @@ The results are needed to initialize this simulation.</translation>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
         <translation>{name} {version} VeraGrid {veragrid_version} behar du</translation>
+    </message>
+    <message>
+        <source>AI connection</source>
+        <translation>AI connection</translation>
+    </message>
+    <message>
+        <source>Allow a local AI agent to run Python in this VeraGrid session? It will have your user permissions and can change the open project and files.</source>
+        <translation>Allow a local AI agent to run Python in this VeraGrid session? It will have your user permissions and can change the open project and files.</translation>
+    </message>
+    <message>
+        <source>Connect AI agent</source>
+        <translation>Connect AI agent</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connected</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Disconnected</translation>
     </message>
 </context>
 <context>
@@ -23566,48 +24375,48 @@ The results are needed to initialize this simulation.</translation>
         <translation>TCSC</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (0)</source>
-        <translation>Ardatzaren orrattu azulegiak "etik" (0)</translation>
+        <source>Branch current angle &quot;from&quot; (0)</source>
+        <translation>Ardatzaren orrattu azulegiak &quot;etik&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (1)</source>
-        <translation>Ardatzaren orrattu azulegiak "etik" (1)</translation>
+        <source>Branch current angle &quot;from&quot; (1)</source>
+        <translation>Ardatzaren orrattu azulegiak &quot;etik&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (2)</source>
-        <translation>Ardatzaren orrattu azulegiak "etik" (2)</translation>
+        <source>Branch current angle &quot;from&quot; (2)</source>
+        <translation>Ardatzaren orrattu azulegiak &quot;etik&quot; (2)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (0)</source>
-        <translation>Ardatzaren orrattu moduloak "etik" (0)</translation>
+        <source>Branch current module &quot;from&quot; (0)</source>
+        <translation>Ardatzaren orrattu moduloak &quot;etik&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (1)</source>
-        <translation>Ardatzaren orrattu moduloak "etik" (1)</translation>
+        <source>Branch current module &quot;from&quot; (1)</source>
+        <translation>Ardatzaren orrattu moduloak &quot;etik&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (2)</source>
-        <translation>Ardatzaren orrattu moduloak "etik" (2)</translation>
+        <source>Branch current module &quot;from&quot; (2)</source>
+        <translation>Ardatzaren orrattu moduloak &quot;etik&quot; (2)</translation>
     </message>
     <message>
-        <source>Imf: Current module "from"</source>
-        <translation>Imf: Orrattu moduloak "etik"</translation>
+        <source>Imf: Current module &quot;from&quot;</source>
+        <translation>Imf: Orrattu moduloak &quot;etik&quot;</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" A</source>
-        <translation>Imf: Orrattu moduloak "etik" A</translation>
+        <source>Imf: Current module &quot;from&quot; A</source>
+        <translation>Imf: Orrattu moduloak &quot;etik&quot; A</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" B</source>
-        <translation>Imf: Orrattu moduloak "etik" B</translation>
+        <source>Imf: Current module &quot;from&quot; B</source>
+        <translation>Imf: Orrattu moduloak &quot;etik&quot; B</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" C</source>
-        <translation>Imf: Orrattu moduloak "etik" C</translation>
+        <source>Imf: Current module &quot;from&quot; C</source>
+        <translation>Imf: Orrattu moduloak &quot;etik&quot; C</translation>
     </message>
     <message>
-        <source>Imt: Current module "to"</source>
-        <translation>Imt: Orrattu moduloak "ora"</translation>
+        <source>Imt: Current module &quot;to&quot;</source>
+        <translation>Imt: Orrattu moduloak &quot;ora&quot;</translation>
     </message>
     <message>
         <source>Short circuit current angle</source>
@@ -23642,24 +24451,24 @@ The results are needed to initialize this simulation.</translation>
         <translation>Errientean kontsignatiboa moduala C</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from"</source>
-        <translation>θIf: Errientearen ánguloa "etik"</translation>
+        <source>θIf: Current angle &quot;from&quot;</source>
+        <translation>θIf: Errientearen ánguloa &quot;etik&quot;</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" A</source>
-        <translation>θIf: Errientearen ánguloa "etik" A</translation>
+        <source>θIf: Current angle &quot;from&quot; A</source>
+        <translation>θIf: Errientearen ánguloa &quot;etik&quot; A</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" B</source>
-        <translation>θIf: Errientearen ánguloa "etik" B</translation>
+        <source>θIf: Current angle &quot;from&quot; B</source>
+        <translation>θIf: Errientearen ánguloa &quot;etik&quot; B</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" C</source>
-        <translation>θIf: Errientearen ánguloa "etik" C</translation>
+        <source>θIf: Current angle &quot;from&quot; C</source>
+        <translation>θIf: Errientearen ánguloa &quot;etik&quot; C</translation>
     </message>
     <message>
-        <source>θIt: Current angle "to"</source>
-        <translation>θIt: Errientearen ánguloa "ora"</translation>
+        <source>θIt: Current angle &quot;to&quot;</source>
+        <translation>θIt: Errientearen ánguloa &quot;ora&quot;</translation>
     </message>
 </context>
 <context>
@@ -23905,6 +24714,13 @@ The results are needed to initialize this simulation.</translation>
     <message>
         <source>Wind turbine power curve</source>
         <translation>Harearen turbina ingenioaren kurbatura</translation>
+    </message>
+</context>
+<context>
+    <name>WindowManager</name>
+    <message>
+        <source>Detach tab</source>
+        <translation>Tab-a desatu</translation>
     </message>
 </context>
 <context>
@@ -24334,7 +25150,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Scripting biderkuak irekatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="674"/>
+        <location filename="../Main/MainWindow.ui" line="673"/>
         <source>Compiled arrays</source>
         <translation>Konpilatutako arrayak</translation>
     </message>
@@ -24371,7 +25187,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Aurrera zure komentarioak modeloari buruz idatzi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1667"/>
+        <location filename="../Main/MainWindow.ui" line="1666"/>
         <source>Results</source>
         <translation>Emaitzak</translation>
     </message>
@@ -24448,37 +25264,36 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Interfeisia zabaltzea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1586"/>
+        <location filename="../Main/MainWindow.ui" line="1585"/>
         <source>Add RMS event</source>
         <translation>RMS event gehitu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1589"/>
+        <location filename="../Main/MainWindow.ui" line="1588"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS event gehitu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ireki editorea dinamikoak, RMS eventak preferitzen dituela&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1718"/>
+        <location filename="../Main/MainWindow.ui" line="1717"/>
         <source>Candidate investment generator</source>
         <translation>Inbertsio kandidatu sortzailea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1721"/>
+        <location filename="../Main/MainWindow.ui" line="1720"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inbertsio kandidatu sortzailea&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Sortu indartzeko kandidatuak (lineak berriak eta eguneratzak) N-1 eragtalak LODF/PTDF skreeningaren bidez&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1781"/>
         <source>AI Chat</source>
-        <translation>AI Chat</translation>
+        <translation type="vanished">AI Chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1814"/>
+        <location filename="../Main/MainWindow.ui" line="1798"/>
         <source>Add EMT event</source>
         <translation>EMT event gehitu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1817"/>
+        <location filename="../Main/MainWindow.ui" line="1801"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT event gehitu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ireki editorea dinamikoak, EMT eventak preferitzen dituela&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24487,7 +25302,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Modelo dinamikoak editore</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1856"/>
+        <location filename="../Main/MainWindow.ui" line="1840"/>
         <source>Community chat</source>
         <translation>Chat komunitateko</translation>
     </message>
@@ -24888,7 +25703,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Helburua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="512"/>
+        <location filename="../Main/MainWindow.ui" line="511"/>
         <source>Continuation power flow</source>
         <translation>Jarraipen-potentzia-fluxua</translation>
     </message>
@@ -24913,7 +25728,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Altxaketa konpondua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1604"/>
+        <location filename="../Main/MainWindow.ui" line="1603"/>
         <source>State estimation</source>
         <translation>Estatuaren estimazioa</translation>
     </message>
@@ -25150,7 +25965,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1883"/>
+        <location filename="../Main/MainWindow.ui" line="1867"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>Programazio Dinamiko Zahkarazko Zahkarazko Duala Stokastiko (SDDP)</translation>
     </message>
@@ -25431,8 +26246,8 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Sukurtsalen jarraipenaren hautaketa-irizpideak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1658"/>
-        <location filename="../Main/MainWindow.ui" line="1685"/>
+        <location filename="../Main/MainWindow.ui" line="1657"/>
+        <location filename="../Main/MainWindow.ui" line="1684"/>
         <source>Contingencies</source>
         <translation>Kontingentziak</translation>
     </message>
@@ -25673,67 +26488,67 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Ebaluazio denbora</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="677"/>
+        <location filename="../Main/MainWindow.ui" line="676"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>Circuit arrays erakustenak ikus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="782"/>
+        <location filename="../Main/MainWindow.ui" line="781"/>
         <source>Add circuit</source>
         <translation>Sirkuitu gehitu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="812"/>
+        <location filename="../Main/MainWindow.ui" line="811"/>
         <source>Symbolic blocks...</source>
         <translation>Bloko simbolikoak...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="815"/>
+        <location filename="../Main/MainWindow.ui" line="814"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>Importatu bloko simbolikoaren txartelak .vgblock edo .veragrid fitxategietatik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="920"/>
+        <location filename="../Main/MainWindow.ui" line="919"/>
         <source>Grid generator</source>
         <translation>Grid generoatzailea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1394"/>
+        <location filename="../Main/MainWindow.ui" line="1393"/>
         <source>Scale wizard</source>
         <translation>Eskalaren zurdikiarekin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1520"/>
+        <location filename="../Main/MainWindow.ui" line="1519"/>
         <source>Connect geographic islands</source>
         <translation>Geografikoen islaak konexioa egin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1523"/>
+        <location filename="../Main/MainWindow.ui" line="1522"/>
         <source>Repair snapshot data and connect nearby geographic islands</source>
         <translation>Egutatu irudiak eta kirolko isla g近ki lotu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1631"/>
+        <location filename="../Main/MainWindow.ui" line="1630"/>
         <source>Export</source>
         <translation>Esportatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1640"/>
+        <location filename="../Main/MainWindow.ui" line="1639"/>
         <source>Import</source>
         <translation>Inportatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1868"/>
+        <location filename="../Main/MainWindow.ui" line="1852"/>
         <source>Operator View</source>
         <translation>Operatzailearen Ikuspegiak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1871"/>
+        <location filename="../Main/MainWindow.ui" line="1855"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>Informazioa Grid Operatzaileek erakargarri dagoen moduan ikusteko binarri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1886"/>
+        <location filename="../Main/MainWindow.ui" line="1870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Multi-etapako SDDP erakusten, uraren baloreak, batereko elektriko baloreak eta optimala termohidro-gordeleko dispatch-a kalkulatzeko&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25862,7 +26677,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished"> x inbertsio kopurua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1244"/>
+        <location filename="../Main/MainWindow.ui" line="1243"/>
         <source>Clustering</source>
         <translation>Clustering</translation>
     </message>
@@ -25939,7 +26754,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Kaskakada</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="497"/>
+        <location filename="../Main/MainWindow.ui" line="496"/>
         <source>Stochastic power flow</source>
         <translation>Potentzia estokastikoa</translation>
     </message>
@@ -25976,7 +26791,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Topologiari lotutako ezarpenak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1508"/>
+        <location filename="../Main/MainWindow.ui" line="1507"/>
         <source>Grid reduction</source>
         <translation>Sarearen murrizketa</translation>
     </message>
@@ -26038,7 +26853,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Fitxategiaren informazioa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1901"/>
+        <location filename="../Main/MainWindow.ui" line="1885"/>
         <source>Server</source>
         <translation>Zerbitzaria</translation>
     </message>
@@ -26125,27 +26940,27 @@ The results are needed to initialize this simulation.</translation>
         <translation>Utilitateak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="352"/>
+        <location filename="../Main/MainWindow.ui" line="351"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="413"/>
+        <location filename="../Main/MainWindow.ui" line="412"/>
         <source>Open file</source>
         <translation>Ireki fitxategia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="419"/>
+        <location filename="../Main/MainWindow.ui" line="418"/>
         <source>Ctrl+O</source>
         <translation>Ktrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="428"/>
+        <location filename="../Main/MainWindow.ui" line="427"/>
         <source>Save</source>
         <translation>Gorde</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="434"/>
+        <location filename="../Main/MainWindow.ui" line="433"/>
         <source>Ctrl+S</source>
         <translation>Ktrl+S</translation>
     </message>
@@ -26154,42 +26969,42 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Atera argazkia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="443"/>
+        <location filename="../Main/MainWindow.ui" line="442"/>
         <source>New project</source>
         <translation>Proiektu berria</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="449"/>
+        <location filename="../Main/MainWindow.ui" line="448"/>
         <source>Ctrl+N</source>
         <translation>Ktrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="458"/>
+        <location filename="../Main/MainWindow.ui" line="457"/>
         <source>Power Flow</source>
         <translation>Potentzia Fluxua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="461"/>
+        <location filename="../Main/MainWindow.ui" line="460"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Potentzia Fluxua&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu potentzia-fluxuaren azterketa&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="467"/>
+        <location filename="../Main/MainWindow.ui" line="466"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="479"/>
+        <location filename="../Main/MainWindow.ui" line="478"/>
         <source>Power flow time series</source>
         <translation>Potentzia-fluxuaren denbora-seriea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="482"/>
+        <location filename="../Main/MainWindow.ui" line="481"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Potentzia-fluxua&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu potentzia-fluxuaren azterketa denbora serieko datuekin&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="488"/>
+        <location filename="../Main/MainWindow.ui" line="487"/>
         <source>Ctrl+F5</source>
         <translation>Ktrl+F5</translation>
     </message>
@@ -26226,17 +27041,17 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="500"/>
+        <location filename="../Main/MainWindow.ui" line="499"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Potentzia estokastikoa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin potentzia estokastiko-fluxu bat denbora serieko datuen gainean&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="515"/>
+        <location filename="../Main/MainWindow.ui" line="514"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Jarraipen-potentzia-fluxua&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu jarraipen-potentzia-fluxu bat argazki-datuen gainean&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="527"/>
+        <location filename="../Main/MainWindow.ui" line="526"/>
         <source>About</source>
         <translation>Buruz</translation>
     </message>
@@ -26253,12 +27068,12 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Ktrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="539"/>
+        <location filename="../Main/MainWindow.ui" line="538"/>
         <source>Short Circuit</source>
         <translation>Zirkuitu Laburra</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="542"/>
+        <location filename="../Main/MainWindow.ui" line="541"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Zirkuitu Laburra&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin zirkuitu laburren azterketa argazkien datuen gainean&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26271,102 +27086,102 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Sarearen diseinu automatikoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="557"/>
+        <location filename="../Main/MainWindow.ui" line="556"/>
         <source>Blackout cascade</source>
         <translation>Iluntze-jauzi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="560"/>
+        <location filename="../Main/MainWindow.ui" line="559"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Exekutatu simulazio bat edo urratsez urrats itzalaldi-jauzi bat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="572"/>
+        <location filename="../Main/MainWindow.ui" line="571"/>
         <source>Optimal power flow</source>
         <translation>Potentzia-fluxu optimoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="575"/>
+        <location filename="../Main/MainWindow.ui" line="574"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Potentzia-fluxu optimoa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Honek potentzia-fluxu optimoa exekutatzen du&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="581"/>
+        <location filename="../Main/MainWindow.ui" line="580"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="590"/>
+        <location filename="../Main/MainWindow.ui" line="589"/>
         <source>Optimal power flow time series</source>
         <translation>Potentzia-fluxuaren denbora-serie optimoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="593"/>
+        <location filename="../Main/MainWindow.ui" line="592"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Potentzia-fluxu optimoa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Honek potentzia-fluxu optimoa exekutatzen du denbora serieko datuetarako&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="599"/>
+        <location filename="../Main/MainWindow.ui" line="598"/>
         <source>Ctrl+F6</source>
         <translation>Ktrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="608"/>
+        <location filename="../Main/MainWindow.ui" line="607"/>
         <source>Detect transformers</source>
         <translation>Transformadoreak detektatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="611"/>
+        <location filename="../Main/MainWindow.ui" line="610"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Transformadoreak detektatu.&lt;/p&gt;&lt;p&gt;Erabili nodoen tentsio nominala zein adar izan behar diren transformadoreak zehazteko.&lt;/p&gt;&lt;p&gt;Adar batek tentsio maila ezberdineko bi nodo batzen baditu, adarrak transformadore bat izan behar du.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="623"/>
+        <location filename="../Main/MainWindow.ui" line="622"/>
         <source>Auto rate branches</source>
         <translation>Auto tarifa adarrak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="626"/>
+        <location filename="../Main/MainWindow.ui" line="625"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Adarren balorazio automatikoa.&lt;/p&gt;&lt;p&gt;Erabili adarrak kalkulatutako potentzia tasa bat ezartzeko, adar tasa ezezaguna bada. Faktore bat eskuragarri dago ezarpenetan.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="641"/>
+        <location filename="../Main/MainWindow.ui" line="640"/>
         <source>Storage location suggestion</source>
         <translation>Biltegiratzeko kokapena iradokizuna</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="644"/>
+        <location filename="../Main/MainWindow.ui" line="643"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Iradoki biltegiratze-gailuak erabilgarriak diren tokiak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="656"/>
+        <location filename="../Main/MainWindow.ui" line="655"/>
         <source>Launch data analysis tool</source>
         <translation>Abiarazi datuak aztertzeko tresna</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="659"/>
+        <location filename="../Main/MainWindow.ui" line="658"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Datuen azterketa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Abiarazi sarearen ereduaren ohiko arazoak aurkitzen eta konpontzen saiatzen den datuak aztertzeko tresna&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="665"/>
+        <location filename="../Main/MainWindow.ui" line="664"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="686"/>
+        <location filename="../Main/MainWindow.ui" line="685"/>
         <source>Online documentation</source>
         <translation>Sareko dokumentazioa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="692"/>
+        <location filename="../Main/MainWindow.ui" line="691"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="701"/>
+        <location filename="../Main/MainWindow.ui" line="700"/>
         <source>Save as</source>
         <translation>Gorde honela</translation>
     </message>
@@ -26383,17 +27198,17 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="713"/>
+        <location filename="../Main/MainWindow.ui" line="712"/>
         <source>Linear analysis</source>
         <translation>Analisi lineala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="716"/>
+        <location filename="../Main/MainWindow.ui" line="715"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analisi lineala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin analisi lineala banaketa-faktoreekin (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="722"/>
+        <location filename="../Main/MainWindow.ui" line="721"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
@@ -26402,12 +27217,12 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Berrezarri kontsola</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="734"/>
+        <location filename="../Main/MainWindow.ui" line="733"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>Ezarri OPF emaitzak potentzia-fluxuan (suntsitzailea ez dena)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="737"/>
+        <location filename="../Main/MainWindow.ui" line="736"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopiatu OPF datuak&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ezarri OPF emaitzak potentzia-fluxuan edo denbora serieko simulazioetan (suntsitzaileak ez direnak)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26420,27 +27235,27 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Ezarri hautatutako autobusen kokapena auzokoengandik gertuago</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="749"/>
+        <location filename="../Main/MainWindow.ui" line="748"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>Kopiatu OPF sorrera datu-basera (suntsitzailea)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="752"/>
+        <location filename="../Main/MainWindow.ui" line="751"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopiatu OPF datuak&lt;/span&gt;&lt;/p&gt;&lt;p&gt;OPF belaunaldiko emaitzen kopia suntsitzailea sarrerako profiletan&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="764"/>
+        <location filename="../Main/MainWindow.ui" line="763"/>
         <source>Linear analysis time series power flow</source>
         <translation>Analisi lineala denbora serie potentzia-fluxua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="767"/>
+        <location filename="../Main/MainWindow.ui" line="766"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analisi lineala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF oinarritutako denbora serieko potentzia-fluxua&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="773"/>
+        <location filename="../Main/MainWindow.ui" line="772"/>
         <source>Ctrl+F7</source>
         <translation>Ktrl+F7</translation>
     </message>
@@ -26449,57 +27264,57 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Inportazio zirkuitua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="785"/>
+        <location filename="../Main/MainWindow.ui" line="784"/>
         <source>Add circuit to the current circuit</source>
         <translation>Gehitu zirkuitua uneko zirkuituari</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="791"/>
+        <location filename="../Main/MainWindow.ui" line="790"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ktrl+N, Ktrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="800"/>
+        <location filename="../Main/MainWindow.ui" line="799"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="803"/>
+        <location filename="../Main/MainWindow.ui" line="802"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>Fabrikan FMU bat importatu modelo dinamiko zabaltzeko</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="824"/>
+        <location filename="../Main/MainWindow.ui" line="823"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>Biblioteka natiboa (IEEE/CIGRE edo IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="827"/>
+        <location filename="../Main/MainWindow.ui" line="826"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>Fabrikan provedoreak emandako modelo natibo biblioteka importatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="839"/>
+        <location filename="../Main/MainWindow.ui" line="838"/>
         <source>Sync</source>
         <translation>Sinkronizatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="842"/>
+        <location filename="../Main/MainWindow.ui" line="841"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Sinkronizatu fitxategiarekin sarearen edizio kolaboratiborako</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="851"/>
+        <location filename="../Main/MainWindow.ui" line="850"/>
         <source>Draw schematic</source>
         <translation>Marraztu eskema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="860"/>
+        <location filename="../Main/MainWindow.ui" line="859"/>
         <source>Sigma analysis</source>
         <translation>Sigma analisia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="863"/>
+        <location filename="../Main/MainWindow.ui" line="862"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analisia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin HELM-Sigma analisia argazkien datuen gainean&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26508,17 +27323,17 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Garbitu &quot;gauzak oraintxe martxan&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="890"/>
+        <location filename="../Main/MainWindow.ui" line="889"/>
         <source>Add default catalogue</source>
         <translation>Gehitu katalogo lehenetsia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="905"/>
+        <location filename="../Main/MainWindow.ui" line="904"/>
         <source>Find node groups</source>
         <translation>Bilatu nodo-taldeak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="908"/>
+        <location filename="../Main/MainWindow.ui" line="907"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Elektrikoki erlazionatutako nodoak aurkitzen ditu haien distantzia elektrikoa eta DBSCAN clustering metodoa erabiliz&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26527,52 +27342,52 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Sare-sorgailua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="926"/>
+        <location filename="../Main/MainWindow.ui" line="925"/>
         <source>Ctrl+G</source>
         <translation>Ktrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="935"/>
+        <location filename="../Main/MainWindow.ui" line="934"/>
         <source>Node load</source>
         <translation>Nodoaren karga</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="944"/>
+        <location filename="../Main/MainWindow.ui" line="943"/>
         <source>Generator generation</source>
         <translation>Sorgailua sortzea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="953"/>
+        <location filename="../Main/MainWindow.ui" line="952"/>
         <source>Contingency analysis time series</source>
         <translation>Kontingentzia-analisiaren denbora-seriea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="956"/>
+        <location filename="../Main/MainWindow.ui" line="955"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kontingentzia-analisia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin kontingentzia-analisi bat aukeratutako metodoarekin denbora serieko datuen gainean&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="962"/>
+        <location filename="../Main/MainWindow.ui" line="961"/>
         <source>Ctrl+F8</source>
         <translation>Ktrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="971"/>
+        <location filename="../Main/MainWindow.ui" line="970"/>
         <source>Branch rates</source>
         <translation>Sukurtsalen tarifak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="980"/>
+        <location filename="../Main/MainWindow.ui" line="979"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Ezarri hautatutako autobusen eremua</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="992"/>
+        <location filename="../Main/MainWindow.ui" line="991"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Ezarri hautatutako autobusen gunea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1004"/>
+        <location filename="../Main/MainWindow.ui" line="1003"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Ezarri hautatutako autobusen Herrialdea</translation>
     </message>
@@ -26581,58 +27396,58 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Inportatu autobus koordenatuak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="875"/>
-        <location filename="../Main/MainWindow.ui" line="878"/>
+        <location filename="../Main/MainWindow.ui" line="874"/>
+        <location filename="../Main/MainWindow.ui" line="877"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Galdera &quot;ora aurkitzen ari dena&quot; gelditu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1016"/>
+        <location filename="../Main/MainWindow.ui" line="1015"/>
         <source>Coordinates</source>
         <translation>Koordenatuak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1028"/>
+        <location filename="../Main/MainWindow.ui" line="1027"/>
         <source>Available Transfer Capacity</source>
         <translation>Eskuragarri dagoen transferentzia-gaitasuna</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1031"/>
+        <location filename="../Main/MainWindow.ui" line="1030"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Transferentzia-ahalmen garbia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin transferentzia-ahalmen garbiaren ebaluazio lineala instantziako datuetarako&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1043"/>
+        <location filename="../Main/MainWindow.ui" line="1042"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Eskuragarri dagoen Transferentzia Edukiera Denbora Seriea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1046"/>
+        <location filename="../Main/MainWindow.ui" line="1045"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Transferentzia-ahalmen garbia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin transferentzia-ahalmen garbiaren ebaluazio lineala denbora serieko datuetarako&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1058"/>
+        <location filename="../Main/MainWindow.ui" line="1057"/>
         <source>Contingency analysis</source>
         <translation>Kontingentzia-analisia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1061"/>
+        <location filename="../Main/MainWindow.ui" line="1060"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kontingentzia-analisia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Aukeratutako metodoarekin kontingentzia-analisia egitea&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1067"/>
+        <location filename="../Main/MainWindow.ui" line="1066"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1076"/>
+        <location filename="../Main/MainWindow.ui" line="1075"/>
         <source>Optimal net transfer capacity</source>
         <translation>Transferentzia garbiaren ahalmen optimoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1079"/>
+        <location filename="../Main/MainWindow.ui" line="1078"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Transferentzia garbiaren ahalmen optimoa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin transferentzia-ahalmen garbiaren optimizazio optimoa&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26641,99 +27456,99 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Ezarri eskema (x,y) tik (lat,lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1091"/>
+        <location filename="../Main/MainWindow.ui" line="1090"/>
         <source>Inputs analysis</source>
         <translation>Sarrerak aztertzea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1094"/>
+        <location filename="../Main/MainWindow.ui" line="1093"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sarrerak aztertzea&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin sarreren analisia argazkiaren eta denbora-seriearen datuetarako&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1100"/>
+        <location filename="../Main/MainWindow.ui" line="1099"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1109"/>
+        <location filename="../Main/MainWindow.ui" line="1108"/>
         <source>Fuse devices</source>
         <translation>Fusible gailuak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1112"/>
+        <location filename="../Main/MainWindow.ui" line="1111"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Konbinatu gailuak nodo bakoitzeko kategoria bakoitzeko gailu bakar batean</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1124"/>
-        <location filename="../Main/MainWindow.ui" line="1127"/>
+        <location filename="../Main/MainWindow.ui" line="1123"/>
+        <location filename="../Main/MainWindow.ui" line="1126"/>
         <source>Delete inconsistencies</source>
         <translation>Ezabatu inkoherentziak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1139"/>
+        <location filename="../Main/MainWindow.ui" line="1138"/>
         <source>Optimal NTC time series</source>
         <translation>NTC denbora serie optimoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1142"/>
+        <location filename="../Main/MainWindow.ui" line="1141"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Transferentzia-ahalmen garbia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin transferentzia-ahalmen garbiaren optimizazioa denbora serieko datuen gainean&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1154"/>
+        <location filename="../Main/MainWindow.ui" line="1153"/>
         <source>re-index time</source>
         <translation>berriro indexatu denbora</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1166"/>
+        <location filename="../Main/MainWindow.ui" line="1165"/>
         <source>Fix generators active based on the power</source>
         <translation>Konpondu sorgailu aktiboak potentziaren arabera</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1178"/>
-        <location filename="../Main/MainWindow.ui" line="1181"/>
+        <location filename="../Main/MainWindow.ui" line="1177"/>
+        <location filename="../Main/MainWindow.ui" line="1180"/>
         <source>Fix loads active based on the power</source>
         <translation>Konpondu karga aktibo potentziaren arabera</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1193"/>
+        <location filename="../Main/MainWindow.ui" line="1192"/>
         <source>Initialize contingencies</source>
         <translation>Kontingentziak hasieratu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1196"/>
+        <location filename="../Main/MainWindow.ui" line="1195"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kontingentzia morroia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Abiarazi kontingentziaren morroia kontingentzia-objektuak automatikoki konfiguratzeko&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1208"/>
+        <location filename="../Main/MainWindow.ui" line="1207"/>
         <source>Add selected as new contingency</source>
         <translation>Gehitu hautatutako kontingentzia berri gisa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1211"/>
+        <location filename="../Main/MainWindow.ui" line="1210"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gehitu kontingentzia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Sortu kontingentzia berri bat hautaketa eskematikotik&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1217"/>
+        <location filename="../Main/MainWindow.ui" line="1216"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ktrl+A, Ktrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1226"/>
+        <location filename="../Main/MainWindow.ui" line="1225"/>
         <source>Add selected as new investment</source>
         <translation>Gehitu hautatutako inbertsio berri gisa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1229"/>
+        <location filename="../Main/MainWindow.ui" line="1228"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inbertsioak&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Sortu inbertsio berria hautaketa eskematikoarekin&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1235"/>
+        <location filename="../Main/MainWindow.ui" line="1234"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ktrl+A, Ktrl+I</translation>
     </message>
@@ -26754,32 +27569,32 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Ktrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1247"/>
+        <location filename="../Main/MainWindow.ui" line="1246"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Denbora-serieen datuen multzokatze-azterketa egin&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1265"/>
+        <location filename="../Main/MainWindow.ui" line="1264"/>
         <source>Use clustering</source>
         <translation>Erabili clustering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1268"/>
+        <location filename="../Main/MainWindow.ui" line="1267"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Aktibatuta badago, eskuragarri dauden clustering-emaitzak denbora-serieen datuak suntsitzailerik gabe kudeatzen dituzten simulazio guztietan erabiltzen dira&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1280"/>
+        <location filename="../Main/MainWindow.ui" line="1279"/>
         <source>Investments evaluation</source>
         <translation>Inbertsioen ebaluazioa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1283"/>
+        <location filename="../Main/MainWindow.ui" line="1282"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inbertsioak&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Inbertsioen ebaluazioa egitea&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1289"/>
+        <location filename="../Main/MainWindow.ui" line="1288"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ktrl+I, Ktrl+E</translation>
     </message>
@@ -26796,57 +27611,57 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Mapa berria</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1298"/>
+        <location filename="../Main/MainWindow.ui" line="1297"/>
         <source>Remove selected diagram</source>
         <translation>Kendu hautatutako diagrama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1307"/>
+        <location filename="../Main/MainWindow.ui" line="1306"/>
         <source>Report a bug or feature</source>
         <translation>Eman akats edo eginbide bat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1319"/>
+        <location filename="../Main/MainWindow.ui" line="1318"/>
         <source>Search</source>
         <translation>Bilatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1331"/>
+        <location filename="../Main/MainWindow.ui" line="1330"/>
         <source>Process topology</source>
         <translation>Prozesuaren topologia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1343"/>
+        <location filename="../Main/MainWindow.ui" line="1342"/>
         <source>Edit simulation time limits</source>
         <translation>Editatu simulazioaren denbora-mugak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1346"/>
+        <location filename="../Main/MainWindow.ui" line="1345"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Denbora seriea&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Editatu simulazioaren denbora-mugak&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1361"/>
+        <location filename="../Main/MainWindow.ui" line="1360"/>
         <source>activate time series</source>
         <translation>denbora serieak aktibatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1364"/>
+        <location filename="../Main/MainWindow.ui" line="1363"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Denbora serie modua&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Aktibatzen direnean, simulazioek denbora-seriearen bertsioa exekutatzen dute&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1370"/>
+        <location filename="../Main/MainWindow.ui" line="1369"/>
         <source>Ctrl+T</source>
         <translation>Ktrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1379"/>
+        <location filename="../Main/MainWindow.ui" line="1378"/>
         <source>Clean database</source>
         <translation>Garbitu datu-basea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1385"/>
+        <location filename="../Main/MainWindow.ui" line="1384"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ktrl+C, Ktrl+D</translation>
     </message>
@@ -26855,7 +27670,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Eskala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1397"/>
+        <location filename="../Main/MainWindow.ui" line="1396"/>
         <source>Scale the system load and or generation</source>
         <translation>Eskalatu sistemaren karga edo sorrera</translation>
     </message>
@@ -26868,22 +27683,22 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Gaitu emaitzen etiketa guztiak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1409"/>
+        <location filename="../Main/MainWindow.ui" line="1408"/>
         <source>Detect substations</source>
         <translation>Azpiestazioak detektatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1421"/>
+        <location filename="../Main/MainWindow.ui" line="1420"/>
         <source>Optimal hosting capacity</source>
         <translation>Hosting-ahalmen optimoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1424"/>
+        <location filename="../Main/MainWindow.ui" line="1423"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ostalaritza-gaitasun nodala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu ostalaritza-ahalmenaren kalkulua hautatutako optimizazio-metodoa erabiliz&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1439"/>
+        <location filename="../Main/MainWindow.ui" line="1438"/>
         <source>Enable server mode</source>
         <translation>Gaitu zerbitzari modua</translation>
     </message>
@@ -26896,7 +27711,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Grabatu eskemaren bideoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1451"/>
+        <location filename="../Main/MainWindow.ui" line="1450"/>
         <source>Save  differential</source>
         <translation>Gorde diferentziala</translation>
     </message>
@@ -26905,22 +27720,22 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Koordenatuak finkatu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1463"/>
+        <location filename="../Main/MainWindow.ui" line="1462"/>
         <source>Add selected as new remedial action</source>
         <translation>Gehitu hautatua konponketa-ekintza berri gisa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1466"/>
+        <location filename="../Main/MainWindow.ui" line="1465"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gehitu konponketa-ekintza&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Sortu konponketa-ekintza berri bat hautapen eskematikotik&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1472"/>
+        <location filename="../Main/MainWindow.ui" line="1471"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ktrl+A, Ktrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1481"/>
+        <location filename="../Main/MainWindow.ui" line="1480"/>
         <source>Detect facilities</source>
         <translation>Instalazioak detektatu</translation>
     </message>
@@ -26933,12 +27748,12 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Berrezarri diagramaren koordenatuak datu-basearen balioetara</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1490"/>
+        <location filename="../Main/MainWindow.ui" line="1489"/>
         <source>Reliability analysis</source>
         <translation>Fidagarritasun-analisia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1493"/>
+        <location filename="../Main/MainWindow.ui" line="1492"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Fidagarritasun azterketa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu fidagarritasunaren kalkulua&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26955,27 +27770,27 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Aukeratu autobusak...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1535"/>
+        <location filename="../Main/MainWindow.ui" line="1534"/>
         <source>Substation wizard</source>
         <translation>Azpiestazioen morroia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1538"/>
+        <location filename="../Main/MainWindow.ui" line="1537"/>
         <source>Add substation with a wizard form</source>
         <translation>Gehitu azpiestazioa morroi inprimaki batekin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1541"/>
+        <location filename="../Main/MainWindow.ui" line="1540"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ktrl+A, Ktrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1553"/>
+        <location filename="../Main/MainWindow.ui" line="1552"/>
         <source>Dynamic RMS Simulation</source>
         <translation>RMS Simulazio dinamikoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1556"/>
+        <location filename="../Main/MainWindow.ui" line="1555"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulazioa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu RMS simulazio dinamiko bat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26988,13 +27803,13 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Prestatu RMS lursail dinamikoak&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ireki RMS grafikoen editore dinamikoa simulazioa exekutatu aurretik&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1568"/>
-        <location filename="../Main/MainWindow.ui" line="1571"/>
+        <location filename="../Main/MainWindow.ui" line="1567"/>
+        <location filename="../Main/MainWindow.ui" line="1570"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>Seinale txikiko RMS simulazioa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1574"/>
+        <location filename="../Main/MainWindow.ui" line="1573"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Seinale txikiaren simulazioa (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu RMS Small Signal egonkortasunaren analisiaren simulazioa&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -27011,12 +27826,12 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Argi nabarmenenak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1607"/>
+        <location filename="../Main/MainWindow.ui" line="1606"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Estatuaren estimazioa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu egoeraren estimazio-analisia&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1619"/>
+        <location filename="../Main/MainWindow.ui" line="1618"/>
         <source>Add short circuit events</source>
         <translation>Gehitu zirkuitu laburreko gertaerak</translation>
     </message>
@@ -27065,48 +27880,48 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1649"/>
+        <location filename="../Main/MainWindow.ui" line="1648"/>
         <source>Profiles</source>
         <translation>Profilak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1676"/>
-        <location filename="../Main/MainWindow.ui" line="1694"/>
+        <location filename="../Main/MainWindow.ui" line="1675"/>
+        <location filename="../Main/MainWindow.ui" line="1693"/>
         <source>Catalogue</source>
         <translation>Katalogoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1703"/>
+        <location filename="../Main/MainWindow.ui" line="1702"/>
         <source>Clean Room</source>
         <translation>Gela garbia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1706"/>
+        <location filename="../Main/MainWindow.ui" line="1705"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Garbitu gelaren erabilgarritasuna denbora serie estatikoen ikaskuntza automatikoko irudikapen estatistiko bat sortzeko</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1730"/>
+        <location filename="../Main/MainWindow.ui" line="1729"/>
         <source>Procedural grid expansion</source>
         <translation>Sarearen hedapen prozedurala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1739"/>
+        <location filename="../Main/MainWindow.ui" line="1738"/>
         <source>Catalogue element optimization</source>
         <translation>Katalogoko elementuen optimizazioa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1748"/>
+        <location filename="../Main/MainWindow.ui" line="1747"/>
         <source>Dynamic EMT Simulation</source>
         <translation>EMT Simulazio dinamikoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1751"/>
+        <location filename="../Main/MainWindow.ui" line="1750"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulazioa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu EMT simulazio dinamiko bat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1904"/>
+        <location filename="../Main/MainWindow.ui" line="1888"/>
         <source>Show or hide server window</source>
         <translation>Esei edo ezkutatu serveraren biderkuak</translation>
     </message>
@@ -27119,13 +27934,13 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Prestatu EMT lursail dinamikoak&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ireki EMT grafikoen editore dinamikoa simulazioa exekutatu aurretik&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1763"/>
-        <location filename="../Main/MainWindow.ui" line="1766"/>
+        <location filename="../Main/MainWindow.ui" line="1762"/>
+        <location filename="../Main/MainWindow.ui" line="1765"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>Seinale txikiko EMT simulazioa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1769"/>
+        <location filename="../Main/MainWindow.ui" line="1768"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Seinale txikiaren simulazioa (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exekutatu EMT Small Signal egonkortasunaren analisiaren simulazioa&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -27142,17 +27957,16 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">ai_txat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1784"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Erakutsi VeraGrid AI txata&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Erakutsi VeraGrid AI txata&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1796"/>
+        <location filename="../Main/MainWindow.ui" line="1780"/>
         <source>Power Flow 3-phase</source>
         <translation>Potentzia Fluxua 3 fasekoa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1799"/>
+        <location filename="../Main/MainWindow.ui" line="1783"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Potentzia Fluxua 3 fasekoa&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Egin 3 faseko potentzia-fluxuaren azterketa desorekatu bat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -27165,12 +27979,12 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gehitu EMT gertaera&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Sortu EMT gertaera berri bat hautapen eskematikorako&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1826"/>
+        <location filename="../Main/MainWindow.ui" line="1810"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>Ezarri eredua (x,y) oinarrituta (lat, lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1835"/>
+        <location filename="../Main/MainWindow.ui" line="1819"/>
         <source>Restore investments</source>
         <translation>Inbertsioak berreskuratu</translation>
     </message>
@@ -27187,7 +28001,7 @@ The results are needed to initialize this simulation.</translation>
         <translation type="vanished">Konponketa-diagrama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1847"/>
+        <location filename="../Main/MainWindow.ui" line="1831"/>
         <source>Clear cache</source>
         <translation>Cache-a garbiaztu</translation>
     </message>
@@ -27209,762 +28023,6 @@ The results are needed to initialize this simulation.</translation>
     <message>
         <source>Question</source>
         <translation>Galdera</translation>
-    </message>
-</context>
-<context>
-    <name>CatalogueExportDialogue</name>
-    <message>
-        <source>Custom Catalogue Export</source>
-        <translation>Katalogo Kustomiko Exportazioa</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Esportatu</translation>
-    </message>
-    <message>
-        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
-        <translation>Zigkloaren ekipamendu katalogoa erabiltzeko katalogo kustomiko adierazteko. arau</translation>
-    </message>
-</context>
-<context>
-    <name>CimExportDialogue</name>
-    <message>
-        <source>CIM (*.xml)</source>
-        <translation>CIM (*.xml)</translation>
-    </message>
-    <message>
-        <source>CIM Export</source>
-        <translation>CIM Exportazioa</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a CIM XML file (.xml).</source>
-        <translation>Zigklo aktiboa CIM XML adierazteko (.xml).</translation>
-    </message>
-</context>
-<context>
-    <name>CimImportDialogue</name>
-    <message>
-        <source>CIM (*.xml *.zip)</source>
-        <translation>CIM (*.xml *.zip)</translation>
-    </message>
-    <message>
-        <source>CIM Import</source>
-        <translation>CIM Importazioa</translation>
-    </message>
-    <message>
-        <source>CIM XML files must have different names, even when selected from different folders.</source>
-        <translation>CIM XML adierazkiak izen ezberdinak izan behar dute, gauek ezberdinetako dosierretatik aukeratzen dituzte.</translation>
-    </message>
-    <message>
-        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
-        <translation>CIM ZIP arkiboeak itxurpen txikiaren .xml auzketa erabiltela behar dute XML adierazki guztienetarako.</translation>
-    </message>
-    <message>
-        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
-        <translation>Importatu CIM XML adierazkiak (.xml) edo ZIP arkiboeak (.zip) VeraGrid-era.</translation>
-    </message>
-    <message>
-        <source>No CIM XML files found in {file_name}.</source>
-        <translation>CIM XML adierazkiak ez dira aurkitako {file_name}-ean.</translation>
-    </message>
-    <message>
-        <source>Select CIM files first.</source>
-        <translation>Aukeratu CIM adierazkiak lehenago.</translation>
-    </message>
-    <message>
-        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
-        <translation>Aukertutako CIM adierazkiak botoi berriak izaten dituzte isunak. Aukeratu XML isunak ezberdinak dituzten adierazkiak.</translation>
-    </message>
-</context>
-<context>
-    <name>ComponentCatalogueImportDialogue</name>
-    <message>
-        <source>Catalogue (*.xlsx)</source>
-        <translation>Katalogo (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Component Catalogue Import</source>
-        <translation>Komponente Katalogo Importazioa</translation>
-    </message>
-    <message>
-        <source>Could not import catalogue: {error}</source>
-        <translation>Katalogoa importatu nahi ez da: {error}</translation>
-    </message>
-    <message>
-        <source>Import a custom component catalogue from an Excel workbook.</source>
-        <translation>Importatu komponente katalogo kustomiko bat Excel liburuatik.</translation>
-    </message>
-    <message>
-        <source>Select a catalogue workbook first.</source>
-        <translation>Aukeratu katalogo liburu bat lehenago.</translation>
-    </message>
-    <message>
-        <source>Select component catalogue</source>
-        <translation>Aukeratu komponente katalogoa</translation>
-    </message>
-    <message>
-        <source>The catalogue file does not exist.</source>
-        <translation>Katalogo adierazkia ez dago.</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesExportDialogue</name>
-    <message>
-        <source>Contingencies Export</source>
-        <translation>Kontingentziak Exportazioa</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Esportatu</translation>
-    </message>
-    <message>
-        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
-        <translation>Exportatu zigkloaren kontingentziak eta kontingentzia grupoak JSON adierazteko (.json).</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesImportDialogue</name>
-    <message>
-        <source>Contingencies Import</source>
-        <translation>Kontingentziak Importazioa</translation>
-    </message>
-    <message>
-        <source>Import contingencies and contingency groups from a JSON file.</source>
-        <translation>Importatu kontingentziak eta kontingentzia grupoak JSON adierazteko.</translation>
-    </message>
-    <message>
-        <source>JSON (*.json)</source>
-        <translation>JSON (*.json)</translation>
-    </message>
-    <message>
-        <source>Select a contingencies file first.</source>
-        <translation>Aukeratu kontingentzia adierazki bat lehenago.</translation>
-    </message>
-    <message>
-        <source>Select contingencies</source>
-        <translation>Aukeratu kontingentziak</translation>
-    </message>
-</context>
-<context>
-    <name>DeltaImportDialogue</name>
-    <message>
-        <source>Select a differential file first.</source>
-        <translation>Aukeratu diferentzial adierazki bat lehenago.</translation>
-    </message>
-    <message>
-        <source>Select changes to merge into the current base circuit.</source>
-        <translation>Aukeratu aldatutakoak egutzeko euskadiko zigklo bazen kontuan.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Differential Import</source>
-        <translation>VeraGrid Diferentzial Importazioa</translation>
-    </message>
-    <message>
-        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
-        <translation>VeraGrid diferentzial (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>DpxImportDialogue</name>
-    <message>
-        <source>DPX (*.dpx *.DPX)</source>
-        <translation>DPX (*.dpx *.DPX)</translation>
-    </message>
-    <message>
-        <source>DPX Import</source>
-        <translation>DPX Importazioa</translation>
-    </message>
-    <message>
-        <source>Import a DPX file into VeraGrid.</source>
-        <translation>Importatu DPX adierazki bat VeraGrid-era.</translation>
-    </message>
-    <message>
-        <source>Select a DPX file first.</source>
-        <translation>Aukeratu DPX adierazki bat lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>EpcImportDialogue</name>
-    <message>
-        <source>GE PSLF EPC (*.epc *.EPC)</source>
-        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
-    </message>
-    <message>
-        <source>GE PSLF EPC Import</source>
-        <translation>GE PSLF EPC Importazioa</translation>
-    </message>
-    <message>
-        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
-        <translation>Importatu General Electric PSLF EPC adierazki bat VeraGrid-era.</translation>
-    </message>
-    <message>
-        <source>Select a GE PSLF EPC file first.</source>
-        <translation>Aurrituz GE PSLF EPC arreta bat aukeratu.</translation>
-    </message>
-</context>
-<context>
-    <name>EurostagImportDialogue</name>
-    <message>
-        <source>Eurostag Import</source>
-        <translation>Eurostag Importazioa</translation>
-    </message>
-    <message>
-        <source>Eurostag dynamic data (*.dta *.DTA)</source>
-        <translation>Eurostag dinamikoak (*.dta *.DTA)</translation>
-    </message>
-    <message>
-        <source>Eurostag network (*.ech *.ECH)</source>
-        <translation>Eurostag reteak (*.ech *.ECH)</translation>
-    </message>
-    <message>
-        <source>Select Eurostag dynamic data</source>
-        <translation>Eurostag dinamikoak aukeratu</translation>
-    </message>
-    <message>
-        <source>Select Eurostag network</source>
-        <translation>Eurostag retea aukeratu</translation>
-    </message>
-    <message>
-        <source>Select one .ech file and one .dta file.</source>
-        <translation>Aukeratu .ech arreta bat eta .dta arreta bat.</translation>
-    </message>
-    <message>
-        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
-        <translation>Aukeratu Eurostag retea (.ech) eta dinamikoak (.dta) arretaak.</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelExportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx)</source>
-        <translation>Excel (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
-        <translation>Ekportatu arreta aktiboa VeraGrid Excel liburketara (.xlsx).</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Export</source>
-        <translation>Microsoft Excel Ekportazioa</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelImportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx *.xls)</source>
-        <translation>Excel (*.xlsx *.xls)</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
-        <translation>Importatu VeraGrid Excel liburketara (.xlsx, .xls) VeraGrid-an.</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Import</source>
-        <translation>Microsoft Excel Importazioa</translation>
-    </message>
-    <message>
-        <source>Select an Excel file first.</source>
-        <translation>Aukeratu Excel arreta bat lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>FmuImportDialogue</name>
-    <message>
-        <source>Could not import {file}: {error}</source>
-        <translation>Importatu nahi ez da {file}: {error}</translation>
-    </message>
-    <message>
-        <source>Could not inspect FMU: {error}</source>
-        <translation>FMU-a ikusko nahi ez da: {error}</translation>
-    </message>
-    <message>
-        <source>FMU Model Import</source>
-        <translation>FMU Modelo Importazioa</translation>
-    </message>
-    <message>
-        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
-        <translation>FMUak eta bibliotekak (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
-    </message>
-    <message>
-        <source>More than one library matches the same FMU platform.</source>
-        <translation>Biblioteka gehiago bat dago istron FMU plataformaarekin.</translation>
-    </message>
-    <message>
-        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</source>
-        <translation>Aukeratu FMU arkivoak eta bibliotekak aukeratuak lotutakoak (.so, .dll, .dylib). Arkivo biak lotutakoak VeraGrid-aren data maizkanan dago eta proiektuan referentziatzen dira.</translation>
-    </message>
-    <message>
-        <source>Select FMUs and libraries</source>
-        <translation>Aukeratu FMUak eta bibliotekak</translation>
-    </message>
-    <message>
-        <source>Select an FMU file first.</source>
-        <translation>Aukeratu FMU arreta bat lehenago.</translation>
-    </message>
-    <message>
-        <source>Select an FMU for each library.</source>
-        <translation>Aukeratu FMU bat biblioteka bakoitzako.</translation>
-    </message>
-    <message>
-        <source>The FMU model identifier is invalid.</source>
-        <translation>FMU modelo identifikadorea ez da balioa.</translation>
-    </message>
-    <message>
-        <source>The library name must identify one FMU interface.</source>
-        <translation>Bibliotekaren izena FMU interfaze bat identifikatu behar du.</translation>
-    </message>
-    <message>
-        <source>The selected Linux library is not a valid ELF file.</source>
-        <translation>Aukertutako Linux biblioteka ELF arreta balioa ez da.</translation>
-    </message>
-    <message>
-        <source>The selected macOS library has an invalid Mach-O header.</source>
-        <translation>Aukertutako macOS bibliotekak Mach-O header ez balioa du.</translation>
-    </message>
-    <message>
-        <source>The universal macOS library has an invalid architecture table.</source>
-        <translation>macOS biblioteka unibertsala berriarkitektura taula ez balioa du.</translation>
-    </message>
-    <message>
-        <source>Unsupported Linux library architecture.</source>
-        <translation>Linux biblioteka berriarkitektura ez babestuta.</translation>
-    </message>
-    <message>
-        <source>Unsupported Windows library architecture.</source>
-        <translation>Windows biblioteka berriarkitektura ez babestuta.</translation>
-    </message>
-    <message>
-        <source>Unsupported library type.</source>
-        <translation>Biblioteka mota ez babestuta.</translation>
-    </message>
-    <message>
-        <source>Unsupported macOS library architecture.</source>
-        <translation>macOS biblioteka berriarkitektura ez babestuta.</translation>
-    </message>
-    <message>
-        <source>{file} must match exactly one FMU name or model identifier.</source>
-        <translation>{file} izena edo modelo identifikadorea FMU batarekin eginez lotu behar da.</translation>
-    </message>
-</context>
-<context>
-    <name>H5ExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
-        <translation>Ekportatu arreta aktiboa VeraGrid HDF5 arreta batara (.gch5).</translation>
-    </message>
-    <message>
-        <source>HDF5 Export</source>
-        <translation>HDF5 Ekportazioa</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation>VeraGrid HDF5 (*.gch5)</translation>
-    </message>
-</context>
-<context>
-    <name>H5ImportDialogue</name>
-    <message>
-        <source>HDF5 Import</source>
-        <translation>HDF5 Importazioa</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
-        <translation>Importatu VeraGrid HDF5 arreta bat (.gch5, .h5) VeraGrid-an. PyTables beharrezko da.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid HDF5 file first.</source>
-        <translation>Aukeratu VeraGrid HDF5 arreta bat lehenago.</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
-        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
-    </message>
-</context>
-<context>
-    <name>IidmImportDialogue</name>
-    <message>
-        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
-        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
-    </message>
-    <message>
-        <source>IIDM Import</source>
-        <translation>IIDM Importazioa</translation>
-    </message>
-    <message>
-        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
-        <translation>Importatu PowSyBl rete arreta bat (.xiidm, .xiidm.bz2, .iidm, .xml) VeraGrid-an.</translation>
-    </message>
-    <message>
-        <source>Select an IIDM file first.</source>
-        <translation>Aukeratu IIDM arreta bat lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>JsonExportDialogue</name>
-    <message>
-        <source>Electrical Json V3 (*.ejson3)</source>
-        <translation>Json Elektriko V3 (*.ejson3)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
-        <translation>Ekportatu arreta aktiboa Electrical Json V3 arreta batara (.ejson3).</translation>
-    </message>
-    <message>
-        <source>JSON Export</source>
-        <translation>JSON Ekportazioa</translation>
-    </message>
-</context>
-<context>
-    <name>JsonImportDialogue</name>
-    <message>
-        <source>Electrical Json (*.ejson3 *.json)</source>
-        <translation>Electrical Json (*.ejson3 *.json)</translation>
-    </message>
-    <message>
-        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
-        <translation>Importatu Electrical JSON v3 arreta bat (.ejson3) edo JSON leganeko arreta bat (.json).</translation>
-    </message>
-    <message>
-        <source>JSON Import</source>
-        <translation>JSON Importazioa</translation>
-    </message>
-    <message>
-        <source>Select a JSON file first.</source>
-        <translation>Aukeratu JSON arreta bat lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>MatpowerImportDialogue</name>
-    <message>
-        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
-        <translation>Importatu MATPOWER kasu arreta bat (.m) VeraGrid-an.</translation>
-    </message>
-    <message>
-        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
-        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
-    </message>
-    <message>
-        <source>MATPOWER Import</source>
-        <translation>MATPOWER Importazioa</translation>
-    </message>
-    <message>
-        <source>Select a MATPOWER file first.</source>
-        <translation>MATPOWER fitxotile bat aukeratu lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>NativeDllImportDialogue</name>
-    <message>
-        <source>IEEE / CIGRE DLL Import</source>
-        <translation>IEEE / CIGRE DLL Importazioa</translation>
-    </message>
-    <message>
-        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
-        <translation>Importatu etxeak dagokuneko dinamiko modeloak Windows-eko (.dll) edo Linux-eko (.so) sistemako.</translation>
-    </message>
-    <message>
-        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
-        <translation>Native bibliotekak (*.dll *.DLL *.so *.SO)</translation>
-    </message>
-    <message>
-        <source>Select a native library first.</source>
-        <translation>Native biblioteka bat aukeratu lehenago.</translation>
-    </message>
-    <message>
-        <source>Select manufacturer library</source>
-        <translation>Fabrika-liburutegia hautatu</translation>
-    </message>
-</context>
-<context>
-    <name>OpenDssImportDialogue</name>
-    <message>
-        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
-        <translation>Importatu OpenDSS master fitxotile bat VeraGrid-era. OpenDSSDirect.py beharrezko da.</translation>
-    </message>
-    <message>
-        <source>OpenDSS (*.dss)</source>
-        <translation>OpenDSS (*.dss)</translation>
-    </message>
-    <message>
-        <source>OpenDSS Import</source>
-        <translation>OpenDSS Importazioa</translation>
-    </message>
-    <message>
-        <source>Select an OpenDSS master file first.</source>
-        <translation>OpenDSS master fitxotile bat aukeratu lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>PandapowerImportDialogue</name>
-    <message>
-        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
-        <translation>Importatu pandapower rete fitxotile bat VeraGrid-era (.json, .p, .sqlite, .xlsx).</translation>
-    </message>
-    <message>
-        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
-        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Pandapower Import</source>
-        <translation>Pandapower Importazioa</translation>
-    </message>
-    <message>
-        <source>Select a pandapower file first.</source>
-        <translation>pandapower fitxotile bat aukeratu lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>PgmExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
-        <translation>Ekportatu kuitz aktiboa Power Grid Model fitxotile batera (.pgm).</translation>
-    </message>
-    <message>
-        <source>Power Grid Model unavailable: {reason}</source>
-        <translation>Modelo potentza-sareak eskuragarri ez dago: {reason}</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm)</source>
-        <translation>Modelo potentza-sareak (*.pgm)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Export</source>
-        <translation>Power Grid Modelak Ekportazioa</translation>
-    </message>
-</context>
-<context>
-    <name>PgmImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
-        <translation>Importatu VeraGrid-ek ekportatu Power Grid Model fitxotile bat (.pgm). Fitxotilek ez dute potentzia nagusi, frekuentzia edo profilaren timestampak barneet; sairaatu hauek zehar.</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm *.PGM)</source>
-        <translation>Power Grid Modelak (*.pgm *.PGM)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Import</source>
-        <translation>Power Grid Modelak Importazioa</translation>
-    </message>
-    <message>
-        <source>Select a Power Grid Model file first.</source>
-        <translation>Power Grid Model fitxotile bat aukeratu lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>PlexosImportDialogue</name>
-    <message>
-        <source>PLEXOS Import</source>
-        <translation>PLEXOS Importazioa</translation>
-    </message>
-    <message>
-        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
-        <translation>PLEXOS proiektua (*.xml *.zip *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS project</source>
-        <translation>PLEXOS proiektua aukeratu</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS results folder</source>
-        <translation>PLEXOS emaitzak lekuak aukeratu</translation>
-    </message>
-    <message>
-        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
-        <translation>PLEXOS proiektua bat aukeratu. Emaitzak ekportatu lekuak aukeratu da; ematen bada, interval generation eta node-load CSV fitxotileak barneet behar ditu.</translation>
-    </message>
-    <message>
-        <source>Select an existing PLEXOS project file.</source>
-        <translation>PLEXOS proiektu fitxotile beste dagoen bat aukeratu.</translation>
-    </message>
-    <message>
-        <source>The results folder must contain the generation and node-load CSV files.</source>
-        <translation>Emaitzak lekuak generation eta node-load CSV fitxotileak barneet behar ditu.</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilesExportDialogue</name>
-    <message>
-        <source>Device Profiles Export</source>
-        <translation>Device Profileak Ekportazioa</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Esportatu</translation>
-    </message>
-    <message>
-        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
-        <translation>Ekportatu gaien time-series profileak guztie Excel liburketan (.xlsx).</translation>
-    </message>
-</context>
-<context>
-    <name>PwfImportDialogue</name>
-    <message>
-        <source>ANAREDE PWF (*.pwf *.PWF)</source>
-        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
-    </message>
-    <message>
-        <source>ANAREDE PWF Import</source>
-        <translation>ANAREDE PWF Importazioa</translation>
-    </message>
-    <message>
-        <source>Import a ANAREDE PWF file into VeraGrid.</source>
-        <translation>Importatu ANAREDE PWF fitxotile bat VeraGrid-era.</translation>
-    </message>
-    <message>
-        <source>Select an ANAREDE PWF file first.</source>
-        <translation>ANAREDE PWF fitxotile bat aukeratu lehenago.</translation>
-    </message>
-</context>
-<context>
-    <name>PypsaImportDialogue</name>
-    <message>
-        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
-        <translation>Importatu PyPSA NetCDF edo HDF5 rete bat. HDF5-ek PyTables behar ditu.</translation>
-    </message>
-    <message>
-        <source>PyPSA Import</source>
-        <translation>PyPSA Importazioa</translation>
-    </message>
-    <message>
-        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
-        <translation>PyPSA reteak (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
-    </message>
-    <message>
-        <source>Select a PyPSA NetCDF or HDF5 file.</source>
-        <translation>PyPSA NetCDF edo HDF5 fitxotile bat aukeratu.</translation>
-    </message>
-</context>
-<context>
-    <name>ResultsExportDialogue</name>
-    <message>
-        <source>Export</source>
-        <translation>Esportatu</translation>
-    </message>
-    <message>
-        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
-        <translation>Ekportatu simulazio emaitzak guztie ZIP arkiva batean (.zip).</translation>
-    </message>
-    <message>
-        <source>Simulation Results Export</source>
-        <translation>Simulazio Emaitzak Ekportazioa</translation>
-    </message>
-</context>
-<context>
-    <name>ScenarioExportDialogue</name>
-    <message>
-        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
-        <translation>Ekportatu senario stokastiko aukeratua .veragrid fitxotile nahian.</translation>
-    </message>
-    <message>
-        <source>VeraGrid (*.veragrid)</source>
-        <translation>VeraGrid (*.veragrid)</translation>
-    </message>
-    <message>
-        <source>VeraGrid Scenario Export</source>
-        <translation>VeraGrid Senario Ekportazioa</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
-        <translation>Ekportatu kuitz aktiboa VeraGrid SQLite base deitate batera (.sqlite).</translation>
-    </message>
-    <message>
-        <source>SQLite Export</source>
-        <translation>SQLite Ekportazioa</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
-        <translation>Importatu VeraGrid SQLite base deitate bat VeraGrid-era (.sqlite).</translation>
-    </message>
-    <message>
-        <source>SQLite Import</source>
-        <translation>SQLite Importazioa</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid SQLite file first.</source>
-        <translation>VeraGrid SQLite fitxotile bat aukeratu lehenago.</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SymbolicBlocksImportDialogue</name>
-    <message>
-        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
-        <translation>Importatu symbolic templateak .vgblock edo .veragrid fitxotilektik.</translation>
-    </message>
-    <message>
-        <source>Select a symbolic source first.</source>
-        <translation>Symbolic zure urura aukeratu lehenago.</translation>
-    </message>
-    <message>
-        <source>Select symbolic templates</source>
-        <translation>Symbolic templateak aukeratu</translation>
-    </message>
-    <message>
-        <source>Symbolic Blocks Import</source>
-        <translation>Importazio Zigilaratzak</translation>
-    </message>
-    <message>
-        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
-        <translation>Zigilaratzaku iturrak (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
-    </message>
-</context>
-<context>
-    <name>UcteImportDialogue</name>
-    <message>
-        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
-        <translation>UCTE zaste-alola alola (*.uct) VeraGrid-era importatzea.</translation>
-    </message>
-    <message>
-        <source>Select a UCTE file first.</source>
-        <translation>Lehenago UCTE arreta izatea.</translation>
-    </message>
-    <message>
-        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
-        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
-    </message>
-    <message>
-        <source>UCTE Import</source>
-        <translation>UCTE Importazioa</translation>
-    </message>
-</context>
-<context>
-    <name>VeraGridImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid or legacy GridCal project.</source>
-        <translation>VeraGrid edo GridCal alturako proiektu bat importatzea.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid project first.</source>
-        <translation>Lehenago VeraGrid proiektu bat izatea.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Project Import</source>
-        <translation>VeraGrid Proiektu Importazioa</translation>
-    </message>
-    <message>
-        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
-        <translation>VeraGrid proiektuak (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>WindowManager</name>
-    <message>
-        <source>Detach tab</source>
-        <translation>Tab-a desatu</translation>
     </message>
 </context>
 </TS>

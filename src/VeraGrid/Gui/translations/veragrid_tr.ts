@@ -440,254 +440,282 @@ li.checked::marker { content: &quot;\2612&quot;; }
 <context>
     <name>AiChatDialog</name>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="14"/>
         <source>AI dialogue</source>
-        <translation>Yapay Zekâ Sohbeti</translation>
+        <translation type="vanished">Yapay Zekâ Sohbeti</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="36"/>
         <source>Dialogue</source>
-        <translation>Sohbet</translation>
+        <translation type="vanished">Sohbet</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="135"/>
         <source>Ask about the active VeraGrid project, the selected study or the current network model.</source>
-        <translation>Aktif VeraGrid projesi, seçili çalışma ya da geçerli şebeke modeli hakkında sorun.</translation>
+        <translation type="vanished">Aktif VeraGrid projesi, seçili çalışma ya da geçerli şebeke modeli hakkında sorun.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="167"/>
         <source>Clear chat</source>
-        <translation>Sohbeti Temizle</translation>
+        <translation type="vanished">Sohbeti Temizle</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="180"/>
         <source>Ready.</source>
-        <translation>Hazır.</translation>
+        <translation type="vanished">Hazır.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="190"/>
         <source>Send</source>
-        <translation>Gönder</translation>
+        <translation type="vanished">Gönder</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="201"/>
         <source>Settings</source>
-        <translation>Ayarlar</translation>
+        <translation type="vanished">Ayarlar</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="213"/>
         <source>Ollama</source>
-        <translation>Ollama</translation>
+        <translation type="vanished">Ollama</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="219"/>
         <source>Status</source>
-        <translation>Durum</translation>
+        <translation type="vanished">Durum</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="226"/>
         <source>Checked automatically when the chat opens.</source>
-        <translation>Sohbet açıldığında otomatik kontrol edilir.</translation>
+        <translation type="vanished">Sohbet açıldığında otomatik kontrol edilir.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="236"/>
         <source>Base URL</source>
-        <translation>Temel URL</translation>
+        <translation type="vanished">Temel URL</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="243"/>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="250"/>
         <source>Model</source>
-        <translation>Model</translation>
+        <translation type="vanished">Model</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="267"/>
         <source>Refresh</source>
-        <translation>Yenile</translation>
+        <translation type="vanished">Yenile</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="274"/>
         <source>Timeout [s]</source>
-        <translation>Zaman Aşımı [s]</translation>
+        <translation type="vanished">Zaman Aşımı [s]</translation>
     </message>
 </context>
 <context>
     <name>AiChatDialogue</name>
     <message>
         <source>AI turn failed: {error_message}</source>
-        <translation>YZ turu başarısız: {error_message}</translation>
+        <translation type="vanished">YZ turu başarısız: {error_message}</translation>
     </message>
     <message>
         <source>Checking automatically when the chat opens.</source>
-        <translation>Sohbet açıldığında otomatik kontrol edilir.</translation>
+        <translation type="vanished">Sohbet açıldığında otomatik kontrol edilir.</translation>
     </message>
     <message>
         <source>Could not refresh models: {error_message}</source>
-        <translation>Modeller yenilenemedi: {error_message}</translation>
+        <translation type="vanished">Modeller yenilenemedi: {error_message}</translation>
     </message>
     <message>
         <source>Generating response</source>
-        <translation>Yanıt Üretiliyor</translation>
+        <translation type="vanished">Yanıt Üretiliyor</translation>
     </message>
     <message>
         <source>Loaded {model_count} models from the backend.</source>
-        <translation>Arka uçtan {model_count} model yüklendi.</translation>
+        <translation type="vanished">Arka uçtan {model_count} model yüklendi.</translation>
     </message>
     <message>
         <source>Not ready. {error_message}</source>
-        <translation>Hazır değil. {error_message}</translation>
+        <translation type="vanished">Hazır değil. {error_message}</translation>
     </message>
     <message>
         <source>Ollama base URL</source>
-        <translation>Ollama temel URL</translation>
+        <translation type="vanished">Ollama temel URL</translation>
     </message>
     <message>
         <source>Ollama did not report models: {error_message}</source>
-        <translation>Ollama model bildirmedi: {error_message}</translation>
+        <translation type="vanished">Ollama model bildirmedi: {error_message}</translation>
     </message>
     <message>
         <source>Ollama is ready.</source>
-        <translation>Ollama hazır.</translation>
+        <translation type="vanished">Ollama hazır.</translation>
     </message>
     <message>
         <source>Ollama is running, but it reported no installed models.</source>
-        <translation>Ollama çalışıyor ancak kurulu model bildirmedi.</translation>
+        <translation type="vanished">Ollama çalışıyor ancak kurulu model bildirmedi.</translation>
     </message>
     <message>
         <source>Ollama is running. Loaded {model_count} models.</source>
-        <translation>Ollama çalışıyor. {model_count} model yüklendi.</translation>
+        <translation type="vanished">Ollama çalışıyor. {model_count} model yüklendi.</translation>
     </message>
     <message>
         <source>Ollama model</source>
-        <translation>Ollama Modeli</translation>
+        <translation type="vanished">Ollama Modeli</translation>
     </message>
     <message>
         <source>Ollama reports installed models automatically</source>
-        <translation>Ollama Kurulu Modelleri Otomatik Bildirir</translation>
+        <translation type="vanished">Ollama Kurulu Modelleri Otomatik Bildirir</translation>
     </message>
     <message>
         <source>Ollama will be detected and checked automatically when the chat opens.</source>
-        <translation>Ollama sohbet açıldığında otomatik tespit edilip kontrol edilecektir.</translation>
+        <translation type="vanished">Ollama sohbet açıldığında otomatik tespit edilip kontrol edilecektir.</translation>
     </message>
     <message>
         <source>Pick or type an Ollama model</source>
-        <translation>Bir Ollama modeli seçin ya da yazın</translation>
+        <translation type="vanished">Bir Ollama modeli seçin ya da yazın</translation>
     </message>
     <message>
         <source>Query Ollama for models.</source>
-        <translation>Modelleri Ollama&apos;dan sorgula.</translation>
+        <translation type="vanished">Modelleri Ollama&apos;dan sorgula.</translation>
     </message>
     <message>
         <source>Refreshing models from Ollama...</source>
-        <translation>Ollama&apos;dan modeller yenileniyor...</translation>
+        <translation type="vanished">Ollama&apos;dan modeller yenileniyor...</translation>
     </message>
     <message>
         <source>Refreshing models from the configured backend...</source>
-        <translation>Yapılandırılmış arka uçtan modeller yenileniyor...</translation>
+        <translation type="vanished">Yapılandırılmış arka uçtan modeller yenileniyor...</translation>
     </message>
     <message>
         <source>Reply with one short greeting sentence. Say that VeraGrid AI is ready and Ollama is working with model {model_name}. Do not ask a question.</source>
-        <translation>Tek cümlelik kısa bir selamla yanıt ver. VeraGrid YZ&apos;nin hazır olduğunu ve Ollama&apos;nın {model_name} modeliyle çalıştığını söyle. Soru sorma.</translation>
+        <translation type="vanished">Tek cümlelik kısa bir selamla yanıt ver. VeraGrid YZ&apos;nin hazır olduğunu ve Ollama&apos;nın {model_name} modeliyle çalıştığını söyle. Soru sorma.</translation>
     </message>
     <message>
         <source>Resolve the pending tool approval or clear the chat first.</source>
-        <translation>Önce bekleyen araç onayını çözün ya da sohbeti temizleyin.</translation>
+        <translation type="vanished">Önce bekleyen araç onayını çözün ya da sohbeti temizleyin.</translation>
     </message>
     <message>
         <source>Running AI turn</source>
-        <translation>YZ Turu Çalışıyor</translation>
+        <translation type="vanished">YZ Turu Çalışıyor</translation>
     </message>
     <message>
         <source>Running AI turn...</source>
-        <translation>YZ turu çalışıyor...</translation>
+        <translation type="vanished">YZ turu çalışıyor...</translation>
     </message>
     <message>
         <source>Running simulation and analyzing the results...</source>
-        <translation>Simülasyon çalıştırılıyor ve sonuçlar analiz ediliyor...</translation>
+        <translation type="vanished">Simülasyon çalıştırılıyor ve sonuçlar analiz ediliyor...</translation>
     </message>
     <message>
         <source>Running, but no installed models were reported.</source>
-        <translation>Çalışıyor, ancak kurulu model bildirilmedi.</translation>
+        <translation type="vanished">Çalışıyor, ancak kurulu model bildirilmedi.</translation>
     </message>
     <message>
         <source>Running. Using {model_name}.</source>
-        <translation>Çalışıyor. {model_name} kullanılıyor.</translation>
+        <translation type="vanished">Çalışıyor. {model_name} kullanılıyor.</translation>
     </message>
     <message>
         <source>Running. {model_count} installed models reported.</source>
-        <translation>Çalışıyor. {model_count} kurulu model bildirildi.</translation>
+        <translation type="vanished">Çalışıyor. {model_count} kurulu model bildirildi.</translation>
     </message>
     <message>
         <source>Send</source>
-        <translation>Gönder</translation>
+        <translation type="vanished">Gönder</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation>Durdur</translation>
+        <translation type="vanished">Durdur</translation>
     </message>
     <message>
         <source>Stopping AI turn...</source>
-        <translation>YZ turu durduruluyor...</translation>
+        <translation type="vanished">YZ turu durduruluyor...</translation>
     </message>
     <message>
         <source>The Ollama base URL field is empty.</source>
-        <translation>Ollama temel URL alanı boş.</translation>
+        <translation type="vanished">Ollama temel URL alanı boş.</translation>
     </message>
     <message>
         <source>The base URL field is empty.</source>
-        <translation>Temel URL alanı boş.</translation>
+        <translation type="vanished">Temel URL alanı boş.</translation>
     </message>
     <message>
         <source>The model field is empty.</source>
-        <translation>Model alanı boş.</translation>
+        <translation type="vanished">Model alanı boş.</translation>
     </message>
     <message>
         <source>There is no pending tool call to approve.</source>
-        <translation>Onaylanacak bekleyen araç çağrısı yok.</translation>
+        <translation type="vanished">Onaylanacak bekleyen araç çağrısı yok.</translation>
     </message>
     <message>
         <source>There is no running AI turn to stop.</source>
-        <translation>Durdurulacak çalışan YZ turu yok.</translation>
+        <translation type="vanished">Durdurulacak çalışan YZ turu yok.</translation>
     </message>
     <message>
         <source>Tool</source>
-        <translation>Araç</translation>
+        <translation type="vanished">Araç</translation>
     </message>
     <message>
         <source>Turn completed.</source>
-        <translation>Tur tamamlandı.</translation>
+        <translation type="vanished">Tur tamamlandı.</translation>
     </message>
     <message>
         <source>Type a message before sending.</source>
-        <translation>Göndermeden önce bir mesaj yazın.</translation>
+        <translation type="vanished">Göndermeden önce bir mesaj yazın.</translation>
     </message>
     <message>
         <source>VeraGrid AI</source>
-        <translation>VeraGrid YZ</translation>
+        <translation type="vanished">VeraGrid YZ</translation>
     </message>
     <message>
         <source>VeraGrid AI dialogue</source>
-        <translation>VeraGrid YZ sohbeti</translation>
+        <translation type="vanished">VeraGrid YZ sohbeti</translation>
     </message>
     <message>
         <source>VeraGrid checks Ollama automatically and uses the model reported by the local server.</source>
-        <translation>VeraGrid Ollama&apos;yı otomatik kontrol eder ve yerel sunucunun bildirdiği modeli kullanır.</translation>
+        <translation type="vanished">VeraGrid Ollama&apos;yı otomatik kontrol eder ve yerel sunucunun bildirdiği modeli kullanır.</translation>
     </message>
     <message>
         <source>Wait for the current AI turn to finish.</source>
-        <translation>Geçerli YZ turunun bitmesini bekleyin.</translation>
+        <translation type="vanished">Geçerli YZ turunun bitmesini bekleyin.</translation>
     </message>
     <message>
         <source>You</source>
-        <translation>Siz</translation>
+        <translation type="vanished">Siz</translation>
     </message>
     <message>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
+    </message>
+</context>
+<context>
+    <name>AiConnectionSettingsWidget</name>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="13"/>
+        <source>AI connection</source>
+        <translation>Yapay Zeka bağlantısı</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="16"/>
+        <source>Local agent access</source>
+        <translation>Yerel ajan erişimi</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="18"/>
+        <source>Connect a trusted coding agent to this open VeraGrid window. The agent can run Python with your permissions and change the project and files.</source>
+        <translation>Güvenilir bir kodlama ajanını bu açık VeraGrid penceresine bağlayın. Ajan, sizin izinlerinizle Python çalıştırabilir ve proje ile dosyaları değiştirebilir.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="19"/>
+        <source>Disconnected</source>
+        <translation>Bağlantısı kesik</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="21"/>
+        <source>Enable AI agent connection</source>
+        <translation>Yapay Zeka ajanı bağlantısını etkinleştir</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="22"/>
+        <source>Copy connection instructions</source>
+        <translation>Bağlantı talimatlarını kopyala</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="23"/>
+        <source>Disconnect AI agent</source>
+        <translation>Yapay Zeka ajanını bağlantısını kes</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="26"/>
+        <source>Enable the connection to see instructions for your agent.</source>
+        <translation>Ajanınız için talimatları görmek üzere bağlantıyı etkinleştirin.</translation>
     </message>
 </context>
 <context>
@@ -1057,6 +1085,21 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
 </context>
 <context>
+    <name>CatalogueExportDialogue</name>
+    <message>
+        <source>Custom Catalogue Export</source>
+        <translation>Özel Katalog Dışa Aktarma</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Dışa Aktar</translation>
+    </message>
+    <message>
+        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
+        <translation>Devre ekipman kataloğunu yeniden kullanılabilir özel bir katalog dosyasına kaydedin.</translation>
+    </message>
+</context>
+<context>
     <name>CatalogueGUI</name>
     <message>
         <source>Can&apos;t upload file</source>
@@ -1273,6 +1316,56 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
 </context>
 <context>
+    <name>CimExportDialogue</name>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CIM Export</source>
+        <translation>CIM Dışa Aktarma</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a CIM XML file (.xml).</source>
+        <translation>Aktif devreyi bir CIM XML dosyasına (.xml) dışa aktarın.</translation>
+    </message>
+</context>
+<context>
+    <name>CimImportDialogue</name>
+    <message>
+        <source>CIM (*.xml *.zip)</source>
+        <translation>CIM (*.xml *.zip)</translation>
+    </message>
+    <message>
+        <source>CIM Import</source>
+        <translation>CIM İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>CIM XML files must have different names, even when selected from different folders.</source>
+        <translation>CIM XML dosyaları, farklı klasörlerden seçilseler bile farklı isimlere sahip olmalıdır.</translation>
+    </message>
+    <message>
+        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
+        <translation>CIM ZIP arşivleri, her XML dosyası için küçük harfli .xml uzantısı kullanmalıdır.</translation>
+    </message>
+    <message>
+        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
+        <translation>CIM XML dosyalarını (.xml) veya ZIP arşivlerini (.zip) VeraGrid&apos;e içe aktarın.</translation>
+    </message>
+    <message>
+        <source>No CIM XML files found in {file_name}.</source>
+        <translation>{file_name}&apos;de CIM XML dosyası bulunamadı.</translation>
+    </message>
+    <message>
+        <source>Select CIM files first.</source>
+        <translation>Önce CIM dosyalarını seçin.</translation>
+    </message>
+    <message>
+        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
+        <translation>Seçilen CIM dosyaları aynı yola sahip XML girdileri içeriyor. Farklı XML yollarına sahip dosyaları seçin.</translation>
+    </message>
+</context>
+<context>
     <name>ClusteringSettingsWidget</name>
     <message>
         <location filename="../Settings/clustering_settings_ui.ui" line="122"/>
@@ -1410,6 +1503,37 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
 </context>
 <context>
+    <name>ComponentCatalogueImportDialogue</name>
+    <message>
+        <source>Catalogue (*.xlsx)</source>
+        <translation>Katalog (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Component Catalogue Import</source>
+        <translation>Bileşen Kataloğu İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Could not import catalogue: {error}</source>
+        <translation>Katalog içe aktarılamadı: {error}</translation>
+    </message>
+    <message>
+        <source>Import a custom component catalogue from an Excel workbook.</source>
+        <translation>Bir Excel çalışma kitabından özel bir bileşen kataloğu içe aktarın.</translation>
+    </message>
+    <message>
+        <source>Select a catalogue workbook first.</source>
+        <translation>Önce bir katalog çalışma kitabı seçin.</translation>
+    </message>
+    <message>
+        <source>Select component catalogue</source>
+        <translation>Bileşen kataloğu seçin</translation>
+    </message>
+    <message>
+        <source>The catalogue file does not exist.</source>
+        <translation>Katalog dosyası mevcut değil.</translation>
+    </message>
+</context>
+<context>
     <name>ConfigurationMain</name>
     <message>
         <source>Language</source>
@@ -1428,6 +1552,44 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <message>
         <source>Reload</source>
         <translation>Yeniden Yükle</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesExportDialogue</name>
+    <message>
+        <source>Contingencies Export</source>
+        <translation>Olasılıklar Dışa Aktarma</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Dışa Aktar</translation>
+    </message>
+    <message>
+        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
+        <translation>Devre olasılıklarını ve olasılık grubu gruplarını bir JSON dosyasına (.json) dışa aktarın.</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesImportDialogue</name>
+    <message>
+        <source>Contingencies Import</source>
+        <translation>Olasılıklar İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Import contingencies and contingency groups from a JSON file.</source>
+        <translation>Olasılıkları ve olasılık grubu gruplarını bir JSON dosyasından içe aktarın.</translation>
+    </message>
+    <message>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>Select a contingencies file first.</source>
+        <translation>Önce bir olasılıklar dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>Select contingencies</source>
+        <translation>Olasılıklar seçin</translation>
     </message>
 </context>
 <context>
@@ -2257,7 +2419,7 @@ Değerler tablo üzerinden veya grafik arayüzdeki bağlam menülerinden değiş
     </message>
     <message>
         <source>The proprty {property_name} cannot be found :(</source>
-        <translation>'{property_name}' özelliği bulunamadı :(</translation>
+        <translation>&apos;{property_name}&apos; özelliği bulunamadı :(</translation>
     </message>
     <message>
         <source>The selected property must be of a numeric type</source>
@@ -2322,7 +2484,7 @@ Use the schematic instead.</source>
 Bunun yerine şemayı kullanın.</translation>
     </message>
     <message>
-        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don't knowwhat you are doing. 
+        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don&apos;t knowwhat you are doing. 
 Are you sure?</source>
         <translation>Bu, seçilmeyen tüm baraları ve bağlı öğelerini silecektir. Bu geri alınamaz ve ne yaptığınızı bilmiyorsanız tehlikelidir. 
 Emin misiniz?</translation>
@@ -2789,6 +2951,25 @@ Emin misiniz?</translation>
         <location filename="../DeviceEditors/DcLineEditor/dc_line_editor_gui.ui" line="98"/>
         <source>Accept</source>
         <translation>Kabul Et</translation>
+    </message>
+</context>
+<context>
+    <name>DeltaImportDialogue</name>
+    <message>
+        <source>Select a differential file first.</source>
+        <translation>Önce bir diferansiyel dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>Select changes to merge into the current base circuit.</source>
+        <translation>Mevcut temel devreye birleştirilecek değişiklikleri seçin.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Differential Import</source>
+        <translation>VeraGrid Diferansiyel İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
+        <translation>VeraGrid diferansiyel (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -3488,8 +3669,8 @@ Emin misiniz?</translation>
         <translation>Seçileni düzeltici eyleme ekle</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation>'{0}' klasörünü ve tüm içeriğini silmek istediğinizden emin misiniz?</translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>&apos;{0}&apos; klasörünü ve tüm içeriğini silmek istediğinizden emin misiniz?</translation>
     </message>
     <message>
         <source>Cannot group: no buses have the selected association.</source>
@@ -3556,10 +3737,10 @@ Emin misiniz?</translation>
         <translation>Altları senaryoya birleştir</translation>
     </message>
     <message>
-        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
+        <source>Merge {child_count} child scenario(s) into &apos;{scenario_name}&apos;?
 
 This will remove the direct child scenarios after their changes are applied.</source>
-        <translation>{child_count} alt senaryoyu '{scenario_name}' içine birleştirmek ister misiniz?
+        <translation>{child_count} alt senaryoyu &apos;{scenario_name}&apos; içine birleştirmek ister misiniz?
 
 Bu, değişiklikleri uygulandıktan sonra doğrudan alt senaryoları kaldıracaktır.</translation>
     </message>
@@ -3697,7 +3878,7 @@ Bu, değişiklikleri uygulandıktan sonra doğrudan alt senaryoları kaldıracak
     </message>
     <message>
         <source>Set the expansion level from {bus_name}</source>
-        <translation>{bus_name}'den genişletme seviyesini ayarla</translation>
+        <translation>{bus_name}&apos;den genişletme seviyesini ayarla</translation>
     </message>
     <message>
         <source>Substations schematic</source>
@@ -4192,6 +4373,25 @@ Bu, değişiklikleri uygulandıktan sonra doğrudan alt senaryoları kaldıracak
         <location filename="../SystemScaler/system_scaler_ui.ui" line="174"/>
         <source>Plot the proposed scaling</source>
         <translation>Önerilen ölçeklemeyi çiz</translation>
+    </message>
+</context>
+<context>
+    <name>DpxImportDialogue</name>
+    <message>
+        <source>DPX (*.dpx *.DPX)</source>
+        <translation>DPX (*.dpx *.DPX)</translation>
+    </message>
+    <message>
+        <source>DPX Import</source>
+        <translation>DPX İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Import a DPX file into VeraGrid.</source>
+        <translation>Bir DPX dosyasını VeraGrid&apos;e içe aktarın.</translation>
+    </message>
+    <message>
+        <source>Select a DPX file first.</source>
+        <translation>Önce bir DPX dosyası seçin.</translation>
     </message>
 </context>
 <context>
@@ -5508,6 +5708,90 @@ Devam etmek istiyor musunuz?</translation>
     </message>
 </context>
 <context>
+    <name>EpcImportDialogue</name>
+    <message>
+        <source>GE PSLF EPC (*.epc *.EPC)</source>
+        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
+    </message>
+    <message>
+        <source>GE PSLF EPC Import</source>
+        <translation>GE PSLF EPC İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
+        <translation>Bir General Electric PSLF EPC dosyasını VeraGrid&apos;e içe aktarın.</translation>
+    </message>
+    <message>
+        <source>Select a GE PSLF EPC file first.</source>
+        <translation>Önce bir GE PSLF EPC dosyası seçin.</translation>
+    </message>
+</context>
+<context>
+    <name>EurostagImportDialogue</name>
+    <message>
+        <source>Eurostag Import</source>
+        <translation>Eurostag İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Eurostag dynamic data (*.dta *.DTA)</source>
+        <translation>Eurostag dinamik verisi (*.dta *.DTA)</translation>
+    </message>
+    <message>
+        <source>Eurostag network (*.ech *.ECH)</source>
+        <translation>Eurostag ağı (*.ech *.ECH)</translation>
+    </message>
+    <message>
+        <source>Select Eurostag dynamic data</source>
+        <translation>Eurostag dinamik verisi seçin</translation>
+    </message>
+    <message>
+        <source>Select Eurostag network</source>
+        <translation>Eurostag ağı seçin</translation>
+    </message>
+    <message>
+        <source>Select one .ech file and one .dta file.</source>
+        <translation>Bir adet .ech dosyası ve bir adet .dta dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
+        <translation>Eurostag ağı (.ech) ve dinamik (.dta) dosyalarını seçin.</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelExportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx)</source>
+        <translation>Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
+        <translation>Aktif devreyi bir VeraGrid Excel çalışma kitabına (.xlsx) dışa aktarın.</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Export</source>
+        <translation>Microsoft Excel Dışa Aktarma</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelImportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx *.xls)</source>
+        <translation>Excel (*.xlsx *.xls)</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
+        <translation>Bir VeraGrid Excel çalışma kitabını (.xlsx, .xls) VeraGrid&apos;e içe aktarın.</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Import</source>
+        <translation>Microsoft Excel İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Select an Excel file first.</source>
+        <translation>Önce bir Excel dosyası seçin.</translation>
+    </message>
+</context>
+<context>
     <name>ExcelSelectionDialog</name>
     <message>
         <location filename="../FileDialogues/ProfilesInput/excel_sheet_selection.ui" line="20"/>
@@ -5578,6 +5862,85 @@ beklenen işlem biçimini seçin</translation>
     <message>
         <source>Convert fluid path</source>
         <translation>Akışkan Yolunu Dönüştür</translation>
+    </message>
+</context>
+<context>
+    <name>FmuImportDialogue</name>
+    <message>
+        <source>Could not import {file}: {error}</source>
+        <translation>{file}: {error} dosyasını içe aktaramadı.</translation>
+    </message>
+    <message>
+        <source>Could not inspect FMU: {error}</source>
+        <translation>FMU incelenemedi: {error}</translation>
+    </message>
+    <message>
+        <source>FMU Model Import</source>
+        <translation>FMU Model İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
+        <translation>FMU&apos;lar ve kütüphaneler (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
+    </message>
+    <message>
+        <source>More than one library matches the same FMU platform.</source>
+        <translation>Birden fazla kütüphane aynı FMU platformuna uyuyor.</translation>
+    </message>
+    <message>
+        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid&apos;s data folder and referenced by the project.</source>
+        <translation>FMU arşivlerini ve isteğe bağlı eşleşen kütüphaneleri (.so, .dll, .dylib) seçin. Eşleştirilmiş arşivler VeraGrid&apos;in veri klasöründe saklanır ve proje tarafından referans verilir.</translation>
+    </message>
+    <message>
+        <source>Select FMUs and libraries</source>
+        <translation>FMU&apos;lar ve kütüphaneler seçin</translation>
+    </message>
+    <message>
+        <source>Select an FMU file first.</source>
+        <translation>Önce bir FMU dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>Select an FMU for each library.</source>
+        <translation>Her kütüphane için bir FMU seçin.</translation>
+    </message>
+    <message>
+        <source>The FMU model identifier is invalid.</source>
+        <translation>FMU model tanımlayıcısı geçersiz.</translation>
+    </message>
+    <message>
+        <source>The library name must identify one FMU interface.</source>
+        <translation>Kütüphane adı bir FMU arayüzünü tanımlamalıdır.</translation>
+    </message>
+    <message>
+        <source>The selected Linux library is not a valid ELF file.</source>
+        <translation>Seçilen Linux kütüphanesi geçerli bir ELF dosyası değil.</translation>
+    </message>
+    <message>
+        <source>The selected macOS library has an invalid Mach-O header.</source>
+        <translation>Seçilen macOS kütüphanesi geçersiz bir Mach-O başlığına sahip.</translation>
+    </message>
+    <message>
+        <source>The universal macOS library has an invalid architecture table.</source>
+        <translation>Evrensel macOS kütüphanesi geçersiz bir mimari tablosuna sahip.</translation>
+    </message>
+    <message>
+        <source>Unsupported Linux library architecture.</source>
+        <translation>Desteklenmeyen Linux kütüphanesi mimarisi.</translation>
+    </message>
+    <message>
+        <source>Unsupported Windows library architecture.</source>
+        <translation>Desteklenmeyen Windows kütüphane mimarisi.</translation>
+    </message>
+    <message>
+        <source>Unsupported library type.</source>
+        <translation>Desteklenmeyen kütüphane türü.</translation>
+    </message>
+    <message>
+        <source>Unsupported macOS library architecture.</source>
+        <translation>Desteklenmeyen macOS kütüphane mimarisi.</translation>
+    </message>
+    <message>
+        <source>{file} must match exactly one FMU name or model identifier.</source>
+        <translation>{file}, tam olarak bir FMU adı veya model tanımlayıcısıyla eşleşmelidir.</translation>
     </message>
 </context>
 <context>
@@ -6701,6 +7064,40 @@ Doğu: {2:.4f} Kuzey: {3:.4f}</translation>
     </message>
 </context>
 <context>
+    <name>H5ExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
+        <translation>Aktif devreyi bir VeraGrid HDF5 dosyasına (.gch5) aktarın.</translation>
+    </message>
+    <message>
+        <source>HDF5 Export</source>
+        <translation>HDF5 Aktarımı</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+</context>
+<context>
+    <name>H5ImportDialogue</name>
+    <message>
+        <source>HDF5 Import</source>
+        <translation>HDF5 İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
+        <translation>Bir VeraGrid HDF5 dosyası (.gch5, .h5) VeraGrid&apos;e aktarın. PyTables gereklidir.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid HDF5 file first.</source>
+        <translation>Öncelikle bir VeraGrid HDF5 dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
+        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
+    </message>
+</context>
+<context>
     <name>HarmonicSpectrumEditor</name>
     <message>
         <source>Harmonic order</source>
@@ -6803,6 +7200,25 @@ Doğu: {2:.4f} Kuzey: {3:.4f}</translation>
     <message>
         <source>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</source>
         <translation>HVDCLine 2 VSC dönüştürücü + 1 DC hattı olarak değiştirilsin mi?</translation>
+    </message>
+</context>
+<context>
+    <name>IidmImportDialogue</name>
+    <message>
+        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
+        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
+    </message>
+    <message>
+        <source>IIDM Import</source>
+        <translation>IIDM İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
+        <translation>Bir PowSyBl şebeke dosyası (.xiidm, .xiidm.bz2, .iidm, .xml) VeraGrid&apos;e aktarın.</translation>
+    </message>
+    <message>
+        <source>Select an IIDM file first.</source>
+        <translation>Öncelikle bir IIDM dosyası seçin.</translation>
     </message>
 </context>
 <context>
@@ -7407,6 +7823,40 @@ Doğu: {2:.4f} Kuzey: {3:.4f}</translation>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="207"/>
         <source>Accept</source>
         <translation>Kabul Et</translation>
+    </message>
+</context>
+<context>
+    <name>JsonExportDialogue</name>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>Elektrik Json V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
+        <translation>Aktif devreyi bir Electrical Json V3 dosyasına (.ejson3) aktarın.</translation>
+    </message>
+    <message>
+        <source>JSON Export</source>
+        <translation>JSON Aktarımı</translation>
+    </message>
+</context>
+<context>
+    <name>JsonImportDialogue</name>
+    <message>
+        <source>Electrical Json (*.ejson3 *.json)</source>
+        <translation>Electrical Json (*.ejson3 *.json)</translation>
+    </message>
+    <message>
+        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
+        <translation>Bir Electrical JSON v3 (.ejson3) veya eski JSON (.json) dosyası aktarın.</translation>
+    </message>
+    <message>
+        <source>JSON Import</source>
+        <translation>JSON İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Select a JSON file first.</source>
+        <translation>Öncelikle bir JSON dosyası seçin.</translation>
     </message>
 </context>
 <context>
@@ -9894,6 +10344,25 @@ Oluşturulan EMT şablonları: {emt}</translation>
     </message>
 </context>
 <context>
+    <name>MatpowerImportDialogue</name>
+    <message>
+        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
+        <translation>Bir MATPOWER vaka dosyası (.m) VeraGrid&apos;e aktarın.</translation>
+    </message>
+    <message>
+        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
+        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
+    </message>
+    <message>
+        <source>MATPOWER Import</source>
+        <translation>MATPOWER İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Select a MATPOWER file first.</source>
+        <translation>Öncelikle bir MATPOWER dosyası seçin.</translation>
+    </message>
+</context>
+<context>
     <name>MeasurementsDialog</name>
     <message>
         <location filename="../DynamicModelEditor/Editor/ElementDialogues/MeasurementsDialog/measurements_dialog_ui.ui" line="14"/>
@@ -9954,6 +10423,29 @@ Oluşturulan EMT şablonları: {emt}</translation>
 Cancel it and close the window?</source>
         <translation>Çalışan bir içe aktarma işlemi var.
 İptal edilip pencere kapatılsın mı?</translation>
+    </message>
+</context>
+<context>
+    <name>NativeDllImportDialogue</name>
+    <message>
+        <source>IEEE / CIGRE DLL Import</source>
+        <translation>IEEE / CIGRE DLL İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
+        <translation>Üretici dinamik modellerini Windows (.dll) veya Linux (.so) için aktarın.</translation>
+    </message>
+    <message>
+        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
+        <translation>Yerel kütüphaneler (*.dll *.DLL *.so *.SO)</translation>
+    </message>
+    <message>
+        <source>Select a native library first.</source>
+        <translation>Öncelikle bir yerel kütüphane seçin.</translation>
+    </message>
+    <message>
+        <source>Select manufacturer library</source>
+        <translation>Üretici kütüphanesi seçin</translation>
     </message>
 </context>
 <context>
@@ -10260,6 +10752,25 @@ Cancel it and close the window?</source>
     <message>
         <source>Sort Z to A</source>
         <translation>Z&apos;den A&apos;ya Sırala</translation>
+    </message>
+</context>
+<context>
+    <name>OpenDssImportDialogue</name>
+    <message>
+        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
+        <translation>Bir OpenDSS ana dosyası VeraGrid&apos;e aktarın. OpenDSSDirect.py gereklidir.</translation>
+    </message>
+    <message>
+        <source>OpenDSS (*.dss)</source>
+        <translation>OpenDSS (*.dss)</translation>
+    </message>
+    <message>
+        <source>OpenDSS Import</source>
+        <translation>OpenDSS İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Select an OpenDSS master file first.</source>
+        <translation>Öncelikle bir OpenDSS ana dosyası seçin.</translation>
     </message>
 </context>
 <context>
@@ -10683,6 +11194,63 @@ Cancel it and close the window?</source>
     </message>
 </context>
 <context>
+    <name>PandapowerImportDialogue</name>
+    <message>
+        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
+        <translation>Bir pandapower ağ dosyası (.json, .p, .sqlite, .xlsx) VeraGrid&apos;e aktarın.</translation>
+    </message>
+    <message>
+        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
+        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Pandapower Import</source>
+        <translation>Pandapower İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Select a pandapower file first.</source>
+        <translation>Öncelikle bir pandapower dosyası seçin.</translation>
+    </message>
+</context>
+<context>
+    <name>PgmExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
+        <translation>Aktif devreyi bir Güç Şebekesi Modeli dosyasına (.pgm) aktarın.</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>Güç Şebekesi Modeli kullanılamıyor: {reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>Güç Şebekesi Modelleri (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Export</source>
+        <translation>Güç Şebekesi Modelleri Aktarımı</translation>
+    </message>
+</context>
+<context>
+    <name>PgmImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
+        <translation>Bir VeraGrid tarafından aktarılmış Güç Şebekesi Modeli dosyası (.pgm) aktarın. Dosya temel güç, frekans veya profil zaman damgalarını içermemektedir; bu değerleri aşağı girin.</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm *.PGM)</source>
+        <translation>Güç Şebekesi Modelleri (*.pgm *.PGM)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Import</source>
+        <translation>Güç Şebekesi Modelleri İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Select a Power Grid Model file first.</source>
+        <translation>Öncelikle bir Güç Şebekesi Modeli dosyası seçin.</translation>
+    </message>
+</context>
+<context>
     <name>PictureSettingsWindow</name>
     <message>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
@@ -10698,6 +11266,37 @@ Cancel it and close the window?</source>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
         <source>Colour results</source>
         <translation>Sonuçları renklendir</translation>
+    </message>
+</context>
+<context>
+    <name>PlexosImportDialogue</name>
+    <message>
+        <source>PLEXOS Import</source>
+        <translation>PLEXOS İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
+        <translation>PLEXOS projesi (*.xml *.zip *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS project</source>
+        <translation>PLEXOS projesi seçin</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS results folder</source>
+        <translation>PLEXOS sonuçlar klasörünü seçin</translation>
+    </message>
+    <message>
+        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
+        <translation>Bir PLEXOS projesi seçin. Aktarılmış bir sonuçlar klasörü isteğe bağlıdır; sağlanırsa, aralık üretimi ve düğüm yükü CSV dosyaları içermelidir.</translation>
+    </message>
+    <message>
+        <source>Select an existing PLEXOS project file.</source>
+        <translation>Mevcut bir PLEXOS proje dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>The results folder must contain the generation and node-load CSV files.</source>
+        <translation>Sonuçlar klasörü, üretim ve düğüm yükü CSV dosyalarını içermelidir.</translation>
     </message>
 </context>
 <context>
@@ -11415,6 +12014,21 @@ Geçerli bir veri kaynağı yüklemeyi düşünün.</translation>
     </message>
 </context>
 <context>
+    <name>ProfilesExportDialogue</name>
+    <message>
+        <source>Device Profiles Export</source>
+        <translation>Cihaz Profilleri Aktarımı</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Dışa Aktar</translation>
+    </message>
+    <message>
+        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
+        <translation>Tüm cihaz zaman serisi profillerini bir Excel çalışma kitabına (.xlsx) aktar.</translation>
+    </message>
+</context>
+<context>
     <name>ProtectionCoordinationDialog</name>
     <message>
         <source>Add at least one pair.</source>
@@ -12047,6 +12661,44 @@ Geçerli bir veri kaynağı yüklemeyi düşünün.</translation>
     </message>
 </context>
 <context>
+    <name>PwfImportDialogue</name>
+    <message>
+        <source>ANAREDE PWF (*.pwf *.PWF)</source>
+        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
+    </message>
+    <message>
+        <source>ANAREDE PWF Import</source>
+        <translation>ANAREDE PWF İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Import a ANAREDE PWF file into VeraGrid.</source>
+        <translation>Bir ANAREDE PWF dosyasını VeraGrid&apos;e aktar.</translation>
+    </message>
+    <message>
+        <source>Select an ANAREDE PWF file first.</source>
+        <translation>Önce bir ANAREDE PWF dosyası seçin.</translation>
+    </message>
+</context>
+<context>
+    <name>PypsaImportDialogue</name>
+    <message>
+        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
+        <translation>Bir PyPSA NetCDF veya HDF5 ağı aktarın. HDF5, PyTables gerektirir.</translation>
+    </message>
+    <message>
+        <source>PyPSA Import</source>
+        <translation>PyPSA İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
+        <translation>PyPSA ağları (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
+    </message>
+    <message>
+        <source>Select a PyPSA NetCDF or HDF5 file.</source>
+        <translation>Bir PyPSA NetCDF veya HDF5 dosyası seçin.</translation>
+    </message>
+</context>
+<context>
     <name>PythonConsole</name>
     <message>
         <source>Copy</source>
@@ -12248,6 +12900,21 @@ Geçerli bir veri kaynağı yüklemeyi düşünün.</translation>
         <location filename="../Settings/reliability_settings_ui.ui" line="166"/>
         <source>Method</source>
         <translation>Yöntem</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsExportDialogue</name>
+    <message>
+        <source>Export</source>
+        <translation>Dışa Aktar</translation>
+    </message>
+    <message>
+        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
+        <translation>Mevcut tüm simülasyon sonuçlarını tek bir ZIP arşivine (.zip) aktar.</translation>
+    </message>
+    <message>
+        <source>Simulation Results Export</source>
+        <translation>Simülasyon Sonuçları Aktarımı</translation>
     </message>
 </context>
 <context>
@@ -12787,7 +13454,7 @@ Uzun süre beklemeyi kabul ediyor musunuz?</translation>
     </message>
     <message>
         <source>Do you want to delete the results driver {study_name}?</source>
-        <translation>Sonuç sürücüsü {study_name}'i silmek istiyor musunuz?</translation>
+        <translation>Sonuç sürücüsü {study_name}&apos;i silmek istiyor musunuz?</translation>
     </message>
     <message>
         <source>Dynamic parameter unavailable</source>
@@ -13182,6 +13849,21 @@ Beklemeye hazır mısınız?</translation>
     <message>
         <source>{file_name} is not valid :(</source>
         <translation>&apos;{file_name}&apos; geçerli değil :(</translation>
+    </message>
+</context>
+<context>
+    <name>ScenarioExportDialogue</name>
+    <message>
+        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
+        <translation>Seçilen stokastik senaryoyu bağımsız bir .veragrid dosyasına aktar.</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid Scenario Export</source>
+        <translation>VeraGrid Senaryosu Aktarımı</translation>
     </message>
 </context>
 <context>
@@ -14708,6 +15390,18 @@ Cihaz sayısını değiştirdiniz mi? Eğer öyleyse, simülasyonu yeniden çal�
         <source>Topology</source>
         <translation>Topoloji</translation>
     </message>
+    <message>
+        <source>AI connection</source>
+        <translation>Yapay Zeka bağlantısı</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Bağlı</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Bağlantısı kesik</translation>
+    </message>
 </context>
 <context>
     <name>ShortCircuitSelector</name>
@@ -15632,6 +16326,40 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     </message>
 </context>
 <context>
+    <name>SqliteExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
+        <translation>Aktif devreyi bir VeraGrid SQLite veritabanına (.sqlite) aktar.</translation>
+    </message>
+    <message>
+        <source>SQLite Export</source>
+        <translation>SQLite Aktarımı</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
+        <translation>Bir VeraGrid SQLite veritabanını (.sqlite) VeraGrid&apos;e aktar.</translation>
+    </message>
+    <message>
+        <source>SQLite Import</source>
+        <translation>SQLite İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid SQLite file first.</source>
+        <translation>Önce bir VeraGrid SQLite dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
     <name>SsscDeviceEditor</name>
     <message>
         <source>SSSC editor</source>
@@ -16187,6 +16915,29 @@ Continue with the conversion?</source>
 RMS fazör bağlantıları, EMT anlık üç fazlı ABC bağlantıları ile eşdeğer değildir. Bu dönüşüm yalnızca kontrolörler gibi alan bağımsız bloklar için amaçlanmıştır.
 
 Dönüşüme devam edilsin mi?</translation>
+    </message>
+</context>
+<context>
+    <name>SymbolicBlocksImportDialogue</name>
+    <message>
+        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
+        <translation>.vgblock veya .veragrid dosyalarından sembolik şablonlar aktarın.</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source first.</source>
+        <translation>Önce bir sembolik kaynak seçin.</translation>
+    </message>
+    <message>
+        <source>Select symbolic templates</source>
+        <translation>Sembolik şablonları seçin</translation>
+    </message>
+    <message>
+        <source>Symbolic Blocks Import</source>
+        <translation>Sembolik Bloklar İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
+        <translation>Sembolik kaynaklar (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
     </message>
 </context>
 <context>
@@ -17081,6 +17832,25 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
     </message>
 </context>
 <context>
+    <name>UcteImportDialogue</name>
+    <message>
+        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
+        <translation>Bir UCTE şebeke değişim dosyası (.uct) VeraGrid&apos;e aktar.</translation>
+    </message>
+    <message>
+        <source>Select a UCTE file first.</source>
+        <translation>Önce bir UCTE dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
+        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
+    </message>
+    <message>
+        <source>UCTE Import</source>
+        <translation>UCTE İçe Aktarma</translation>
+    </message>
+</context>
+<context>
     <name>UndergroundCableBuilderDialog</name>
     <message>
         <location filename="../DeviceEditors/UndergroundCableBuilder/underground_cable_builder.ui" line="19"/>
@@ -17436,6 +18206,25 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
     <message>
         <source>{check_count} checks · {issue_section_count} checks with issues · {finding_count} findings</source>
         <translation>{check_count} kontrol · {issue_section_count} sorun içeren kontrol · {finding_count} bulgu</translation>
+    </message>
+</context>
+<context>
+    <name>VeraGridImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid or legacy GridCal project.</source>
+        <translation>Bir VeraGrid veya eski GridCal projesi aktarın.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid project first.</source>
+        <translation>Önce bir VeraGrid projesi seçin.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Project Import</source>
+        <translation>VeraGrid Projesi İçe Aktarma</translation>
+    </message>
+    <message>
+        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
+        <translation>VeraGrid projeleri (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -18318,15 +19107,15 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     </message>
     <message>
         <source>Export to CIM</source>
-        <translation>CIM'e Aktar</translation>
+        <translation>CIM&apos;e Aktar</translation>
     </message>
     <message>
         <source>Export to JSON</source>
-        <translation>JSON'a Aktar</translation>
+        <translation>JSON&apos;a Aktar</translation>
     </message>
     <message>
         <source>Export to Microsoft Excel</source>
-        <translation>Microsoft Excel'e Aktar</translation>
+        <translation>Microsoft Excel&apos;e Aktar</translation>
     </message>
     <message>
         <source>Export to Power Grid Models</source>
@@ -18334,11 +19123,11 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     </message>
     <message>
         <source>Export to Sqlite</source>
-        <translation>Sqlite'a Aktar</translation>
+        <translation>Sqlite&apos;a Aktar</translation>
     </message>
     <message>
         <source>Export to VeraGrid HDF5</source>
-        <translation>VeraGrid HDF5'e Aktar</translation>
+        <translation>VeraGrid HDF5&apos;e Aktar</translation>
     </message>
     <message>
         <source>File import cancelled.</source>
@@ -18381,8 +19170,8 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation>Diskten sonuçlar yükle</translation>
     </message>
     <message>
-        <source>Loaded '{study_name}' results from disk</source>
-        <translation>'{study_name}' sonuçları diskten yüklendi</translation>
+        <source>Loaded &apos;{study_name}&apos; results from disk</source>
+        <translation>&apos;{study_name}&apos; sonuçları diskten yüklendi</translation>
     </message>
     <message>
         <source>No file driver declared :/</source>
@@ -18462,7 +19251,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     </message>
     <message>
         <source>Show Rosetta</source>
-        <translation>Rosetta'yı göster</translation>
+        <translation>Rosetta&apos;yı göster</translation>
     </message>
     <message>
         <source>Sqlite (*.sqlite)</source>
@@ -18534,7 +19323,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     </message>
     <message>
         <source>Wait until the AI operation finishes before replacing the project.</source>
-        <translation>Proje yerine koymadan önce yapay zeka işleminin bitmesini bekleyin.</translation>
+        <translation type="vanished">Proje yerine koymadan önce yapay zeka işleminin bitmesini bekleyin.</translation>
     </message>
     <message>
         <source>Zip file (*.zip)</source>
@@ -18551,6 +19340,26 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
         <translation>{name} {version} VeraGrid {veragrid_version} gerektirir</translation>
+    </message>
+    <message>
+        <source>AI connection</source>
+        <translation>Yapay Zeka bağlantısı</translation>
+    </message>
+    <message>
+        <source>Allow a local AI agent to run Python in this VeraGrid session? It will have your user permissions and can change the open project and files.</source>
+        <translation>Yerel bir yapay zeka ajanının bu VeraGrid oturumunda Python çalıştırmasına izin verilsin mi? Kullanıcı izinlerinize sahip olacak ve açık proje ile dosyaları değiştirebilecektir.</translation>
+    </message>
+    <message>
+        <source>Connect AI agent</source>
+        <translation>Yapay Zeka ajanını bağla</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Bağlı</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Bağlantısı kesik</translation>
     </message>
 </context>
 <context>
@@ -21296,48 +22105,48 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation>TCSC</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (0)</source>
-        <translation>Dal akım açısı "from" (0)</translation>
+        <source>Branch current angle &quot;from&quot; (0)</source>
+        <translation>Dal akım açısı &quot;from&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (1)</source>
-        <translation>Dal akım açısı "from" (1)</translation>
+        <source>Branch current angle &quot;from&quot; (1)</source>
+        <translation>Dal akım açısı &quot;from&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (2)</source>
-        <translation>Dal akım açısı "from" (2)</translation>
+        <source>Branch current angle &quot;from&quot; (2)</source>
+        <translation>Dal akım açısı &quot;from&quot; (2)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (0)</source>
-        <translation>Dal akım modülü "from" (0)</translation>
+        <source>Branch current module &quot;from&quot; (0)</source>
+        <translation>Dal akım modülü &quot;from&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (1)</source>
-        <translation>Dal akım modülü "from" (1)</translation>
+        <source>Branch current module &quot;from&quot; (1)</source>
+        <translation>Dal akım modülü &quot;from&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (2)</source>
-        <translation>Dal akım modülü "from" (2)</translation>
+        <source>Branch current module &quot;from&quot; (2)</source>
+        <translation>Dal akım modülü &quot;from&quot; (2)</translation>
     </message>
     <message>
-        <source>Imf: Current module "from"</source>
-        <translation>Imf: Akım modülü "from"</translation>
+        <source>Imf: Current module &quot;from&quot;</source>
+        <translation>Imf: Akım modülü &quot;from&quot;</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" A</source>
-        <translation>Imf: Akım modülü "from" A</translation>
+        <source>Imf: Current module &quot;from&quot; A</source>
+        <translation>Imf: Akım modülü &quot;from&quot; A</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" B</source>
-        <translation>Imf: Akım modülü "from" B</translation>
+        <source>Imf: Current module &quot;from&quot; B</source>
+        <translation>Imf: Akım modülü &quot;from&quot; B</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" C</source>
-        <translation>Imf: Akım modülü "from" C</translation>
+        <source>Imf: Current module &quot;from&quot; C</source>
+        <translation>Imf: Akım modülü &quot;from&quot; C</translation>
     </message>
     <message>
-        <source>Imt: Current module "to"</source>
-        <translation>Imt: Akım modülü "to"</translation>
+        <source>Imt: Current module &quot;to&quot;</source>
+        <translation>Imt: Akım modülü &quot;to&quot;</translation>
     </message>
     <message>
         <source>Short circuit current angle</source>
@@ -21372,24 +22181,24 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation>Kısa devre akımı modülü C</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from"</source>
-        <translation>θIf: Akım açısı "from"</translation>
+        <source>θIf: Current angle &quot;from&quot;</source>
+        <translation>θIf: Akım açısı &quot;from&quot;</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" A</source>
-        <translation>θIf: Akım açısı "from" A</translation>
+        <source>θIf: Current angle &quot;from&quot; A</source>
+        <translation>θIf: Akım açısı &quot;from&quot; A</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" B</source>
-        <translation>θIf: Akım açısı "from" B</translation>
+        <source>θIf: Current angle &quot;from&quot; B</source>
+        <translation>θIf: Akım açısı &quot;from&quot; B</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" C</source>
-        <translation>θIf: Akım açısı "from" C</translation>
+        <source>θIf: Current angle &quot;from&quot; C</source>
+        <translation>θIf: Akım açısı &quot;from&quot; C</translation>
     </message>
     <message>
-        <source>θIt: Current angle "to"</source>
-        <translation>θIt: Akım açısı "to"</translation>
+        <source>θIt: Current angle &quot;to&quot;</source>
+        <translation>θIt: Akım açısı &quot;to&quot;</translation>
     </message>
 </context>
 <context>
@@ -21631,6 +22440,13 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     <message>
         <source>Wind turbine power curve</source>
         <translation>Rüzgar Türbini Güç Eğrisi</translation>
+    </message>
+</context>
+<context>
+    <name>WindowManager</name>
+    <message>
+        <source>Detach tab</source>
+        <translation>Sekmeyi Ayır</translation>
     </message>
 </context>
 <context>
@@ -21988,7 +22804,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Değeri tümüne ya da seçime ata</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="674"/>
+        <location filename="../Main/MainWindow.ui" line="673"/>
         <source>Compiled arrays</source>
         <translation>Derlenmiş Diziler</translation>
     </message>
@@ -22025,7 +22841,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Model hakkındaki yorumlarınızı buraya yazın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1667"/>
+        <location filename="../Main/MainWindow.ui" line="1666"/>
         <source>Results</source>
         <translation>Sonuçlar</translation>
     </message>
@@ -22502,7 +23318,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Hedef</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="512"/>
+        <location filename="../Main/MainWindow.ui" line="511"/>
         <source>Continuation power flow</source>
         <translation>Sürekli Yük Akışı (CPF)</translation>
     </message>
@@ -22527,7 +23343,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Sabit Referans</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1604"/>
+        <location filename="../Main/MainWindow.ui" line="1603"/>
         <source>State estimation</source>
         <translation>Durum Kestirimi</translation>
     </message>
@@ -22772,7 +23588,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1883"/>
+        <location filename="../Main/MainWindow.ui" line="1867"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>Stokastik Çift Dinamik Programlama (SDDP)</translation>
     </message>
@@ -23053,8 +23869,8 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Hat İzleme Seçim Kriterleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1658"/>
-        <location filename="../Main/MainWindow.ui" line="1685"/>
+        <location filename="../Main/MainWindow.ui" line="1657"/>
+        <location filename="../Main/MainWindow.ui" line="1684"/>
         <source>Contingencies</source>
         <translation>Kısıtlar</translation>
     </message>
@@ -23435,7 +24251,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished"> x sayıda yatırım</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1244"/>
+        <location filename="../Main/MainWindow.ui" line="1243"/>
         <source>Clustering</source>
         <translation>Kümeleme</translation>
     </message>
@@ -23512,7 +24328,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Basamaklı yayılım</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="497"/>
+        <location filename="../Main/MainWindow.ui" line="496"/>
         <source>Stochastic power flow</source>
         <translation>Stokastik Yük Akışı</translation>
     </message>
@@ -23549,7 +24365,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Topoloji ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1508"/>
+        <location filename="../Main/MainWindow.ui" line="1507"/>
         <source>Grid reduction</source>
         <translation>Şebeke İndirgeme (Eşdeğer Model Çıkarma)</translation>
     </message>
@@ -23611,7 +24427,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Dosya Bilgisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1901"/>
+        <location filename="../Main/MainWindow.ui" line="1885"/>
         <source>Server</source>
         <translation>Sunucu</translation>
     </message>
@@ -23679,76 +24495,75 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Betik penceresini aç</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="677"/>
+        <location filename="../Main/MainWindow.ui" line="676"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>Derlenmiş devre dizilerini incele</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="782"/>
+        <location filename="../Main/MainWindow.ui" line="781"/>
         <source>Add circuit</source>
         <translation>Devre ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="812"/>
+        <location filename="../Main/MainWindow.ui" line="811"/>
         <source>Symbolic blocks...</source>
         <translation>Sembolik bloklar...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="815"/>
+        <location filename="../Main/MainWindow.ui" line="814"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>.vgblock veya .veragrid dosyasından sembolik blok şablonları içe aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="920"/>
+        <location filename="../Main/MainWindow.ui" line="919"/>
         <source>Grid generator</source>
         <translation>Şebeke jeneratörü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1394"/>
+        <location filename="../Main/MainWindow.ui" line="1393"/>
         <source>Scale wizard</source>
         <translation>Ölçek sihirbazı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1520"/>
+        <location filename="../Main/MainWindow.ui" line="1519"/>
         <source>Connect geographic islands</source>
         <translation>Coğrafi adaları bağla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1523"/>
+        <location filename="../Main/MainWindow.ui" line="1522"/>
         <source>Repair snapshot data and connect nearby geographic islands</source>
         <translation>Anlık görüntü verilerini onarın ve yakındaki coğrafi adaları bağlayın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1631"/>
+        <location filename="../Main/MainWindow.ui" line="1630"/>
         <source>Export</source>
         <translation>Dışa Aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1640"/>
+        <location filename="../Main/MainWindow.ui" line="1639"/>
         <source>Import</source>
         <translation>İçe Aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1781"/>
         <source>AI Chat</source>
-        <translation>Yapay Zeka Sohbeti</translation>
+        <translation type="vanished">Yapay Zeka Sohbeti</translation>
     </message>
     <message>
         <source>Dynamic models editor</source>
         <translation type="vanished">Dinamik modeller düzenleyici</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1868"/>
+        <location filename="../Main/MainWindow.ui" line="1852"/>
         <source>Operator View</source>
         <translation>Operatör Görünümü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1871"/>
+        <location filename="../Main/MainWindow.ui" line="1855"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>Şebeke Operatörleri için tanıdık bir şekilde bilgi görmek üzere pencere</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1886"/>
+        <location filename="../Main/MainWindow.ui" line="1870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stokastik Çift Dinamik Programlama (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Su değerlerini, batarya elektrik değerlerini ve optimal hidrotermal-depolama dağıtımını hesaplamak için çok aşamalı SDDP çalıştırın&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -23776,27 +24591,27 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation>Utils</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="352"/>
+        <location filename="../Main/MainWindow.ui" line="351"/>
         <source>toolBar</source>
         <translation>Araç Çubuğu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="413"/>
+        <location filename="../Main/MainWindow.ui" line="412"/>
         <source>Open file</source>
         <translation>Dosya Aç</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="419"/>
+        <location filename="../Main/MainWindow.ui" line="418"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="428"/>
+        <location filename="../Main/MainWindow.ui" line="427"/>
         <source>Save</source>
         <translation>Kaydet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="434"/>
+        <location filename="../Main/MainWindow.ui" line="433"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -23805,42 +24620,42 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Ekran Görüntüsü Al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="443"/>
+        <location filename="../Main/MainWindow.ui" line="442"/>
         <source>New project</source>
         <translation>Yeni proje</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="449"/>
+        <location filename="../Main/MainWindow.ui" line="448"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="458"/>
+        <location filename="../Main/MainWindow.ui" line="457"/>
         <source>Power Flow</source>
         <translation>Yük Akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="461"/>
+        <location filename="../Main/MainWindow.ui" line="460"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yük Akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir yük akışı analizi çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="467"/>
+        <location filename="../Main/MainWindow.ui" line="466"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="479"/>
+        <location filename="../Main/MainWindow.ui" line="478"/>
         <source>Power flow time series</source>
         <translation>Yük Akışı Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="482"/>
+        <location filename="../Main/MainWindow.ui" line="481"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yük akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Yük akışı çalışmasını zaman serisi verisiyle çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="488"/>
+        <location filename="../Main/MainWindow.ui" line="487"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -23869,17 +24684,17 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="500"/>
+        <location filename="../Main/MainWindow.ui" line="499"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stokastik yük akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde stokastik yük akışı gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="515"/>
+        <location filename="../Main/MainWindow.ui" line="514"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sürekli Yük Akışı (CPF)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri üzerinde sürekli yük akışı (CPF) çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="527"/>
+        <location filename="../Main/MainWindow.ui" line="526"/>
         <source>About</source>
         <translation>Hakkında</translation>
     </message>
@@ -23896,12 +24711,12 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="539"/>
+        <location filename="../Main/MainWindow.ui" line="538"/>
         <source>Short Circuit</source>
         <translation>Kısa Devre</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="542"/>
+        <location filename="../Main/MainWindow.ui" line="541"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısa Devre&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri üzerinde bir kısa devre çalışması çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -23914,102 +24729,102 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Şebekenin otomatik yerleşimi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="557"/>
+        <location filename="../Main/MainWindow.ui" line="556"/>
         <source>Blackout cascade</source>
         <translation>Kaskad Çökme (Kademeli Kesinti)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="560"/>
+        <location filename="../Main/MainWindow.ui" line="559"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Bir simülasyon çalıştır ya da kesinti yayılımını adım adım ilerlet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="572"/>
+        <location filename="../Main/MainWindow.ui" line="571"/>
         <source>Optimal power flow</source>
         <translation>Optimum Yük Akışı (OPF)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="575"/>
+        <location filename="../Main/MainWindow.ui" line="574"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimum Yük Akışı (OPF)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu, bir optimal yük akışı çalıştırır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="581"/>
+        <location filename="../Main/MainWindow.ui" line="580"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="590"/>
+        <location filename="../Main/MainWindow.ui" line="589"/>
         <source>Optimal power flow time series</source>
         <translation>Optimum Yük Akışı (OPF) Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="593"/>
+        <location filename="../Main/MainWindow.ui" line="592"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimum Yük Akışı (OPF)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu, zaman serisi verisi için bir optimal yük akışı çalıştırır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="599"/>
+        <location filename="../Main/MainWindow.ui" line="598"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="608"/>
+        <location filename="../Main/MainWindow.ui" line="607"/>
         <source>Detect transformers</source>
         <translation>Transformatörleri Algıla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="611"/>
+        <location filename="../Main/MainWindow.ui" line="610"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Transformatörleri tespit et.&lt;/p&gt;&lt;p&gt;Hangi hatların transformatör olması gerektiğini belirlemek için düğümlerin anma gerilimini kullan.&lt;/p&gt;&lt;p&gt;Bir hat farklı gerilim seviyelerine sahip iki düğümü bağlıyorsa, o hat transformatör olmalıdır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="623"/>
+        <location filename="../Main/MainWindow.ui" line="622"/>
         <source>Auto rate branches</source>
         <translation>Branşman (Hat/Trafo) Kapasitelerini Otomatik Ata</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="626"/>
+        <location filename="../Main/MainWindow.ui" line="625"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Hatların otomatik anma değerlemesi.&lt;/p&gt;&lt;p&gt;Hat anma değeri bilinmiyorsa hatın hesaplanan gücünü kullanarak bir oran belirle. Ayarlarda bir katsayı bulunur.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="641"/>
+        <location filename="../Main/MainWindow.ui" line="640"/>
         <source>Storage location suggestion</source>
         <translation>Depolama (BESS) Konum Önerisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="644"/>
+        <location filename="../Main/MainWindow.ui" line="643"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Depolama teçhizatlarının faydalı olacağı yerleri öner</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="656"/>
+        <location filename="../Main/MainWindow.ui" line="655"/>
         <source>Launch data analysis tool</source>
         <translation>Veri Analiz Aracını Başlat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="659"/>
+        <location filename="../Main/MainWindow.ui" line="658"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Veri analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Yaygın şebeke modelleme sorunlarını bulan ve onarmaya çalışan veri analizi aracını başlat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="665"/>
+        <location filename="../Main/MainWindow.ui" line="664"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="686"/>
+        <location filename="../Main/MainWindow.ui" line="685"/>
         <source>Online documentation</source>
         <translation>Çevrimiçi belgeler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="692"/>
+        <location filename="../Main/MainWindow.ui" line="691"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="701"/>
+        <location filename="../Main/MainWindow.ui" line="700"/>
         <source>Save as</source>
         <translation>Farklı kaydet</translation>
     </message>
@@ -24026,17 +24841,17 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="713"/>
+        <location filename="../Main/MainWindow.ui" line="712"/>
         <source>Linear analysis</source>
         <translation>Doğrusal Analiz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="716"/>
+        <location filename="../Main/MainWindow.ui" line="715"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Doğrusal analiz&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dağılım faktörleriyle (PTDF, LODF) doğrusal analiz gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="722"/>
+        <location filename="../Main/MainWindow.ui" line="721"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
@@ -24045,12 +24860,12 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Konsolu sıfırla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="734"/>
+        <location filename="../Main/MainWindow.ui" line="733"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>OPF Sonuçlarını Yük Akışına Aktar (Geçici)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="737"/>
+        <location filename="../Main/MainWindow.ui" line="736"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;OPF verisini kopyala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;OPF sonuçlarını yük akışı ya da zaman serisi simülasyonlarına ata (yıkıcı değil)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24063,27 +24878,27 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Seçili baraları komşularına yaklaştır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="749"/>
+        <location filename="../Main/MainWindow.ui" line="748"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>OPF Üretim Değerlerini Veritabanına Kopyala (Üzerine Yazarak)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="752"/>
+        <location filename="../Main/MainWindow.ui" line="751"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;OPF verisini kopyala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;OPF üretim sonuçlarını girdi profillerine yıkıcı olarak kopyala&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="764"/>
+        <location filename="../Main/MainWindow.ui" line="763"/>
         <source>Linear analysis time series power flow</source>
         <translation>Doğrusal analiz zaman serisi yük akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="767"/>
+        <location filename="../Main/MainWindow.ui" line="766"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Doğrusal analiz&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF tabanlı zaman serisi yük akışı&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="773"/>
+        <location filename="../Main/MainWindow.ui" line="772"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -24092,78 +24907,78 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Devreyi içe aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="785"/>
+        <location filename="../Main/MainWindow.ui" line="784"/>
         <source>Add circuit to the current circuit</source>
         <translation>Devreyi geçerli devreye ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="791"/>
+        <location filename="../Main/MainWindow.ui" line="790"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="800"/>
+        <location filename="../Main/MainWindow.ui" line="799"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="803"/>
+        <location filename="../Main/MainWindow.ui" line="802"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>Yeniden kullanılabilir dinamik model olarak bir üretici FMU&apos;su içe aktarın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="824"/>
+        <location filename="../Main/MainWindow.ui" line="823"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>Yerel kütüphane (IEEE/CIGRE veya IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="827"/>
+        <location filename="../Main/MainWindow.ui" line="826"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>Üretici tarafından sağlanan yerel model kütüphanesi içe aktarın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="839"/>
+        <location filename="../Main/MainWindow.ui" line="838"/>
         <source>Sync</source>
         <translation>Senkronize et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="842"/>
+        <location filename="../Main/MainWindow.ui" line="841"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Şebekenin ortak düzenlenmesi için dosyayla senkronize et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="851"/>
+        <location filename="../Main/MainWindow.ui" line="850"/>
         <source>Draw schematic</source>
         <translation>Şema çiz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="860"/>
+        <location filename="../Main/MainWindow.ui" line="859"/>
         <source>Sigma analysis</source>
         <translation>Sigma Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="863"/>
+        <location filename="../Main/MainWindow.ui" line="862"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri üzerinde HELM-Sigma analizi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="875"/>
-        <location filename="../Main/MainWindow.ui" line="878"/>
+        <location filename="../Main/MainWindow.ui" line="874"/>
+        <location filename="../Main/MainWindow.ui" line="877"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Şu anda çalışanları durdur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="890"/>
+        <location filename="../Main/MainWindow.ui" line="889"/>
         <source>Add default catalogue</source>
         <translation>Varsayılan Kataloğu Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="905"/>
+        <location filename="../Main/MainWindow.ui" line="904"/>
         <source>Find node groups</source>
         <translation>Bara (Düğüm) Gruplarını Bul</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="908"/>
+        <location filename="../Main/MainWindow.ui" line="907"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Elektriksel mesafelerini ve DBSCAN kümeleme yöntemini kullanarak elektriksel olarak ilişkili düğümleri bulur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24172,102 +24987,102 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Şebeke Oluşturucu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="926"/>
+        <location filename="../Main/MainWindow.ui" line="925"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="935"/>
+        <location filename="../Main/MainWindow.ui" line="934"/>
         <source>Node load</source>
         <translation>Düğüm yükü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="944"/>
+        <location filename="../Main/MainWindow.ui" line="943"/>
         <source>Generator generation</source>
         <translation>Jeneratör üretimi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="953"/>
+        <location filename="../Main/MainWindow.ui" line="952"/>
         <source>Contingency analysis time series</source>
         <translation>Kısıt Analizi Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="956"/>
+        <location filename="../Main/MainWindow.ui" line="955"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde seçilen yöntemle bir kısıt analizi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="962"/>
+        <location filename="../Main/MainWindow.ui" line="961"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="971"/>
+        <location filename="../Main/MainWindow.ui" line="970"/>
         <source>Branch rates</source>
         <translation>Hat Anma Değerleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="980"/>
+        <location filename="../Main/MainWindow.ui" line="979"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Seçilen Baraların Bölgesini Belirle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="992"/>
+        <location filename="../Main/MainWindow.ui" line="991"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Seçilen Baraların Alt Bölgesini (Zone) Belirle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1004"/>
+        <location filename="../Main/MainWindow.ui" line="1003"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Seçilen Baraların Ülkesini Belirle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1016"/>
+        <location filename="../Main/MainWindow.ui" line="1015"/>
         <source>Coordinates</source>
         <translation>Koordinatlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1028"/>
+        <location filename="../Main/MainWindow.ui" line="1027"/>
         <source>Available Transfer Capacity</source>
         <translation>Kullanılabilir Transfer Kapasitesi (ATC)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1031"/>
+        <location filename="../Main/MainWindow.ui" line="1030"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri için doğrusal bir net transfer kapasitesi değerlendirmesi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1043"/>
+        <location filename="../Main/MainWindow.ui" line="1042"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Kullanılabilir Transfer Kapasitesi Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1046"/>
+        <location filename="../Main/MainWindow.ui" line="1045"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi için doğrusal bir net transfer kapasitesi değerlendirmesi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1058"/>
+        <location filename="../Main/MainWindow.ui" line="1057"/>
         <source>Contingency analysis</source>
         <translation>Kısıt Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1061"/>
+        <location filename="../Main/MainWindow.ui" line="1060"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Seçilen yöntemle bir kısıt analizi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1067"/>
+        <location filename="../Main/MainWindow.ui" line="1066"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1076"/>
+        <location filename="../Main/MainWindow.ui" line="1075"/>
         <source>Optimal net transfer capacity</source>
         <translation>Optimum Net Transfer Kapasitesi (NTC)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1079"/>
+        <location filename="../Main/MainWindow.ui" line="1078"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimum Net Transfer Kapasitesi (NTC)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Optimum Net Transfer Kapasitesi (NTC) optimizasyonu gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24276,99 +25091,99 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">(Enlem, Boylam) Değerlerinden (x,y) Şematik Koordinatı Ayarla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1091"/>
+        <location filename="../Main/MainWindow.ui" line="1090"/>
         <source>Inputs analysis</source>
         <translation>Girdi (Şebeke Veri) Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1094"/>
+        <location filename="../Main/MainWindow.ui" line="1093"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Girdi (Şebeke Veri) Analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hem kesit hem de zaman serisi verisi için girdilerin analizini gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1100"/>
+        <location filename="../Main/MainWindow.ui" line="1099"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1109"/>
+        <location filename="../Main/MainWindow.ui" line="1108"/>
         <source>Fuse devices</source>
         <translation>Teçhizatları Birleştir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1112"/>
+        <location filename="../Main/MainWindow.ui" line="1111"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Teçhizatları düğüm başına ve kategori başına tek teçhizatta birleştir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1124"/>
-        <location filename="../Main/MainWindow.ui" line="1127"/>
+        <location filename="../Main/MainWindow.ui" line="1123"/>
+        <location filename="../Main/MainWindow.ui" line="1126"/>
         <source>Delete inconsistencies</source>
         <translation>Tutarsızlıkları Sil (Veritabanı Hatalarını Temizle)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1139"/>
+        <location filename="../Main/MainWindow.ui" line="1138"/>
         <source>Optimal NTC time series</source>
         <translation>Optimum NTC zaman serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1142"/>
+        <location filename="../Main/MainWindow.ui" line="1141"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde net transfer kapasitesi optimizasyonu gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1154"/>
+        <location filename="../Main/MainWindow.ui" line="1153"/>
         <source>re-index time</source>
         <translation>Zamanı Yeniden İndeksle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1166"/>
+        <location filename="../Main/MainWindow.ui" line="1165"/>
         <source>Fix generators active based on the power</source>
         <translation>Jeneratör Aktif Güç Çıkışlarını Sabitle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1178"/>
-        <location filename="../Main/MainWindow.ui" line="1181"/>
+        <location filename="../Main/MainWindow.ui" line="1177"/>
+        <location filename="../Main/MainWindow.ui" line="1180"/>
         <source>Fix loads active based on the power</source>
         <translation>Yük Aktif Güç Çekişlerini Sabitle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1193"/>
+        <location filename="../Main/MainWindow.ui" line="1192"/>
         <source>Initialize contingencies</source>
         <translation>Kısıtları başlat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1196"/>
+        <location filename="../Main/MainWindow.ui" line="1195"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt sihirbazı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kısıt nesnelerini otomatik olarak kurmak için kısıt sihirbazını başlat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1208"/>
+        <location filename="../Main/MainWindow.ui" line="1207"/>
         <source>Add selected as new contingency</source>
         <translation>Seçileni yeni kısıt olarak ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1211"/>
+        <location filename="../Main/MainWindow.ui" line="1210"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Şema seçiminden yeni bir kısıt durumu oluştur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1217"/>
+        <location filename="../Main/MainWindow.ui" line="1216"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1226"/>
+        <location filename="../Main/MainWindow.ui" line="1225"/>
         <source>Add selected as new investment</source>
         <translation>Seçileni Yeni Yatırım Olarak Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1229"/>
+        <location filename="../Main/MainWindow.ui" line="1228"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yatırımlar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Şema seçimiyle yeni yatırım oluştur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1235"/>
+        <location filename="../Main/MainWindow.ui" line="1234"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
@@ -24389,32 +25204,32 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1247"/>
+        <location filename="../Main/MainWindow.ui" line="1246"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kümeleme&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde bir kümeleme çalışması gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1265"/>
+        <location filename="../Main/MainWindow.ui" line="1264"/>
         <source>Use clustering</source>
         <translation>Kümeleme kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1268"/>
+        <location filename="../Main/MainWindow.ui" line="1267"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kümeleme&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Etkinse, mevcut kümeleme sonuçları zaman serisi verisini yıkıcı olmadan işleyen tüm simülasyonlarda kullanılır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1280"/>
+        <location filename="../Main/MainWindow.ui" line="1279"/>
         <source>Investments evaluation</source>
         <translation>Yatırım Planlama Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1283"/>
+        <location filename="../Main/MainWindow.ui" line="1282"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yatırımlar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Yatırım değerlendirmesini gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1289"/>
+        <location filename="../Main/MainWindow.ui" line="1288"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
@@ -24431,57 +25246,57 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Yeni Harita (CBS Tabanlı Altyapı)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1298"/>
+        <location filename="../Main/MainWindow.ui" line="1297"/>
         <source>Remove selected diagram</source>
         <translation>Seçili diyagramı kaldır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1307"/>
+        <location filename="../Main/MainWindow.ui" line="1306"/>
         <source>Report a bug or feature</source>
         <translation>Bir hata ya da özellik bildir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1319"/>
+        <location filename="../Main/MainWindow.ui" line="1318"/>
         <source>Search</source>
         <translation>Ara</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1331"/>
+        <location filename="../Main/MainWindow.ui" line="1330"/>
         <source>Process topology</source>
         <translation>Topolojiyi işle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1343"/>
+        <location filename="../Main/MainWindow.ui" line="1342"/>
         <source>Edit simulation time limits</source>
         <translation>Simülasyon zaman sınırlarını düzenle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1346"/>
+        <location filename="../Main/MainWindow.ui" line="1345"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Zaman serisi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Simülasyon zaman sınırlarını düzenle&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1361"/>
+        <location filename="../Main/MainWindow.ui" line="1360"/>
         <source>activate time series</source>
         <translation>zaman serisini etkinleştir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1364"/>
+        <location filename="../Main/MainWindow.ui" line="1363"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Zaman serisi modu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Etkinleştirildiğinde simülasyonlar zaman serisi sürümünü çalıştırır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1370"/>
+        <location filename="../Main/MainWindow.ui" line="1369"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1379"/>
+        <location filename="../Main/MainWindow.ui" line="1378"/>
         <source>Clean database</source>
         <translation>Veritabanını Temizle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1385"/>
+        <location filename="../Main/MainWindow.ui" line="1384"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
@@ -24490,7 +25305,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Ölçeklendir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1397"/>
+        <location filename="../Main/MainWindow.ui" line="1396"/>
         <source>Scale the system load and or generation</source>
         <translation>Sistem yükünü ve/veya üretimini ölçekle</translation>
     </message>
@@ -24503,22 +25318,22 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Tüm Sonuç Etiketlerini Göster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1409"/>
+        <location filename="../Main/MainWindow.ui" line="1408"/>
         <source>Detect substations</source>
         <translation>Trafo Merkezlerini (TM) Algıla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1421"/>
+        <location filename="../Main/MainWindow.ui" line="1420"/>
         <source>Optimal hosting capacity</source>
         <translation>Optimum Bağlantı Kapasitesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1424"/>
+        <location filename="../Main/MainWindow.ui" line="1423"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Düğümsel Bağlantı Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Seçilen optimizasyon yöntemini kullanarak düğümsel bağlantı kapasitesi hesabını çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1439"/>
+        <location filename="../Main/MainWindow.ui" line="1438"/>
         <source>Enable server mode</source>
         <translation>Sunucu modunu etkinleştir</translation>
     </message>
@@ -24531,7 +25346,7 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Şemanın Videosunu Kaydet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1451"/>
+        <location filename="../Main/MainWindow.ui" line="1450"/>
         <source>Save  differential</source>
         <translation>Farkı kaydet</translation>
     </message>
@@ -24540,22 +25355,22 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Koordinatları Birleştir ve Sabitle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1463"/>
+        <location filename="../Main/MainWindow.ui" line="1462"/>
         <source>Add selected as new remedial action</source>
         <translation>Seçileni Yeni Düzeltici İşlem Olarak Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1466"/>
+        <location filename="../Main/MainWindow.ui" line="1465"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Düzeltici işlem ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Şema seçiminden yeni bir düzeltici işlem oluştur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1472"/>
+        <location filename="../Main/MainWindow.ui" line="1471"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1481"/>
+        <location filename="../Main/MainWindow.ui" line="1480"/>
         <source>Detect facilities</source>
         <translation>Tesisleri Algıla</translation>
     </message>
@@ -24568,12 +25383,12 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Diyagram Koordinatlarını Veritabanı Değerlerine Sıfırla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1490"/>
+        <location filename="../Main/MainWindow.ui" line="1489"/>
         <source>Reliability analysis</source>
         <translation>Güvenilirlik Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1493"/>
+        <location filename="../Main/MainWindow.ui" line="1492"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Güvenilirlik etüdü&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Güvenilirlik hesabını çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24590,48 +25405,48 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Baraları Şuna Göre Seç...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1535"/>
+        <location filename="../Main/MainWindow.ui" line="1534"/>
         <source>Substation wizard</source>
         <translation>Trafo Merkezi (TM) Sihirbazı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1538"/>
+        <location filename="../Main/MainWindow.ui" line="1537"/>
         <source>Add substation with a wizard form</source>
         <translation>Sihirbaz formuyla trafo merkezi ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1541"/>
+        <location filename="../Main/MainWindow.ui" line="1540"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1553"/>
+        <location filename="../Main/MainWindow.ui" line="1552"/>
         <source>Dynamic RMS Simulation</source>
         <translation>Dinamik RMS Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1556"/>
+        <location filename="../Main/MainWindow.ui" line="1555"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simülasyonu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dinamik bir RMS simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1568"/>
-        <location filename="../Main/MainWindow.ui" line="1571"/>
+        <location filename="../Main/MainWindow.ui" line="1567"/>
+        <location filename="../Main/MainWindow.ui" line="1570"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>Küçük Sinyal RMS Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1574"/>
+        <location filename="../Main/MainWindow.ui" line="1573"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Küçük Sinyal Simülasyonu (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir RMS Küçük Sinyal kararlılığı analizi simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1586"/>
+        <location filename="../Main/MainWindow.ui" line="1585"/>
         <source>Add RMS event</source>
         <translation>RMS olayı ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1589"/>
+        <location filename="../Main/MainWindow.ui" line="1588"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS olayı ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;RMS olaylarını tercih ederek Dinamik olaylar editörünü aç&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24640,12 +25455,12 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Vurguları Temizle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1607"/>
+        <location filename="../Main/MainWindow.ui" line="1606"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Durum kestirimi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir durum kestirimi analizi çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1619"/>
+        <location filename="../Main/MainWindow.ui" line="1618"/>
         <source>Add short circuit events</source>
         <translation>Kısa devre olayları ekle</translation>
     </message>
@@ -24694,69 +25509,69 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1649"/>
+        <location filename="../Main/MainWindow.ui" line="1648"/>
         <source>Profiles</source>
         <translation>Profiller</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1676"/>
-        <location filename="../Main/MainWindow.ui" line="1694"/>
+        <location filename="../Main/MainWindow.ui" line="1675"/>
+        <location filename="../Main/MainWindow.ui" line="1693"/>
         <source>Catalogue</source>
         <translation>Katalog (Teçhizat Kütüphanesi)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1703"/>
+        <location filename="../Main/MainWindow.ui" line="1702"/>
         <source>Clean Room</source>
         <translation>Temiz Oda</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1706"/>
+        <location filename="../Main/MainWindow.ui" line="1705"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Statik zaman serisinin makine öğrenmesi istatistiksel temsilini üretmek için temiz oda aracı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1718"/>
+        <location filename="../Main/MainWindow.ui" line="1717"/>
         <source>Candidate investment generator</source>
         <translation>Aday Yatırım Senaryosu Üretici</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1721"/>
+        <location filename="../Main/MainWindow.ui" line="1720"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Aday Yatırım Senaryosu Üretici&lt;/span&gt;&lt;/p&gt;&lt;p&gt;LODF/PTDF elemesiyle N-1 ihlalleri için aday takviyeler (yeni hatlar ve yükseltmeler) üret&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1730"/>
+        <location filename="../Main/MainWindow.ui" line="1729"/>
         <source>Procedural grid expansion</source>
         <translation>Prosedürel Şebeke Genişlemesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1739"/>
+        <location filename="../Main/MainWindow.ui" line="1738"/>
         <source>Catalogue element optimization</source>
         <translation>Katalog elemanı optimizasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1748"/>
+        <location filename="../Main/MainWindow.ui" line="1747"/>
         <source>Dynamic EMT Simulation</source>
         <translation>Dinamik EMT Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1751"/>
+        <location filename="../Main/MainWindow.ui" line="1750"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simülasyonu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dinamik bir EMT simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1763"/>
-        <location filename="../Main/MainWindow.ui" line="1766"/>
+        <location filename="../Main/MainWindow.ui" line="1762"/>
+        <location filename="../Main/MainWindow.ui" line="1765"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>Küçük Sinyal EMT Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1769"/>
+        <location filename="../Main/MainWindow.ui" line="1768"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Küçük Sinyal Simülasyonu (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir EMT Küçük Sinyal kararlılığı analizi simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1904"/>
+        <location filename="../Main/MainWindow.ui" line="1888"/>
         <source>Show or hide server window</source>
         <translation>Sunucu penceresini göster veya gizle</translation>
     </message>
@@ -24773,37 +25588,36 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Yapay Zekâ Sohbeti</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1784"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid YZ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;VeraGrid YZ sohbetini göster&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid YZ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;VeraGrid YZ sohbetini göster&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1796"/>
+        <location filename="../Main/MainWindow.ui" line="1780"/>
         <source>Power Flow 3-phase</source>
         <translation>3 Fazlı Yük Akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1799"/>
+        <location filename="../Main/MainWindow.ui" line="1783"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;3 Fazlı Yük Akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dengesiz bir 3 fazlı yük akışı analizi çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1814"/>
+        <location filename="../Main/MainWindow.ui" line="1798"/>
         <source>Add EMT event</source>
         <translation>EMT olayı ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1817"/>
+        <location filename="../Main/MainWindow.ui" line="1801"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT olayı ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;EMT olaylarını tercih ederek Dinamik olaylar editörünü aç&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1826"/>
+        <location filename="../Main/MainWindow.ui" line="1810"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>(Enlem, Boylam) Bilgisiyle (x,y) Koordinatlarını Ata</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1835"/>
+        <location filename="../Main/MainWindow.ui" line="1819"/>
         <source>Restore investments</source>
         <translation>Yatırımları Geri Yükle</translation>
     </message>
@@ -24820,12 +25634,12 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <translation type="vanished">Diyagramı Onar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1847"/>
+        <location filename="../Main/MainWindow.ui" line="1831"/>
         <source>Clear cache</source>
         <translation>Önbelleği temizle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1856"/>
+        <location filename="../Main/MainWindow.ui" line="1840"/>
         <source>Community chat</source>
         <translation>Topluluk sohbeti</translation>
     </message>
@@ -24847,762 +25661,6 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
     <message>
         <source>Warning</source>
         <translation>Uyarı</translation>
-    </message>
-</context>
-<context>
-    <name>CatalogueExportDialogue</name>
-    <message>
-        <source>Custom Catalogue Export</source>
-        <translation>Özel Katalog Dışa Aktarma</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Dışa Aktar</translation>
-    </message>
-    <message>
-        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
-        <translation>Devre ekipman kataloğunu yeniden kullanılabilir özel bir katalog dosyasına kaydedin.</translation>
-    </message>
-</context>
-<context>
-    <name>CimExportDialogue</name>
-    <message>
-        <source>CIM (*.xml)</source>
-        <translation>CIM (*.xml)</translation>
-    </message>
-    <message>
-        <source>CIM Export</source>
-        <translation>CIM Dışa Aktarma</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a CIM XML file (.xml).</source>
-        <translation>Aktif devreyi bir CIM XML dosyasına (.xml) dışa aktarın.</translation>
-    </message>
-</context>
-<context>
-    <name>CimImportDialogue</name>
-    <message>
-        <source>CIM (*.xml *.zip)</source>
-        <translation>CIM (*.xml *.zip)</translation>
-    </message>
-    <message>
-        <source>CIM Import</source>
-        <translation>CIM İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>CIM XML files must have different names, even when selected from different folders.</source>
-        <translation>CIM XML dosyaları, farklı klasörlerden seçilseler bile farklı isimlere sahip olmalıdır.</translation>
-    </message>
-    <message>
-        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
-        <translation>CIM ZIP arşivleri, her XML dosyası için küçük harfli .xml uzantısı kullanmalıdır.</translation>
-    </message>
-    <message>
-        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
-        <translation>CIM XML dosyalarını (.xml) veya ZIP arşivlerini (.zip) VeraGrid'e içe aktarın.</translation>
-    </message>
-    <message>
-        <source>No CIM XML files found in {file_name}.</source>
-        <translation>{file_name}'de CIM XML dosyası bulunamadı.</translation>
-    </message>
-    <message>
-        <source>Select CIM files first.</source>
-        <translation>Önce CIM dosyalarını seçin.</translation>
-    </message>
-    <message>
-        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
-        <translation>Seçilen CIM dosyaları aynı yola sahip XML girdileri içeriyor. Farklı XML yollarına sahip dosyaları seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>ComponentCatalogueImportDialogue</name>
-    <message>
-        <source>Catalogue (*.xlsx)</source>
-        <translation>Katalog (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Component Catalogue Import</source>
-        <translation>Bileşen Kataloğu İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Could not import catalogue: {error}</source>
-        <translation>Katalog içe aktarılamadı: {error}</translation>
-    </message>
-    <message>
-        <source>Import a custom component catalogue from an Excel workbook.</source>
-        <translation>Bir Excel çalışma kitabından özel bir bileşen kataloğu içe aktarın.</translation>
-    </message>
-    <message>
-        <source>Select a catalogue workbook first.</source>
-        <translation>Önce bir katalog çalışma kitabı seçin.</translation>
-    </message>
-    <message>
-        <source>Select component catalogue</source>
-        <translation>Bileşen kataloğu seçin</translation>
-    </message>
-    <message>
-        <source>The catalogue file does not exist.</source>
-        <translation>Katalog dosyası mevcut değil.</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesExportDialogue</name>
-    <message>
-        <source>Contingencies Export</source>
-        <translation>Olasılıklar Dışa Aktarma</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Dışa Aktar</translation>
-    </message>
-    <message>
-        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
-        <translation>Devre olasılıklarını ve olasılık grubu gruplarını bir JSON dosyasına (.json) dışa aktarın.</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesImportDialogue</name>
-    <message>
-        <source>Contingencies Import</source>
-        <translation>Olasılıklar İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Import contingencies and contingency groups from a JSON file.</source>
-        <translation>Olasılıkları ve olasılık grubu gruplarını bir JSON dosyasından içe aktarın.</translation>
-    </message>
-    <message>
-        <source>JSON (*.json)</source>
-        <translation>JSON (*.json)</translation>
-    </message>
-    <message>
-        <source>Select a contingencies file first.</source>
-        <translation>Önce bir olasılıklar dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>Select contingencies</source>
-        <translation>Olasılıklar seçin</translation>
-    </message>
-</context>
-<context>
-    <name>DeltaImportDialogue</name>
-    <message>
-        <source>Select a differential file first.</source>
-        <translation>Önce bir diferansiyel dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>Select changes to merge into the current base circuit.</source>
-        <translation>Mevcut temel devreye birleştirilecek değişiklikleri seçin.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Differential Import</source>
-        <translation>VeraGrid Diferansiyel İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
-        <translation>VeraGrid diferansiyel (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>DpxImportDialogue</name>
-    <message>
-        <source>DPX (*.dpx *.DPX)</source>
-        <translation>DPX (*.dpx *.DPX)</translation>
-    </message>
-    <message>
-        <source>DPX Import</source>
-        <translation>DPX İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Import a DPX file into VeraGrid.</source>
-        <translation>Bir DPX dosyasını VeraGrid'e içe aktarın.</translation>
-    </message>
-    <message>
-        <source>Select a DPX file first.</source>
-        <translation>Önce bir DPX dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>EpcImportDialogue</name>
-    <message>
-        <source>GE PSLF EPC (*.epc *.EPC)</source>
-        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
-    </message>
-    <message>
-        <source>GE PSLF EPC Import</source>
-        <translation>GE PSLF EPC İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
-        <translation>Bir General Electric PSLF EPC dosyasını VeraGrid'e içe aktarın.</translation>
-    </message>
-    <message>
-        <source>Select a GE PSLF EPC file first.</source>
-        <translation>Önce bir GE PSLF EPC dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>EurostagImportDialogue</name>
-    <message>
-        <source>Eurostag Import</source>
-        <translation>Eurostag İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Eurostag dynamic data (*.dta *.DTA)</source>
-        <translation>Eurostag dinamik verisi (*.dta *.DTA)</translation>
-    </message>
-    <message>
-        <source>Eurostag network (*.ech *.ECH)</source>
-        <translation>Eurostag ağı (*.ech *.ECH)</translation>
-    </message>
-    <message>
-        <source>Select Eurostag dynamic data</source>
-        <translation>Eurostag dinamik verisi seçin</translation>
-    </message>
-    <message>
-        <source>Select Eurostag network</source>
-        <translation>Eurostag ağı seçin</translation>
-    </message>
-    <message>
-        <source>Select one .ech file and one .dta file.</source>
-        <translation>Bir adet .ech dosyası ve bir adet .dta dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
-        <translation>Eurostag ağı (.ech) ve dinamik (.dta) dosyalarını seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelExportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx)</source>
-        <translation>Excel (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
-        <translation>Aktif devreyi bir VeraGrid Excel çalışma kitabına (.xlsx) dışa aktarın.</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Export</source>
-        <translation>Microsoft Excel Dışa Aktarma</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelImportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx *.xls)</source>
-        <translation>Excel (*.xlsx *.xls)</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
-        <translation>Bir VeraGrid Excel çalışma kitabını (.xlsx, .xls) VeraGrid'e içe aktarın.</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Import</source>
-        <translation>Microsoft Excel İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Select an Excel file first.</source>
-        <translation>Önce bir Excel dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>FmuImportDialogue</name>
-    <message>
-        <source>Could not import {file}: {error}</source>
-        <translation>{file}: {error} dosyasını içe aktaramadı.</translation>
-    </message>
-    <message>
-        <source>Could not inspect FMU: {error}</source>
-        <translation>FMU incelenemedi: {error}</translation>
-    </message>
-    <message>
-        <source>FMU Model Import</source>
-        <translation>FMU Model İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
-        <translation>FMU'lar ve kütüphaneler (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
-    </message>
-    <message>
-        <source>More than one library matches the same FMU platform.</source>
-        <translation>Birden fazla kütüphane aynı FMU platformuna uyuyor.</translation>
-    </message>
-    <message>
-        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</source>
-        <translation>FMU arşivlerini ve isteğe bağlı eşleşen kütüphaneleri (.so, .dll, .dylib) seçin. Eşleştirilmiş arşivler VeraGrid'in veri klasöründe saklanır ve proje tarafından referans verilir.</translation>
-    </message>
-    <message>
-        <source>Select FMUs and libraries</source>
-        <translation>FMU'lar ve kütüphaneler seçin</translation>
-    </message>
-    <message>
-        <source>Select an FMU file first.</source>
-        <translation>Önce bir FMU dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>Select an FMU for each library.</source>
-        <translation>Her kütüphane için bir FMU seçin.</translation>
-    </message>
-    <message>
-        <source>The FMU model identifier is invalid.</source>
-        <translation>FMU model tanımlayıcısı geçersiz.</translation>
-    </message>
-    <message>
-        <source>The library name must identify one FMU interface.</source>
-        <translation>Kütüphane adı bir FMU arayüzünü tanımlamalıdır.</translation>
-    </message>
-    <message>
-        <source>The selected Linux library is not a valid ELF file.</source>
-        <translation>Seçilen Linux kütüphanesi geçerli bir ELF dosyası değil.</translation>
-    </message>
-    <message>
-        <source>The selected macOS library has an invalid Mach-O header.</source>
-        <translation>Seçilen macOS kütüphanesi geçersiz bir Mach-O başlığına sahip.</translation>
-    </message>
-    <message>
-        <source>The universal macOS library has an invalid architecture table.</source>
-        <translation>Evrensel macOS kütüphanesi geçersiz bir mimari tablosuna sahip.</translation>
-    </message>
-    <message>
-        <source>Unsupported Linux library architecture.</source>
-        <translation>Desteklenmeyen Linux kütüphanesi mimarisi.</translation>
-    </message>
-    <message>
-        <source>Unsupported Windows library architecture.</source>
-        <translation>Desteklenmeyen Windows kütüphane mimarisi.</translation>
-    </message>
-    <message>
-        <source>Unsupported library type.</source>
-        <translation>Desteklenmeyen kütüphane türü.</translation>
-    </message>
-    <message>
-        <source>Unsupported macOS library architecture.</source>
-        <translation>Desteklenmeyen macOS kütüphane mimarisi.</translation>
-    </message>
-    <message>
-        <source>{file} must match exactly one FMU name or model identifier.</source>
-        <translation>{file}, tam olarak bir FMU adı veya model tanımlayıcısıyla eşleşmelidir.</translation>
-    </message>
-</context>
-<context>
-    <name>H5ExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
-        <translation>Aktif devreyi bir VeraGrid HDF5 dosyasına (.gch5) aktarın.</translation>
-    </message>
-    <message>
-        <source>HDF5 Export</source>
-        <translation>HDF5 Aktarımı</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation>VeraGrid HDF5 (*.gch5)</translation>
-    </message>
-</context>
-<context>
-    <name>H5ImportDialogue</name>
-    <message>
-        <source>HDF5 Import</source>
-        <translation>HDF5 İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
-        <translation>Bir VeraGrid HDF5 dosyası (.gch5, .h5) VeraGrid'e aktarın. PyTables gereklidir.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid HDF5 file first.</source>
-        <translation>Öncelikle bir VeraGrid HDF5 dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
-        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
-    </message>
-</context>
-<context>
-    <name>IidmImportDialogue</name>
-    <message>
-        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
-        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
-    </message>
-    <message>
-        <source>IIDM Import</source>
-        <translation>IIDM İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
-        <translation>Bir PowSyBl şebeke dosyası (.xiidm, .xiidm.bz2, .iidm, .xml) VeraGrid'e aktarın.</translation>
-    </message>
-    <message>
-        <source>Select an IIDM file first.</source>
-        <translation>Öncelikle bir IIDM dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>JsonExportDialogue</name>
-    <message>
-        <source>Electrical Json V3 (*.ejson3)</source>
-        <translation>Elektrik Json V3 (*.ejson3)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
-        <translation>Aktif devreyi bir Electrical Json V3 dosyasına (.ejson3) aktarın.</translation>
-    </message>
-    <message>
-        <source>JSON Export</source>
-        <translation>JSON Aktarımı</translation>
-    </message>
-</context>
-<context>
-    <name>JsonImportDialogue</name>
-    <message>
-        <source>Electrical Json (*.ejson3 *.json)</source>
-        <translation>Electrical Json (*.ejson3 *.json)</translation>
-    </message>
-    <message>
-        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
-        <translation>Bir Electrical JSON v3 (.ejson3) veya eski JSON (.json) dosyası aktarın.</translation>
-    </message>
-    <message>
-        <source>JSON Import</source>
-        <translation>JSON İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Select a JSON file first.</source>
-        <translation>Öncelikle bir JSON dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>MatpowerImportDialogue</name>
-    <message>
-        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
-        <translation>Bir MATPOWER vaka dosyası (.m) VeraGrid'e aktarın.</translation>
-    </message>
-    <message>
-        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
-        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
-    </message>
-    <message>
-        <source>MATPOWER Import</source>
-        <translation>MATPOWER İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Select a MATPOWER file first.</source>
-        <translation>Öncelikle bir MATPOWER dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>NativeDllImportDialogue</name>
-    <message>
-        <source>IEEE / CIGRE DLL Import</source>
-        <translation>IEEE / CIGRE DLL İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
-        <translation>Üretici dinamik modellerini Windows (.dll) veya Linux (.so) için aktarın.</translation>
-    </message>
-    <message>
-        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
-        <translation>Yerel kütüphaneler (*.dll *.DLL *.so *.SO)</translation>
-    </message>
-    <message>
-        <source>Select a native library first.</source>
-        <translation>Öncelikle bir yerel kütüphane seçin.</translation>
-    </message>
-    <message>
-        <source>Select manufacturer library</source>
-        <translation>Üretici kütüphanesi seçin</translation>
-    </message>
-</context>
-<context>
-    <name>OpenDssImportDialogue</name>
-    <message>
-        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
-        <translation>Bir OpenDSS ana dosyası VeraGrid'e aktarın. OpenDSSDirect.py gereklidir.</translation>
-    </message>
-    <message>
-        <source>OpenDSS (*.dss)</source>
-        <translation>OpenDSS (*.dss)</translation>
-    </message>
-    <message>
-        <source>OpenDSS Import</source>
-        <translation>OpenDSS İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Select an OpenDSS master file first.</source>
-        <translation>Öncelikle bir OpenDSS ana dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>PandapowerImportDialogue</name>
-    <message>
-        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
-        <translation>Bir pandapower ağ dosyası (.json, .p, .sqlite, .xlsx) VeraGrid'e aktarın.</translation>
-    </message>
-    <message>
-        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
-        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Pandapower Import</source>
-        <translation>Pandapower İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Select a pandapower file first.</source>
-        <translation>Öncelikle bir pandapower dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>PgmExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
-        <translation>Aktif devreyi bir Güç Şebekesi Modeli dosyasına (.pgm) aktarın.</translation>
-    </message>
-    <message>
-        <source>Power Grid Model unavailable: {reason}</source>
-        <translation>Güç Şebekesi Modeli kullanılamıyor: {reason}</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm)</source>
-        <translation>Güç Şebekesi Modelleri (*.pgm)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Export</source>
-        <translation>Güç Şebekesi Modelleri Aktarımı</translation>
-    </message>
-</context>
-<context>
-    <name>PgmImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
-        <translation>Bir VeraGrid tarafından aktarılmış Güç Şebekesi Modeli dosyası (.pgm) aktarın. Dosya temel güç, frekans veya profil zaman damgalarını içermemektedir; bu değerleri aşağı girin.</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm *.PGM)</source>
-        <translation>Güç Şebekesi Modelleri (*.pgm *.PGM)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Import</source>
-        <translation>Güç Şebekesi Modelleri İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Select a Power Grid Model file first.</source>
-        <translation>Öncelikle bir Güç Şebekesi Modeli dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>PlexosImportDialogue</name>
-    <message>
-        <source>PLEXOS Import</source>
-        <translation>PLEXOS İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
-        <translation>PLEXOS projesi (*.xml *.zip *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS project</source>
-        <translation>PLEXOS projesi seçin</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS results folder</source>
-        <translation>PLEXOS sonuçlar klasörünü seçin</translation>
-    </message>
-    <message>
-        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
-        <translation>Bir PLEXOS projesi seçin. Aktarılmış bir sonuçlar klasörü isteğe bağlıdır; sağlanırsa, aralık üretimi ve düğüm yükü CSV dosyaları içermelidir.</translation>
-    </message>
-    <message>
-        <source>Select an existing PLEXOS project file.</source>
-        <translation>Mevcut bir PLEXOS proje dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>The results folder must contain the generation and node-load CSV files.</source>
-        <translation>Sonuçlar klasörü, üretim ve düğüm yükü CSV dosyalarını içermelidir.</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilesExportDialogue</name>
-    <message>
-        <source>Device Profiles Export</source>
-        <translation>Cihaz Profilleri Aktarımı</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Dışa Aktar</translation>
-    </message>
-    <message>
-        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
-        <translation>Tüm cihaz zaman serisi profillerini bir Excel çalışma kitabına (.xlsx) aktar.</translation>
-    </message>
-</context>
-<context>
-    <name>PwfImportDialogue</name>
-    <message>
-        <source>ANAREDE PWF (*.pwf *.PWF)</source>
-        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
-    </message>
-    <message>
-        <source>ANAREDE PWF Import</source>
-        <translation>ANAREDE PWF İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Import a ANAREDE PWF file into VeraGrid.</source>
-        <translation>Bir ANAREDE PWF dosyasını VeraGrid'e aktar.</translation>
-    </message>
-    <message>
-        <source>Select an ANAREDE PWF file first.</source>
-        <translation>Önce bir ANAREDE PWF dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>PypsaImportDialogue</name>
-    <message>
-        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
-        <translation>Bir PyPSA NetCDF veya HDF5 ağı aktarın. HDF5, PyTables gerektirir.</translation>
-    </message>
-    <message>
-        <source>PyPSA Import</source>
-        <translation>PyPSA İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
-        <translation>PyPSA ağları (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
-    </message>
-    <message>
-        <source>Select a PyPSA NetCDF or HDF5 file.</source>
-        <translation>Bir PyPSA NetCDF veya HDF5 dosyası seçin.</translation>
-    </message>
-</context>
-<context>
-    <name>ResultsExportDialogue</name>
-    <message>
-        <source>Export</source>
-        <translation>Dışa Aktar</translation>
-    </message>
-    <message>
-        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
-        <translation>Mevcut tüm simülasyon sonuçlarını tek bir ZIP arşivine (.zip) aktar.</translation>
-    </message>
-    <message>
-        <source>Simulation Results Export</source>
-        <translation>Simülasyon Sonuçları Aktarımı</translation>
-    </message>
-</context>
-<context>
-    <name>ScenarioExportDialogue</name>
-    <message>
-        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
-        <translation>Seçilen stokastik senaryoyu bağımsız bir .veragrid dosyasına aktar.</translation>
-    </message>
-    <message>
-        <source>VeraGrid (*.veragrid)</source>
-        <translation>VeraGrid (*.veragrid)</translation>
-    </message>
-    <message>
-        <source>VeraGrid Scenario Export</source>
-        <translation>VeraGrid Senaryosu Aktarımı</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
-        <translation>Aktif devreyi bir VeraGrid SQLite veritabanına (.sqlite) aktar.</translation>
-    </message>
-    <message>
-        <source>SQLite Export</source>
-        <translation>SQLite Aktarımı</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
-        <translation>Bir VeraGrid SQLite veritabanını (.sqlite) VeraGrid'e aktar.</translation>
-    </message>
-    <message>
-        <source>SQLite Import</source>
-        <translation>SQLite İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid SQLite file first.</source>
-        <translation>Önce bir VeraGrid SQLite dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SymbolicBlocksImportDialogue</name>
-    <message>
-        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
-        <translation>.vgblock veya .veragrid dosyalarından sembolik şablonlar aktarın.</translation>
-    </message>
-    <message>
-        <source>Select a symbolic source first.</source>
-        <translation>Önce bir sembolik kaynak seçin.</translation>
-    </message>
-    <message>
-        <source>Select symbolic templates</source>
-        <translation>Sembolik şablonları seçin</translation>
-    </message>
-    <message>
-        <source>Symbolic Blocks Import</source>
-        <translation>Sembolik Bloklar İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
-        <translation>Sembolik kaynaklar (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
-    </message>
-</context>
-<context>
-    <name>UcteImportDialogue</name>
-    <message>
-        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
-        <translation>Bir UCTE şebeke değişim dosyası (.uct) VeraGrid'e aktar.</translation>
-    </message>
-    <message>
-        <source>Select a UCTE file first.</source>
-        <translation>Önce bir UCTE dosyası seçin.</translation>
-    </message>
-    <message>
-        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
-        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
-    </message>
-    <message>
-        <source>UCTE Import</source>
-        <translation>UCTE İçe Aktarma</translation>
-    </message>
-</context>
-<context>
-    <name>VeraGridImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid or legacy GridCal project.</source>
-        <translation>Bir VeraGrid veya eski GridCal projesi aktarın.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid project first.</source>
-        <translation>Önce bir VeraGrid projesi seçin.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Project Import</source>
-        <translation>VeraGrid Projesi İçe Aktarma</translation>
-    </message>
-    <message>
-        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
-        <translation>VeraGrid projeleri (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>WindowManager</name>
-    <message>
-        <source>Detach tab</source>
-        <translation>Sekmeyi Ayır</translation>
     </message>
 </context>
 </TS>

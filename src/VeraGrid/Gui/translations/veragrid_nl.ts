@@ -466,54 +466,44 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
 <context>
     <name>AiChatDialog</name>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="14"/>
         <source>AI dialogue</source>
-        <translation>AI-dialoog</translation>
+        <translation type="vanished">AI-dialoog</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="36"/>
         <source>Dialogue</source>
-        <translation>Dialoog</translation>
+        <translation type="vanished">Dialoog</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="135"/>
         <source>Ask about the active VeraGrid project, the selected study or the current network model.</source>
-        <translation>Vraag naar het actieve VeraGrid-project, het geselecteerde onderzoek of het huidige netwerkmodel.</translation>
+        <translation type="vanished">Vraag naar het actieve VeraGrid-project, het geselecteerde onderzoek of het huidige netwerkmodel.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="167"/>
         <source>Clear chat</source>
-        <translation>Duidelijke chat</translation>
+        <translation type="vanished">Duidelijke chat</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="180"/>
         <source>Ready.</source>
-        <translation>Klaar.</translation>
+        <translation type="vanished">Klaar.</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="190"/>
         <source>Send</source>
-        <translation>Versturen</translation>
+        <translation type="vanished">Versturen</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="201"/>
         <source>Settings</source>
-        <translation>Instellingen</translation>
+        <translation type="vanished">Instellingen</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="213"/>
         <source>Ollama</source>
-        <translation>Ollama</translation>
+        <translation type="vanished">Ollama</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="219"/>
         <source>Status</source>
-        <translation>Status</translation>
+        <translation type="vanished">Status</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="226"/>
         <source>Checked automatically when the chat opens.</source>
-        <translation>Automatisch gecontroleerd wanneer het chatvenster opent.</translation>
+        <translation type="vanished">Automatisch gecontroleerd wanneer het chatvenster opent.</translation>
     </message>
     <message>
         <source>Local AI</source>
@@ -540,9 +530,8 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
         <translation type="vanished">Modelpad</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="274"/>
         <source>Timeout [s]</source>
-        <translation>Time-out [s]</translation>
+        <translation type="vanished">Time-out [s]</translation>
     </message>
     <message>
         <source>Context tokens</source>
@@ -597,35 +586,31 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
         <translation type="vanished">API-aanbieder</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="250"/>
         <source>Model</source>
-        <translation>Model</translation>
+        <translation type="vanished">Model</translation>
     </message>
     <message>
         <source>API AI settings</source>
         <translation type="vanished">API AI-instellingen</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="236"/>
         <source>Base URL</source>
-        <translation>Basis-URL</translation>
+        <translation type="vanished">Basis-URL</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="243"/>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
     </message>
     <message>
-        <location filename="../AiAgent/ai_chat_gui.ui" line="267"/>
         <source>Refresh</source>
-        <translation>Vernieuwen</translation>
+        <translation type="vanished">Vernieuwen</translation>
     </message>
 </context>
 <context>
     <name>AiChatDialogue</name>
     <message>
         <source>VeraGrid AI dialogue</source>
-        <translation>VeraGrid AI dialoog</translation>
+        <translation type="vanished">VeraGrid AI dialoog</translation>
     </message>
     <message>
         <source>Pick or type a GGUF file name</source>
@@ -637,7 +622,7 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
     <message>
         <source>VeraGrid AI</source>
-        <translation>VeraGrid AI</translation>
+        <translation type="vanished">VeraGrid AI</translation>
     </message>
     <message>
         <source>Scan the configured path for GGUF files.</source>
@@ -657,167 +642,210 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
     <message>
         <source>Type a message before sending.</source>
-        <translation>Typ een bericht voordat u het verzendt.</translation>
+        <translation type="vanished">Typ een bericht voordat u het verzendt.</translation>
     </message>
     <message>
         <source>Resolve the pending tool approval or clear the chat first.</source>
-        <translation>Los de hangende goedkeuring van het hulpmiddel op of wis eerst de chat.</translation>
+        <translation type="vanished">Los de hangende goedkeuring van het hulpmiddel op of wis eerst de chat.</translation>
     </message>
     <message>
         <source>Stopping AI turn...</source>
-        <translation>AI-draai stoppen...</translation>
+        <translation type="vanished">AI-draai stoppen...</translation>
     </message>
     <message>
         <source>There is no running AI turn to stop.</source>
-        <translation>Er is geen lopende AI-beurt om te stoppen.</translation>
+        <translation type="vanished">Er is geen lopende AI-beurt om te stoppen.</translation>
     </message>
     <message>
         <source>Running simulation and analyzing the results...</source>
-        <translation>Simulatie uitvoeren en de resultaten analyseren...</translation>
+        <translation type="vanished">Simulatie uitvoeren en de resultaten analyseren...</translation>
     </message>
     <message>
         <source>There is no pending tool call to approve.</source>
-        <translation>Er is geen openstaande tooloproep ter goedkeuring.</translation>
+        <translation type="vanished">Er is geen openstaande tooloproep ter goedkeuring.</translation>
     </message>
     <message>
         <source>Wait for the current AI turn to finish.</source>
-        <translation>Wacht tot de huidige AI-beurt is voltooid.</translation>
+        <translation type="vanished">Wacht tot de huidige AI-beurt is voltooid.</translation>
     </message>
     <message>
         <source>Running AI turn...</source>
-        <translation>AI draaien...</translation>
+        <translation type="vanished">AI draaien...</translation>
     </message>
     <message>
         <source>Generating response</source>
-        <translation>Reactie genereren</translation>
+        <translation type="vanished">Reactie genereren</translation>
     </message>
     <message>
         <source>Running AI turn</source>
-        <translation>Draaiende AI-beurt</translation>
+        <translation type="vanished">Draaiende AI-beurt</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation>Stop</translation>
+        <translation type="vanished">Stop</translation>
     </message>
     <message>
         <source>Send</source>
-        <translation>Versturen</translation>
+        <translation type="vanished">Versturen</translation>
     </message>
     <message>
         <source>You</source>
-        <translation>Jij</translation>
+        <translation type="vanished">Jij</translation>
     </message>
     <message>
         <source>Tool</source>
-        <translation>Hulpmiddel</translation>
+        <translation type="vanished">Hulpmiddel</translation>
     </message>
     <message>
         <source>AI turn failed: {error_message}</source>
-        <translation>AI-beurt mislukt: {error_message}</translation>
+        <translation type="vanished">AI-beurt mislukt: {error_message}</translation>
     </message>
     <message>
         <source>Checking automatically when the chat opens.</source>
-        <translation>Automatisch controleren wanneer het chatvenster opent.</translation>
+        <translation type="vanished">Automatisch controleren wanneer het chatvenster opent.</translation>
     </message>
     <message>
         <source>Could not refresh models: {error_message}</source>
-        <translation>Kon modellen niet vernieuwen: {error_message}</translation>
+        <translation type="vanished">Kon modellen niet vernieuwen: {error_message}</translation>
     </message>
     <message>
         <source>Loaded {model_count} models from the backend.</source>
-        <translation>Geladen {model_count} modellen van de backend.</translation>
+        <translation type="vanished">Geladen {model_count} modellen van de backend.</translation>
     </message>
     <message>
         <source>Not ready. {error_message}</source>
-        <translation>Niet klaar. {error_message}</translation>
+        <translation type="vanished">Niet klaar. {error_message}</translation>
     </message>
     <message>
         <source>Ollama base URL</source>
-        <translation>Ollama basis-URL</translation>
+        <translation type="vanished">Ollama basis-URL</translation>
     </message>
     <message>
         <source>Ollama did not report models: {error_message}</source>
-        <translation>Ollama rapporteerde geen modellen: {error_message}</translation>
+        <translation type="vanished">Ollama rapporteerde geen modellen: {error_message}</translation>
     </message>
     <message>
         <source>Ollama is ready.</source>
-        <translation>Ollama is klaar.</translation>
+        <translation type="vanished">Ollama is klaar.</translation>
     </message>
     <message>
         <source>Ollama is running, but it reported no installed models.</source>
-        <translation>Ollama draait, maar heeft geen geïnstalleerde modellen gerapporteerd.</translation>
+        <translation type="vanished">Ollama draait, maar heeft geen geïnstalleerde modellen gerapporteerd.</translation>
     </message>
     <message>
         <source>Ollama is running. Loaded {model_count} models.</source>
-        <translation>Ollama draait. {model_count} modellen geladen.</translation>
+        <translation type="vanished">Ollama draait. {model_count} modellen geladen.</translation>
     </message>
     <message>
         <source>Ollama model</source>
-        <translation>Ollama model</translation>
+        <translation type="vanished">Ollama model</translation>
     </message>
     <message>
         <source>Ollama reports installed models automatically</source>
-        <translation>Ollama rapporteert geïnstalleerde modellen automatisch</translation>
+        <translation type="vanished">Ollama rapporteert geïnstalleerde modellen automatisch</translation>
     </message>
     <message>
         <source>Ollama will be detected and checked automatically when the chat opens.</source>
-        <translation>Ollama wordt automatisch gedetecteerd en gecontroleerd wanneer het chatvenster opent.</translation>
+        <translation type="vanished">Ollama wordt automatisch gedetecteerd en gecontroleerd wanneer het chatvenster opent.</translation>
     </message>
     <message>
         <source>Pick or type an Ollama model</source>
-        <translation>Kies of typ een Ollama model</translation>
+        <translation type="vanished">Kies of typ een Ollama model</translation>
     </message>
     <message>
         <source>Query Ollama for models.</source>
-        <translation>Vraag Ollama om modellen.</translation>
+        <translation type="vanished">Vraag Ollama om modellen.</translation>
     </message>
     <message>
         <source>Refreshing models from Ollama...</source>
-        <translation>Vernieuwen van modellen van Ollama...</translation>
+        <translation type="vanished">Vernieuwen van modellen van Ollama...</translation>
     </message>
     <message>
         <source>Refreshing models from the configured backend...</source>
-        <translation>Vernieuwen van modellen van de geconfigureerde backend...</translation>
+        <translation type="vanished">Vernieuwen van modellen van de geconfigureerde backend...</translation>
     </message>
     <message>
         <source>Reply with one short greeting sentence. Say that VeraGrid AI is ready and Ollama is working with model {model_name}. Do not ask a question.</source>
-        <translation>Antwoord met één korte groetzin. Zeg dat VeraGrid AI klaar is en dat Ollama werkt met model {model_name}. Stel geen vraag.</translation>
+        <translation type="vanished">Antwoord met één korte groetzin. Zeg dat VeraGrid AI klaar is en dat Ollama werkt met model {model_name}. Stel geen vraag.</translation>
     </message>
     <message>
         <source>Running, but no installed models were reported.</source>
-        <translation>Draait, maar er werden geen geïnstalleerde modellen gerapporteerd.</translation>
+        <translation type="vanished">Draait, maar er werden geen geïnstalleerde modellen gerapporteerd.</translation>
     </message>
     <message>
         <source>Running. Using {model_name}.</source>
-        <translation>Draait. Gebruikt {model_name}.</translation>
+        <translation type="vanished">Draait. Gebruikt {model_name}.</translation>
     </message>
     <message>
         <source>Running. {model_count} installed models reported.</source>
-        <translation>Draait. {model_count} geïnstalleerde modellen gerapporteerd.</translation>
+        <translation type="vanished">Draait. {model_count} geïnstalleerde modellen gerapporteerd.</translation>
     </message>
     <message>
         <source>The Ollama base URL field is empty.</source>
-        <translation>Het Ollama basis-URL veld is leeg.</translation>
+        <translation type="vanished">Het Ollama basis-URL veld is leeg.</translation>
     </message>
     <message>
         <source>The base URL field is empty.</source>
-        <translation>Het basis-URL veld is leeg.</translation>
+        <translation type="vanished">Het basis-URL veld is leeg.</translation>
     </message>
     <message>
         <source>The model field is empty.</source>
-        <translation>Het modelveld is leeg.</translation>
+        <translation type="vanished">Het modelveld is leeg.</translation>
     </message>
     <message>
         <source>Turn completed.</source>
-        <translation>Beurt voltooid.</translation>
+        <translation type="vanished">Beurt voltooid.</translation>
     </message>
     <message>
         <source>VeraGrid checks Ollama automatically and uses the model reported by the local server.</source>
-        <translation>VeraGrid controleert Ollama automatisch en gebruikt het model dat door de lokale server wordt gerapporteerd.</translation>
+        <translation type="vanished">VeraGrid controleert Ollama automatisch en gebruikt het model dat door de lokale server wordt gerapporteerd.</translation>
     </message>
     <message>
         <source>http://localhost:11434/v1</source>
-        <translation>http://localhost:11434/v1</translation>
+        <translation type="vanished">http://localhost:11434/v1</translation>
+    </message>
+</context>
+<context>
+    <name>AiConnectionSettingsWidget</name>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="13"/>
+        <source>AI connection</source>
+        <translation>AI-verbinding</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="16"/>
+        <source>Local agent access</source>
+        <translation>Toegang tot lokale agent</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="18"/>
+        <source>Connect a trusted coding agent to this open VeraGrid window. The agent can run Python with your permissions and change the project and files.</source>
+        <translation>Sluit een vertrouwde coderingsagent aan bij dit geopende VeraGrid-venster. De agent kan Python uitvoeren met uw rechten en het project en de bestanden wijzigen.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="19"/>
+        <source>Disconnected</source>
+        <translation>Ontkoppeld</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="21"/>
+        <source>Enable AI agent connection</source>
+        <translation>AI-agentverbinding inschakelen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="22"/>
+        <source>Copy connection instructions</source>
+        <translation>Verbindingsinstructies kopiëren</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="23"/>
+        <source>Disconnect AI agent</source>
+        <translation>AI-agent ontkoppelen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ai_connection_settings_ui.ui" line="26"/>
+        <source>Enable the connection to see instructions for your agent.</source>
+        <translation>Schakel de verbinding in om de instructies voor uw agent te zien.</translation>
     </message>
 </context>
 <context>
@@ -1226,6 +1254,21 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
 </context>
 <context>
+    <name>CatalogueExportDialogue</name>
+    <message>
+        <source>Custom Catalogue Export</source>
+        <translation>Export van aangepast catalogus</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exporteren</translation>
+    </message>
+    <message>
+        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
+        <translation>Sla het catalogus van circuitapparatuur op in een herbruikbaar aangepast catalogusbestand.</translation>
+    </message>
+</context>
+<context>
     <name>CatalogueGUI</name>
     <message>
         <source>Can&apos;t upload file</source>
@@ -1442,6 +1485,56 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
 </context>
 <context>
+    <name>CimExportDialogue</name>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CIM Export</source>
+        <translation>CIM Export</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a CIM XML file (.xml).</source>
+        <translation>Exporteer het actieve circuit naar een CIM XML-bestand (.xml).</translation>
+    </message>
+</context>
+<context>
+    <name>CimImportDialogue</name>
+    <message>
+        <source>CIM (*.xml *.zip)</source>
+        <translation>CIM (*.xml *.zip)</translation>
+    </message>
+    <message>
+        <source>CIM Import</source>
+        <translation>CIM Import</translation>
+    </message>
+    <message>
+        <source>CIM XML files must have different names, even when selected from different folders.</source>
+        <translation>CIM XML-bestanden moeten verschillende namen hebben, zelfs als ze uit verschillende mappen worden geselecteerd.</translation>
+    </message>
+    <message>
+        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
+        <translation>CIM ZIP-archieven moeten de kleine letters .xml extensie gebruiken voor elk XML-bestand.</translation>
+    </message>
+    <message>
+        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
+        <translation>Importeer CIM XML-bestanden (.xml) of ZIP-archieven (.zip) in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>No CIM XML files found in {file_name}.</source>
+        <translation>Geen CIM XML-bestanden gevonden in {file_name}.</translation>
+    </message>
+    <message>
+        <source>Select CIM files first.</source>
+        <translation>Selecteer eerst CIM-bestanden.</translation>
+    </message>
+    <message>
+        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
+        <translation>Geselecteerde CIM-bestanden bevatten XML-vermeldingen met dezelfde pad. Kies bestanden met verschillende XML-paden.</translation>
+    </message>
+</context>
+<context>
     <name>ClusteringSettingsWidget</name>
     <message>
         <location filename="../Settings/clustering_settings_ui.ui" line="122"/>
@@ -1576,6 +1669,37 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     <message>
         <source>Save file</source>
         <translation>Bestand opslaan</translation>
+    </message>
+</context>
+<context>
+    <name>ComponentCatalogueImportDialogue</name>
+    <message>
+        <source>Catalogue (*.xlsx)</source>
+        <translation>Catalogus (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Component Catalogue Import</source>
+        <translation>Import van componentcatalogus</translation>
+    </message>
+    <message>
+        <source>Could not import catalogue: {error}</source>
+        <translation>Catalogus kon niet worden geïmporteerd: {error}</translation>
+    </message>
+    <message>
+        <source>Import a custom component catalogue from an Excel workbook.</source>
+        <translation>Importeer een aangepaste componentcatalogus uit een Excel-werkboek.</translation>
+    </message>
+    <message>
+        <source>Select a catalogue workbook first.</source>
+        <translation>Selecteer eerst een cataloguswerkboek.</translation>
+    </message>
+    <message>
+        <source>Select component catalogue</source>
+        <translation>Selecteer componentcatalogus</translation>
+    </message>
+    <message>
+        <source>The catalogue file does not exist.</source>
+        <translation>Het catalogusbestand bestaat niet.</translation>
     </message>
 </context>
 <context>
@@ -2169,6 +2293,44 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     <message>
         <source>add Short circuit</source>
         <translation>kortsluiting toevoegen</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesExportDialogue</name>
+    <message>
+        <source>Contingencies Export</source>
+        <translation>Export van onvoorziene omstandigheden</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exporteren</translation>
+    </message>
+    <message>
+        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
+        <translation>Exporteer de circuitonvoorziene omstandigheden en onvoorziene omstandheidsgroepen naar een JSON-bestand (.json).</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesImportDialogue</name>
+    <message>
+        <source>Contingencies Import</source>
+        <translation>Import van onvoorziene omstandigheden</translation>
+    </message>
+    <message>
+        <source>Import contingencies and contingency groups from a JSON file.</source>
+        <translation>Importeer onvoorziene omstandigheden en onvoorziene omstandheidsgroepen uit een JSON-bestand.</translation>
+    </message>
+    <message>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>Select a contingencies file first.</source>
+        <translation>Selecteer eerst een onvoorziene omstandighedenbestand.</translation>
+    </message>
+    <message>
+        <source>Select contingencies</source>
+        <translation>Selecteer onvoorziene omstandigheden</translation>
     </message>
 </context>
 <context>
@@ -2872,15 +3034,15 @@ Bovendien wordt de clustering verwijderd nadat dit is gebeurd.</translation>
     </message>
     <message>
         <source>Generate PAR(p) inflow scenarios</source>
-        <translation>Genereer PAR(p) instroomscenario's</translation>
+        <translation>Genereer PAR(p) instroomscenario&apos;s</translation>
     </message>
     <message>
         <source>Generate PAR(p) scenarios</source>
-        <translation>Genereer PAR(p) scenario's</translation>
+        <translation>Genereer PAR(p) scenario&apos;s</translation>
     </message>
     <message>
         <source>Generated {} PAR(1) hydro inflow scenarios</source>
-        <translation>Gecreëerd {} PAR(1) waterkrachtinstroomscenario's</translation>
+        <translation>Gecreëerd {} PAR(1) waterkrachtinstroomscenario&apos;s</translation>
     </message>
     <message>
         <source>Highlight</source>
@@ -2906,7 +3068,7 @@ Bovendien wordt de clustering verwijderd nadat dit is gebeurd.</translation>
         <source>No editor available.
 The values can be changed from the table or via context menus in the graphical interface.</source>
         <translation>Geen bewerker beschikbaar.
-De waarden kunnen worden gewijzigd vanuit de tabel of via contextmenu's in de grafische interface.</translation>
+De waarden kunnen worden gewijzigd vanuit de tabel of via contextmenu&apos;s in de grafische interface.</translation>
     </message>
     <message>
         <source>No object found :(</source>
@@ -2918,7 +3080,7 @@ De waarden kunnen worden gewijzigd vanuit de tabel of via contextmenu's in de gr
     </message>
     <message>
         <source>Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced.</source>
-        <translation>Aantal scenario's. Bestaande scenario's, overgangen en scenario's zullen worden vervangen.</translation>
+        <translation>Aantal scenario&apos;s. Bestaande scenario&apos;s, overgangen en scenario&apos;s zullen worden vervangen.</translation>
     </message>
     <message>
         <source>Paste column</source>
@@ -3063,7 +3225,7 @@ Use the schematic instead.</source>
 Gebruik in plaats daarvan het schema.</translation>
     </message>
     <message>
-        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don't knowwhat you are doing. 
+        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don&apos;t knowwhat you are doing. 
 Are you sure?</source>
         <translation>Dit zal alle bussen en hun verbonden elementen verwijderen die niet geselecteerd waren.Dit kan niet ongedaan gemaakt worden en het is gevaarlijk als u niet weet wat u doet. 
 Weet u zeker?</translation>
@@ -3542,6 +3704,25 @@ Weet u zeker?</translation>
         <location filename="../DeviceEditors/DcLineEditor/dc_line_editor_gui.ui" line="98"/>
         <source>Accept</source>
         <translation>Accepteren</translation>
+    </message>
+</context>
+<context>
+    <name>DeltaImportDialogue</name>
+    <message>
+        <source>Select a differential file first.</source>
+        <translation>Selecteer eerst een differentieelbestand.</translation>
+    </message>
+    <message>
+        <source>Select changes to merge into the current base circuit.</source>
+        <translation>Selecteer wijzigingen om te mergen in het huidige basiscircuit.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Differential Import</source>
+        <translation>VeraGrid Differentieel Import</translation>
+    </message>
+    <message>
+        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
+        <translation>VeraGrid differentieel (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -4297,8 +4478,8 @@ Weet u zeker?</translation>
         <translation>Voeg geselecteerd toe aan herstelactie</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation>Weet u zeker dat u de map '{0}' en al zijn inhoud wilt verwijderen?</translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>Weet u zeker dat u de map &apos;{0}&apos; en al zijn inhoud wilt verwijderen?</translation>
     </message>
     <message>
         <source>Cannot group: no buses have the selected association.</source>
@@ -4326,7 +4507,7 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>Failed to merge child scenarios</source>
-        <translation>Mislukt om kindscenario's te mergen</translation>
+        <translation>Mislukt om kindscenario&apos;s te mergen</translation>
     </message>
     <message>
         <source>Failed to remove scenario</source>
@@ -4357,12 +4538,12 @@ Weet u zeker?</translation>
         <translation>Kinderen samenvoegen</translation>
     </message>
     <message>
-        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
+        <source>Merge {child_count} child scenario(s) into &apos;{scenario_name}&apos;?
 
 This will remove the direct child scenarios after their changes are applied.</source>
-        <translation>Wilt u {child_count} kindscenario(s) samenvoegen in '{scenario_name}'?
+        <translation>Wilt u {child_count} kindscenario(s) samenvoegen in &apos;{scenario_name}&apos;?
 
-Hiermee worden de directe kindscenario's verwijderd nadat hun wijzigingen zijn toegepast.</translation>
+Hiermee worden de directe kindscenario&apos;s verwijderd nadat hun wijzigingen zijn toegepast.</translation>
     </message>
     <message>
         <source>New Folder</source>
@@ -4977,6 +5158,25 @@ Hiermee worden de directe kindscenario's verwijderd nadat hun wijzigingen zijn t
         <location filename="../SystemScaler/system_scaler_ui.ui" line="174"/>
         <source>Plot the proposed scaling</source>
         <translation>Teken de voorgestelde schaling</translation>
+    </message>
+</context>
+<context>
+    <name>DpxImportDialogue</name>
+    <message>
+        <source>DPX (*.dpx *.DPX)</source>
+        <translation>DPX (*.dpx *.DPX)</translation>
+    </message>
+    <message>
+        <source>DPX Import</source>
+        <translation>DPX Import</translation>
+    </message>
+    <message>
+        <source>Import a DPX file into VeraGrid.</source>
+        <translation>Importeer een DPX-bestand in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select a DPX file first.</source>
+        <translation>Selecteer eerst een DPX-bestand.</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +7199,25 @@ Do you want to continue?</translation>
     </message>
 </context>
 <context>
+    <name>EpcImportDialogue</name>
+    <message>
+        <source>GE PSLF EPC (*.epc *.EPC)</source>
+        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
+    </message>
+    <message>
+        <source>GE PSLF EPC Import</source>
+        <translation>GE PSLF EPC Import</translation>
+    </message>
+    <message>
+        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
+        <translation>Importeer een General Electric PSLF EPC-bestand in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select a GE PSLF EPC file first.</source>
+        <translation>Selecteer eerst een GE PSLF EPC-bestand.</translation>
+    </message>
+</context>
+<context>
     <name>EquationLatexModel</name>
     <message>
         <source>Equation</source>
@@ -7007,6 +7226,71 @@ Do you want to continue?</translation>
     <message>
         <source>Type</source>
         <translation type="vanished">Type</translation>
+    </message>
+</context>
+<context>
+    <name>EurostagImportDialogue</name>
+    <message>
+        <source>Eurostag Import</source>
+        <translation>Eurostag Import</translation>
+    </message>
+    <message>
+        <source>Eurostag dynamic data (*.dta *.DTA)</source>
+        <translation>Eurostag dynamische gegevens (*.dta *.DTA)</translation>
+    </message>
+    <message>
+        <source>Eurostag network (*.ech *.ECH)</source>
+        <translation>Eurostag netwerk (*.ech *.ECH)</translation>
+    </message>
+    <message>
+        <source>Select Eurostag dynamic data</source>
+        <translation>Selecteer Eurostag dynamische gegevens</translation>
+    </message>
+    <message>
+        <source>Select Eurostag network</source>
+        <translation>Selecteer Eurostag netwerk</translation>
+    </message>
+    <message>
+        <source>Select one .ech file and one .dta file.</source>
+        <translation>Selecteer één .ech-bestand en één .dta-bestand.</translation>
+    </message>
+    <message>
+        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
+        <translation>Selecteer de Eurostag netwerk (.ech) en dynamische (.dta) bestanden.</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelExportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx)</source>
+        <translation>Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
+        <translation>Exporteer het actieve circuit naar een VeraGrid Excel-werkboek (.xlsx).</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Export</source>
+        <translation>Microsoft Excel Exporteren</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelImportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx *.xls)</source>
+        <translation>Excel (*.xlsx *.xls)</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
+        <translation>Importeer een VeraGrid Excel-werkboek (.xlsx, .xls) in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Import</source>
+        <translation>Microsoft Excel Importeren</translation>
+    </message>
+    <message>
+        <source>Select an Excel file first.</source>
+        <translation>Selecteer eerst een Excel-bestand.</translation>
     </message>
 </context>
 <context>
@@ -7080,6 +7364,85 @@ selecteer het verwachte verwerkingsformaat</translation>
     <message>
         <source>Convert fluid path</source>
         <translation>Vloeistofpad converteren</translation>
+    </message>
+</context>
+<context>
+    <name>FmuImportDialogue</name>
+    <message>
+        <source>Could not import {file}: {error}</source>
+        <translation>Kon {file} niet importeren: {error}</translation>
+    </message>
+    <message>
+        <source>Could not inspect FMU: {error}</source>
+        <translation>Kon FMU niet inspecteren: {error}</translation>
+    </message>
+    <message>
+        <source>FMU Model Import</source>
+        <translation>FMU Model Importeren</translation>
+    </message>
+    <message>
+        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
+        <translation>FMU&apos;s en bibliotheken (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
+    </message>
+    <message>
+        <source>More than one library matches the same FMU platform.</source>
+        <translation>Meer dan één bibliotheek komt overeen met hetzelfde FMU-platform.</translation>
+    </message>
+    <message>
+        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid&apos;s data folder and referenced by the project.</source>
+        <translation>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid&apos;s data folder and referenced by the project.</translation>
+    </message>
+    <message>
+        <source>Select FMUs and libraries</source>
+        <translation>Selecteer FMU&apos;s en bibliotheken</translation>
+    </message>
+    <message>
+        <source>Select an FMU file first.</source>
+        <translation>Selecteer eerst een FMU-bestand.</translation>
+    </message>
+    <message>
+        <source>Select an FMU for each library.</source>
+        <translation>Selecteer een FMU voor elke bibliotheek.</translation>
+    </message>
+    <message>
+        <source>The FMU model identifier is invalid.</source>
+        <translation>De FMU model-identifier is ongeldig.</translation>
+    </message>
+    <message>
+        <source>The library name must identify one FMU interface.</source>
+        <translation>De bibliotheeknaam moet één FMU-interface identificeren.</translation>
+    </message>
+    <message>
+        <source>The selected Linux library is not a valid ELF file.</source>
+        <translation>De geselecteerde Linux-bibliotheek is geen geldig ELF-bestand.</translation>
+    </message>
+    <message>
+        <source>The selected macOS library has an invalid Mach-O header.</source>
+        <translation>De geselecteerde macOS-bibliotheek heeft een ongeldige Mach-O header.</translation>
+    </message>
+    <message>
+        <source>The universal macOS library has an invalid architecture table.</source>
+        <translation>De universele macOS-bibliotheek heeft een ongeldige architectuurtabel.</translation>
+    </message>
+    <message>
+        <source>Unsupported Linux library architecture.</source>
+        <translation>Onbedsteunde Linux-bibliotheekarchitectuur.</translation>
+    </message>
+    <message>
+        <source>Unsupported Windows library architecture.</source>
+        <translation>Onbedsteunde Windows-bibliotheekarchitectuur.</translation>
+    </message>
+    <message>
+        <source>Unsupported library type.</source>
+        <translation>Onbedsteund bibliotheektype.</translation>
+    </message>
+    <message>
+        <source>Unsupported macOS library architecture.</source>
+        <translation>Onbedsteunde macOS-bibliotheekarchitectuur.</translation>
+    </message>
+    <message>
+        <source>{file} must match exactly one FMU name or model identifier.</source>
+        <translation>{file} moet exact één FMU-naam of model-identifier matchen.</translation>
     </message>
 </context>
 <context>
@@ -8215,6 +8578,40 @@ Oost: {2:.4f}  Noord: {3:.4f}</translation>
     </message>
 </context>
 <context>
+    <name>H5ExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
+        <translation>Exporteer het actieve circuit naar een VeraGrid HDF5-bestand (.gch5).</translation>
+    </message>
+    <message>
+        <source>HDF5 Export</source>
+        <translation>HDF5 Exporteren</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+</context>
+<context>
+    <name>H5ImportDialogue</name>
+    <message>
+        <source>HDF5 Import</source>
+        <translation>HDF5 Importeren</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
+        <translation>Importeer een VeraGrid HDF5-bestand (.gch5, .h5) in VeraGrid. Vereist PyTables.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid HDF5 file first.</source>
+        <translation>Selecteer eerst een VeraGrid HDF5-bestand.</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
+        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
+    </message>
+</context>
+<context>
     <name>HarmonicSpectrumEditor</name>
     <message>
         <source>Harmonic order</source>
@@ -8317,6 +8714,25 @@ Oost: {2:.4f}  Noord: {3:.4f}</translation>
     <message>
         <source>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</source>
         <translation>Wilt u de HvdcLine wijzigen met 2 VSC-omvormers + 1 DC-lijn?</translation>
+    </message>
+</context>
+<context>
+    <name>IidmImportDialogue</name>
+    <message>
+        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
+        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
+    </message>
+    <message>
+        <source>IIDM Import</source>
+        <translation>IIDM Importeren</translation>
+    </message>
+    <message>
+        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
+        <translation>Importeer een PowSyBl-netwerkbestand (.xiidm, .xiidm.bz2, .iidm, .xml) in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select an IIDM file first.</source>
+        <translation>Selecteer eerst een IIDM-bestand.</translation>
     </message>
 </context>
 <context>
@@ -8993,6 +9409,40 @@ Annuleren en opnieuw proberen?</translation>
     <message>
         <source>The {window_name} window must stay inside the configured sweep band.</source>
         <translation type="vanished">Het {window_name}-venster moet binnen de geconfigureerde sweepband blijven.</translation>
+    </message>
+</context>
+<context>
+    <name>JsonExportDialogue</name>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>Elektrisch Json V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
+        <translation>Exporteer het actieve circuit naar een Electrical Json V3-bestand (.ejson3).</translation>
+    </message>
+    <message>
+        <source>JSON Export</source>
+        <translation>JSON Exporteren</translation>
+    </message>
+</context>
+<context>
+    <name>JsonImportDialogue</name>
+    <message>
+        <source>Electrical Json (*.ejson3 *.json)</source>
+        <translation>Electrical Json (*.ejson3 *.json)</translation>
+    </message>
+    <message>
+        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
+        <translation>Importeer een Electrical JSON v3 (.ejson3) of legacy JSON (.json)-bestand.</translation>
+    </message>
+    <message>
+        <source>JSON Import</source>
+        <translation>JSON Importeren</translation>
+    </message>
+    <message>
+        <source>Select a JSON file first.</source>
+        <translation>Selecteer eerst een JSON-bestand.</translation>
     </message>
 </context>
 <context>
@@ -11554,6 +12004,25 @@ EMT templates aangemaakt: {emt}</translation>
     </message>
 </context>
 <context>
+    <name>MatpowerImportDialogue</name>
+    <message>
+        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
+        <translation>Importeer een MATPOWER-gevalbestand (.m) in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
+        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
+    </message>
+    <message>
+        <source>MATPOWER Import</source>
+        <translation>MATPOWER Importeren</translation>
+    </message>
+    <message>
+        <source>Select a MATPOWER file first.</source>
+        <translation>Selecteer eerst een MATPOWER-bestand.</translation>
+    </message>
+</context>
+<context>
     <name>MeasurementsDialog</name>
     <message>
         <location filename="../DynamicModelEditor/Editor/ElementDialogues/MeasurementsDialog/measurements_dialog_ui.ui" line="14"/>
@@ -11614,6 +12083,29 @@ EMT templates aangemaakt: {emt}</translation>
 Cancel it and close the window?</source>
         <translation>Er draait een importprocedure.
 Annuleren en het venster sluiten?</translation>
+    </message>
+</context>
+<context>
+    <name>NativeDllImportDialogue</name>
+    <message>
+        <source>IEEE / CIGRE DLL Import</source>
+        <translation>IEEE / CIGRE DLL Importeren</translation>
+    </message>
+    <message>
+        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
+        <translation>Importeer fabrikantdynamische modellen voor Windows (.dll) of Linux (.so).</translation>
+    </message>
+    <message>
+        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
+        <translation>Native bibliotheken (*.dll *.DLL *.so *.SO)</translation>
+    </message>
+    <message>
+        <source>Select a native library first.</source>
+        <translation>Selecteer eerst een native bibliotheek.</translation>
+    </message>
+    <message>
+        <source>Select manufacturer library</source>
+        <translation>Selecteer fabrikantbibliotheek</translation>
     </message>
 </context>
 <context>
@@ -11920,6 +12412,25 @@ Annuleren en het venster sluiten?</translation>
     <message>
         <source>Sort Z to A</source>
         <translation>Sorteren Z t/m A</translation>
+    </message>
+</context>
+<context>
+    <name>OpenDssImportDialogue</name>
+    <message>
+        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
+        <translation>Importeer een OpenDSS masterbestand in VeraGrid. Vereist OpenDSSDirect.py.</translation>
+    </message>
+    <message>
+        <source>OpenDSS (*.dss)</source>
+        <translation>OpenDSS (*.dss)</translation>
+    </message>
+    <message>
+        <source>OpenDSS Import</source>
+        <translation>OpenDSS Importeren</translation>
+    </message>
+    <message>
+        <source>Select an OpenDSS master file first.</source>
+        <translation>Selecteer eerst een OpenDSS masterbestand.</translation>
     </message>
 </context>
 <context>
@@ -12343,6 +12854,63 @@ Annuleren en het venster sluiten?</translation>
     </message>
 </context>
 <context>
+    <name>PandapowerImportDialogue</name>
+    <message>
+        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
+        <translation>Importeer een pandapower netwerkbestand (.json, .p, .sqlite, .xlsx) in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
+        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Pandapower Import</source>
+        <translation>Pandapower Importeren</translation>
+    </message>
+    <message>
+        <source>Select a pandapower file first.</source>
+        <translation>Selecteer eerst een pandapower-bestand.</translation>
+    </message>
+</context>
+<context>
+    <name>PgmExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
+        <translation>Exporteer het actieve circuit naar een Power Grid Model-bestand (.pgm).</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>Voedingsnetmodel niet beschikbaar: {reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>Voedingsnetmodellen (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Export</source>
+        <translation>Power Grid Models Exporteren</translation>
+    </message>
+</context>
+<context>
+    <name>PgmImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
+        <translation>Importeer een door VeraGrid geëxporteerd Power Grid Model-bestand (.pgm). Het bestand bevat geen basisvermogen, frequentie of profiel tijdstempels; voer deze waarden hieronder in.</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm *.PGM)</source>
+        <translation>Power Grid Models (*.pgm *.PGM)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Import</source>
+        <translation>Power Grid Models Importeren</translation>
+    </message>
+    <message>
+        <source>Select a Power Grid Model file first.</source>
+        <translation>Selecteer eerst een Power Grid Model-bestand.</translation>
+    </message>
+</context>
+<context>
     <name>PictureSettingsWindow</name>
     <message>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
@@ -12358,6 +12926,37 @@ Annuleren en het venster sluiten?</translation>
         <location filename="../Diagrams/PictureSettings/picture_settings.ui" line="1"/>
         <source>Colour results</source>
         <translation>Resultaten kleuren</translation>
+    </message>
+</context>
+<context>
+    <name>PlexosImportDialogue</name>
+    <message>
+        <source>PLEXOS Import</source>
+        <translation>PLEXOS Importeren</translation>
+    </message>
+    <message>
+        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
+        <translation>PLEXOS project (*.xml *.zip *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS project</source>
+        <translation>Selecteer PLEXOS project</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS results folder</source>
+        <translation>Selecteer PLEXOS resultatenmap</translation>
+    </message>
+    <message>
+        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
+        <translation>Selecteer een PLEXOS project. Een geëxporteerde resultatenmap is optioneel; indien verstrekt, moet deze intervalgeneratie- en knooppuntbelasting CSV-bestanden bevatten.</translation>
+    </message>
+    <message>
+        <source>Select an existing PLEXOS project file.</source>
+        <translation>Selecteer een bestaand PLEXOS projectbestand.</translation>
+    </message>
+    <message>
+        <source>The results folder must contain the generation and node-load CSV files.</source>
+        <translation>De resultatenmap moet de generatie- en knooppuntbelasting CSV-bestanden bevatten.</translation>
     </message>
 </context>
 <context>
@@ -13075,6 +13674,21 @@ Overweeg een geldige databron te laden.</translation>
     </message>
 </context>
 <context>
+    <name>ProfilesExportDialogue</name>
+    <message>
+        <source>Device Profiles Export</source>
+        <translation>Apparaatprofielen Exporteren</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exporteren</translation>
+    </message>
+    <message>
+        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
+        <translation>Exporteer alle apparaat tijdreeksprofielen naar een Excel-werkboek (.xlsx).</translation>
+    </message>
+</context>
+<context>
     <name>ProtectionCoordinationDialog</name>
     <message>
         <source>Add at least one pair.</source>
@@ -13707,6 +14321,44 @@ Overweeg een geldige databron te laden.</translation>
     </message>
 </context>
 <context>
+    <name>PwfImportDialogue</name>
+    <message>
+        <source>ANAREDE PWF (*.pwf *.PWF)</source>
+        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
+    </message>
+    <message>
+        <source>ANAREDE PWF Import</source>
+        <translation>ANAREDE PWF Importeren</translation>
+    </message>
+    <message>
+        <source>Import a ANAREDE PWF file into VeraGrid.</source>
+        <translation>Importeer een ANAREDE PWF-bestand in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select an ANAREDE PWF file first.</source>
+        <translation>Selecteer eerst een ANAREDE PWF-bestand.</translation>
+    </message>
+</context>
+<context>
+    <name>PypsaImportDialogue</name>
+    <message>
+        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
+        <translation>Importeer een PyPSA NetCDF- of HDF5-netwerk. HDF5 vereist PyTables.</translation>
+    </message>
+    <message>
+        <source>PyPSA Import</source>
+        <translation>PyPSA Importeren</translation>
+    </message>
+    <message>
+        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
+        <translation>PyPSA netwerken (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
+    </message>
+    <message>
+        <source>Select a PyPSA NetCDF or HDF5 file.</source>
+        <translation>Selecteer een PyPSA NetCDF- of HDF5-bestand.</translation>
+    </message>
+</context>
+<context>
     <name>PythonConsole</name>
     <message>
         <source>Copy</source>
@@ -13908,6 +14560,21 @@ Overweeg een geldige databron te laden.</translation>
         <location filename="../Settings/reliability_settings_ui.ui" line="166"/>
         <source>Method</source>
         <translation>Methode</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsExportDialogue</name>
+    <message>
+        <source>Export</source>
+        <translation>Exporteren</translation>
+    </message>
+    <message>
+        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
+        <translation>Exporteer alle beschikbare simulatiegegevens naar een enkel ZIP-archief (.zip).</translation>
+    </message>
+    <message>
+        <source>Simulation Results Export</source>
+        <translation>Simulatiegegevens Exporteren</translation>
     </message>
 </context>
 <context>
@@ -14968,6 +15635,21 @@ Bent u oké met het mogelijk lang moeten wachten?</translation>
     <message>
         <source>Validate runtime logic</source>
         <translation type="vanished">Runtime logica valideren</translation>
+    </message>
+</context>
+<context>
+    <name>ScenarioExportDialogue</name>
+    <message>
+        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
+        <translation>Exporteer het geselecteerde stochastische scenario naar een standalone .veragrid-bestand.</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid Scenario Export</source>
+        <translation>VeraGrid Scenario Exporteren</translation>
     </message>
 </context>
 <context>
@@ -16765,6 +17447,18 @@ Monte Carlo power flow results:</source>
         <source>Topology</source>
         <translation>Topologie</translation>
     </message>
+    <message>
+        <source>AI connection</source>
+        <translation>AI-verbinding</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Aangesloten</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Ontkoppeld</translation>
+    </message>
 </context>
 <context>
     <name>ShortCircuitSelector</name>
@@ -17868,6 +18562,40 @@ Pas het aantal clusters aan in de ML-instellingen.</translation>
     </message>
 </context>
 <context>
+    <name>SqliteExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
+        <translation>Exporteer het actieve circuit naar een VeraGrid SQLite-database (.sqlite).</translation>
+    </message>
+    <message>
+        <source>SQLite Export</source>
+        <translation>SQLite Exporteren</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
+        <translation>Importeer een VeraGrid SQLite-database (.sqlite) in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>SQLite Import</source>
+        <translation>SQLite Importeren</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid SQLite file first.</source>
+        <translation>Selecteer eerst een VeraGrid SQLite-bestand.</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
     <name>SsscDeviceEditor</name>
     <message>
         <source>SSSC editor</source>
@@ -18423,6 +19151,29 @@ Continue with the conversion?</source>
 RMS fasorverbindingen zijn niet equivalent aan EMT momentane driefasige ABC-verbindingen. Deze conversie is uitsluitend bedoeld voor domein-onafhankelijke blokken, zoals controllers.
 
 Doorgaan met de conversie?</translation>
+    </message>
+</context>
+<context>
+    <name>SymbolicBlocksImportDialogue</name>
+    <message>
+        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
+        <translation>Importeer symbolische templates uit .vgblock- of .veragrid-bestanden.</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source first.</source>
+        <translation>Selecteer eerst een symbolische bron.</translation>
+    </message>
+    <message>
+        <source>Select symbolic templates</source>
+        <translation>Selecteer symbolische templates</translation>
+    </message>
+    <message>
+        <source>Symbolic Blocks Import</source>
+        <translation>Import Symbolische Blokken</translation>
+    </message>
+    <message>
+        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
+        <translation>Symbolische bronnen (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
     </message>
 </context>
 <context>
@@ -19321,6 +20072,25 @@ U moet een net laden of aanmaken!</translation>
     </message>
 </context>
 <context>
+    <name>UcteImportDialogue</name>
+    <message>
+        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
+        <translation>Importeer een UCTE-netwerkuitwisselbestand (.uct) in VeraGrid.</translation>
+    </message>
+    <message>
+        <source>Select a UCTE file first.</source>
+        <translation>Selecteer eerst een UCTE-bestand.</translation>
+    </message>
+    <message>
+        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
+        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
+    </message>
+    <message>
+        <source>UCTE Import</source>
+        <translation>UCTE Import</translation>
+    </message>
+</context>
+<context>
     <name>UndergroundCableBuilderDialog</name>
     <message>
         <location filename="../DeviceEditors/UndergroundCableBuilder/underground_cable_builder.ui" line="19"/>
@@ -19684,6 +20454,25 @@ U moet een net laden of aanmaken!</translation>
     <message>
         <source>{check_count} checks · {issue_section_count} checks with issues · {finding_count} findings</source>
         <translation>{check_count} controles · {issue_section_count} controles met problemen · {finding_count} bevindingen</translation>
+    </message>
+</context>
+<context>
+    <name>VeraGridImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid or legacy GridCal project.</source>
+        <translation>Importeer een VeraGrid- of legacy GridCal-project.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid project first.</source>
+        <translation>Selecteer eerst een VeraGrid-project.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Project Import</source>
+        <translation>VeraGrid Project Import</translation>
+    </message>
+    <message>
+        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
+        <translation>VeraGrid-projecten (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
     </message>
 </context>
 <context>
@@ -20632,8 +21421,8 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation>Resultaten vanaf schijf laden</translation>
     </message>
     <message>
-        <source>Loaded '{study_name}' results from disk</source>
-        <translation>Resultaten van '{study_name}' vanaf schijf geladen</translation>
+        <source>Loaded &apos;{study_name}&apos; results from disk</source>
+        <translation>Resultaten van &apos;{study_name}&apos; vanaf schijf geladen</translation>
     </message>
     <message>
         <source>No file driver declared :/</source>
@@ -20785,7 +21574,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
     </message>
     <message>
         <source>Wait until the AI operation finishes before replacing the project.</source>
-        <translation>Wacht tot de AI-bewerking is voltooid voordat u het project vervangt.</translation>
+        <translation type="vanished">Wacht tot de AI-bewerking is voltooid voordat u het project vervangt.</translation>
     </message>
     <message>
         <source>Zip file (*.zip)</source>
@@ -20802,6 +21591,26 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
         <translation>{name} {version} vereist VeraGrid {veragrid_version}</translation>
+    </message>
+    <message>
+        <source>AI connection</source>
+        <translation>AI-verbinding</translation>
+    </message>
+    <message>
+        <source>Allow a local AI agent to run Python in this VeraGrid session? It will have your user permissions and can change the open project and files.</source>
+        <translation>Sta een lokale AI-agent toe om Python uit te voeren in deze VeraGrid-sessie? Deze zal uw gebruikersrechten hebben en kan het geopende project en de bestanden wijzigen.</translation>
+    </message>
+    <message>
+        <source>Connect AI agent</source>
+        <translation>AI-agent verbinden</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Aangesloten</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Ontkoppeld</translation>
     </message>
 </context>
 <context>
@@ -23547,48 +24356,48 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation>TCSC</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (0)</source>
-        <translation>Tak stroomhoek "van" (0)</translation>
+        <source>Branch current angle &quot;from&quot; (0)</source>
+        <translation>Tak stroomhoek &quot;van&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (1)</source>
-        <translation>Tak stroomhoek "van" (1)</translation>
+        <source>Branch current angle &quot;from&quot; (1)</source>
+        <translation>Tak stroomhoek &quot;van&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current angle "from" (2)</source>
-        <translation>Tak stroomhoek "van" (2)</translation>
+        <source>Branch current angle &quot;from&quot; (2)</source>
+        <translation>Tak stroomhoek &quot;van&quot; (2)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (0)</source>
-        <translation>Tak stroommodule "van" (0)</translation>
+        <source>Branch current module &quot;from&quot; (0)</source>
+        <translation>Tak stroommodule &quot;van&quot; (0)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (1)</source>
-        <translation>Tak stroommodule "van" (1)</translation>
+        <source>Branch current module &quot;from&quot; (1)</source>
+        <translation>Tak stroommodule &quot;van&quot; (1)</translation>
     </message>
     <message>
-        <source>Branch current module "from" (2)</source>
-        <translation>Tak stroommodule "van" (2)</translation>
+        <source>Branch current module &quot;from&quot; (2)</source>
+        <translation>Tak stroommodule &quot;van&quot; (2)</translation>
     </message>
     <message>
-        <source>Imf: Current module "from"</source>
-        <translation>Imf: Stroommodule "van"</translation>
+        <source>Imf: Current module &quot;from&quot;</source>
+        <translation>Imf: Stroommodule &quot;van&quot;</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" A</source>
-        <translation>Imf: Stroommodule "van" A</translation>
+        <source>Imf: Current module &quot;from&quot; A</source>
+        <translation>Imf: Stroommodule &quot;van&quot; A</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" B</source>
-        <translation>Imf: Stroommodule "van" B</translation>
+        <source>Imf: Current module &quot;from&quot; B</source>
+        <translation>Imf: Stroommodule &quot;van&quot; B</translation>
     </message>
     <message>
-        <source>Imf: Current module "from" C</source>
-        <translation>Imf: Stroommodule "van" C</translation>
+        <source>Imf: Current module &quot;from&quot; C</source>
+        <translation>Imf: Stroommodule &quot;van&quot; C</translation>
     </message>
     <message>
-        <source>Imt: Current module "to"</source>
-        <translation>Imt: Stroommodule "naar"</translation>
+        <source>Imt: Current module &quot;to&quot;</source>
+        <translation>Imt: Stroommodule &quot;naar&quot;</translation>
     </message>
     <message>
         <source>Short circuit current angle</source>
@@ -23623,24 +24432,24 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation>Module van de kortsluitstroom C</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from"</source>
-        <translation>θIf: Stroomhoek "van"</translation>
+        <source>θIf: Current angle &quot;from&quot;</source>
+        <translation>θIf: Stroomhoek &quot;van&quot;</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" A</source>
-        <translation>θIf: Stroomhoek "van" A</translation>
+        <source>θIf: Current angle &quot;from&quot; A</source>
+        <translation>θIf: Stroomhoek &quot;van&quot; A</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" B</source>
-        <translation>θIf: Stroomhoek "van" B</translation>
+        <source>θIf: Current angle &quot;from&quot; B</source>
+        <translation>θIf: Stroomhoek &quot;van&quot; B</translation>
     </message>
     <message>
-        <source>θIf: Current angle "from" C</source>
-        <translation>θIf: Stroomhoek "van" C</translation>
+        <source>θIf: Current angle &quot;from&quot; C</source>
+        <translation>θIf: Stroomhoek &quot;van&quot; C</translation>
     </message>
     <message>
-        <source>θIt: Current angle "to"</source>
-        <translation>θIt: Stroomhoek "naar"</translation>
+        <source>θIt: Current angle &quot;to&quot;</source>
+        <translation>θIt: Stroomhoek &quot;naar&quot;</translation>
     </message>
 </context>
 <context>
@@ -23886,6 +24695,13 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
     <message>
         <source>Wind turbine power curve</source>
         <translation>Windturbine vermogenscurve</translation>
+    </message>
+</context>
+<context>
+    <name>WindowManager</name>
+    <message>
+        <source>Detach tab</source>
+        <translation>Tabblad loskoppelen</translation>
     </message>
 </context>
 <context>
@@ -24315,7 +25131,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Scriptvenster openen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="674"/>
+        <location filename="../Main/MainWindow.ui" line="673"/>
         <source>Compiled arrays</source>
         <translation>Gecompileerde arrays</translation>
     </message>
@@ -24352,7 +25168,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Typ hier uw opmerkingen over het model</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1667"/>
+        <location filename="../Main/MainWindow.ui" line="1666"/>
         <source>Results</source>
         <translation>Resultaten</translation>
     </message>
@@ -24429,37 +25245,36 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Interface ontgrendelen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1586"/>
+        <location filename="../Main/MainWindow.ui" line="1585"/>
         <source>Add RMS event</source>
         <translation>RMS-gebeurtenis toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1589"/>
+        <location filename="../Main/MainWindow.ui" line="1588"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS-gebeurtenis toevoegen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de Dynamic events editor met voorkeur voor RMS-gebeurtenissen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1718"/>
+        <location filename="../Main/MainWindow.ui" line="1717"/>
         <source>Candidate investment generator</source>
         <translation>Kandidaat investeringsgenerator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1721"/>
+        <location filename="../Main/MainWindow.ui" line="1720"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kandidaat investeringsgenerator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Genereer kandidaat versterkingen (nieuwe lijnen en upgrades) voor N-1 overtredingen via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1781"/>
         <source>AI Chat</source>
-        <translation>AI Chat</translation>
+        <translation type="vanished">AI Chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1814"/>
+        <location filename="../Main/MainWindow.ui" line="1798"/>
         <source>Add EMT event</source>
         <translation>EMT-gebeurtenis toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1817"/>
+        <location filename="../Main/MainWindow.ui" line="1801"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT-gebeurtenis toevoegen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de Dynamic events editor met voorkeur voor EMT-gebeurtenissen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24468,7 +25283,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Editor voor dynamische modellen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1856"/>
+        <location filename="../Main/MainWindow.ui" line="1840"/>
         <source>Community chat</source>
         <translation>Community chat</translation>
     </message>
@@ -24869,7 +25684,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Doel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="512"/>
+        <location filename="../Main/MainWindow.ui" line="511"/>
         <source>Continuation power flow</source>
         <translation>Voortzetting van de stroom</translation>
     </message>
@@ -24894,7 +25709,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Vaste speling</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1604"/>
+        <location filename="../Main/MainWindow.ui" line="1603"/>
         <source>State estimation</source>
         <translation>Schatting van de staat</translation>
     </message>
@@ -25131,7 +25946,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1883"/>
+        <location filename="../Main/MainWindow.ui" line="1867"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>Stochastische Duale Dynamische Programmering (SDDP)</translation>
     </message>
@@ -25412,8 +26227,8 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Selectiecriteria voor branchemonitoring</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1658"/>
-        <location filename="../Main/MainWindow.ui" line="1685"/>
+        <location filename="../Main/MainWindow.ui" line="1657"/>
+        <location filename="../Main/MainWindow.ui" line="1684"/>
         <source>Contingencies</source>
         <translation>Onvoorziene gebeurtenissen</translation>
     </message>
@@ -25654,67 +26469,67 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Beoordelingstijd</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="677"/>
+        <location filename="../Main/MainWindow.ui" line="676"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>Gecompileerde circuit-arrays inspecteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="782"/>
+        <location filename="../Main/MainWindow.ui" line="781"/>
         <source>Add circuit</source>
         <translation>Circuit toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="812"/>
+        <location filename="../Main/MainWindow.ui" line="811"/>
         <source>Symbolic blocks...</source>
         <translation>Symbolische blokken...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="815"/>
+        <location filename="../Main/MainWindow.ui" line="814"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>Symbolische bloksjabloon importeren uit een .vgblock of .veragrid bestand</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="920"/>
+        <location filename="../Main/MainWindow.ui" line="919"/>
         <source>Grid generator</source>
         <translation>Netgenerator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1394"/>
+        <location filename="../Main/MainWindow.ui" line="1393"/>
         <source>Scale wizard</source>
         <translation>Schaalwizard</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1520"/>
+        <location filename="../Main/MainWindow.ui" line="1519"/>
         <source>Connect geographic islands</source>
         <translation>Geografische eilanden verbinden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1523"/>
+        <location filename="../Main/MainWindow.ui" line="1522"/>
         <source>Repair snapshot data and connect nearby geographic islands</source>
         <translation>Herstel snapshotgegevens en verbind nabijgelegen geografische eilanden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1631"/>
+        <location filename="../Main/MainWindow.ui" line="1630"/>
         <source>Export</source>
         <translation>Exporteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1640"/>
+        <location filename="../Main/MainWindow.ui" line="1639"/>
         <source>Import</source>
         <translation>Importeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1868"/>
+        <location filename="../Main/MainWindow.ui" line="1852"/>
         <source>Operator View</source>
         <translation>Operatorweergave</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1871"/>
+        <location filename="../Main/MainWindow.ui" line="1855"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>Venster om informatie te zien op een manier die bekend is voor netwerkoperators</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1886"/>
+        <location filename="../Main/MainWindow.ui" line="1870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastische Duale Dynamische Programmering (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer multi-stage SDDP uit om waterwaarden, batterij-elektriciteitswaarden en optimale hydrothermale opslagdispatch te berekenen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25843,7 +26658,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">x aantal investeringen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1244"/>
+        <location filename="../Main/MainWindow.ui" line="1243"/>
         <source>Clustering</source>
         <translation>Clustering</translation>
     </message>
@@ -25920,7 +26735,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Cascaderend</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="497"/>
+        <location filename="../Main/MainWindow.ui" line="496"/>
         <source>Stochastic power flow</source>
         <translation>Stochastische krachtstroom</translation>
     </message>
@@ -25957,7 +26772,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Topologiegerelateerde instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1508"/>
+        <location filename="../Main/MainWindow.ui" line="1507"/>
         <source>Grid reduction</source>
         <translation>Netreductie</translation>
     </message>
@@ -26019,7 +26834,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Bestandsinformatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1901"/>
+        <location filename="../Main/MainWindow.ui" line="1885"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
@@ -26106,27 +26921,27 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation>Tools</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="352"/>
+        <location filename="../Main/MainWindow.ui" line="351"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="413"/>
+        <location filename="../Main/MainWindow.ui" line="412"/>
         <source>Open file</source>
         <translation>Bestand openen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="419"/>
+        <location filename="../Main/MainWindow.ui" line="418"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="428"/>
+        <location filename="../Main/MainWindow.ui" line="427"/>
         <source>Save</source>
         <translation>Redden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="434"/>
+        <location filename="../Main/MainWindow.ui" line="433"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -26135,42 +26950,42 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Maak een foto</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="443"/>
+        <location filename="../Main/MainWindow.ui" line="442"/>
         <source>New project</source>
         <translation>Nieuw project</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="449"/>
+        <location filename="../Main/MainWindow.ui" line="448"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="458"/>
+        <location filename="../Main/MainWindow.ui" line="457"/>
         <source>Power Flow</source>
         <translation>Krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="461"/>
+        <location filename="../Main/MainWindow.ui" line="460"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een stroomstroomanalyse uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="467"/>
+        <location filename="../Main/MainWindow.ui" line="466"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="479"/>
+        <location filename="../Main/MainWindow.ui" line="478"/>
         <source>Power flow time series</source>
         <translation>Tijdreeksen van stroomstromen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="482"/>
+        <location filename="../Main/MainWindow.ui" line="481"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stroom van kracht&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer het energiestroomonderzoek uit met tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="488"/>
+        <location filename="../Main/MainWindow.ui" line="487"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -26207,17 +27022,17 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="500"/>
+        <location filename="../Main/MainWindow.ui" line="499"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastische krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een stochastische machtsstroom uit over de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="515"/>
+        <location filename="../Main/MainWindow.ui" line="514"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voortzetting van de stroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een continue stroomstroom uit over de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="527"/>
+        <location filename="../Main/MainWindow.ui" line="526"/>
         <source>About</source>
         <translation>Over</translation>
     </message>
@@ -26234,12 +27049,12 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="539"/>
+        <location filename="../Main/MainWindow.ui" line="538"/>
         <source>Short Circuit</source>
         <translation>Kortsluiting</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="542"/>
+        <location filename="../Main/MainWindow.ui" line="541"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kortsluiting&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een kortsluitingsonderzoek uit op de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26252,102 +27067,102 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Automatische lay-out van het raster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="557"/>
+        <location filename="../Main/MainWindow.ui" line="556"/>
         <source>Blackout cascade</source>
         <translation>Verduisterende cascade</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="560"/>
+        <location filename="../Main/MainWindow.ui" line="559"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Voer een simulatie of stapsgewijze black-outcascade uit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="572"/>
+        <location filename="../Main/MainWindow.ui" line="571"/>
         <source>Optimal power flow</source>
         <translation>Optimale krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="575"/>
+        <location filename="../Main/MainWindow.ui" line="574"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimale krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hierdoor ontstaat een optimale krachtstroom&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="581"/>
+        <location filename="../Main/MainWindow.ui" line="580"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="590"/>
+        <location filename="../Main/MainWindow.ui" line="589"/>
         <source>Optimal power flow time series</source>
         <translation>Optimale stroomstroomtijdreeksen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="593"/>
+        <location filename="../Main/MainWindow.ui" line="592"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimale krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit zorgt voor een optimale stroomstroom voor de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="599"/>
+        <location filename="../Main/MainWindow.ui" line="598"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="608"/>
+        <location filename="../Main/MainWindow.ui" line="607"/>
         <source>Detect transformers</source>
         <translation>Transformatoren detecteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="611"/>
+        <location filename="../Main/MainWindow.ui" line="610"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Transformatoren detecteren.&lt;/p&gt;&lt;p&gt;Gebruik de nominale spanning van de knooppunten om te bepalen welke takken een transformator moeten zijn.&lt;/p&gt;&lt;p&gt;Als een tak twee knooppunten met verschillende spanningsniveaus verbindt, moet de tak een transformator zijn.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="623"/>
+        <location filename="../Main/MainWindow.ui" line="622"/>
         <source>Auto rate branches</source>
         <translation>Auto-tarief filialen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="626"/>
+        <location filename="../Main/MainWindow.ui" line="625"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatische beoordeling van de vestigingen.&lt;/p&gt;&lt;p&gt;Gebruik het berekende vermogen van de vertakkingen om een ​​tarief vast te stellen, als het vertakkingstarief onbekend is. Er is een factor beschikbaar in de instellingen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="641"/>
+        <location filename="../Main/MainWindow.ui" line="640"/>
         <source>Storage location suggestion</source>
         <translation>Suggestie voor opslaglocatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="644"/>
+        <location filename="../Main/MainWindow.ui" line="643"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Stel plaatsen voor waar opslagapparaten nuttig zijn</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="656"/>
+        <location filename="../Main/MainWindow.ui" line="655"/>
         <source>Launch data analysis tool</source>
         <translation>Lancering van een data-analysetool</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="659"/>
+        <location filename="../Main/MainWindow.ui" line="658"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gegevensanalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Start de data-analysetool die veelvoorkomende problemen met gridmodellering opspoort en probeert op te lossen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="665"/>
+        <location filename="../Main/MainWindow.ui" line="664"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="686"/>
+        <location filename="../Main/MainWindow.ui" line="685"/>
         <source>Online documentation</source>
         <translation>Online documentatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="692"/>
+        <location filename="../Main/MainWindow.ui" line="691"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="701"/>
+        <location filename="../Main/MainWindow.ui" line="700"/>
         <source>Save as</source>
         <translation>Opslaan als</translation>
     </message>
@@ -26364,17 +27179,17 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="713"/>
+        <location filename="../Main/MainWindow.ui" line="712"/>
         <source>Linear analysis</source>
         <translation>Lineaire analyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="716"/>
+        <location filename="../Main/MainWindow.ui" line="715"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Lineaire analyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer lineaire analyse uit met distributiefactoren (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="722"/>
+        <location filename="../Main/MainWindow.ui" line="721"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
@@ -26383,12 +27198,12 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Console opnieuw instellen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="734"/>
+        <location filename="../Main/MainWindow.ui" line="733"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>OPF-resultaten instellen op stroomstroom (niet-destructief)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="737"/>
+        <location filename="../Main/MainWindow.ui" line="736"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopieer OPF-gegevens&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zet de OPF-resultaten in de stroomstroom- of tijdreekssimulaties (niet-destructief)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26401,27 +27216,27 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Stel de geselecteerde buslocatie dichter bij hun buren in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="749"/>
+        <location filename="../Main/MainWindow.ui" line="748"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>Kopieer OPF-generatie naar database (destructief)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="752"/>
+        <location filename="../Main/MainWindow.ui" line="751"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopieer OPF-gegevens&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructieve kopie van de OPF-generatieresultaten naar de invoerprofielen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="764"/>
+        <location filename="../Main/MainWindow.ui" line="763"/>
         <source>Linear analysis time series power flow</source>
         <translation>Lineaire analyse van tijdreeksen van energiestromen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="767"/>
+        <location filename="../Main/MainWindow.ui" line="766"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Lineaire analyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Op PTDF gebaseerde tijdreeksstroom&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="773"/>
+        <location filename="../Main/MainWindow.ui" line="772"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -26430,57 +27245,57 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Importcircuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="785"/>
+        <location filename="../Main/MainWindow.ui" line="784"/>
         <source>Add circuit to the current circuit</source>
         <translation>Voeg een circuit toe aan het huidige circuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="791"/>
+        <location filename="../Main/MainWindow.ui" line="790"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="800"/>
+        <location filename="../Main/MainWindow.ui" line="799"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="803"/>
+        <location filename="../Main/MainWindow.ui" line="802"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>Importeer een fabrikant FMU als een herbruikbaar dynamisch model</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="824"/>
+        <location filename="../Main/MainWindow.ui" line="823"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>Native bibliotheek (IEEE/CIGRE of IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="827"/>
+        <location filename="../Main/MainWindow.ui" line="826"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>Importeer een door de fabrikant geleverde native modelbibliotheek</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="839"/>
+        <location filename="../Main/MainWindow.ui" line="838"/>
         <source>Sync</source>
         <translation>Synchroniseren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="842"/>
+        <location filename="../Main/MainWindow.ui" line="841"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Synchroniseer met het bestand voor gezamenlijke bewerking van het raster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="851"/>
+        <location filename="../Main/MainWindow.ui" line="850"/>
         <source>Draw schematic</source>
         <translation>Schema tekenen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="860"/>
+        <location filename="../Main/MainWindow.ui" line="859"/>
         <source>Sigma analysis</source>
         <translation>Sigma-analyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="863"/>
+        <location filename="../Main/MainWindow.ui" line="862"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma-analyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een HELM-Sigma-analyse uit op de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26489,17 +27304,17 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Wis &apos;dingen die momenteel actief zijn&apos;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="890"/>
+        <location filename="../Main/MainWindow.ui" line="889"/>
         <source>Add default catalogue</source>
         <translation>Standaardcatalogus toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="905"/>
+        <location filename="../Main/MainWindow.ui" line="904"/>
         <source>Find node groups</source>
         <translation>Zoek knooppuntgroepen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="908"/>
+        <location filename="../Main/MainWindow.ui" line="907"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Vindt de elektrisch gerelateerde knooppunten met behulp van hun elektrische afstand en de DBSCAN-clustermethode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26508,52 +27323,52 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Rastergenerator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="926"/>
+        <location filename="../Main/MainWindow.ui" line="925"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="935"/>
+        <location filename="../Main/MainWindow.ui" line="934"/>
         <source>Node load</source>
         <translation>Knooppuntbelasting</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="944"/>
+        <location filename="../Main/MainWindow.ui" line="943"/>
         <source>Generator generation</source>
         <translation>Generatie generator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="953"/>
+        <location filename="../Main/MainWindow.ui" line="952"/>
         <source>Contingency analysis time series</source>
         <translation>Tijdreeksen voor contingentieanalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="956"/>
+        <location filename="../Main/MainWindow.ui" line="955"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingentieanalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een contingentieanalyse uit met de geselecteerde methode over de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="962"/>
+        <location filename="../Main/MainWindow.ui" line="961"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="971"/>
+        <location filename="../Main/MainWindow.ui" line="970"/>
         <source>Branch rates</source>
         <translation>Tarieven van filialen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="980"/>
+        <location filename="../Main/MainWindow.ui" line="979"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Stel het gebied van de geselecteerde bussen in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="992"/>
+        <location filename="../Main/MainWindow.ui" line="991"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Stel de geselecteerde buszone in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1004"/>
+        <location filename="../Main/MainWindow.ui" line="1003"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Stel het land van de geselecteerde bussen in</translation>
     </message>
@@ -26562,58 +27377,58 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Buscoördinaten importeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="875"/>
-        <location filename="../Main/MainWindow.ui" line="878"/>
+        <location filename="../Main/MainWindow.ui" line="874"/>
+        <location filename="../Main/MainWindow.ui" line="877"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Stop &quot;alles wat nu draait&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1016"/>
+        <location filename="../Main/MainWindow.ui" line="1015"/>
         <source>Coordinates</source>
         <translation>Coördinaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1028"/>
+        <location filename="../Main/MainWindow.ui" line="1027"/>
         <source>Available Transfer Capacity</source>
         <translation>Beschikbare overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1031"/>
+        <location filename="../Main/MainWindow.ui" line="1030"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een beoordeling van de lineaire netto-overdrachtscapaciteit uit voor de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1043"/>
+        <location filename="../Main/MainWindow.ui" line="1042"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Beschikbare tijdreeksen voor overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1046"/>
+        <location filename="../Main/MainWindow.ui" line="1045"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een beoordeling van de lineaire netto-overdrachtscapaciteit uit voor de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1058"/>
+        <location filename="../Main/MainWindow.ui" line="1057"/>
         <source>Contingency analysis</source>
         <translation>Contingentieanalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1061"/>
+        <location filename="../Main/MainWindow.ui" line="1060"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingentieanalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een contingentieanalyse uit met de geselecteerde methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1067"/>
+        <location filename="../Main/MainWindow.ui" line="1066"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1076"/>
+        <location filename="../Main/MainWindow.ui" line="1075"/>
         <source>Optimal net transfer capacity</source>
         <translation>Optimale netto overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1079"/>
+        <location filename="../Main/MainWindow.ui" line="1078"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimale netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een optimale optimalisatie van de netto overdrachtscapaciteit uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26622,99 +27437,99 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Schema (x,y) instellen op basis van (lat,lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1091"/>
+        <location filename="../Main/MainWindow.ui" line="1090"/>
         <source>Inputs analysis</source>
         <translation>Invoeranalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1094"/>
+        <location filename="../Main/MainWindow.ui" line="1093"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Invoeranalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een analyse uit van de invoer voor zowel de momentopname- als de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1100"/>
+        <location filename="../Main/MainWindow.ui" line="1099"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1109"/>
+        <location filename="../Main/MainWindow.ui" line="1108"/>
         <source>Fuse devices</source>
         <translation>Zekering apparaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1112"/>
+        <location filename="../Main/MainWindow.ui" line="1111"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Voeg apparaten samen tot één apparaat van elke categorie per knooppunt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1124"/>
-        <location filename="../Main/MainWindow.ui" line="1127"/>
+        <location filename="../Main/MainWindow.ui" line="1123"/>
+        <location filename="../Main/MainWindow.ui" line="1126"/>
         <source>Delete inconsistencies</source>
         <translation>Verwijder inconsistenties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1139"/>
+        <location filename="../Main/MainWindow.ui" line="1138"/>
         <source>Optimal NTC time series</source>
         <translation>Optimale NTC-tijdreeksen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1142"/>
+        <location filename="../Main/MainWindow.ui" line="1141"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een optimalisatie van de netto overdrachtscapaciteit uit over de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1154"/>
+        <location filename="../Main/MainWindow.ui" line="1153"/>
         <source>re-index time</source>
         <translation>tijd opnieuw indexeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1166"/>
+        <location filename="../Main/MainWindow.ui" line="1165"/>
         <source>Fix generators active based on the power</source>
         <translation>Repareer generatoren die actief zijn op basis van het vermogen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1178"/>
-        <location filename="../Main/MainWindow.ui" line="1181"/>
+        <location filename="../Main/MainWindow.ui" line="1177"/>
+        <location filename="../Main/MainWindow.ui" line="1180"/>
         <source>Fix loads active based on the power</source>
         <translation>Actieve belastingen repareren op basis van het vermogen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1193"/>
+        <location filename="../Main/MainWindow.ui" line="1192"/>
         <source>Initialize contingencies</source>
         <translation>Initialiseer onvoorziene gebeurtenissen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1196"/>
+        <location filename="../Main/MainWindow.ui" line="1195"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Wizard voor onvoorziene gebeurtenissen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Start de wizard voor onvoorziene gebeurtenissen om de onvoorziene objecten automatisch in te stellen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1208"/>
+        <location filename="../Main/MainWindow.ui" line="1207"/>
         <source>Add selected as new contingency</source>
         <translation>Voeg geselecteerde toe als nieuwe onvoorziene gebeurtenis</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1211"/>
+        <location filename="../Main/MainWindow.ui" line="1210"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voeg onvoorzienheid toe&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe contingentie op basis van de schematische selectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1217"/>
+        <location filename="../Main/MainWindow.ui" line="1216"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1226"/>
+        <location filename="../Main/MainWindow.ui" line="1225"/>
         <source>Add selected as new investment</source>
         <translation>Geselecteerde toevoegen als nieuwe investering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1229"/>
+        <location filename="../Main/MainWindow.ui" line="1228"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investeringen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe investering aan met de schemaselectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1235"/>
+        <location filename="../Main/MainWindow.ui" line="1234"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
@@ -26735,32 +27550,32 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1247"/>
+        <location filename="../Main/MainWindow.ui" line="1246"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een clusterstudie uit van de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1265"/>
+        <location filename="../Main/MainWindow.ui" line="1264"/>
         <source>Use clustering</source>
         <translation>Gebruik clustering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1268"/>
+        <location filename="../Main/MainWindow.ui" line="1267"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Indien actief, worden de beschikbare clusterresultaten gebruikt in alle simulaties die tijdreeksgegevens op niet-destructieve wijze verwerken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1280"/>
+        <location filename="../Main/MainWindow.ui" line="1279"/>
         <source>Investments evaluation</source>
         <translation>Evaluatie van investeringen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1283"/>
+        <location filename="../Main/MainWindow.ui" line="1282"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investeringen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de investeringsevaluatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1289"/>
+        <location filename="../Main/MainWindow.ui" line="1288"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
@@ -26777,57 +27592,57 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Nieuwe kaart</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1298"/>
+        <location filename="../Main/MainWindow.ui" line="1297"/>
         <source>Remove selected diagram</source>
         <translation>Geselecteerd diagram verwijderen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1307"/>
+        <location filename="../Main/MainWindow.ui" line="1306"/>
         <source>Report a bug or feature</source>
         <translation>Rapporteer een bug of functie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1319"/>
+        <location filename="../Main/MainWindow.ui" line="1318"/>
         <source>Search</source>
         <translation>Zoekopdracht</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1331"/>
+        <location filename="../Main/MainWindow.ui" line="1330"/>
         <source>Process topology</source>
         <translation>Procestopologie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1343"/>
+        <location filename="../Main/MainWindow.ui" line="1342"/>
         <source>Edit simulation time limits</source>
         <translation>Simulatietijdslimieten bewerken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1346"/>
+        <location filename="../Main/MainWindow.ui" line="1345"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Tijdreeksen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Simulatietijdslimieten bewerken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1361"/>
+        <location filename="../Main/MainWindow.ui" line="1360"/>
         <source>activate time series</source>
         <translation>tijdreeksen activeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1364"/>
+        <location filename="../Main/MainWindow.ui" line="1363"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Tijdreeksmodus&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Indien geactiveerd, voeren de simulaties hun tijdreeksversie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1370"/>
+        <location filename="../Main/MainWindow.ui" line="1369"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1379"/>
+        <location filename="../Main/MainWindow.ui" line="1378"/>
         <source>Clean database</source>
         <translation>Schone database</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1385"/>
+        <location filename="../Main/MainWindow.ui" line="1384"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
@@ -26836,7 +27651,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Schaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1397"/>
+        <location filename="../Main/MainWindow.ui" line="1396"/>
         <source>Scale the system load and or generation</source>
         <translation>Schaal de systeembelasting en/of -generatie</translation>
     </message>
@@ -26849,22 +27664,22 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Schakel alle resultaattags in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1409"/>
+        <location filename="../Main/MainWindow.ui" line="1408"/>
         <source>Detect substations</source>
         <translation>Detecteer onderstations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1421"/>
+        <location filename="../Main/MainWindow.ui" line="1420"/>
         <source>Optimal hosting capacity</source>
         <translation>Optimale hostingcapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1424"/>
+        <location filename="../Main/MainWindow.ui" line="1423"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodale hostingcapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de berekening van de nodale hostingcapaciteit uit met behulp van de geselecteerde optimalisatiemethode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1439"/>
+        <location filename="../Main/MainWindow.ui" line="1438"/>
         <source>Enable server mode</source>
         <translation>Schakel de servermodus in</translation>
     </message>
@@ -26877,7 +27692,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Neem een ​​video op van het schema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1451"/>
+        <location filename="../Main/MainWindow.ui" line="1450"/>
         <source>Save  differential</source>
         <translation>Differentieel opslaan</translation>
     </message>
@@ -26886,22 +27701,22 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Consolideer coördinaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1463"/>
+        <location filename="../Main/MainWindow.ui" line="1462"/>
         <source>Add selected as new remedial action</source>
         <translation>Voeg geselecteerde toe als nieuwe herstelactie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1466"/>
+        <location filename="../Main/MainWindow.ui" line="1465"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voeg herstelactie toe&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe herstelactie op basis van de schemaselectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1472"/>
+        <location filename="../Main/MainWindow.ui" line="1471"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1481"/>
+        <location filename="../Main/MainWindow.ui" line="1480"/>
         <source>Detect facilities</source>
         <translation>Voorzieningen detecteren</translation>
     </message>
@@ -26914,12 +27729,12 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Diagramcoördinaten opnieuw instellen op databasewaarden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1490"/>
+        <location filename="../Main/MainWindow.ui" line="1489"/>
         <source>Reliability analysis</source>
         <translation>Betrouwbaarheidsanalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1493"/>
+        <location filename="../Main/MainWindow.ui" line="1492"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Betrouwbaarheidsonderzoek&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de betrouwbaarheidsberekening uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26936,27 +27751,27 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Selecteer bussen op...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1535"/>
+        <location filename="../Main/MainWindow.ui" line="1534"/>
         <source>Substation wizard</source>
         <translation>Onderstation-wizard</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1538"/>
+        <location filename="../Main/MainWindow.ui" line="1537"/>
         <source>Add substation with a wizard form</source>
         <translation>Onderstation toevoegen met een wizardformulier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1541"/>
+        <location filename="../Main/MainWindow.ui" line="1540"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1553"/>
+        <location filename="../Main/MainWindow.ui" line="1552"/>
         <source>Dynamic RMS Simulation</source>
         <translation>Dynamische RMS-simulatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1556"/>
+        <location filename="../Main/MainWindow.ui" line="1555"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS-simulatie&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een dynamische RMS-simulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26969,13 +27784,13 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS dynamische plots voorbereiden&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de dynamische ploteditor RMS voordat u de simulatie uitvoert&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1568"/>
-        <location filename="../Main/MainWindow.ui" line="1571"/>
+        <location filename="../Main/MainWindow.ui" line="1567"/>
+        <location filename="../Main/MainWindow.ui" line="1570"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>RMS-simulatie met klein signaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1574"/>
+        <location filename="../Main/MainWindow.ui" line="1573"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulatie van kleine signalen (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een RMS Small Signal-stabiliteitsanalysesimulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26992,12 +27807,12 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Duidelijke hoogtepunten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1607"/>
+        <location filename="../Main/MainWindow.ui" line="1606"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Schatting van de staat&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een statusschattingsanalyse uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1619"/>
+        <location filename="../Main/MainWindow.ui" line="1618"/>
         <source>Add short circuit events</source>
         <translation>Voeg kortsluitingsgebeurtenissen toe</translation>
     </message>
@@ -27046,48 +27861,48 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1649"/>
+        <location filename="../Main/MainWindow.ui" line="1648"/>
         <source>Profiles</source>
         <translation>Profielen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1676"/>
-        <location filename="../Main/MainWindow.ui" line="1694"/>
+        <location filename="../Main/MainWindow.ui" line="1675"/>
+        <location filename="../Main/MainWindow.ui" line="1693"/>
         <source>Catalogue</source>
         <translation>Catalogus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1703"/>
+        <location filename="../Main/MainWindow.ui" line="1702"/>
         <source>Clean Room</source>
         <translation>Schone kamer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1706"/>
+        <location filename="../Main/MainWindow.ui" line="1705"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Cleam room-hulpprogramma om een ​​statistische weergave van de statische tijdreeksen te produceren door middel van machinaal leren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1730"/>
+        <location filename="../Main/MainWindow.ui" line="1729"/>
         <source>Procedural grid expansion</source>
         <translation>Procedurele netwerkuitbreiding</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1739"/>
+        <location filename="../Main/MainWindow.ui" line="1738"/>
         <source>Catalogue element optimization</source>
         <translation>Optimalisatie van cataloguselementen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1748"/>
+        <location filename="../Main/MainWindow.ui" line="1747"/>
         <source>Dynamic EMT Simulation</source>
         <translation>Dynamische EMT-simulatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1751"/>
+        <location filename="../Main/MainWindow.ui" line="1750"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT-simulatie&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een dynamische EMT-simulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1904"/>
+        <location filename="../Main/MainWindow.ui" line="1888"/>
         <source>Show or hide server window</source>
         <translation>Servervenster tonen of verbergen</translation>
     </message>
@@ -27100,13 +27915,13 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT dynamische plots voorbereiden&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de dynamische ploteditor EMT voordat u de simulatie uitvoert&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1763"/>
-        <location filename="../Main/MainWindow.ui" line="1766"/>
+        <location filename="../Main/MainWindow.ui" line="1762"/>
+        <location filename="../Main/MainWindow.ui" line="1765"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>EMT-simulatie met klein signaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1769"/>
+        <location filename="../Main/MainWindow.ui" line="1768"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulatie van kleine signalen (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een EMT Small Signal-stabiliteitsanalysesimulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -27123,17 +27938,16 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1784"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Toon de VeraGrid AI-chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Toon de VeraGrid AI-chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1796"/>
+        <location filename="../Main/MainWindow.ui" line="1780"/>
         <source>Power Flow 3-phase</source>
         <translation>Vermogensstroom 3-fasig</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1799"/>
+        <location filename="../Main/MainWindow.ui" line="1783"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Vermogensstroom 3-fasig&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een ongebalanceerde driefasige energiestroomanalyse uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -27146,12 +27960,12 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT-gebeurtenis toevoegen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe EMT-gebeurtenis voor de schemaselectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1826"/>
+        <location filename="../Main/MainWindow.ui" line="1810"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>Model instellen (x,y) op basis van (lat, lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1835"/>
+        <location filename="../Main/MainWindow.ui" line="1819"/>
         <source>Restore investments</source>
         <translation>Investeringen herstellen</translation>
     </message>
@@ -27168,7 +27982,7 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
         <translation type="vanished">Reparatieschema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1847"/>
+        <location filename="../Main/MainWindow.ui" line="1831"/>
         <source>Clear cache</source>
         <translation>Cache wissen</translation>
     </message>
@@ -27190,762 +28004,6 @@ De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
     <message>
         <source>Question</source>
         <translation>Vraag</translation>
-    </message>
-</context>
-<context>
-    <name>CatalogueExportDialogue</name>
-    <message>
-        <source>Custom Catalogue Export</source>
-        <translation>Export van aangepast catalogus</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Exporteren</translation>
-    </message>
-    <message>
-        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
-        <translation>Sla het catalogus van circuitapparatuur op in een herbruikbaar aangepast catalogusbestand.</translation>
-    </message>
-</context>
-<context>
-    <name>CimExportDialogue</name>
-    <message>
-        <source>CIM (*.xml)</source>
-        <translation>CIM (*.xml)</translation>
-    </message>
-    <message>
-        <source>CIM Export</source>
-        <translation>CIM Export</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a CIM XML file (.xml).</source>
-        <translation>Exporteer het actieve circuit naar een CIM XML-bestand (.xml).</translation>
-    </message>
-</context>
-<context>
-    <name>CimImportDialogue</name>
-    <message>
-        <source>CIM (*.xml *.zip)</source>
-        <translation>CIM (*.xml *.zip)</translation>
-    </message>
-    <message>
-        <source>CIM Import</source>
-        <translation>CIM Import</translation>
-    </message>
-    <message>
-        <source>CIM XML files must have different names, even when selected from different folders.</source>
-        <translation>CIM XML-bestanden moeten verschillende namen hebben, zelfs als ze uit verschillende mappen worden geselecteerd.</translation>
-    </message>
-    <message>
-        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
-        <translation>CIM ZIP-archieven moeten de kleine letters .xml extensie gebruiken voor elk XML-bestand.</translation>
-    </message>
-    <message>
-        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
-        <translation>Importeer CIM XML-bestanden (.xml) of ZIP-archieven (.zip) in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>No CIM XML files found in {file_name}.</source>
-        <translation>Geen CIM XML-bestanden gevonden in {file_name}.</translation>
-    </message>
-    <message>
-        <source>Select CIM files first.</source>
-        <translation>Selecteer eerst CIM-bestanden.</translation>
-    </message>
-    <message>
-        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
-        <translation>Geselecteerde CIM-bestanden bevatten XML-vermeldingen met dezelfde pad. Kies bestanden met verschillende XML-paden.</translation>
-    </message>
-</context>
-<context>
-    <name>ComponentCatalogueImportDialogue</name>
-    <message>
-        <source>Catalogue (*.xlsx)</source>
-        <translation>Catalogus (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Component Catalogue Import</source>
-        <translation>Import van componentcatalogus</translation>
-    </message>
-    <message>
-        <source>Could not import catalogue: {error}</source>
-        <translation>Catalogus kon niet worden geïmporteerd: {error}</translation>
-    </message>
-    <message>
-        <source>Import a custom component catalogue from an Excel workbook.</source>
-        <translation>Importeer een aangepaste componentcatalogus uit een Excel-werkboek.</translation>
-    </message>
-    <message>
-        <source>Select a catalogue workbook first.</source>
-        <translation>Selecteer eerst een cataloguswerkboek.</translation>
-    </message>
-    <message>
-        <source>Select component catalogue</source>
-        <translation>Selecteer componentcatalogus</translation>
-    </message>
-    <message>
-        <source>The catalogue file does not exist.</source>
-        <translation>Het catalogusbestand bestaat niet.</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesExportDialogue</name>
-    <message>
-        <source>Contingencies Export</source>
-        <translation>Export van onvoorziene omstandigheden</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Exporteren</translation>
-    </message>
-    <message>
-        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
-        <translation>Exporteer de circuitonvoorziene omstandigheden en onvoorziene omstandheidsgroepen naar een JSON-bestand (.json).</translation>
-    </message>
-</context>
-<context>
-    <name>ContingenciesImportDialogue</name>
-    <message>
-        <source>Contingencies Import</source>
-        <translation>Import van onvoorziene omstandigheden</translation>
-    </message>
-    <message>
-        <source>Import contingencies and contingency groups from a JSON file.</source>
-        <translation>Importeer onvoorziene omstandigheden en onvoorziene omstandheidsgroepen uit een JSON-bestand.</translation>
-    </message>
-    <message>
-        <source>JSON (*.json)</source>
-        <translation>JSON (*.json)</translation>
-    </message>
-    <message>
-        <source>Select a contingencies file first.</source>
-        <translation>Selecteer eerst een onvoorziene omstandighedenbestand.</translation>
-    </message>
-    <message>
-        <source>Select contingencies</source>
-        <translation>Selecteer onvoorziene omstandigheden</translation>
-    </message>
-</context>
-<context>
-    <name>DeltaImportDialogue</name>
-    <message>
-        <source>Select a differential file first.</source>
-        <translation>Selecteer eerst een differentieelbestand.</translation>
-    </message>
-    <message>
-        <source>Select changes to merge into the current base circuit.</source>
-        <translation>Selecteer wijzigingen om te mergen in het huidige basiscircuit.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Differential Import</source>
-        <translation>VeraGrid Differentieel Import</translation>
-    </message>
-    <message>
-        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
-        <translation>VeraGrid differentieel (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>DpxImportDialogue</name>
-    <message>
-        <source>DPX (*.dpx *.DPX)</source>
-        <translation>DPX (*.dpx *.DPX)</translation>
-    </message>
-    <message>
-        <source>DPX Import</source>
-        <translation>DPX Import</translation>
-    </message>
-    <message>
-        <source>Import a DPX file into VeraGrid.</source>
-        <translation>Importeer een DPX-bestand in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select a DPX file first.</source>
-        <translation>Selecteer eerst een DPX-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>EpcImportDialogue</name>
-    <message>
-        <source>GE PSLF EPC (*.epc *.EPC)</source>
-        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
-    </message>
-    <message>
-        <source>GE PSLF EPC Import</source>
-        <translation>GE PSLF EPC Import</translation>
-    </message>
-    <message>
-        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
-        <translation>Importeer een General Electric PSLF EPC-bestand in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select a GE PSLF EPC file first.</source>
-        <translation>Selecteer eerst een GE PSLF EPC-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>EurostagImportDialogue</name>
-    <message>
-        <source>Eurostag Import</source>
-        <translation>Eurostag Import</translation>
-    </message>
-    <message>
-        <source>Eurostag dynamic data (*.dta *.DTA)</source>
-        <translation>Eurostag dynamische gegevens (*.dta *.DTA)</translation>
-    </message>
-    <message>
-        <source>Eurostag network (*.ech *.ECH)</source>
-        <translation>Eurostag netwerk (*.ech *.ECH)</translation>
-    </message>
-    <message>
-        <source>Select Eurostag dynamic data</source>
-        <translation>Selecteer Eurostag dynamische gegevens</translation>
-    </message>
-    <message>
-        <source>Select Eurostag network</source>
-        <translation>Selecteer Eurostag netwerk</translation>
-    </message>
-    <message>
-        <source>Select one .ech file and one .dta file.</source>
-        <translation>Selecteer één .ech-bestand en één .dta-bestand.</translation>
-    </message>
-    <message>
-        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
-        <translation>Selecteer de Eurostag netwerk (.ech) en dynamische (.dta) bestanden.</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelExportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx)</source>
-        <translation>Excel (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
-        <translation>Exporteer het actieve circuit naar een VeraGrid Excel-werkboek (.xlsx).</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Export</source>
-        <translation>Microsoft Excel Exporteren</translation>
-    </message>
-</context>
-<context>
-    <name>ExcelImportDialogue</name>
-    <message>
-        <source>Excel (*.xlsx *.xls)</source>
-        <translation>Excel (*.xlsx *.xls)</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
-        <translation>Importeer een VeraGrid Excel-werkboek (.xlsx, .xls) in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Microsoft Excel Import</source>
-        <translation>Microsoft Excel Importeren</translation>
-    </message>
-    <message>
-        <source>Select an Excel file first.</source>
-        <translation>Selecteer eerst een Excel-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>FmuImportDialogue</name>
-    <message>
-        <source>Could not import {file}: {error}</source>
-        <translation>Kon {file} niet importeren: {error}</translation>
-    </message>
-    <message>
-        <source>Could not inspect FMU: {error}</source>
-        <translation>Kon FMU niet inspecteren: {error}</translation>
-    </message>
-    <message>
-        <source>FMU Model Import</source>
-        <translation>FMU Model Importeren</translation>
-    </message>
-    <message>
-        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
-        <translation>FMU's en bibliotheken (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
-    </message>
-    <message>
-        <source>More than one library matches the same FMU platform.</source>
-        <translation>Meer dan één bibliotheek komt overeen met hetzelfde FMU-platform.</translation>
-    </message>
-    <message>
-        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</source>
-        <translation>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</translation>
-    </message>
-    <message>
-        <source>Select FMUs and libraries</source>
-        <translation>Selecteer FMU's en bibliotheken</translation>
-    </message>
-    <message>
-        <source>Select an FMU file first.</source>
-        <translation>Selecteer eerst een FMU-bestand.</translation>
-    </message>
-    <message>
-        <source>Select an FMU for each library.</source>
-        <translation>Selecteer een FMU voor elke bibliotheek.</translation>
-    </message>
-    <message>
-        <source>The FMU model identifier is invalid.</source>
-        <translation>De FMU model-identifier is ongeldig.</translation>
-    </message>
-    <message>
-        <source>The library name must identify one FMU interface.</source>
-        <translation>De bibliotheeknaam moet één FMU-interface identificeren.</translation>
-    </message>
-    <message>
-        <source>The selected Linux library is not a valid ELF file.</source>
-        <translation>De geselecteerde Linux-bibliotheek is geen geldig ELF-bestand.</translation>
-    </message>
-    <message>
-        <source>The selected macOS library has an invalid Mach-O header.</source>
-        <translation>De geselecteerde macOS-bibliotheek heeft een ongeldige Mach-O header.</translation>
-    </message>
-    <message>
-        <source>The universal macOS library has an invalid architecture table.</source>
-        <translation>De universele macOS-bibliotheek heeft een ongeldige architectuurtabel.</translation>
-    </message>
-    <message>
-        <source>Unsupported Linux library architecture.</source>
-        <translation>Onbedsteunde Linux-bibliotheekarchitectuur.</translation>
-    </message>
-    <message>
-        <source>Unsupported Windows library architecture.</source>
-        <translation>Onbedsteunde Windows-bibliotheekarchitectuur.</translation>
-    </message>
-    <message>
-        <source>Unsupported library type.</source>
-        <translation>Onbedsteund bibliotheektype.</translation>
-    </message>
-    <message>
-        <source>Unsupported macOS library architecture.</source>
-        <translation>Onbedsteunde macOS-bibliotheekarchitectuur.</translation>
-    </message>
-    <message>
-        <source>{file} must match exactly one FMU name or model identifier.</source>
-        <translation>{file} moet exact één FMU-naam of model-identifier matchen.</translation>
-    </message>
-</context>
-<context>
-    <name>H5ExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
-        <translation>Exporteer het actieve circuit naar een VeraGrid HDF5-bestand (.gch5).</translation>
-    </message>
-    <message>
-        <source>HDF5 Export</source>
-        <translation>HDF5 Exporteren</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation>VeraGrid HDF5 (*.gch5)</translation>
-    </message>
-</context>
-<context>
-    <name>H5ImportDialogue</name>
-    <message>
-        <source>HDF5 Import</source>
-        <translation>HDF5 Importeren</translation>
-    </message>
-    <message>
-        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
-        <translation>Importeer een VeraGrid HDF5-bestand (.gch5, .h5) in VeraGrid. Vereist PyTables.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid HDF5 file first.</source>
-        <translation>Selecteer eerst een VeraGrid HDF5-bestand.</translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
-        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
-    </message>
-</context>
-<context>
-    <name>IidmImportDialogue</name>
-    <message>
-        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
-        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
-    </message>
-    <message>
-        <source>IIDM Import</source>
-        <translation>IIDM Importeren</translation>
-    </message>
-    <message>
-        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
-        <translation>Importeer een PowSyBl-netwerkbestand (.xiidm, .xiidm.bz2, .iidm, .xml) in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select an IIDM file first.</source>
-        <translation>Selecteer eerst een IIDM-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>JsonExportDialogue</name>
-    <message>
-        <source>Electrical Json V3 (*.ejson3)</source>
-        <translation>Elektrisch Json V3 (*.ejson3)</translation>
-    </message>
-    <message>
-        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
-        <translation>Exporteer het actieve circuit naar een Electrical Json V3-bestand (.ejson3).</translation>
-    </message>
-    <message>
-        <source>JSON Export</source>
-        <translation>JSON Exporteren</translation>
-    </message>
-</context>
-<context>
-    <name>JsonImportDialogue</name>
-    <message>
-        <source>Electrical Json (*.ejson3 *.json)</source>
-        <translation>Electrical Json (*.ejson3 *.json)</translation>
-    </message>
-    <message>
-        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
-        <translation>Importeer een Electrical JSON v3 (.ejson3) of legacy JSON (.json)-bestand.</translation>
-    </message>
-    <message>
-        <source>JSON Import</source>
-        <translation>JSON Importeren</translation>
-    </message>
-    <message>
-        <source>Select a JSON file first.</source>
-        <translation>Selecteer eerst een JSON-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>MatpowerImportDialogue</name>
-    <message>
-        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
-        <translation>Importeer een MATPOWER-gevalbestand (.m) in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
-        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
-    </message>
-    <message>
-        <source>MATPOWER Import</source>
-        <translation>MATPOWER Importeren</translation>
-    </message>
-    <message>
-        <source>Select a MATPOWER file first.</source>
-        <translation>Selecteer eerst een MATPOWER-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>NativeDllImportDialogue</name>
-    <message>
-        <source>IEEE / CIGRE DLL Import</source>
-        <translation>IEEE / CIGRE DLL Importeren</translation>
-    </message>
-    <message>
-        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
-        <translation>Importeer fabrikantdynamische modellen voor Windows (.dll) of Linux (.so).</translation>
-    </message>
-    <message>
-        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
-        <translation>Native bibliotheken (*.dll *.DLL *.so *.SO)</translation>
-    </message>
-    <message>
-        <source>Select a native library first.</source>
-        <translation>Selecteer eerst een native bibliotheek.</translation>
-    </message>
-    <message>
-        <source>Select manufacturer library</source>
-        <translation>Selecteer fabrikantbibliotheek</translation>
-    </message>
-</context>
-<context>
-    <name>OpenDssImportDialogue</name>
-    <message>
-        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
-        <translation>Importeer een OpenDSS masterbestand in VeraGrid. Vereist OpenDSSDirect.py.</translation>
-    </message>
-    <message>
-        <source>OpenDSS (*.dss)</source>
-        <translation>OpenDSS (*.dss)</translation>
-    </message>
-    <message>
-        <source>OpenDSS Import</source>
-        <translation>OpenDSS Importeren</translation>
-    </message>
-    <message>
-        <source>Select an OpenDSS master file first.</source>
-        <translation>Selecteer eerst een OpenDSS masterbestand.</translation>
-    </message>
-</context>
-<context>
-    <name>PandapowerImportDialogue</name>
-    <message>
-        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
-        <translation>Importeer een pandapower netwerkbestand (.json, .p, .sqlite, .xlsx) in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
-        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Pandapower Import</source>
-        <translation>Pandapower Importeren</translation>
-    </message>
-    <message>
-        <source>Select a pandapower file first.</source>
-        <translation>Selecteer eerst een pandapower-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>PgmExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
-        <translation>Exporteer het actieve circuit naar een Power Grid Model-bestand (.pgm).</translation>
-    </message>
-    <message>
-        <source>Power Grid Model unavailable: {reason}</source>
-        <translation>Voedingsnetmodel niet beschikbaar: {reason}</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm)</source>
-        <translation>Voedingsnetmodellen (*.pgm)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Export</source>
-        <translation>Power Grid Models Exporteren</translation>
-    </message>
-</context>
-<context>
-    <name>PgmImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
-        <translation>Importeer een door VeraGrid geëxporteerd Power Grid Model-bestand (.pgm). Het bestand bevat geen basisvermogen, frequentie of profiel tijdstempels; voer deze waarden hieronder in.</translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm *.PGM)</source>
-        <translation>Power Grid Models (*.pgm *.PGM)</translation>
-    </message>
-    <message>
-        <source>Power Grid Models Import</source>
-        <translation>Power Grid Models Importeren</translation>
-    </message>
-    <message>
-        <source>Select a Power Grid Model file first.</source>
-        <translation>Selecteer eerst een Power Grid Model-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>PlexosImportDialogue</name>
-    <message>
-        <source>PLEXOS Import</source>
-        <translation>PLEXOS Importeren</translation>
-    </message>
-    <message>
-        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
-        <translation>PLEXOS project (*.xml *.zip *.xlsx)</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS project</source>
-        <translation>Selecteer PLEXOS project</translation>
-    </message>
-    <message>
-        <source>Select PLEXOS results folder</source>
-        <translation>Selecteer PLEXOS resultatenmap</translation>
-    </message>
-    <message>
-        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
-        <translation>Selecteer een PLEXOS project. Een geëxporteerde resultatenmap is optioneel; indien verstrekt, moet deze intervalgeneratie- en knooppuntbelasting CSV-bestanden bevatten.</translation>
-    </message>
-    <message>
-        <source>Select an existing PLEXOS project file.</source>
-        <translation>Selecteer een bestaand PLEXOS projectbestand.</translation>
-    </message>
-    <message>
-        <source>The results folder must contain the generation and node-load CSV files.</source>
-        <translation>De resultatenmap moet de generatie- en knooppuntbelasting CSV-bestanden bevatten.</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilesExportDialogue</name>
-    <message>
-        <source>Device Profiles Export</source>
-        <translation>Apparaatprofielen Exporteren</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Exporteren</translation>
-    </message>
-    <message>
-        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
-        <translation>Exporteer alle apparaat tijdreeksprofielen naar een Excel-werkboek (.xlsx).</translation>
-    </message>
-</context>
-<context>
-    <name>PwfImportDialogue</name>
-    <message>
-        <source>ANAREDE PWF (*.pwf *.PWF)</source>
-        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
-    </message>
-    <message>
-        <source>ANAREDE PWF Import</source>
-        <translation>ANAREDE PWF Importeren</translation>
-    </message>
-    <message>
-        <source>Import a ANAREDE PWF file into VeraGrid.</source>
-        <translation>Importeer een ANAREDE PWF-bestand in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select an ANAREDE PWF file first.</source>
-        <translation>Selecteer eerst een ANAREDE PWF-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>PypsaImportDialogue</name>
-    <message>
-        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
-        <translation>Importeer een PyPSA NetCDF- of HDF5-netwerk. HDF5 vereist PyTables.</translation>
-    </message>
-    <message>
-        <source>PyPSA Import</source>
-        <translation>PyPSA Importeren</translation>
-    </message>
-    <message>
-        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
-        <translation>PyPSA netwerken (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
-    </message>
-    <message>
-        <source>Select a PyPSA NetCDF or HDF5 file.</source>
-        <translation>Selecteer een PyPSA NetCDF- of HDF5-bestand.</translation>
-    </message>
-</context>
-<context>
-    <name>ResultsExportDialogue</name>
-    <message>
-        <source>Export</source>
-        <translation>Exporteren</translation>
-    </message>
-    <message>
-        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
-        <translation>Exporteer alle beschikbare simulatiegegevens naar een enkel ZIP-archief (.zip).</translation>
-    </message>
-    <message>
-        <source>Simulation Results Export</source>
-        <translation>Simulatiegegevens Exporteren</translation>
-    </message>
-</context>
-<context>
-    <name>ScenarioExportDialogue</name>
-    <message>
-        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
-        <translation>Exporteer het geselecteerde stochastische scenario naar een standalone .veragrid-bestand.</translation>
-    </message>
-    <message>
-        <source>VeraGrid (*.veragrid)</source>
-        <translation>VeraGrid (*.veragrid)</translation>
-    </message>
-    <message>
-        <source>VeraGrid Scenario Export</source>
-        <translation>VeraGrid Scenario Exporteren</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteExportDialogue</name>
-    <message>
-        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
-        <translation>Exporteer het actieve circuit naar een VeraGrid SQLite-database (.sqlite).</translation>
-    </message>
-    <message>
-        <source>SQLite Export</source>
-        <translation>SQLite Exporteren</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SqliteImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
-        <translation>Importeer een VeraGrid SQLite-database (.sqlite) in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>SQLite Import</source>
-        <translation>SQLite Importeren</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid SQLite file first.</source>
-        <translation>Selecteer eerst een VeraGrid SQLite-bestand.</translation>
-    </message>
-    <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
-    </message>
-</context>
-<context>
-    <name>SymbolicBlocksImportDialogue</name>
-    <message>
-        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
-        <translation>Importeer symbolische templates uit .vgblock- of .veragrid-bestanden.</translation>
-    </message>
-    <message>
-        <source>Select a symbolic source first.</source>
-        <translation>Selecteer eerst een symbolische bron.</translation>
-    </message>
-    <message>
-        <source>Select symbolic templates</source>
-        <translation>Selecteer symbolische templates</translation>
-    </message>
-    <message>
-        <source>Symbolic Blocks Import</source>
-        <translation>Import Symbolische Blokken</translation>
-    </message>
-    <message>
-        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
-        <translation>Symbolische bronnen (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
-    </message>
-</context>
-<context>
-    <name>UcteImportDialogue</name>
-    <message>
-        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
-        <translation>Importeer een UCTE-netwerkuitwisselbestand (.uct) in VeraGrid.</translation>
-    </message>
-    <message>
-        <source>Select a UCTE file first.</source>
-        <translation>Selecteer eerst een UCTE-bestand.</translation>
-    </message>
-    <message>
-        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
-        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
-    </message>
-    <message>
-        <source>UCTE Import</source>
-        <translation>UCTE Import</translation>
-    </message>
-</context>
-<context>
-    <name>VeraGridImportDialogue</name>
-    <message>
-        <source>Import a VeraGrid or legacy GridCal project.</source>
-        <translation>Importeer een VeraGrid- of legacy GridCal-project.</translation>
-    </message>
-    <message>
-        <source>Select a VeraGrid project first.</source>
-        <translation>Selecteer eerst een VeraGrid-project.</translation>
-    </message>
-    <message>
-        <source>VeraGrid Project Import</source>
-        <translation>VeraGrid Project Import</translation>
-    </message>
-    <message>
-        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
-        <translation>VeraGrid-projecten (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
-    </message>
-</context>
-<context>
-    <name>WindowManager</name>
-    <message>
-        <source>Detach tab</source>
-        <translation>Tabblad loskoppelen</translation>
     </message>
 </context>
 </TS>
