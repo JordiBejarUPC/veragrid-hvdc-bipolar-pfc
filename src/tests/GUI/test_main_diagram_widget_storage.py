@@ -77,6 +77,24 @@ def test_delete_selected_db_table_objects_updates_all_open_diagrams(tmp_path: Pa
     _run_gui_scenario(tmp_path=tmp_path, scenario="delete_db_object")
 
 
+def test_diagram_removal_preserves_circuit_and_invalidates_compiled_arrays(tmp_path: Path) -> None:
+    """Keep diagram-only deletion separate and clear arrays after replacement.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="diagram_removal_and_compiled_arrays")
+
+
+def test_diagram_confirmation_ignores_replaced_project(tmp_path: Path) -> None:
+    """Do not remove diagrams selected before a project replacement.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="diagram_confirmation_project_change")
+
+
 def test_activate_scenario_does_not_create_schematic_when_scenario_has_no_diagrams(tmp_path: Path) -> None:
     """
     Verify activating a scenario with no stored diagrams leaves the GUI diagram-free.
@@ -91,6 +109,15 @@ def test_map_sources_survive_project_replacement(tmp_path: Path) -> None:
     :return: None.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="map_sources_survive_project_replacement")
+
+
+def test_replacement_guard_and_selection_model_cleanup(tmp_path: Path) -> None:
+    """Protect the circuit during a file operation and release replaced models.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="replacement_and_selection_cleanup")
 
 
 def test_toolbar_selection_stays_with_original_diagram(tmp_path: Path) -> None:

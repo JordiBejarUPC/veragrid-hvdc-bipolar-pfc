@@ -114,14 +114,19 @@ def cleanup_qt_widgets(qt_app: object) -> object:
 
     yield
 
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
     app.processEvents()
 
-    for widget in list(app.topLevelWidgets()):
-        if shiboken6.isValid(widget):
-            widget.close()
-            widget.deleteLater()
-        else:
-            pass
+    # Close owners before their floating children so owner close handlers still see valid controls.
+    root_pass: bool
+    for root_pass in (True, False):
+        widget: QtWidgets.QWidget
+        for widget in list(app.topLevelWidgets()):
+            if shiboken6.isValid(widget) and (widget.parentWidget() is None) == root_pass:
+                widget.close()
+                widget.deleteLater()
+            else:
+                pass
 
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
     app.processEvents()

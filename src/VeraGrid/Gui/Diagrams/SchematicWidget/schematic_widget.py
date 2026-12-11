@@ -8,7 +8,6 @@ import os
 import math
 import numpy as np
 import networkx as nx
-import shiboken6
 from sklearn.cluster import DBSCAN
 from typing import Any, List, Set, Dict, Union, Tuple, TYPE_CHECKING, Iterable, TypeVar
 from collections.abc import Callable
@@ -97,7 +96,8 @@ from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.ui_schematic_widget import Ui_SchematicWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_palette import SchematicPaletteWidget
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available, delete_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import (exec_dialog_safely, is_dialog_available, delete_dialog_safely,
+                                           is_qt_object_available)
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
@@ -791,7 +791,7 @@ class CustomGraphicsView(QGraphicsView):
         """Restore the existing selection after Qt completes a right-click."""
         super().mouseReleaseEvent(event)
         for item in self._canvas_press_selection:
-            if shiboken6.isValid(item):
+            if is_qt_object_available(item):
                 item.setSelected(True)
             else:
                 pass
@@ -2745,7 +2745,7 @@ class SchematicWidget(BaseDiagramWidget):
         """
         if self._saved_viewport_update_mode is None:
             pass
-        elif shiboken6.isValid(self.editor_graphics_view):
+        elif is_qt_object_available(self.editor_graphics_view):
             self.editor_graphics_view.setViewportUpdateMode(self._saved_viewport_update_mode)
             self._saved_viewport_update_mode = None
         else:
@@ -2775,7 +2775,7 @@ class SchematicWidget(BaseDiagramWidget):
         """
         Refresh terminal-hosted branch callbacks after the scene graph has settled.
         """
-        if not shiboken6.isValid(self) or not shiboken6.isValid(self.editor_graphics_view):
+        if not is_qt_object_available(self) or not is_qt_object_available(self.editor_graphics_view):
             return
         else:
             pass
@@ -2789,15 +2789,15 @@ class SchematicWidget(BaseDiagramWidget):
                 graphics_dict = self.graphics_manager.get_device_type_dict(device_type=category)
 
                 for idtag, graphic in graphics_dict.items():
-                    if shiboken6.isValid(graphic):
+                    if is_qt_object_available(graphic):
                         terminal = graphic.get_terminal()
-                        if shiboken6.isValid(terminal):
+                        if is_qt_object_available(terminal):
                             terminal.update()
                             terminal.process_callbacks(terminal.scenePos())
                             graphic.auto_assign_branch_slots()
 
                             for branch_graphic in graphic.get_associated_branch_graphics():
-                                if shiboken6.isValid(branch_graphic):
+                                if is_qt_object_available(branch_graphic):
                                     branch_graphics_to_refresh.add(branch_graphic)
                                 else:
                                     pass
@@ -2811,7 +2811,7 @@ class SchematicWidget(BaseDiagramWidget):
             self._is_batch_refreshing_branches = False
 
             for branch_graphic in branch_graphics_to_refresh:
-                if shiboken6.isValid(branch_graphic):
+                if is_qt_object_available(branch_graphic):
                     branch_graphic.upgrade_legacy_layout_from_diagram()
                     branch_graphic.load_route_points_from_diagram()
                     branch_graphic.redraw()
@@ -2847,7 +2847,7 @@ class SchematicWidget(BaseDiagramWidget):
         :return: None.
         """
         for source, target, line, offset in self._overview_connections:
-            if shiboken6.isValid(source) and shiboken6.isValid(target) and shiboken6.isValid(line):
+            if is_qt_object_available(source) and is_qt_object_available(target) and is_qt_object_available(line):
                 start: QPointF = source.sceneBoundingRect().center()
                 end: QPointF = target.sceneBoundingRect().center()
                 # Bus widgets include labels and controls; branches attach to the electrical terminal.
@@ -2965,7 +2965,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         # Replace the previous projected connections after group membership changes.
         for _, _, line, _ in self._overview_connections:
-            if shiboken6.isValid(line):
+            if is_qt_object_available(line):
                 self.diagram_scene.removeItem(line)
             else:
                 pass
@@ -3550,7 +3550,7 @@ class SchematicWidget(BaseDiagramWidget):
         else:
             dialog: GroupingDistanceDialog = GroupingDistanceDialog(self)
             if (exec_dialog_safely(dialog=dialog) and is_dialog_available(self) and is_dialog_available(dialog)
-                    and all(shiboken6.isValid(graphic) and graphic.scene() is self.diagram_scene
+                    and all(is_qt_object_available(graphic) and graphic.scene() is self.diagram_scene
                             for _, _, graphic in buses)):
                 distance: float = float(dialog.distance.value())
             else:
@@ -3806,7 +3806,7 @@ class SchematicWidget(BaseDiagramWidget):
         """
         branches: set[LineGraphicTemplateItem] = self._group_branches.get(group.idtag, set())
         for branch in branches:
-            if shiboken6.isValid(branch) and (branch.group_from is not None or branch.group_to is not None):
+            if is_qt_object_available(branch) and (branch.group_from is not None or branch.group_to is not None):
                 branch.redraw()
             else:
                 pass
@@ -6828,7 +6828,7 @@ class SchematicWidget(BaseDiagramWidget):
         for group_graphic in self._group_graphics.values():
             group_graphic.recolour_mode()
         for _, _, line, _ in self._overview_connections:
-            if shiboken6.isValid(line):
+            if is_qt_object_available(line):
                 line.setPen(QPen(QColor(ACTIVE['color']), 2.0))
             else:
                 pass
@@ -7111,7 +7111,7 @@ class SchematicWidget(BaseDiagramWidget):
         overview_lines: list[QGraphicsLineItem] | None = self._overview_connection_branches.get(branch_id, None)
         if overview_lines is not None:
             for line in overview_lines:
-                if shiboken6.isValid(line):
+                if is_qt_object_available(line):
                     line.setPen(pen)
                     line.setToolTip(tooltip)
                 else:

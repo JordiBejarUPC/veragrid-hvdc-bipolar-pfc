@@ -885,7 +885,7 @@ class GridMapWidget(BaseDiagramWidget):
             self._power_import_worker = worker
             worker.signals.succeeded.connect(self.finish_osm_power_import)
             worker.signals.failed.connect(self.fail_osm_power_import)
-            QThreadPool.globalInstance().start(worker)
+            self.gui.diagrams_tab.power_import_pool.start(worker)
             self.gui.show_info_toast(self.tr("Importing OSM power infrastructure…"))
         else:
             self._cleanup_power_import_dialog()
@@ -922,7 +922,10 @@ class GridMapWidget(BaseDiagramWidget):
         :return: None.
         """
         self._power_import_worker = None
-        self.gui.show_error_toast(self.tr("OSM power import failed: ") + message)
+        if self._power_import_circuit is not None:
+            self.gui.show_error_toast(self.tr("OSM power import failed: ") + message)
+        else:
+            pass
 
     def show_power_import_log(self) -> None:
         """Display the last import's assumptions and catalogue matches.
@@ -1677,6 +1680,8 @@ class GridMapWidget(BaseDiagramWidget):
         Stop map-specific background work before widget destruction.
         """
         self._device_size_timer.stop()
+        self._power_import_circuit = None
+        self._power_import_diagram = None
         if self.map.tile_src.shutdown():
             pass
         else:

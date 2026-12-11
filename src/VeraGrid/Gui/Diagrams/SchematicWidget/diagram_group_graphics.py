@@ -10,7 +10,10 @@ from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsSce
                                QGraphicsSceneMouseEvent, QGraphicsTextItem, QMenu, QColorDialog, QInputDialog)
 from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE
 from VeraGrid.Gui.gui_functions import add_menu_entry
+from VeraGrid.Gui.dialog_lifecycle import delete_qt_object_later, is_scene_item_available
 from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
+from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
@@ -143,6 +146,18 @@ class DiagramGroupGraphic(QGraphicsEllipseItem):
             pass
         return super().itemChange(change, value)
 
+    def is_current_in_diagram(self, diagram: SchematicDiagram, circuit: MultiCircuit) -> bool:
+        """Check that this group still belongs to the original live diagram.
+
+        :param diagram: Diagram captured before a nested event loop.
+        :param circuit: Circuit captured before a nested event loop.
+        :return: Whether actions may still update this group.
+        """
+        if is_scene_item_available(self, self.editor):
+            return self.editor.diagram is diagram and self.editor.circuit is circuit and self.group in diagram.groups
+        else:
+            return False
+
     def contextMenuEvent(self, event: QGraphicsSceneContextMenuEvent) -> None:
         """Offer ungrouping and creation of a separate schematic."""
         selected_groups: int = sum(1 for graphic in self.editor._group_graphics.values()
@@ -152,7 +167,10 @@ class DiagramGroupGraphic(QGraphicsEllipseItem):
             return
         else:
             pass
-        menu: QMenu = QMenu()
+        editor: SchematicWidget = self.editor
+        diagram: SchematicDiagram = editor.diagram
+        circuit: MultiCircuit = editor.circuit
+        menu: QMenu = QMenu(editor)
         rename_action = add_menu_entry(menu=menu, text=self.editor.tr('Rename'),
                                        icon_path=':/Icons/icons/schematic_group_rename.png')
         color_action = add_menu_entry(menu=menu, text=self.editor.tr('Change colour'),
@@ -164,27 +182,32 @@ class DiagramGroupGraphic(QGraphicsEllipseItem):
         ungroup_action = add_menu_entry(menu=menu, text=self.editor.tr('Ungroup'),
                                         icon_path=':/Icons/icons/schematic_ungroup.png')
         chosen = menu.exec(event.screenPos())
-        if chosen == rename_action:
+        delete_qt_object_later(menu)
+        if not self.is_current_in_diagram(diagram, circuit):
+            return
+        else:
+            pass
+        if chosen is rename_action:
             name, accepted = QInputDialog.getText(self.editor, self.editor.tr('Rename group'),
                                                   self.editor.tr('Group name:'), text=self.group.name)
-            if accepted and name.strip():
+            if accepted and name.strip() and self.is_current_in_diagram(diagram, circuit):
                 self.group.name = name.strip()
                 self.refresh_label()
             else:
                 pass
-        elif chosen == color_action:
+        elif chosen is color_action:
             color: QColor = QColorDialog.getColor(self.brush().color(), self.editor, self.editor.tr('Group colour'))
-            if color.isValid():
+            if color.isValid() and self.is_current_in_diagram(diagram, circuit):
                 self.group.color = color.name(QColor.NameFormat.HexRgb)
                 self.recolour_mode()
             else:
                 pass
-        elif chosen == theme_action:
+        elif chosen is theme_action:
             self.group.color = None
             self.recolour_mode()
-        elif chosen == diagram_action:
+        elif chosen is diagram_action:
             self.editor.new_schematic_from_group(self.group)
-        elif chosen == ungroup_action:
+        elif chosen is ungroup_action:
             self.editor.expand_diagram_group(self.group, remove=True)
         else:
             pass

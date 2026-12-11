@@ -1087,7 +1087,10 @@ class DataBaseTabWidget(QtWidgets.QWidget):
 
             if did_reduce and reduced_grid is not None:
 
-                self.main_gui.set_circuit(grid=reduced_grid, create_diagram=True)
+                if not self.main_gui.set_circuit(grid=reduced_grid, create_diagram=True):
+                    return
+                else:
+                    pass
 
                 # update the view
                 self.view_objects_data()
@@ -1147,7 +1150,10 @@ class DataBaseTabWidget(QtWidgets.QWidget):
                 delete_dialog_safely(dialog=grid_reduction_dialogue)
 
             if did_reduce and reduced_grid is not None:
-                self.main_gui.set_circuit(grid=reduced_grid, create_diagram=True)
+                if not self.main_gui.set_circuit(grid=reduced_grid, create_diagram=True):
+                    return
+                else:
+                    pass
                 self.main_gui.show_info_toast("Done!")
 
                 if reduction_logger.has_logs():
@@ -2594,11 +2600,13 @@ class DataBaseTabWidget(QtWidgets.QWidget):
                     buses_to_delete.append(bus)
                     buses_to_delete_idx.append(r)
 
-        # delete_with_dialogue the grphics from all diagrams
-        self.main_gui.diagrams_tab.delete_from_all_diagrams(elements=buses_to_delete)
-
         for elm in buses_to_delete:
-            logger.add_info("Deleted " + str(elm.device_type.value), elm.name)
+            if not self.main_gui.circuit.get_element_deletion_blockers(elm):
+                self.main_gui.diagrams_tab.delete_from_all_diagrams(elements=[elm])
+                self.main_gui.circuit.delete_element(obj=elm)
+                logger.add_info("Deleted " + str(elm.device_type.value), elm.name)
+            else:
+                pass
 
         # search other elements to delete_with_dialogue
         for dev_lst in [self.main_gui.circuit.lines,
@@ -2612,11 +2620,18 @@ class DataBaseTabWidget(QtWidgets.QWidget):
                         self.main_gui.circuit.get_batteries(),
                         self.main_gui.circuit.get_static_generators()]:
 
-            for elm in dev_lst:
+            for elm in list(dev_lst):
                 if not elm.active and not np.any(elm.active_prof.toarray()):
-                    self.main_gui.diagrams_tab.delete_from_all_diagrams(elements=[elm])
-                    logger.add_info("Deleted " + str(elm.device_type.value), elm.name)
+                    if not self.main_gui.circuit.get_element_deletion_blockers(elm):
+                        self.main_gui.diagrams_tab.delete_from_all_diagrams(elements=[elm])
+                        self.main_gui.circuit.delete_element(obj=elm)
+                        logger.add_info("Deleted " + str(elm.device_type.value), elm.name)
+                    else:
+                        pass
+                else:
+                    pass
 
+        self.main_gui.diagrams_tab.remove_dead_graphics_from_all_diagrams()
         return logger
 
     def clean_database(self):

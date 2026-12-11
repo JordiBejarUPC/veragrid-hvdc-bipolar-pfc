@@ -2253,7 +2253,7 @@ def test_virtual_group_context_menu_navigates_to_source(qt_app: QtWidgets.QAppli
 class _DisposeVirtualMenuDriver:
     """Dispose the owning schematic while its virtual-node menu is open."""
 
-    __slots__ = ('widget',)
+    __slots__ = ('widget', 'found')
 
     def __init__(self, widget: SchematicWidget) -> None:
         """Store the schematic to dispose.
@@ -2262,6 +2262,7 @@ class _DisposeVirtualMenuDriver:
         :return: None.
         """
         self.widget: SchematicWidget = widget
+        self.found: bool = False
 
     def dispose_and_select(self) -> None:
         """Clear the scene before choosing an action from its open menu.
@@ -2270,6 +2271,7 @@ class _DisposeVirtualMenuDriver:
         """
         menu: QtWidgets.QWidget | None = QtWidgets.QApplication.activePopupWidget()
         if isinstance(menu, QtWidgets.QMenu):
+            self.found = True
             self.widget.prepare_to_delete()
             QtTest.QTest.mouseClick(menu, QtCore.Qt.MouseButton.LeftButton,
                                     pos=menu.actionGeometry(menu.actions()[0]).center())
@@ -2326,6 +2328,122 @@ def test_virtual_menu_survives_diagram_disposal() -> None:
         raise AssertionError('Virtual-node menu lifecycle subprocess timed out')
     else:
         assert process.exitcode == 0, f'Virtual-node menu lifecycle process exited with {process.exitcode}'
+
+
+class _DisposeGroupRenameDriver:
+    """Clear the scene while the group rename dialog is active."""
+
+    __slots__ = ('widget', 'found')
+
+    def __init__(self, widget: SchematicWidget) -> None:
+        """Store the diagram whose group is being renamed.
+
+        :param widget: Diagram containing the group.
+        :return: None.
+        """
+        self.widget: SchematicWidget = widget
+        self.found: bool = False
+
+    def select_rename(self) -> None:
+        """Choose Rename and schedule disposal inside the dialog's event loop.
+
+        :return: None.
+        """
+        menu: QtWidgets.QWidget | None = QtWidgets.QApplication.activePopupWidget()
+        if isinstance(menu, QtWidgets.QMenu):
+            QtCore.QTimer.singleShot(0, self.dispose_and_accept)
+            QtTest.QTest.mouseClick(menu, QtCore.Qt.MouseButton.LeftButton,
+                                    pos=menu.actionGeometry(menu.actions()[0]).center())
+        else:
+            pass
+
+    def dispose_and_accept(self) -> None:
+        """Destroy the group and accept a changed name.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QInputDialog):
+            self.found = True
+            self.widget.prepare_to_delete()
+            dialog.setTextValue('stale name')
+            dialog.accept()
+        else:
+            pass
+
+
+def run_group_menu_disposal(during_dialog: bool = False) -> None:
+    """Discard a group menu action after its scene has been cleared.
+
+    :param during_dialog: Dispose during the rename dialog instead of the menu.
+    :return: None.
+    """
+    faulthandler.enable()
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = grid.add_bus(Bus(name='inside'))
+    diagram: SchematicDiagram = SchematicDiagram(name='group')
+    diagram.update_graphic_location(api_object=bus, x=100, y=100, w=180, h=40)
+    group: DiagramGroup = DiagramGroup(name='area', bus_ids=[bus.idtag], x=250, y=100)
+    diagram.add_group(group)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    widget.center_nodes()
+    app.processEvents()
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    point: QtCore.QPoint = view.mapFromScene(QtCore.QPointF(group.x, group.y))
+    event: QtGui.QContextMenuEvent = QtGui.QContextMenuEvent(QtGui.QContextMenuEvent.Reason.Mouse,
+                                                             point, view.viewport().mapToGlobal(point))
+    if during_dialog:
+        rename_driver: _DisposeGroupRenameDriver = _DisposeGroupRenameDriver(widget)
+        QtCore.QTimer.singleShot(0, rename_driver.select_rename)
+    else:
+        menu_driver: _DisposeVirtualMenuDriver = _DisposeVirtualMenuDriver(widget)
+        QtCore.QTimer.singleShot(0, menu_driver.dispose_and_select)
+    QtWidgets.QApplication.sendEvent(view.viewport(), event)
+    if during_dialog:
+        assert rename_driver.found
+    else:
+        assert menu_driver.found
+    assert group.name == 'area'
+    widget.close()
+    widget.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def test_group_menu_survives_diagram_disposal() -> None:
+    """Detect stale group actions and native crashes in a subprocess.
+
+    :return: None.
+    """
+    context: multiprocessing.context.BaseContext = multiprocessing.get_context('spawn')
+    process: multiprocessing.Process = context.Process(target=run_group_menu_disposal)
+    process.start()
+    process.join(45.0)
+    if process.is_alive():
+        process.terminate()
+        process.join(5.0)
+        raise AssertionError('Group menu lifecycle subprocess timed out')
+    else:
+        assert process.exitcode == 0, f'Group menu lifecycle process exited with {process.exitcode}'
+
+
+def test_group_rename_survives_diagram_disposal() -> None:
+    """Ignore an accepted rename after the owning scene is destroyed.
+
+    :return: None.
+    """
+    context: multiprocessing.context.BaseContext = multiprocessing.get_context('spawn')
+    process: multiprocessing.Process = context.Process(target=run_group_menu_disposal, args=(True,))
+    process.start()
+    process.join(45.0)
+    if process.is_alive():
+        process.terminate()
+        process.join(5.0)
+        raise AssertionError('Group rename lifecycle subprocess timed out')
+    else:
+        assert process.exitcode == 0, f'Group rename lifecycle process exited with {process.exitcode}'
 
 
 def test_group_detail_uses_one_virtual_node_for_external_group(qt_app: QtWidgets.QApplication) -> None:

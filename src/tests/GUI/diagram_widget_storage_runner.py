@@ -13,6 +13,7 @@ from pathlib import Path
 from types import FrameType
 import pandas as pd
 import numpy as np
+import shiboken6
 
 from PySide6 import QtCore, QtDesigner, QtGui, QtTest, QtWidgets
 
@@ -24,7 +25,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow, ObjectSelectWindow
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
-from VeraGridEngine.enumerations import DeviceType, SimulationTypes
+from VeraGridEngine.enumerations import DeviceType, SimulationTypes, DynamicSimulationMode
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis_driver import LinearAnalysisDriver
 from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
@@ -37,6 +38,117 @@ from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
 from VeraGrid.Gui.general_dialogues import CheckListDialogue, LogsDialogue
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.substation_graphic_item import SubstationGraphicItem
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.voltage_level_graphic_item import VoltageLevelGraphicItem
+from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorTab
+from VeraGrid.Gui.CompiledArraysWindow.compiled_arrays_window_gui import CompiledArraysWindow
+
+
+class BlockingImportTask(QtCore.QRunnable):
+    """Keep the import pool busy until the lifecycle test releases it."""
+
+    __slots__ = ('started', 'release_task')
+
+    def __init__(self) -> None:
+        """Create synchronization gates for the worker.
+
+        :return: None.
+        """
+        QtCore.QRunnable.__init__(self)
+        self.started: QtCore.QSemaphore = QtCore.QSemaphore()
+        self.release_task: QtCore.QSemaphore = QtCore.QSemaphore()
+
+    def run(self) -> None:
+        """Block until the test permits the worker to finish.
+
+        :return: None.
+        """
+        self.started.release()
+        self.release_task.acquire()
+
+
+class RejectReplacementQuestion:
+    """Reject the unsaved-editor confirmation during project replacement."""
+
+    __slots__ = ()
+
+    def reject(self) -> None:
+        """Select No in the active confirmation.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QMessageBox):
+            button: QtWidgets.QAbstractButton | None = dialog.button(QtWidgets.QMessageBox.StandardButton.No)
+            if button is not None:
+                button.click()
+            else:
+                pass
+        else:
+            pass
+
+
+class ReplaceProjectDuringConfirmation:
+    """Change the active circuit while a confirmation is open."""
+
+    __slots__ = ('gui', 'replacement')
+
+    def __init__(self, gui: VeraGridMainGUI, replacement: vge.MultiCircuit) -> None:
+        """Retain the window and replacement circuit.
+
+        :param gui: Main window displaying the confirmation.
+        :param replacement: Circuit to activate before accepting.
+        :return: None.
+        """
+        self.gui: VeraGridMainGUI = gui
+        self.replacement: vge.MultiCircuit = replacement
+
+    def accept(self) -> None:
+        """Replace the circuit and accept the pending confirmation.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QMessageBox):
+            self.gui.circuit = self.replacement
+            button: QtWidgets.QAbstractButton | None = dialog.button(QtWidgets.QMessageBox.StandardButton.Yes)
+            if button is not None:
+                button.click()
+            else:
+                pass
+        else:
+            pass
+
+
+class RejectEditorOnExit:
+    """Accept application exit, then keep the unsaved editor open."""
+
+    __slots__ = ('count',)
+
+    def __init__(self) -> None:
+        """Initialize the confirmation counter.
+
+        :return: None.
+        """
+        self.count: int = 0
+
+    def respond(self) -> None:
+        """Answer the exit prompt and then reject the editor close prompt.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QMessageBox):
+            self.count += 1
+            if self.count == 1:
+                button: QtWidgets.QAbstractButton | None = dialog.button(QtWidgets.QMessageBox.StandardButton.Yes)
+                QtCore.QTimer.singleShot(0, self.respond)
+            else:
+                button = dialog.button(QtWidgets.QMessageBox.StandardButton.No)
+            if button is not None:
+                button.click()
+            else:
+                pass
+        else:
+            pass
 
 
 class ColourTrace:
@@ -231,6 +343,65 @@ def _scenario_delete_db_object(tmp_path: Path) -> None:
     assert all(widget.diagram.query_point(line_to_delete) is None for widget in gui.diagrams_tab.diagram_widgets_list)
 
 
+def _scenario_diagram_removal_and_compiled_arrays() -> None:
+    """Keep circuit devices on diagram removal and invalidate previous arrays.
+
+    :return: None.
+    """
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: VeraGridMainGUI = _build_main_gui()
+    grid: vge.MultiCircuit
+    line: vge.Line
+    grid, line = _build_grid_with_two_schematic_diagrams()
+    gui.circuit = grid
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    gui.diagrams_tab.delete_from_all_diagrams([line])
+    assert line in grid.lines
+    assert all(widget.diagram.query_point(line) is None for widget in gui.diagrams_tab.diagram_widgets_list)
+    gui.open_compiled_arrays_window()
+    window: CompiledArraysWindow | None = gui.compiled_arrays_window
+    assert window is not None
+    window.recompile_circuits_for_display()
+    assert window.compiled_arrays is not None and window.compiled_arrays.grid is grid
+    line.active = False
+    second_line: vge.Line = grid.add_line(vge.Line(name='inactive', bus_from=line.bus_from, bus_to=line.bus_to))
+    second_line.active = False
+    gui.database_tab.delete_shit(min_island=0)
+    assert len(grid.lines) == 0
+    replacement: vge.MultiCircuit = vge.MultiCircuit()
+    gui.circuit = replacement
+    assert window.compiled_arrays is None
+    assert window.ui.simulationDataStructureTableView.model() is None
+    gui.stop_all_threads()
+    gui.deleteLater()
+    app.processEvents()
+
+
+def _scenario_diagram_confirmation_project_change() -> None:
+    """Ignore a diagram deletion confirmed after the active circuit changed.
+
+    :return: None.
+    """
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: VeraGridMainGUI = _build_main_gui()
+    grid: vge.MultiCircuit
+    line: vge.Line
+    grid, line = _build_grid_with_two_schematic_diagrams()
+    gui.circuit = grid
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    _select_view_row(gui.diagrams_tab.ui.diagramsTreeView, 0)
+    replacement: vge.MultiCircuit = vge.MultiCircuit()
+    driver: ReplaceProjectDuringConfirmation = ReplaceProjectDuringConfirmation(gui, replacement)
+    QtCore.QTimer.singleShot(0, driver.accept)
+    gui.diagrams_tab.remove_diagram()
+    assert gui.circuit is replacement
+    assert len(grid.diagrams) == 2
+    assert line in grid.lines
+    gui.stop_all_threads()
+    gui.deleteLater()
+    app.processEvents()
+
+
 def _scenario_activate_scenario_without_diagrams() -> None:
     """
     Run the scenario-activation regression where no schematic should be auto-created.
@@ -283,6 +454,63 @@ def _scenario_activate_scenario_without_diagrams() -> None:
     assert len(gui.circuit.diagrams) == 0
     assert len(gui.diagrams_tab.diagram_widgets_list) == 0
     assert gui.diagrams_tab.ui.diagramsTreeView.model() is None
+
+
+def _scenario_replacement_and_selection_cleanup() -> None:
+    """Keep the old circuit when replacement is blocked and release old models.
+
+    :return: None.
+    """
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: VeraGridMainGUI = _build_main_gui()
+    old_circuit: vge.MultiCircuit = gui.circuit
+    first_bus: vge.Bus = old_circuit.add_bus(vge.Bus(name='first'))
+    second_bus: vge.Bus = old_circuit.add_bus(vge.Bus(name='second'))
+    gui.diagrams_tab.add_complete_bus_branch_diagram()
+    diagram: SchematicWidget | GridMapWidget = gui.diagrams_tab.diagram_widgets_list[0]
+    assert isinstance(diagram, SchematicWidget)
+    diagram.set_editor_model(first_bus)
+    previous_model: QtCore.QAbstractItemModel | None = diagram.object_editor_table.model()
+    assert previous_model is not None
+    diagram.set_editor_model(second_bus)
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    assert not shiboken6.isValid(previous_model)
+    gui.stuff_running_now.append(SimulationTypes.FileSave)
+    replacement: vge.MultiCircuit = vge.MultiCircuit()
+    assert not gui.set_circuit(replacement)
+    assert gui.circuit is old_circuit
+    gui.stuff_running_now.remove(SimulationTypes.FileSave)
+    load: vge.Load = vge.Load(name='editable load')
+    old_circuit.add_load(bus=first_bus, api_obj=load)
+    page: DynamicEditorTab | None = gui.dynamic_editor_workspace.open_dynamic_editor_for(
+        load, old_circuit, preferred_mode=DynamicSimulationMode.RMS)
+    assert page is not None and page.editor is not None
+    page.editor.has_unapplied_changes = True
+    rejection: RejectReplacementQuestion = RejectReplacementQuestion()
+    QtCore.QTimer.singleShot(0, rejection.reject)
+    assert not gui.set_circuit(replacement)
+    assert gui.circuit is old_circuit
+    assert page.editor is not None
+    exit_rejection: RejectEditorOnExit = RejectEditorOnExit()
+    QtCore.QTimer.singleShot(0, exit_rejection.respond)
+    assert not gui.close()
+    assert exit_rejection.count == 2
+    assert page.editor is not None and gui.circuit is old_circuit
+    page.editor.has_unapplied_changes = False
+    assert gui.set_circuit(replacement)
+    assert gui.circuit is replacement
+    task: BlockingImportTask = BlockingImportTask()
+    gui.diagrams_tab.power_import_pool.start(task)
+    try:
+        assert task.started.tryAcquire(1, 2000)
+        assert not gui.close()
+        assert not gui.diagrams_tab.tile_sources[0]._shutdown
+        assert not gui.diagrams_tab.stop_all_threads()
+    finally:
+        task.release_task.release()
+    assert gui.stop_all_threads()
+    gui.deleteLater()
+    app.processEvents()
 
 
 def _scenario_map_sources_survive_project_replacement() -> None:
@@ -1160,10 +1388,16 @@ def main() -> None:
         _scenario_remove_non_active_diagram(tmp_path=tmp_path)
     elif scenario == "delete_db_object":
         _scenario_delete_db_object(tmp_path=tmp_path)
+    elif scenario == "diagram_removal_and_compiled_arrays":
+        _scenario_diagram_removal_and_compiled_arrays()
+    elif scenario == "diagram_confirmation_project_change":
+        _scenario_diagram_confirmation_project_change()
     elif scenario == "activate_scenario_without_diagrams":
         _scenario_activate_scenario_without_diagrams()
     elif scenario == "map_sources_survive_project_replacement":
         _scenario_map_sources_survive_project_replacement()
+    elif scenario == "replacement_and_selection_cleanup":
+        _scenario_replacement_and_selection_cleanup()
     elif scenario == "toolbar_selects_original_diagram":
         _scenario_toolbar_selects_original_diagram()
     elif scenario == "map_toolbar":

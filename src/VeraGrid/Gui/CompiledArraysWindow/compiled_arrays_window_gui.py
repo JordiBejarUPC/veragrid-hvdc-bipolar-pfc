@@ -61,6 +61,17 @@ class CompiledArraysWindow(QtWidgets.QDialog):
         self.ui.compiled_arrays_step_slider.setValue(-1)
         self.update_compiled_arrays_time_slider_texts()
 
+    def invalidate_circuit(self) -> None:
+        """Discard arrays and selections belonging to the previous circuit.
+
+        :return: None.
+        """
+        self.compiled_arrays = None
+        self.ui.simulationDataStructureTableView.setModel(None)
+        self.ui.simulation_data_island_comboBox.clear()
+        self.ui.simulationDataStructuresTreeView.clearSelection()
+        self.setup_time_slider()
+
     def recompile_circuits_for_display(self, clear_table: bool = True) -> None:
         """Compile the current circuit using the MainWindow simulation options.
 

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+from contextlib import closing
 from typing import Dict
 import sqlite3
 import json
@@ -107,7 +108,7 @@ def is_pandapower_sqlite(file_path):
     """
     if PANDAPOWER_AVAILABLE:
         try:
-            with sqlite3.connect(file_path) as conn:
+            with closing(sqlite3.connect(file_path)) as conn, conn:
                 cursor = conn.cursor()
                 cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
                 tables = {row[0] for row in cursor.fetchall()}
@@ -146,7 +147,7 @@ def tolerant_from_pandapower_sqlite(file_path: str):
     try:
         return from_sqlite(file_path)
     except (KeyError, TypeError):
-        with sqlite3.connect(file_path) as conn:
+        with closing(sqlite3.connect(file_path)) as conn, conn:
             cursor = conn.cursor()
             cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
             dodfs = dict()

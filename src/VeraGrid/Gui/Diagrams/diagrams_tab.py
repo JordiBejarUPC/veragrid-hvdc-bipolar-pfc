@@ -10,7 +10,6 @@ from typing import Any, Dict, Iterable, List, TYPE_CHECKING, Tuple, Union
 
 import networkx as nx
 import numpy as np
-import shiboken6
 from PySide6 import QtGui, QtWidgets, QtCore
 
 import VeraGridEngine.Devices.Diagrams.palettes as palettes
@@ -42,6 +41,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (should_
                                                                          apply_initial_auto_layout_to_diagram)
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
+from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.SchematicWidget.diagram_bus_selection_dialogue import DiagramBusSelectorDialogue
 from VeraGrid.Gui.Diagrams.diagrams_model import DiagramsTreeModel
 from VeraGrid.Gui.messages import yes_no_question, error_msg, info_msg, warning_msg
@@ -53,7 +53,8 @@ from VeraGrid.Gui.Diagrams.MapWidget.Substation.substation_graphic_item import S
 from VeraGrid.Gui.ShortCircuitEditor.short_circuit_selector import ShortCircuitSelector
 from VeraGrid.Gui.general_dialogues import (CheckListDialogue, StartEndSelectionDialogue,
                                             InputNumberDialogue)
-from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
+from VeraGrid.Gui.dialog_lifecycle import (delete_dialog_safely, exec_dialog_safely, is_dialog_available,
+                                           is_qt_object_available)
 from VeraGrid.Gui.i18n import translate_tree_label
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, SIMULATION_ICONS_DICT
 from VeraGrid.Gui.Diagrams.diagrams_tab_ui import Ui_DiagramsTabWidget
@@ -221,6 +222,7 @@ class DiagramsTabWidget(QtWidgets.QWidget):
         # map tile sources
         self.tile_sources: List[Tiles] = create_map_tile_sources(cache_dir=tiles_path())
         self._retired_tile_sources: List[Tiles] = list()
+        self.power_import_pool: QtCore.QThreadPool = QtCore.QThreadPool(self)
         self.tile_index_dict = {tile.tile_set_name: i for i, tile in enumerate(self.tile_sources)}
         self.tile_name_dict = {tile.tile_set_name: tile for tile in self.tile_sources}
         # Restore the corresponding keyless palette for diagrams saved with CARTO.
@@ -383,7 +385,11 @@ class DiagramsTabWidget(QtWidgets.QWidget):
 
         :return: ``True`` when every diagram worker has stopped.
         """
-        return self.shutdown_tile_sources()
+        imports_stopped: bool = self.power_import_pool.waitForDone(5000)
+        if imports_stopped:
+            return self.shutdown_tile_sources()
+        else:
+            return False
 
     def get_current_objects_model_view(self) -> ObjectModelFilterProxy | None:
         """
@@ -1494,9 +1500,29 @@ class DiagramsTabWidget(QtWidgets.QWidget):
         else:
             question = f"Are you sure that you want to delete {len(selected_items)} selected items?"
 
+        original_circuit: MultiCircuit = self.main_gui.circuit
+        original_diagrams: set[dev.BaseDiagram] = set(original_circuit.diagrams.get_all_diagrams())
+        original_folders: set[dev.DiagramFolder] = set(original_circuit.diagrams.get_all_folders())
+        selected_folder_contents: list[tuple[dev.DiagramFolder, set[dev.BaseDiagram], set[dev.DiagramFolder]]] = list()
+        for item in selected_items:
+            if isinstance(item, dev.DiagramFolder):
+                selected_folder_contents.append((item, set(item.get_all_diagrams()), set(item.get_all_folders())))
+            else:
+                pass
         ok = yes_no_question(question, self.tr("Remove diagram"))
         if not ok:
             return
+        elif (self.main_gui.circuit is not original_circuit
+              or set(original_circuit.diagrams.get_all_diagrams()) != original_diagrams
+              or set(original_circuit.diagrams.get_all_folders()) != original_folders):
+            return
+        else:
+            pass
+        for folder, diagrams, folders in selected_folder_contents:
+            if set(folder.get_all_diagrams()) != diagrams or set(folder.get_all_folders()) != folders:
+                return
+            else:
+                pass
 
         diagrams_to_delete = set()
         folders_to_delete = set()
@@ -2287,10 +2313,9 @@ class DiagramsTabWidget(QtWidgets.QWidget):
         :return:
         """
         for diagram_widget in self.diagram_widgets_list:
-            if isinstance(diagram_widget, SchematicWidget):
+            if isinstance(diagram_widget, (SchematicWidget, GridMapWidget)):
                 diagram_widget.delete_diagram_elements(elements)
-
-            elif isinstance(diagram_widget, GridMapWidget):
+            else:
                 pass
 
     def remove_dead_graphics_from_all_diagrams(self) -> None:
@@ -2326,11 +2351,11 @@ class DiagramsTabWidget(QtWidgets.QWidget):
                 stale_idtags = [idtag for idtag in list(graphics_dict.keys()) if idtag not in live_idtags]
 
             for idtag in stale_idtags:
-                graphic_object: object | None = graphics_dict.get(idtag, None)
+                graphic_object: ALL_GRAPHICS | None = graphics_dict.get(idtag, None)
 
                 if graphic_object is None:
                     del graphics_dict[idtag]
-                elif shiboken6.isValid(graphic_object):
+                elif is_qt_object_available(graphic_object):
                     del graphics_dict[idtag]
                     try:
                         diagram_widget._remove_from_scene(graphic_object=graphic_object)
@@ -3000,6 +3025,7 @@ class DiagramsTabWidget(QtWidgets.QWidget):
 
             # Activate the new child immediately
             circuit: MultiCircuit = self.main_gui.multiverse.activate_scenario(node.node_id)
+            self.main_gui.invalidate_compiled_arrays()
             self.main_gui.scenario_tree_model.refresh_data()
             self.ui.activeScenarioLabel.setText(f"Current: {circuit.name}")
             self.reload_diagrams_for_active_scenario()
@@ -3243,6 +3269,7 @@ class DiagramsTabWidget(QtWidgets.QWidget):
             pass
 
         circuit: MultiCircuit = self.main_gui.multiverse.activate_scenario(node.node_id)
+        self.main_gui.invalidate_compiled_arrays()
 
         # set the session drivers
         self.main_gui.session.drivers = node.drivers

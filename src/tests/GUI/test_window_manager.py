@@ -7,6 +7,7 @@ from __future__ import annotations
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.Main.window_manager import WindowManager
+from VeraGrid.Gui.dialog_lifecycle import is_qt_object_available, is_scene_item_available, delete_qt_object_later
 
 
 class RefusingDialog(QtWidgets.QDialog):
@@ -23,6 +24,30 @@ class RefusingDialog(QtWidgets.QDialog):
         event.ignore()
 
 
+def test_qt_lifecycle_helpers_handle_deleted_objects(qt_app: QtWidgets.QApplication) -> None:
+    """Check shared validity and deferred-deletion behavior for Qt objects.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    owner: QtWidgets.QWidget = QtWidgets.QWidget()
+    scene: QtWidgets.QGraphicsScene = QtWidgets.QGraphicsScene(owner)
+    item: QtWidgets.QGraphicsRectItem = scene.addRect(0, 0, 10, 10)
+    assert not is_qt_object_available(None)
+    assert is_scene_item_available(item, owner)
+    scene.removeItem(item)
+    assert is_qt_object_available(item)
+    assert not is_scene_item_available(item, owner)
+    scene.addItem(item)
+    scene.clear()
+    assert not is_qt_object_available(item)
+    assert not is_scene_item_available(item, owner)
+    delete_qt_object_later(owner)
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    assert not is_qt_object_available(owner)
+    delete_qt_object_later(owner)
+
+
 def test_window_manager_respects_refused_close(qt_app: QtWidgets.QApplication) -> None:
     """A managed window can prevent shutdown without closing an excluded window.
 
@@ -33,13 +58,17 @@ def test_window_manager_respects_refused_close(qt_app: QtWidgets.QApplication) -
     manager: WindowManager = WindowManager(main_window=parent)
     refusing: RefusingDialog = RefusingDialog(parent)
     excluded: QtWidgets.QDialog = QtWidgets.QDialog(parent)
+    later: QtWidgets.QDialog = QtWidgets.QDialog(parent)
     manager.show(refusing, key='refusing')
     manager.show(excluded, key='excluded', delete_on_close=False)
+    manager.show(later, key='later', delete_on_close=False)
     assert not manager.close_all(exclude=excluded)
     assert refusing.isVisible()
     assert excluded.isVisible()
+    assert later.isVisible()
     refusing.deleteLater()
     excluded.close()
+    later.close()
     parent.close()
 
 

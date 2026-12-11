@@ -5,7 +5,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
-import shiboken6
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QAction, QBrush, QColor, QPen
 from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsTextItem, QGraphicsSceneContextMenuEvent,
@@ -14,7 +13,7 @@ from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsTex
 from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import RoundTerminalItem
 from VeraGrid.Gui.gui_functions import add_menu_entry
-from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
+from VeraGrid.Gui.dialog_lifecycle import is_dialog_available, is_scene_item_available, delete_qt_object_later
 from VeraGridEngine.Devices.Diagrams.diagram_virtual_node import DiagramVirtualNode
 from VeraGridEngine.Devices.Substation.bus import Bus
 
@@ -145,12 +144,9 @@ class VirtualNodeGraphic(QGraphicsEllipseItem):
             chosen = menu.exec(screen_pos)
         else:
             chosen = None
-        if is_dialog_available(menu):
-            menu.deleteLater()
-        else:
-            pass
+        delete_qt_object_later(menu)
         # The menu runs a nested event loop, during which the scene may be destroyed.
-        if shiboken6.isValid(self) and is_dialog_available(self.editor) and self.scene() is not None:
+        if is_scene_item_available(self, self.editor):
             if chosen is not None and chosen == expand_action:
                 self.expand_from_here()
             elif chosen is not None and chosen == new_diagram_action:

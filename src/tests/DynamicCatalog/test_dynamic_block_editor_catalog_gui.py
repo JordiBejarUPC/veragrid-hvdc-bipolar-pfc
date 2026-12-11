@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import shiboken6
 from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor as dynamic_block_editor_module
@@ -379,6 +380,19 @@ def _build_editor(mode: DynamicSimulationMode = DynamicSimulationMode.EMT,
     editor.show()
     editor.activateWindow()
     return editor
+
+
+def test_closed_standalone_editor_releases_native_window() -> None:
+    """Release the native editor after an accepted close.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    editor: DynamicBlockEditorGUI = _build_editor()
+    editor.close()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    application.processEvents()
+    assert not shiboken6.isValid(editor)
 
 
 def _build_catalog_block_item(editor: DynamicBlockEditorGUI,

@@ -8,7 +8,7 @@ from uuid import uuid4
 from PySide6 import QtCore, QtGui
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMainWindow, QDialog, QMenu, QTabBar, QTabWidget, QWidget
-from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
+from VeraGrid.Gui.dialog_lifecycle import is_dialog_available, delete_qt_object_later
 
 
 class DetachedTabWindow(QMainWindow):
@@ -157,17 +157,16 @@ class WindowManager:
         :param exclude: Window to leave open, if any.
         :return: True if all accepted close, False otherwise.
         """
-        all_closed: bool = True
         win: QMainWindow | QDialog
         for win in self.get_all_windows():
             if win is not exclude and is_dialog_available(win):
                 if not win.close():
-                    all_closed = False
+                    return False
                 else:
                     pass
             else:
                 pass
-        return all_closed
+        return True
 
     def show(self,
              win: QMainWindow | QDialog,
@@ -412,7 +411,8 @@ class WindowManager:
             QtCore.QCoreApplication.translate("WindowManager", "Detach tab"),
         )
         chosen: QtGui.QAction | None = menu.exec(tab_bar.mapToGlobal(pos))
-        if chosen is detach_action:
+        if chosen is detach_action and is_dialog_available(widget) and is_dialog_available(tab_bar):
             self.detach_tab(widget)
         else:
             pass
+        delete_qt_object_later(menu)

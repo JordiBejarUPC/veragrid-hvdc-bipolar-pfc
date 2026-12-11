@@ -42,7 +42,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.ui_schematic_widget import Ui_Schemat
 from VeraGrid.Gui.Diagrams.graphics_manager import GraphicsManager, ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionNexusPathItem
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available, delete_qt_object_later
 from VeraGrid.Gui.general_dialogues import DeleteDialogue
 from VeraGrid.Gui.messages import yes_no_question, info_msg, warning_msg
 from VeraGrid.Gui.object_model import ObjectsModel
@@ -910,21 +910,18 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         self.delete_with_dialogue(selected=self.get_selected(),
                                   delete_from_db=delete_from_db)
 
-    def delete_diagram_elements(self, elements: List[ALL_DEV_TYPES]):
+    def delete_diagram_elements(self, elements: List[ALL_DEV_TYPES]) -> None:
         """
-        Delete device from the diagram registry
-        :param elements: list of elements to delete
+        Remove devices from this diagram without deleting them from the circuit.
+        :param elements: Devices whose diagram representations are removed.
+        :return: None.
         """
         for elm in elements:
-            graphic_object: ALL_GRAPHICS | None = self.graphics_manager.delete_device(device=elm)
-
-            # this calls internally to delete_element_utility_function
-            self.remove_element(
-                device=elm,
-                graphic_object=graphic_object
-            )
-
-            self.delete_element_utility_function(elm, graphic_object=graphic_object)
+            graphic_object: ALL_GRAPHICS | None = self.graphics_manager.query(elm=elm)
+            if graphic_object is not None:
+                self.remove_element(device=elm, graphic_object=graphic_object, delete_from_db=False)
+            else:
+                self.delete_element_utility_function(device=elm, propagate=False)
 
     def set_time_index(self, time_index: Union[int, None]):
         """
@@ -1056,6 +1053,7 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         menu: QMenu = QMenu(self)
         self.populate_diagram_context_menu(menu=menu)
         menu.exec(global_position)
+        delete_qt_object_later(menu)
 
     def delete_selected_from_context(self) -> None:
         """Delete the selected graphics from this diagram without deleting database devices."""
@@ -1084,7 +1082,12 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
             error_msg_ptr=self.gui.show_error_toast
         )
 
+        previous_model: QtCore.QAbstractItemModel | None = self.object_editor_table.model()
         self.object_editor_table.setModel(mdl)
+        if previous_model is not None and previous_model.parent() is self.object_editor_table:
+            delete_qt_object_later(previous_model)
+        else:
+            pass
 
     def set_results_to_plot(self, all_threads: List[DRIVER_OBJECTS]):
         """

@@ -1923,6 +1923,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: None.
         """
         super().__init__()
+        if not workspace_embedded:
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        else:
+            pass
 
         self.ui = Ui_BlockEditorWindow()
         self.ui.setupUi(self)

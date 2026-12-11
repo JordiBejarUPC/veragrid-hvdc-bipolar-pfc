@@ -1112,6 +1112,7 @@ class VeraGridMainGUI(QMainWindow):
     @multiverse.setter
     def multiverse(self, val: MultiVerse):
         self._multiverse = val
+        self.invalidate_compiled_arrays()
         self.scenario_tree_model = ScenarioTreeModel(multiverse=val)
         self.diagrams_tab.ui.multiverseTreeView.setModel(self.scenario_tree_model)
         selection_model = self.diagrams_tab.ui.multiverseTreeView.selectionModel()
@@ -1869,6 +1870,16 @@ class VeraGridMainGUI(QMainWindow):
         self.compiled_arrays_window.raise_()
         self.compiled_arrays_window.activateWindow()
 
+    def invalidate_compiled_arrays(self) -> None:
+        """Clear compiled data when the active circuit changes.
+
+        :return: None.
+        """
+        if self.compiled_arrays_window is not None and is_dialog_available(self.compiled_arrays_window):
+            self.compiled_arrays_window.invalidate_circuit()
+        else:
+            pass
+
     def compiled_arrays_window_destroyed(self) -> None:
         """Clear the cached compiled-arrays window after native Qt destruction.
 
@@ -2105,6 +2116,24 @@ class VeraGridMainGUI(QMainWindow):
                     # Just open the file
                     self.open_file_now(filenames=file_names)
 
+    def prepare_circuit_replacement(self) -> bool:
+        """Stop project work and close project-bound editors before replacement.
+
+        :return: Whether replacement may proceed.
+        """
+        if any(operation in self.stuff_running_now for operation in
+               (SimulationTypes.FileOpen, SimulationTypes.FileSave, SimulationTypes.ExportAll)):
+            self.show_warning_toast(self.tr("Wait until file operations finish before replacing the project."))
+            return False
+        else:
+            pass
+        if not self.stop_project_threads():
+            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
+            return False
+        else:
+            pass
+        return self.dynamic_editor_workspace_session.close_all_for_project_replacement(parent=self)
+
     def new_project_now(self, create_default_diagrams: bool = True) -> bool:
         """
         Reset the current GUI state and create one empty project immediately.
@@ -2114,26 +2143,7 @@ class VeraGridMainGUI(QMainWindow):
         :return: ``True`` when the project was replaced; ``False`` when an open
             dynamic editor cancelled the replacement.
         """
-        if any(operation in self.stuff_running_now for operation in
-               (SimulationTypes.FileOpen, SimulationTypes.FileSave, SimulationTypes.ExportAll)):
-            self.show_warning_toast(self.tr("Wait until file operations finish before replacing the project."))
-            return False
-        else:
-            pass
-
-        if self.stop_project_threads():
-            pass
-        else:
-            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
-            return False
-
-        # Dynamic editors retain direct references to their circuit, devices,
-        # symbolic blocks and working copies. Close the complete detachable
-        # workspace family before invalidating those project-owned objects.
-        dynamic_editors_closed: bool = self.dynamic_editor_workspace_session.close_all_for_project_replacement(
-            parent=self,
-        )
-        if dynamic_editors_closed:
+        if self.prepare_circuit_replacement():
             pass
         else:
             return False
@@ -3644,14 +3654,18 @@ class VeraGridMainGUI(QMainWindow):
             save_catalogue(fname=filename, grid=self.circuit)
             self.show_info_toast(self.tr("Catalogue saved!"))
 
-    def set_circuit(self, grid: MultiCircuit, create_diagram: bool = True) -> None:
+    def set_circuit(self, grid: MultiCircuit, create_diagram: bool = True) -> bool:
         """
         Replace the active circuit and refresh dependent GUI state.
 
         :param grid: New active circuit.
         :param create_diagram: Whether to create the default bus-branch diagram.
-        :return: None.
+        :return: Whether the circuit was replaced.
         """
+        if not self.prepare_circuit_replacement():
+            return False
+        else:
+            pass
         self.diagrams_tab.remove_all_diagrams()
 
         self.circuit = grid
@@ -3666,6 +3680,7 @@ class VeraGridMainGUI(QMainWindow):
         self.setup_time_sliders()
         self.database_tab.get_circuit_snapshot_datetime()
         self.configuration_main.change_theme_mode()
+        return True
 
     def open_export_grid_shell(self) -> None:
         """
@@ -4241,6 +4256,18 @@ class VeraGridMainGUI(QMainWindow):
         else:
             pass
 
+        if not self.diagrams_tab.power_import_pool.waitForDone(5000):
+            event.ignore()
+            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
+            return
+        else:
+            pass
+        # Detached workspaces are not Qt children of the main window.
+        if not self.dynamic_editor_workspace_session.close_all_for_project_replacement(parent=self):
+            event.ignore()
+            return
+        else:
+            pass
         if not self.window_manager.close_all():
             event.ignore()
             return

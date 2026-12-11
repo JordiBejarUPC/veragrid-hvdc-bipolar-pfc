@@ -14,9 +14,9 @@ from pathlib import Path
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
-import shiboken6
 from VeraGrid.Gui.PlotDialogue.qt_rhi_line_chart_widget import RhiLineChartWidget
 from VeraGrid.Gui.PlotDialogue.plot_export import save_chart_image
+from VeraGrid.Gui.dialog_lifecycle import is_qt_object_available
 
 
 class ChartSeriesType(Enum):
@@ -1954,7 +1954,7 @@ class GraphsWidget(QtWidgets.QWidget):
             for chart_menu in self.findChildren(QtWidgets.QMenu):
                 chart_menu.close()
             if self._active_save_dialog is not None:
-                if shiboken6.isValid(self._active_save_dialog):
+                if is_qt_object_available(self._active_save_dialog):
                     try:
                         self._active_save_dialog.fileSelected.disconnect(self._save_chart_to_file)
                     except (RuntimeError, TypeError):
@@ -2240,7 +2240,7 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: None.
         """
         _ = checked
-        if self._active_save_dialog is None or not shiboken6.isValid(self._active_save_dialog):
+        if self._active_save_dialog is None or not is_qt_object_available(self._active_save_dialog):
             file_dialog: QtWidgets.QFileDialog = QtWidgets.QFileDialog(self, self.tr("Save chart"))
             file_dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
             file_dialog.setFileMode(QtWidgets.QFileDialog.FileMode.AnyFile)
