@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Dict, TYPE_CHECKING, Union
 
 import numpy as np
+from matplotlib import colormaps
 from PySide6 import QtCore, QtWidgets, QtGui
 
 from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import DynamicsResultsHandler
@@ -77,6 +78,23 @@ class ResultsTabWidget(QtWidgets.QWidget):
         # --------------------------------------------------------------------------------------------------------------
         self.main_gui.ui.actionSet_OPF_generation_to_profiles.triggered.connect(self.copy_opf_to_profiles)
 
+        self.ui.colouringComboBox.setIconSize(QtCore.QSize(64, 16))
+        self.ui.colouringComboBox.setFixedWidth(100)
+        self.ui.colouringComboBox.addItem(self.tr('No colouring'))
+        self.ui.colouringComboBox.setToolTip(self.tr('No colouring'))
+        for palette in ('viridis', 'plasma', 'inferno', 'magma', 'cividis', 'coolwarm'):
+            gradient: QtGui.QLinearGradient = QtGui.QLinearGradient(0, 0, 64, 0)
+            for i in range(65):
+                rgba = colormaps[palette](i / 64)
+                gradient.setColorAt(i / 64, QtGui.QColor.fromRgbF(*rgba))
+            pixmap: QtGui.QPixmap = QtGui.QPixmap(64, 16)
+            pixmap.fill(QtCore.Qt.GlobalColor.transparent)
+            painter: QtGui.QPainter = QtGui.QPainter(pixmap)
+            painter.fillRect(pixmap.rect(), gradient)
+            painter.end()
+            self.ui.colouringComboBox.addItem(QtGui.QIcon(pixmap), palette)
+        self.ui.colouringComboBox.currentIndexChanged.connect(self.update_results_colouring)
+
         # Buttons
         self.ui.saveResultsButton.clicked.connect(self.save_results_df)
         self.ui.copy_results_pushButton.clicked.connect(self.copy_results_data)
@@ -138,6 +156,22 @@ class ResultsTabWidget(QtWidgets.QWidget):
         self.main_gui.dynamic_editor_workspace_session.dynamicPlotsChanged.connect(
             self._on_external_dynamic_plot_assets_changed
         )
+
+    def update_results_colouring(self) -> None:
+        """Apply the selected palette to the visible results model.
+
+        :return: None.
+        """
+        enabled: bool = self.ui.colouringComboBox.currentIndex() > 0
+        self.ui.colouringComboBox.setToolTip(self.ui.colouringComboBox.currentText())
+        self.ui.resultsTableView.setAlternatingRowColors(not enabled)
+        model: QtCore.QAbstractItemModel | None = self.ui.resultsTableView.model()
+        if isinstance(model, ResultsModel):
+            palette: str | None = (self.ui.colouringComboBox.currentText()
+                                   if enabled else None)
+            model.set_colouring(palette)
+        else:
+            pass
 
     def retranslate_ui(self) -> None:
         """
@@ -379,17 +413,15 @@ class ResultsTabWidget(QtWidgets.QWidget):
                             else:
                                 pass
 
-                            if self.ui.results_traspose_checkBox.isChecked():
+                            if self.ui.results_transpose_button.isChecked():
                                 self.results_mdl.transpose()
 
-                            if self.ui.results_as_abs_checkBox.isChecked():
+                            if self.ui.results_as_abs_button.isChecked():
                                 self.results_mdl.convert_to_abs()
-
-                            if self.ui.results_as_cdf_checkBox.isChecked():
-                                self.results_mdl.convert_to_cdf()
 
                             # set the table model
                             self.ui.resultsTableView.setModel(self.results_mdl)
+                            self.update_results_colouring()
                             self.ui.units_label.setText(self.results_mdl.units)
 
                         else:
@@ -1070,7 +1102,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
                     mdl=mdl,
                     selected_columns=selected_columns,
                     selected_rows=selected_rows,
-                    stacked=self.ui.stacked_plot_checkBox.isChecked(),
+                    stacked=False,
                 )
             else:
                 pass
@@ -1724,6 +1756,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
             # Keep the unfiltered model as the stable search source. This makes
             # each query independent and lets an empty query restore the table.
             self.ui.resultsTableView.setModel(filtered_model)
+            self.update_results_colouring()
         else:
             return
 

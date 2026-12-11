@@ -7,8 +7,9 @@ from enum import Enum
 from typing import Any
 
 import numpy as np
+from matplotlib import colormaps
 import pandas as pd
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.wrappable_table_model import WrappableTableModel
 from VeraGridEngine.Simulations.results_table import ResultsTable
@@ -82,6 +83,35 @@ class ResultsModel(WrappableTableModel):
         self.units = table.units
 
         self.max_to_min = np.ones(self.table.c, dtype=bool)
+        self.colour_map = None
+        self.colour_palette: str | None = None
+        self.colour_min: float = 0.0
+        self.colour_max: float = 0.0
+
+    def set_colouring(self, palette: str | None) -> None:
+        """Set the palette and normalize finite numeric values across the table.
+
+        :param palette: Matplotlib palette name, or None to disable colouring.
+        :return: None.
+        """
+        self.colour_palette = palette
+        self.colour_map = colormaps[palette] if palette is not None else None
+        values: np.ndarray = self.table.data_c
+        if self.colour_map is not None and np.issubdtype(values.dtype, np.number):
+            magnitudes: np.ndarray = np.abs(values) if np.iscomplexobj(values) else values
+            finite: np.ndarray = magnitudes[np.isfinite(magnitudes)]
+            if finite.size:
+                self.colour_min = float(np.min(finite))
+                self.colour_max = float(np.max(finite))
+            else:
+                self.colour_map = None
+        else:
+            self.colour_map = None
+        if self.table.r > 0 and self.table.c > 0:
+            self.dataChanged.emit(self.index(0, 0), self.index(self.table.r - 1, self.table.c - 1),
+                                  [QtCore.Qt.ItemDataRole.BackgroundRole, QtCore.Qt.ItemDataRole.ForegroundRole])
+        else:
+            pass
 
     def flags(self, index: QtCore.QModelIndex) -> QtCore.Qt.ItemFlag:
         """
@@ -99,6 +129,7 @@ class ResultsModel(WrappableTableModel):
         update table
         """
         self.layoutAboutToBeChanged.emit()
+        self.set_colouring(self.colour_palette)
         self.layoutChanged.emit()
 
     def rowCount(self, parent: QtCore.QModelIndex = QtCore.QModelIndex()) -> int:
@@ -152,9 +183,19 @@ class ResultsModel(WrappableTableModel):
                     else:
                         return '0'
 
-            elif role == QtCore.Qt.ItemDataRole.BackgroundRole:
-
-                return None  # QBrush(Qt.yellow)
+            elif role in (QtCore.Qt.ItemDataRole.BackgroundRole, QtCore.Qt.ItemDataRole.ForegroundRole):
+                if self.colour_map is not None and np.isfinite(val):
+                    value: float = float(abs(val) if np.iscomplexobj(val) else val)
+                    span: float = self.colour_max - self.colour_min
+                    position: float = (value - self.colour_min) / span if span > 0 else 0.5
+                    rgba = self.colour_map(position)
+                    color: QtGui.QColor = QtGui.QColor.fromRgbF(*rgba)
+                    if role == QtCore.Qt.ItemDataRole.BackgroundRole:
+                        return color
+                    else:
+                        return QtGui.QColor('black' if color.lightnessF() > 0.5 else 'white')
+                else:
+                    return None
 
         return None
 

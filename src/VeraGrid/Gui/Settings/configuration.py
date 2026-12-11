@@ -134,9 +134,7 @@ def gui_struct_to_data(data_: Dict[str, Union[float, int, str, bool, Dict[str, U
             data_[key] = value.value()
         elif isinstance(value, QtWidgets.QSpinBox):
             data_[key] = value.value()
-        elif isinstance(value, QtWidgets.QCheckBox):
-            data_[key] = value.isChecked()
-        elif isinstance(value, QtWidgets.QRadioButton):
+        elif isinstance(value, QtWidgets.QAbstractButton):
             data_[key] = value.isChecked()
         elif isinstance(value, str):
             data_[key] = value
@@ -187,10 +185,7 @@ def config_data_to_struct(data_: Dict[str, Union[Dict[str, Any], str, Any]],
                 else:
                     pass
 
-            elif isinstance(object_to_set, QtWidgets.QCheckBox):
-                object_to_set.setChecked(bool(corresponding_data))
-
-            elif isinstance(object_to_set, QtWidgets.QRadioButton):
+            elif isinstance(object_to_set, QtWidgets.QAbstractButton):
                 object_to_set.setChecked(bool(corresponding_data))
 
             elif isinstance(object_to_set, str):
@@ -404,10 +399,8 @@ class ConfigurationMain(QtCore.QObject):
         """
         struct: Dict[str, Dict[str, Any]] = self.main.settings_window.get_config_structure()
         struct["results"] = {
-            "transpose": self.main.results_tab.ui.results_traspose_checkBox,
-            "as_cdf": self.main.results_tab.ui.results_as_cdf_checkBox,
-            "as_abs": self.main.results_tab.ui.results_as_abs_checkBox,
-            "stacked_plot": self.main.results_tab.ui.stacked_plot_checkBox,
+            "transpose": self.main.results_tab.ui.results_transpose_button,
+            "as_abs": self.main.results_tab.ui.results_as_abs_button,
         }
         struct["profiles"] = {
             "scale_factor": self.main.database_tab.ui.profile_factor_doubleSpinBox,

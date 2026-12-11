@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="Icons">
+    <file>icons/colouring.png</file>
     <file>icons/export.svg</file>
     <file>icons/import_osm_power.png</file>
     <file>icons/detach_tab.png</file>

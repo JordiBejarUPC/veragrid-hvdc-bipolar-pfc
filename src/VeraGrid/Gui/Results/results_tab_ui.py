@@ -15,18 +15,20 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QFrame,
-    QHBoxLayout, QHeaderView, QLabel, QLayout,
-    QLineEdit, QPushButton, QSizePolicy, QSpacerItem,
-    QSplitter, QTabWidget, QTableView, QTextEdit,
-    QToolBox, QToolButton, QTreeView, QVBoxLayout,
-    QWidget)
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QFrame, QHBoxLayout,
+    QHeaderView, QLabel, QLayout, QLineEdit,
+    QPushButton, QSizePolicy, QSpacerItem, QSplitter,
+    QTabWidget, QTableView, QTextEdit, QToolBox,
+    QToolButton, QTreeView, QVBoxLayout, QWidget)
+
+from VeraGrid.Gui.Results.palette_combo_box import PaletteComboBox
 from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_ResultsTabWidget(object):
     def setupUi(self, ResultsTabWidget):
         if not ResultsTabWidget.objectName():
             ResultsTabWidget.setObjectName(u"ResultsTabWidget")
+        ResultsTabWidget.resize(1084, 617)
         self.verticalLayout_13 = QVBoxLayout(ResultsTabWidget)
         self.verticalLayout_13.setObjectName(u"verticalLayout_13")
         self.verticalLayout_13.setContentsMargins(0, 0, 0, 0)
@@ -45,7 +47,7 @@ class Ui_ResultsTabWidget(object):
         self.toolBox_3.setMinimumSize(QSize(240, 0))
         self.toolBox_3Page1 = QWidget()
         self.toolBox_3Page1.setObjectName(u"toolBox_3Page1")
-        self.toolBox_3Page1.setGeometry(QRect(0, 0, 287, 534))
+        self.toolBox_3Page1.setGeometry(QRect(0, 0, 242, 553))
         self.verticalLayout_28 = QVBoxLayout(self.toolBox_3Page1)
         self.verticalLayout_28.setObjectName(u"verticalLayout_28")
         self.verticalLayout_28.setContentsMargins(0, 0, 6, 0)
@@ -70,7 +72,7 @@ class Ui_ResultsTabWidget(object):
         self.toolBox_3.addItem(self.toolBox_3Page1, icon, u"Results")
         self.toolBox_3Page2 = QWidget()
         self.toolBox_3Page2.setObjectName(u"toolBox_3Page2")
-        self.toolBox_3Page2.setGeometry(QRect(0, 0, 98, 88))
+        self.toolBox_3Page2.setGeometry(QRect(0, 0, 242, 553))
         self.verticalLayout_44 = QVBoxLayout(self.toolBox_3Page2)
         self.verticalLayout_44.setObjectName(u"verticalLayout_44")
         self.verticalLayout_44.setContentsMargins(0, 0, 6, 0)
@@ -154,61 +156,54 @@ class Ui_ResultsTabWidget(object):
 
         self.horizontalLayout_2.addWidget(self.units_label)
 
-        self.results_traspose_checkBox = QCheckBox(self.frame_8)
-        self.results_traspose_checkBox.setObjectName(u"results_traspose_checkBox")
+        self.colouringComboBox = PaletteComboBox(self.frame_8)
+        self.colouringComboBox.setObjectName(u"colouringComboBox")
+
+        self.horizontalLayout_2.addWidget(self.colouringComboBox)
+
+        self.results_transpose_button = QPushButton(self.frame_8)
+        self.results_transpose_button.setObjectName(u"results_transpose_button")
         icon3 = QIcon()
         icon3.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_traspose_checkBox.setIcon(icon3)
+        self.results_transpose_button.setIcon(icon3)
+        self.results_transpose_button.setCheckable(True)
+        self.results_transpose_button.setFlat(True)
 
-        self.horizontalLayout_2.addWidget(self.results_traspose_checkBox)
+        self.horizontalLayout_2.addWidget(self.results_transpose_button)
 
-        self.results_as_cdf_checkBox = QCheckBox(self.frame_8)
-        self.results_as_cdf_checkBox.setObjectName(u"results_as_cdf_checkBox")
+        self.results_as_abs_button = QPushButton(self.frame_8)
+        self.results_as_abs_button.setObjectName(u"results_as_abs_button")
         icon4 = QIcon()
-        icon4.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_cdf_checkBox.setIcon(icon4)
+        icon4.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_abs_button.setIcon(icon4)
+        self.results_as_abs_button.setCheckable(True)
+        self.results_as_abs_button.setFlat(True)
 
-        self.horizontalLayout_2.addWidget(self.results_as_cdf_checkBox)
-
-        self.results_as_abs_checkBox = QCheckBox(self.frame_8)
-        self.results_as_abs_checkBox.setObjectName(u"results_as_abs_checkBox")
-        icon5 = QIcon()
-        icon5.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_abs_checkBox.setIcon(icon5)
-
-        self.horizontalLayout_2.addWidget(self.results_as_abs_checkBox)
-
-        self.stacked_plot_checkBox = QCheckBox(self.frame_8)
-        self.stacked_plot_checkBox.setObjectName(u"stacked_plot_checkBox")
-        icon6 = QIcon()
-        icon6.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.stacked_plot_checkBox.setIcon(icon6)
-
-        self.horizontalLayout_2.addWidget(self.stacked_plot_checkBox)
+        self.horizontalLayout_2.addWidget(self.results_as_abs_button)
 
         self.copy_results_pushButton = QPushButton(self.frame_8)
         self.copy_results_pushButton.setObjectName(u"copy_results_pushButton")
-        icon7 = QIcon()
-        icon7.addFile(u":/Icons/icons/copy.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.copy_results_pushButton.setIcon(icon7)
+        icon5 = QIcon()
+        icon5.addFile(u":/Icons/icons/copy.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.copy_results_pushButton.setIcon(icon5)
         self.copy_results_pushButton.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.copy_results_pushButton)
 
         self.copy_numpy_button = QPushButton(self.frame_8)
         self.copy_numpy_button.setObjectName(u"copy_numpy_button")
-        icon8 = QIcon()
-        icon8.addFile(u":/Icons/icons/array.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.copy_numpy_button.setIcon(icon8)
+        icon6 = QIcon()
+        icon6.addFile(u":/Icons/icons/array.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.copy_numpy_button.setIcon(icon6)
         self.copy_numpy_button.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.copy_numpy_button)
 
         self.saveResultsButton = QPushButton(self.frame_8)
         self.saveResultsButton.setObjectName(u"saveResultsButton")
-        icon9 = QIcon()
-        icon9.addFile(u":/Icons/icons/save.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.saveResultsButton.setIcon(icon9)
+        icon7 = QIcon()
+        icon7.addFile(u":/Icons/icons/save.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.saveResultsButton.setIcon(icon7)
         self.saveResultsButton.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.saveResultsButton)
@@ -234,7 +229,7 @@ class Ui_ResultsTabWidget(object):
 
         self.verticalLayout_40.addWidget(self.frame_5)
 
-        self.resultsTabWidget.addTab(self.tab_7, icon8, "")
+        self.resultsTabWidget.addTab(self.tab_7, icon6, "")
         self.protectionResultsTab = QWidget()
         self.protectionResultsTab.setObjectName(u"protectionResultsTab")
         self.protectionResultsLayout = QVBoxLayout(self.protectionResultsTab)
@@ -259,31 +254,31 @@ class Ui_ResultsTabWidget(object):
         self.protectionPlotToolbarLayout.setObjectName(u"protectionPlotToolbarLayout")
         self.protectionPlotSaveButton = QToolButton(self.protectionPlotPage)
         self.protectionPlotSaveButton.setObjectName(u"protectionPlotSaveButton")
-        self.protectionPlotSaveButton.setIcon(icon9)
+        self.protectionPlotSaveButton.setIcon(icon7)
 
         self.protectionPlotToolbarLayout.addWidget(self.protectionPlotSaveButton)
 
         self.protectionPlotZoomInButton = QToolButton(self.protectionPlotPage)
         self.protectionPlotZoomInButton.setObjectName(u"protectionPlotZoomInButton")
-        icon10 = QIcon()
-        icon10.addFile(u":/Icons/icons/zoom_in.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.protectionPlotZoomInButton.setIcon(icon10)
+        icon8 = QIcon()
+        icon8.addFile(u":/Icons/icons/zoom_in.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotZoomInButton.setIcon(icon8)
 
         self.protectionPlotToolbarLayout.addWidget(self.protectionPlotZoomInButton)
 
         self.protectionPlotZoomOutButton = QToolButton(self.protectionPlotPage)
         self.protectionPlotZoomOutButton.setObjectName(u"protectionPlotZoomOutButton")
-        icon11 = QIcon()
-        icon11.addFile(u":/Icons/icons/zoom_out.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.protectionPlotZoomOutButton.setIcon(icon11)
+        icon9 = QIcon()
+        icon9.addFile(u":/Icons/icons/zoom_out.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotZoomOutButton.setIcon(icon9)
 
         self.protectionPlotToolbarLayout.addWidget(self.protectionPlotZoomOutButton)
 
         self.protectionPlotResetButton = QToolButton(self.protectionPlotPage)
         self.protectionPlotResetButton.setObjectName(u"protectionPlotResetButton")
-        icon12 = QIcon()
-        icon12.addFile(u":/Icons/icons/redo.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.protectionPlotResetButton.setIcon(icon12)
+        icon10 = QIcon()
+        icon10.addFile(u":/Icons/icons/redo.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotResetButton.setIcon(icon10)
 
         self.protectionPlotToolbarLayout.addWidget(self.protectionPlotResetButton)
 
@@ -320,9 +315,9 @@ class Ui_ResultsTabWidget(object):
 
         self.protectionResultsLayout.addWidget(self.protectionResultsSplitter)
 
-        icon13 = QIcon()
-        icon13.addFile(u":/Icons/icons/protection.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.protectionResultsTab, icon13, "")
+        icon11 = QIcon()
+        icon11.addFile(u":/Icons/icons/protection.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.protectionResultsTab, icon11, "")
         self.tab_5 = QWidget()
         self.tab_5.setObjectName(u"tab_5")
         self.verticalLayout_46 = QVBoxLayout(self.tab_5)
@@ -363,18 +358,18 @@ class Ui_ResultsTabWidget(object):
 
         self.addDynamicPlotButton = QPushButton(self.frame_3)
         self.addDynamicPlotButton.setObjectName(u"addDynamicPlotButton")
-        icon14 = QIcon()
-        icon14.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.addDynamicPlotButton.setIcon(icon14)
+        icon12 = QIcon()
+        icon12.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.addDynamicPlotButton.setIcon(icon12)
         self.addDynamicPlotButton.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.addDynamicPlotButton)
 
         self.deleteDynamicPlotButton = QPushButton(self.frame_3)
         self.deleteDynamicPlotButton.setObjectName(u"deleteDynamicPlotButton")
-        icon15 = QIcon()
-        icon15.addFile(u":/Icons/icons/minus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.deleteDynamicPlotButton.setIcon(icon15)
+        icon13 = QIcon()
+        icon13.addFile(u":/Icons/icons/minus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.deleteDynamicPlotButton.setIcon(icon13)
         self.deleteDynamicPlotButton.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.deleteDynamicPlotButton)
@@ -446,9 +441,9 @@ class Ui_ResultsTabWidget(object):
 
         self.verticalLayout_46.addWidget(self.splitter_3)
 
-        icon16 = QIcon()
-        icon16.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_5, icon16, "")
+        icon14 = QIcon()
+        icon14.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_5, icon14, "")
         self.tab_14 = QWidget()
         self.tab_14.setObjectName(u"tab_14")
         self.verticalLayout_41 = QVBoxLayout(self.tab_14)
@@ -467,7 +462,7 @@ class Ui_ResultsTabWidget(object):
 
         self.saveResultsLogsButton = QPushButton(self.frame_56)
         self.saveResultsLogsButton.setObjectName(u"saveResultsLogsButton")
-        self.saveResultsLogsButton.setIcon(icon9)
+        self.saveResultsLogsButton.setIcon(icon7)
         self.saveResultsLogsButton.setFlat(True)
 
         self.horizontalLayout_5.addWidget(self.saveResultsLogsButton)
@@ -481,9 +476,9 @@ class Ui_ResultsTabWidget(object):
 
         self.verticalLayout_41.addWidget(self.resultsLogsTreeView)
 
-        icon17 = QIcon()
-        icon17.addFile(u":/Icons/icons/data.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_14, icon17, "")
+        icon15 = QIcon()
+        icon15.addFile(u":/Icons/icons/data.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_14, icon15, "")
         self.tab_6 = QWidget()
         self.tab_6.setObjectName(u"tab_6")
         self.verticalLayout_19 = QVBoxLayout(self.tab_6)
@@ -494,9 +489,9 @@ class Ui_ResultsTabWidget(object):
 
         self.verticalLayout_19.addWidget(self.resultsReportTextEdit)
 
-        icon18 = QIcon()
-        icon18.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_6, icon18, "")
+        icon16 = QIcon()
+        icon16.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_6, icon16, "")
         self.results_splitter.addWidget(self.resultsTabWidget)
 
         self.verticalLayout_45.addWidget(self.results_splitter)
@@ -529,30 +524,16 @@ class Ui_ResultsTabWidget(object):
         self.search_results_Button.setText("")
         self.units_label.setText(QCoreApplication.translate("ResultsTabWidget", u"...", None))
 #if QT_CONFIG(tooltip)
-        self.results_traspose_checkBox.setToolTip(QCoreApplication.translate("ResultsTabWidget", u"Transpose the results", None))
+        self.results_transpose_button.setToolTip(QCoreApplication.translate("ResultsTabWidget", u"Transpose the results", None))
 #endif // QT_CONFIG(tooltip)
-        self.results_traspose_checkBox.setText("")
+        self.results_transpose_button.setText("")
 #if QT_CONFIG(tooltip)
-        self.results_as_cdf_checkBox.setToolTip(QCoreApplication.translate("ResultsTabWidget", u"Results as cummulative density functions", None))
+        self.results_as_abs_button.setToolTip(QCoreApplication.translate("ResultsTabWidget", u"Results as absolute values", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(statustip)
-        self.results_as_cdf_checkBox.setStatusTip("")
+        self.results_as_abs_button.setStatusTip("")
 #endif // QT_CONFIG(statustip)
-        self.results_as_cdf_checkBox.setText("")
-#if QT_CONFIG(tooltip)
-        self.results_as_abs_checkBox.setToolTip(QCoreApplication.translate("ResultsTabWidget", u"Results as absolute values", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(statustip)
-        self.results_as_abs_checkBox.setStatusTip("")
-#endif // QT_CONFIG(statustip)
-        self.results_as_abs_checkBox.setText("")
-#if QT_CONFIG(tooltip)
-        self.stacked_plot_checkBox.setToolTip(QCoreApplication.translate("ResultsTabWidget", u"Stacked plot", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(statustip)
-        self.stacked_plot_checkBox.setStatusTip("")
-#endif // QT_CONFIG(statustip)
-        self.stacked_plot_checkBox.setText("")
+        self.results_as_abs_button.setText("")
 #if QT_CONFIG(tooltip)
         self.copy_results_pushButton.setToolTip(QCoreApplication.translate("ResultsTabWidget", u"Copy to data frame to clipboard", None))
 #endif // QT_CONFIG(tooltip)
