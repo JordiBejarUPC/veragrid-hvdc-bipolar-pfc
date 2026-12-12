@@ -8951,7 +8951,6 @@ def runVeraGrid() -> None:
     sys.excepthook = exception_hook
     QtCore.qInstallMessageHandler(qt_message_handler)
 
-    # if hasattr(qdarktheme, 'enable_hi_dpi'):
     qdarktheme.enable_hi_dpi()
 
     app = QApplication(sys.argv)
