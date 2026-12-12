@@ -1878,6 +1878,47 @@ def test_mouse_selection_on_group(qt_app: QtWidgets.QApplication) -> None:
     widget.close()
 
 
+def test_select_and_drag_virtual_nodes(qt_app: QtWidgets.QApplication) -> None:
+    """Select virtual nodes with the marquee and drag them together.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: list[Bus] = [grid.add_bus(Bus(name=f'outside {index}')) for index in range(2)]
+    diagram: SchematicDiagram = SchematicDiagram(name='virtual selection')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    for bus in outside:
+        grid.add_line(Line(bus_from=inside, bus_to=bus))
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    qt_app.processEvents()
+    widget.center_nodes()
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    viewport: QtWidgets.QWidget = view.viewport()
+    start: QtCore.QPoint = QtCore.QPoint(2, 2)
+    end: QtCore.QPoint = viewport.rect().bottomRight() - QtCore.QPoint(2, 2)
+    QtTest.QTest.mousePress(viewport, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.ControlModifier,
+                            pos=start)
+    QtTest.QTest.mouseMove(viewport, end, delay=10)
+    QtTest.QTest.mouseRelease(viewport, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.ControlModifier,
+                              pos=end)
+    nodes: list[VirtualNodeGraphic] = [widget._virtual_node_graphics[bus.idtag] for bus in outside]
+    assert all(node.isSelected() for node in nodes)
+    old_positions: list[QtCore.QPointF] = [node.pos() for node in nodes]
+    point: QtCore.QPoint = view.mapFromScene(nodes[0].mapToScene(QtCore.QPointF(0, 15)))
+    QtTest.QTest.mousePress(viewport, QtCore.Qt.MouseButton.LeftButton, pos=point)
+    QtTest.QTest.mouseMove(viewport, point + QtCore.QPoint(30, 20), delay=10)
+    QtTest.QTest.mouseRelease(viewport, QtCore.Qt.MouseButton.LeftButton, pos=point + QtCore.QPoint(30, 20))
+    displacement: QtCore.QPointF = nodes[0].pos() - old_positions[0]
+    assert displacement.manhattanLength() > 0
+    assert (nodes[1].pos() - old_positions[1] - displacement).manhattanLength() < 1e-6
+    assert all(node.node.x == node.pos().x() and node.node.y == node.pos().y() for node in nodes)
+    widget.close()
+
+
 def test_ctrl_drag_still_selects_buses(qt_app: QtWidgets.QApplication) -> None:
     """Preserving a plain canvas click does not disable rubber-band selection."""
     grid: MultiCircuit = MultiCircuit()
@@ -2474,6 +2515,9 @@ def test_group_detail_uses_one_virtual_node_for_external_group(qt_app: QtWidgets
     assert detail.virtual_nodes[0].target_diagram_id == diagram.idtag
     assert detail.virtual_nodes[0].target_group_id == external.idtag
     assert set(detail.virtual_nodes[0].bus_ids) == {bus.idtag for bus in buses[1:]}
+    inside_location: GraphicLocation = detail.query_point(buses[0])
+    assert QtCore.QLineF(QtCore.QPointF(inside_location.x, inside_location.y),
+                         QtCore.QPointF(detail.virtual_nodes[0].x, detail.virtual_nodes[0].y)).length() <= 301.0
     detail_widget: SchematicWidget = SchematicWidget(gui=gui, diagram=detail)
     assert detail_widget._virtual_node_graphics[buses[1].idtag] is detail_widget._virtual_node_graphics[buses[2].idtag]
     assert all(isinstance(detail_widget.graphics_manager.query(line), LineGraphicItem) for line in lines)
@@ -2706,6 +2750,26 @@ def test_group_detail_preserves_boundary_transformer_windings(qt_app: QtWidgets.
     assert len(grouped_widget._overview_connections) >= 1
     assert buses[2].idtag in grouped_widget._virtual_node_graphics
     grouped_widget.close()
+    widget.close()
+
+
+def test_many_boundary_nodes_stay_near_their_bus(qt_app: QtWidgets.QApplication) -> None:
+    """Place every new boundary endpoint near the bus it connects to.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    diagram: SchematicDiagram = SchematicDiagram(name='partial')
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    for index in range(20):
+        outside: Bus = grid.add_bus(Bus(name=f'outside {index}'))
+        grid.add_line(Line(bus_from=inside, bus_to=outside))
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    assert len(diagram.virtual_nodes) == 20
+    for node in diagram.virtual_nodes:
+        assert QtCore.QLineF(QtCore.QPointF(100, 100), QtCore.QPointF(node.x, node.y)).length() <= 301.0
     widget.close()
 
 

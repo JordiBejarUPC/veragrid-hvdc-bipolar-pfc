@@ -312,8 +312,8 @@ class SchematicDiagram(BaseDiagram):
                     for bus in terminals:
                         if (bus is not None and self.query_point(bus) is None and bus.idtag not in represented):
                             pending.append(DiagramVirtualNode(name=bus.name, bus_ids=[bus.idtag],
-                                                              x=location.x + 300.0,
-                                                              y=location.y + 100.0 * next_offset))
+                                                              x=location.x + 300.0 * math.cos(next_offset * 2.4),
+                                                              y=location.y + 300.0 * math.sin(next_offset * 2.4)))
                             represented.add(bus.idtag)
                             next_offset += 1
                         else:
@@ -349,8 +349,8 @@ class SchematicDiagram(BaseDiagram):
                             if (bus is not None and not bus.internal and self.query_point(bus) is None
                                     and bus.idtag not in represented):
                                 node: DiagramVirtualNode = DiagramVirtualNode(name=bus.name, bus_ids=[bus.idtag],
-                                                                               x=anchor.x + 300.0,
-                                                                               y=anchor.y + 100.0 * next_offset)
+                                                                               x=anchor.x + 300.0 * math.cos(next_offset * 2.4),
+                                                                               y=anchor.y + 300.0 * math.sin(next_offset * 2.4))
                                 pending.append(node)
                                 represented.add(bus.idtag)
                                 next_offset += 1

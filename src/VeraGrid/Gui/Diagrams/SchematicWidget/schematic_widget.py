@@ -1633,6 +1633,7 @@ class SchematicWidget(BaseDiagramWidget):
                 pass
         grouped_external: Dict[str, set[str]] = dict()
         grouped_owners: Dict[str, DiagramGroup] = dict()
+        grouped_anchors: Dict[str, GraphicLocation] = dict()
         for branch_list in self.circuit.get_branch_lists(add_vsc=True, add_hvdc=True, add_switch=True):
             for branch in branch_list:
                 if diagram.query_point(branch) is not None:
@@ -1641,13 +1642,24 @@ class SchematicWidget(BaseDiagramWidget):
                         branch_buses.append(branch.bus_dc_n)
                     else:
                         pass
+                    anchor: GraphicLocation | None = None
+                    for branch_bus in branch_buses:
+                        if branch_bus is not None:
+                            candidate: GraphicLocation | None = diagram.query_point(branch_bus)
+                            if isinstance(candidate, GraphicLocation):
+                                anchor = candidate
+                            else:
+                                pass
+                        else:
+                            pass
                     for bus in branch_buses:
                         if bus is not None and diagram.query_point(bus) is None:
                             owner = external_owners.get(bus.idtag, None)
-                            if owner is not None:
+                            if owner is not None and anchor is not None:
                                 if owner.idtag not in grouped_external:
                                     grouped_external[owner.idtag] = set()
                                     grouped_owners[owner.idtag] = owner
+                                    grouped_anchors[owner.idtag] = anchor
                                 else:
                                     pass
                                 grouped_external[owner.idtag].add(bus.idtag)
@@ -1657,10 +1669,12 @@ class SchematicWidget(BaseDiagramWidget):
                             pass
                 else:
                     pass
-        for owner_id, bus_ids in grouped_external.items():
+        for index, (owner_id, bus_ids) in enumerate(grouped_external.items()):
             owner = grouped_owners[owner_id]
+            anchor = grouped_anchors[owner_id]
             diagram.add_virtual_node(DiagramVirtualNode(name=owner.name, bus_ids=sorted(bus_ids),
-                                                        x=owner.x, y=owner.y,
+                                                        x=anchor.x + 300.0 * math.cos(index * 2.4),
+                                                        y=anchor.y + 300.0 * math.sin(index * 2.4),
                                                         target_diagram_id=self.diagram.idtag,
                                                         target_group_id=owner.idtag))
         diagram.ensure_virtual_nodes()
@@ -10563,6 +10577,10 @@ def make_vicinity_diagram(circuit: MultiCircuit,
     )
 
     diagram.add_boundary_branches(circuit=circuit)
+    if should_auto_layout_before_first_draw(diagram=diagram):
+        apply_initial_auto_layout_to_diagram(diagram=diagram, layout_name='power_system_layout')
+    else:
+        pass
     diagram.ensure_virtual_nodes()
     return diagram
 
@@ -10614,5 +10632,9 @@ def make_diagram_from_buses(circuit: MultiCircuit,
                                          name=name)
 
     diagram.add_boundary_branches(circuit=circuit)
+    if should_auto_layout_before_first_draw(diagram=diagram):
+        apply_initial_auto_layout_to_diagram(diagram=diagram, layout_name='power_system_layout')
+    else:
+        pass
     diagram.ensure_virtual_nodes()
     return diagram

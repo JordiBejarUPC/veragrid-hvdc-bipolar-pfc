@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QAction, QBrush, QColor, QPen
+from PySide6.QtGui import QAction, QBrush, QColor, QCursor, QPen
 from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsTextItem, QGraphicsSceneContextMenuEvent,
                                QMenu)
 
@@ -40,9 +40,12 @@ class VirtualNodeGraphic(QGraphicsEllipseItem):
         self.setPen(QPen(QColor(ACTIVE['text']), 2.0, Qt.PenStyle.DashLine))
         self.setBrush(QBrush(QColor(ACTIVE['background'])))
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
+        self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.terminal: RoundTerminalItem = RoundTerminalItem('virtual', editor=editor, parent=self, h=8, w=8)
         self.terminal.setPos(-4.0, -4.0)
+        self.terminal.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self.terminal.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         self.label: QGraphicsTextItem = QGraphicsTextItem(node.name, self)
         self.label.setDefaultTextColor(QColor(ACTIVE['text']))
