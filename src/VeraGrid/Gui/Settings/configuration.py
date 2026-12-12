@@ -319,11 +319,7 @@ class ConfigurationMain(QtCore.QObject):
         :param checked: Current checkbox state.
         :return: None.
         """
-        diagram_widgets_list: object = self.main.diagrams_tab.diagram_widgets_list if hasattr(self.main, "diagrams_main") else None
-        if isinstance(diagram_widgets_list, list):
-            self.change_theme_mode(checked)
-        else:
-            pass
+        self.change_theme_mode(checked)
 
     def change_theme_mode(self, _checked: bool | None = None) -> None:
         """
