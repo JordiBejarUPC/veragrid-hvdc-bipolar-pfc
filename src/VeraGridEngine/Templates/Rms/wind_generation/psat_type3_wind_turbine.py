@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PSAT_WT, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT_WT composite Type 3 DFIG wind turbine RMS model."""
+"""PSAT_WT composite Type 3 DFIG wind turbine RMS model."""
 from __future__ import annotations
 
 import math
@@ -120,7 +120,7 @@ def build_psat_type3_wind_turbine_template(
         nblades: int = 3,
         ngb: float = 0.01123596,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT_WT Type-3 DFIG wind turbine composite template.
+    """Build the PSAT_WT Type-3 DFIG wind turbine composite template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -190,7 +190,7 @@ def build_psat_type3_wind_turbine_template(
     omega_m0: float = min(max(0.5 * P_0 * S_b / Pnom + 0.5, 0.5), 1.0)
     wbase: float = 2.0 * math.pi * fn / float(poles)
 
-    # Instantiate the five OpenIPSL PSAT_WT sub-blocks.
+    # Instantiate the five PSAT_WT sub-blocks.
     elec_dyn: RmsModelTemplate = build_psat_type3_elec_dyn_blk_template(
         vf=vf,
         name=f'{template_name}_elecDyn',

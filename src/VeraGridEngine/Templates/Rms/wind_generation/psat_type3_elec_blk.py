@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ElecBlk, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ElecBlk algebraic DFIG electrical circuit for PSAT Type 3 wind turbines."""
+"""ElecBlk algebraic DFIG electrical circuit for PSAT Type 3 wind turbines."""
 from __future__ import annotations
 
 import math
@@ -37,7 +37,7 @@ def build_psat_type3_elec_blk_template(
         Hm: float = 0.3,
         poles: int = 2,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Type-3 algebraic stator/rotor electrical block.
+    """Build the PSAT Type-3 algebraic stator/rotor electrical block.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -110,7 +110,7 @@ def build_psat_type3_elec_blk_template(
     c.block.init_eqs[vm] = Const(Vbus0)
     c.block.init_eqs[va] = Const(angle_0)
 
-    # Convert network polar voltage to OpenIPSL dq stator voltage (vqs = vr, vds = -vi).
+    # Convert network polar voltage to dq stator voltage (vqs = vr, vds = -vi).
     vds_expr: Expr = -vm * sym.sin(va)
     vqs_expr: Expr = vm * sym.cos(va)
     vds: Var = c.algebraic('vds', vds_expr, vds_expr)
@@ -132,7 +132,7 @@ def build_psat_type3_elec_blk_template(
     slip_expr: Expr = Const(1.0) - omega_m
     slip: Var = c.algebraic('slip', slip_expr, slip_expr)
 
-    # Rotor voltages follow OpenIPSL ElecBlk runtime equations (using x1).
+    # Rotor voltages follow ElecBlk runtime equations (using x1).
     vdr_expr: Expr = -rr_var * idr + slip * (x1_var * iqr + xm_var * iqs)
     vqr_expr: Expr = -rr_var * iqr - slip * (x1_var * idr + xm_var * ids)
     vdr: Var = c.algebraic('vdr', vdr_expr, vdr_expr)

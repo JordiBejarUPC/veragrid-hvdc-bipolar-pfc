@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ULTC_VoltageControl, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT ULTC_VoltageControl RMS template."""
+"""PSAT ULTC_VoltageControl RMS template."""
 from __future__ import annotations
 
 import math
@@ -35,7 +35,7 @@ def build_ultc_voltage_control_template(
     H: float = 0.001,
     K: float = 0.10,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT continuous ULTC voltage control transformer RMS template.
+    """Build the PSAT continuous ULTC voltage control transformer RMS template.
 
     Models an under-load tap changer (ULTC) with continuous secondary voltage
     control and anti-windup limits on the tap ratio ``m``.
@@ -90,7 +90,7 @@ def build_ultc_voltage_control_template(
     pt: Var = vf.add_var("Pt", reference=VarPowerFlowReferenceType.Pt)
     qt: Var = vf.add_var("Qt", reference=VarPowerFlowReferenceType.Qt)
 
-    # Rectangular terminal currents (into pin p and pin n, matching OpenIPSL).
+    # Rectangular terminal currents (into pin p and pin n, matching ).
     p_ir: Var = vf.add_var("p_ir")
     p_ii: Var = vf.add_var("p_ii")
     n_ir: Var = vf.add_var("n_ir")
@@ -99,7 +99,7 @@ def build_ultc_voltage_control_template(
     # Continuous tap ratio state.
     m: Var = vf.add_var("m")
 
-    # Symbolic parameters matching OpenIPSL ULTC_VoltageControl.
+    # Symbolic parameters matching ULTC_VoltageControl.
     s_b_var: Var = vf.add_var("S_b")
     vbus1_var: Var = vf.add_var("Vbus1")
     vbus2_var: Var = vf.add_var("Vbus2")
@@ -116,7 +116,7 @@ def build_ultc_voltage_control_template(
     h_var: Var = vf.add_var("H")
     k_var: Var = vf.add_var("K")
 
-    # Derived base conversions and scaled voltage reference per OpenIPSL.
+    # Derived base conversions and scaled voltage reference per the source model
     v2_expr: Expr = vn_var / kt_var
     zn_expr: Expr = (vn_var * vn_var) / sn_var
     zb_expr: Expr = (vbus1_var * vbus1_var) / s_b_var

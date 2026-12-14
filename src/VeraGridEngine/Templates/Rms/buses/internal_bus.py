@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL InternalBus, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL InternalBus model ported as a VeraGrid RMS two-port branch template."""
+"""InternalBus model ported as a VeraGrid RMS two-port branch template."""
 from __future__ import annotations
 
 import math
@@ -21,7 +21,7 @@ def build_internal_bus_template(
     M_b: float = 120e6,
     S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL InternalBus RMS template for base-power conversion.
+    """Build the InternalBus RMS template for base-power conversion.
 
     Connects a machine-base terminal (from-side ``Vmf, Vaf, Pf, Qf``) to a
     system-base terminal (to-side ``Vmt, Vat, Pt, Qt``) with identical voltages

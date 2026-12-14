@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Wind.PSSE.WT3G.WT3G1, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Wind.PSSE.WT3G.WT3G1 Type 3 wind generator/converter model."""
+"""Wind.PSSE.WT3G.WT3G1 Type 3 wind generator/converter model."""
 from __future__ import annotations
 
 import math
@@ -34,7 +34,7 @@ def build_wt3g1_template(
         v_0: float = 1.0,
         angle_0: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.PSSE.WT3G.WT3G1`` Type 3 wind generator template.
+    """Build the ``Wind.PSSE.WT3G.WT3G1`` Type 3 wind generator template.
 
     Models the doubly-fed induction generator (DFIG) equivalent current-source
     converter interface with 0.02 s lags on active current command ``Ipcmd``
@@ -47,7 +47,7 @@ def build_wt3g1_template(
     :param K_pll: PLL proportional/first integrator gain in p.u.
     :param K_ipll: PLL second integrator gain.
     :param P_llmax: PLL frequency-deviation limit in p.u.
-    :param P_rated: Turbine rating in MW (retained for OpenIPSL parameter parity).
+    :param P_rated: Turbine rating in MW (retained for parameter parity).
     :param M_b: Machine base apparent power in MVA.
     :param S_b: System base apparent power in MVA.
     :param fn: Nominal system frequency in Hz.
@@ -155,7 +155,7 @@ def build_wt3g1_template(
     is_re_expr: Expr = -(sym.cos(delta_var) * ix_var - sym.sin(delta_var) * iy_var)
     is_im_expr: Expr = -(sym.sin(delta_var) * ix_var + sym.cos(delta_var) * iy_var)
 
-    # Pin current (load convention in OpenIPSL) and machine/system powers (generation positive).
+    # Pin current (load convention in ) and machine/system powers (generation positive).
     p_ir_expr: Expr = cob_expr * (is_re_var + vi_var / x_eq_var)
     p_ii_expr: Expr = cob_expr * (is_im_var - vr_var / x_eq_var)
     iterm_expr: Expr = sym.sqrt(p_ir_var * p_ir_var + p_ii_var * p_ii_var)

@@ -447,6 +447,7 @@ class BackEulerImplicitIntegration:
         self._limit_newton_correction: bool = limit_newton_correction
         self._state_limit_residual: StateLimitResidual | None = None
         if (discretization == ImplicitDiscretization.BackwardEuler
+                and isinstance(problem, RmsProblemTemplate)
                 and problem.supports_state_limit_projection
                 and any(block.state_limits for block in problem.sys_block.get_all_blocks())):
             self._state_limit_residual = StateLimitResidual(problem)

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controls.Simulink.OEL.OEL, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls.Simulink.OEL.OEL overexcitation limiter template."""
+"""Controls.Simulink.OEL.OEL overexcitation limiter template."""
 from __future__ import annotations
 
 import math
@@ -25,9 +25,9 @@ def build_simulink_oel_template(
     l1: float = 0.0,
     init_oel_timer: float | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL Simulink-style overexcitation limiter (OEL).
+    """Build the Simulink-style overexcitation limiter (OEL).
 
-    Implements ``OpenIPSL.Electrical.Controls.Simulink.OEL.OEL``:
+    Implements ``Electrical.Controls.Simulink.OEL.OEL``:
     a field-current excess ``p1 = ifd - ifd_lim`` drives a piecewise
     ``SaturationBlockTan`` into a bounded ``LimIntegrator`` timer
     (``[L1, 10000.0]``). A ``Relay`` switches between the negated excess
@@ -64,7 +64,7 @@ def build_simulink_oel_template(
     instance_name: str = 'SimulinkOEL' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching the OpenIPSL OEL interface.
+    # Declare runtime parameters matching the OEL interface.
     ifd_lim_param: Var = c.parameter('ifd_lim', ifd_lim)
     r_param: Var = c.parameter('r', r)
     f_param: Var = c.parameter('f', f)

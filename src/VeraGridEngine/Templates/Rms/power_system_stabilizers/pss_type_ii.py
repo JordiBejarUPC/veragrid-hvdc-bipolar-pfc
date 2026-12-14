@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PSSTypeII, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT Power System Stabilizer Type II (PSSTypeII)."""
+"""PSAT Power System Stabilizer Type II (PSSTypeII)."""
 from __future__ import annotations
 
 import math

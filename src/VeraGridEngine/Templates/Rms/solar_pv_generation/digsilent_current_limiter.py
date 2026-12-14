@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL CurrentLimiter (DIgSILENT), copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""d- and q-axis current limiter for DIgSILENT PV plants."""
+"""d- and q-axis current limiter for PV plants."""
 from __future__ import annotations
 
 import math
@@ -17,7 +17,7 @@ from VeraGridEngine.Utils.procedural_logic import pickup_dropoff
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
-def build_digsilent_current_limiter_template(
+def build_current_limiter_template(
     vf: VarFactory,
     name: str | None = None,
     max_abs_cur: float = 1.0,
@@ -25,7 +25,7 @@ def build_digsilent_current_limiter_template(
     deadband: float = 0.1,
     i_eeg: bool = False,
 ) -> RmsModelTemplate:
-    """Build the DIgSILENT PV d- and q-axis current limiter.
+    """Build the PV d- and q-axis current limiter.
 
     Switches between normal-operation current limits (q-axis bounded by
     ``min(maxIq, sqrt(maxAbsCur^2 - iqin^2))`` and d-axis bounded by

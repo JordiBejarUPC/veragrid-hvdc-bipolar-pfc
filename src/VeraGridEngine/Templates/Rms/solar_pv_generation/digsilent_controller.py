@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controller (DIgSILENT), copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Composite controller for DIgSILENT PV plants."""
+"""Composite controller for PV plants."""
 from __future__ import annotations
 
 import math
@@ -13,13 +13,13 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_active_power_controller import (
-    build_digsilent_active_power_controller_template,
+    build_active_power_controller_template,
 )
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_current_limiter import (
-    build_digsilent_current_limiter_template,
+    build_current_limiter_template,
 )
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_reactive_power_support import (
-    build_digsilent_reactive_power_support_template,
+    build_reactive_power_support_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
@@ -45,7 +45,7 @@ def _attach_subblock(parent: Block, sub_block: Block, inputs: list[Var]) -> list
     return list(sub_block.out_vars)
 
 
-def build_digsilent_controller_template(
+def build_controller_template(
     vf: VarFactory,
     name: str | None = None,
     kp: float = 0.005,
@@ -66,7 +66,7 @@ def build_digsilent_controller_template(
     iq0: float = -0.2,
     id0: float = 0.6,
 ) -> RmsModelTemplate:
-    """Build the DIgSILENT PV plant controller.
+    """Build the PV plant controller.
 
     Combines MPP DC-voltage tracking delay, AC voltage measurement delay,
     ``ActivePowerController``, ``ReactivePowerSupport``, and ``CurrentLimiter``.
@@ -132,7 +132,7 @@ def build_digsilent_controller_template(
     duac: Var = c.algebraic("duac", v_meas - uac0_var, Const(0.0))
 
     # Sub-model ActivePowerController.
-    apc_template: RmsModelTemplate = build_digsilent_active_power_controller_template(
+    apc_template: RmsModelTemplate = build_active_power_controller_template(
         vf,
         name=f"{instance_name}_activePowerController",
         k=kp,
@@ -145,7 +145,7 @@ def build_digsilent_controller_template(
     id_cmd: Var = apc_outputs[0]
 
     # Sub-model ReactivePowerSupport.
-    rps_template: RmsModelTemplate = build_digsilent_reactive_power_support_template(
+    rps_template: RmsModelTemplate = build_reactive_power_support_template(
         vf,
         name=f"{instance_name}_reactivePowerSupport",
         iq_max=iq_max,
@@ -159,7 +159,7 @@ def build_digsilent_controller_template(
     iq_cmd: Var = rps_outputs[0]
 
     # Sub-model CurrentLimiter.
-    lim_template: RmsModelTemplate = build_digsilent_current_limiter_template(
+    lim_template: RmsModelTemplate = build_current_limiter_template(
         vf,
         name=f"{instance_name}_currentLimiter",
         max_abs_cur=max_abs_cur,

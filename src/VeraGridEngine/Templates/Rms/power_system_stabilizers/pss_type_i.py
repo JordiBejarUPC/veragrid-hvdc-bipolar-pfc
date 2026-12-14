@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PSSTypeI, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT Power System Stabilizer Type I (PSSTypeI).
+"""PSAT Power System Stabilizer Type I (PSSTypeI).
 
 The non-guarded lag resets its wound-up state at the first accepted step
 after reversal. Event localization within a step is not yet available.

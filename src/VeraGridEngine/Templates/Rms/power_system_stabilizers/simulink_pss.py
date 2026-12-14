@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Electrical.Controls.Simulink.PSS.PSS,
 # copyright 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls.Simulink.PSS.PSS speed-input power system stabilizer."""
+"""Controls.Simulink.PSS.PSS speed-input power system stabilizer."""
 from __future__ import annotations
 
 import math
@@ -25,7 +25,7 @@ def build_simulink_pss_template(vf: VarFactory,
                                 C: float = 0.1,
                                 init_PSS_Leadlag1: float = 0.0,
                                 init_PSS_Leadlag2: float = 0.0) -> RmsModelTemplate:
-    """Build the OpenIPSL Simulink PSS (washout, two identical lead-lags, output limiter).
+    """Build the Simulink PSS (washout, two identical lead-lags, output limiter).
 
     Implements the transfer path
     ``Upss = sat( ((1 + s*T1)/(1 + s*T2))^2 * (Kp*s/(1 + s*Tw)) * omega, -C, C )``.

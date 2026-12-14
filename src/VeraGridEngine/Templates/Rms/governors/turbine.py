@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Turbine, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/Turbine template.
+"""Controls/PSSE/TG/BaseClasses/GGOV1/Turbine template.
 
-Deviation from OpenIPSL ``Turbine.mo``: in OpenIPSL, ``Dw2w`` adds ``+1`` to
+Deviation from ``Turbine.mo``: in the source model, ``Dw2w`` adds ``+1`` to
 ``SPEED`` before feeding ``flag10`` and ``dm_select``, which themselves add
 ``+1`` to their ``speed`` input (producing ``SPEED + 2`` at nominal speed and
 preventing steady-state initialization when ``Flag == 1`` or ``Dm != 0``). Here
@@ -108,7 +108,7 @@ def build_turbine_template(
     instance_name: str = 'Turbine' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching OpenIPSL names and defaults.
+    # Declare runtime parameters matching names and defaults.
     tact: Var = c.parameter('Tact', Tact)
     kturb: Var = c.parameter('Kturb', Kturb)
     tb: Var = c.parameter('Tb', Tb)

@@ -27,7 +27,7 @@ def build_ge_type3_wind_power_model_template(
         KI: float = 1.0,
         wndtge_kp: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Turbine.Wind_Power_Model`` template.
+    """Build the ``Wind.GE.Type_3.Turbine.Wind_Power_Model`` template.
 
     Computes mechanical wind power ``Pm = wndtge_kp * Cp(Lambda, Theta) * Wind_Speed^3``
     where ``Lambda = max(KI * omega / max(Wind_Speed, 0.1), 0.1)``.

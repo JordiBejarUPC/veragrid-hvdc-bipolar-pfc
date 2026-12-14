@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ZIP_Jimma, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT ZIP_Jimma (Jimma's) dynamic load model."""
+"""PSAT ZIP_Jimma (Jimma's) dynamic load model."""
 from __future__ import annotations
 
 import math
@@ -34,7 +34,7 @@ def build_zip_jimma_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT ZIP_Jimma load template.
+    """Build the PSAT ZIP_Jimma load template.
 
     Models a ZIP load whose reactive power also responds to the time
     derivative of bus voltage magnitude through a high-pass filter of time
@@ -70,7 +70,7 @@ def build_zip_jimma_template(
     else:
         pass
 
-    # Match PSAT (@JIclass/setx0.m) and OpenIPSL: replace Tf == 0 with 0.001 s.
+    # Match PSAT (@JIclass/setx0.m) and : replace Tf == 0 with 0.001 s.
     t_eff: float
     if Tf > 0.0:
         t_eff = Tf

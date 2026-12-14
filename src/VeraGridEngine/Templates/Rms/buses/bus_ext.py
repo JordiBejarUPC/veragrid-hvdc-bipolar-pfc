@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL BusExt, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL BusExt model ported as a VeraGrid RMS bus template."""
+"""BusExt model ported as a VeraGrid RMS bus template."""
 from __future__ import annotations
 
 import math
@@ -26,13 +26,13 @@ def build_bus_ext_template(
     V_b: float = 130e3,
     S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL BusExt RMS template.
+    """Build the BusExt RMS template.
 
     In Modelica, ``BusExt`` joins ``np`` left pins and ``nn`` right pins onto
     one electrical node. In VeraGrid, a single bus node already supports an
     arbitrary number of connected branches. When ``np > 0`` or ``nn > 0``, the
     polar magnitude and angle track the nodal phasor; when both are zero, they
-    are fixed to zero as in the OpenIPSL model.
+    are fixed to zero as in the model.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -80,7 +80,7 @@ def build_bus_ext_template(
     init_eqs[vr] = v0_param * sym.cos(angle0_param)
     init_eqs[vi] = v0_param * sym.sin(angle0_param)
 
-    # Follow OpenIPSL BusExt conditional equations for v and angle.
+    # Follow BusExt conditional equations for v and angle.
     mag_eq: Expr
     ang_eq: Expr
     if np > 0 or nn > 0:

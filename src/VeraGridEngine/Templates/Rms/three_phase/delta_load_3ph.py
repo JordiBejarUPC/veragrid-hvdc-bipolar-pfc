@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL DeltaLoad_3Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/DeltaLoad_3Ph three-phase delta PQ/ZIP load."""
+"""ThreePhase/Loads/DeltaLoad_3Ph three-phase delta PQ/ZIP load."""
 from __future__ import annotations
 
 import math
@@ -50,7 +50,7 @@ def build_delta_load_3ph_template(
 ) -> RmsModelTemplate:
     """Build a three-phase delta-connected constant-power or ZIP load template.
 
-    Follows OpenIPSL ``PwPin`` sign convention: positive line powers represent
+    Follows ``PwPin`` sign convention: positive line powers represent
     load consumption, and ``Ir_A + j*Ii_A``, ``Ir_B + j*Ii_B``, ``Ir_C + j*Ii_C``
     flow into pins A, B, and C.
 

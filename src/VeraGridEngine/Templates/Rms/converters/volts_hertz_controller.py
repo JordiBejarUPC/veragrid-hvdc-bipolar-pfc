@@ -4,10 +4,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL VoltsHertzController, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Volts/Hertz controller logic for a variable speed drive (OpenIPSL VoltsHertzController).
+"""Volts/Hertz controller logic for a variable speed drive (VoltsHertzController).
 
-Deviation from OpenIPSL:
-    In OpenIPSL, ``Speed_Sensor``, ``integrator``, and ``firstOrder`` use fixed
+Deviation from :
+    In , ``Speed_Sensor``, ``integrator``, and ``firstOrder`` use fixed
     transient startup ``y_start`` values (``0.1*1.9*pi*fn``, ``0``, and ``m0``).
     Here, ``Speed_Sensor`` is initialized to ``motor_speed``, ``integrator`` to
     ``0``, and ``firstOrder`` (``m``) to ``hard_sat(Kf * we, 0, 1)`` so that the
@@ -39,7 +39,7 @@ def build_volts_hertz_controller_template(
     V_b: float = 400e3,
     Tm: float = 0.01,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL Volts/Hertz controller template for a variable speed drive.
+    """Build the Volts/Hertz controller template for a variable speed drive.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -50,7 +50,7 @@ def build_volts_hertz_controller_template(
     :param Kp: PI proportional gain.
     :param Ki: PI integral gain.
     :param fn: Nominal system frequency in Hz.
-    :param V_b: Base voltage in V (from OpenIPSL pfComponent).
+    :param V_b: Base voltage in V (from pfComponent).
     :param Tm: PWM modulation first-order filter time constant in seconds.
     :return: Three-input, two-output Volts/Hertz controller template.
     :raises ValueError: If any parameter is nonfinite or outside valid physical bounds.
@@ -70,7 +70,7 @@ def build_volts_hertz_controller_template(
     instance_name: str = 'VoltsHertzController' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching OpenIPSL VoltsHertzController and pfComponent.
+    # Declare runtime parameters matching VoltsHertzController and pfComponent.
     f_max_var: Var = c.parameter('f_max', f_max)
     f_min_var: Var = c.parameter('f_min', f_min)
     c.parameter('m0', m0)

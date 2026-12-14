@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Dyn_wye_2Ph_unbalanced, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/Dyn_wye_2Ph_unbalanced variable unbalanced two-phase wye load."""
+"""ThreePhase/Loads/Dyn_wye_2Ph_unbalanced variable unbalanced two-phase wye load."""
 from __future__ import annotations
 
 import math
@@ -45,7 +45,7 @@ def build_dyn_wye_2ph_unbalanced_template(
     """Build a variable unbalanced two-phase grounded-wye constant-power load template.
 
     Each phase has independent per-unit power inputs (``P_in_a``, ``P_in_b``,
-    ``Q_in_a``, ``Q_in_b`` corresponding to OpenIPSL ``P_in[1..2]``, ``Q_in[1..2]``).
+    ``Q_in_a``, ``Q_in_b`` corresponding to ``P_in[1..2]``, ``Q_in[1..2]``).
     Positive power corresponds to load consumption, with currents into pins A and B.
 
     :param vf: Shared symbolic variable factory.

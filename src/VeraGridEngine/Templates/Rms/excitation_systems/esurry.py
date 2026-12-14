@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ESURRY, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ESURRY (IEEE Type AC1A) excitation system model."""
+"""ESURRY (IEEE Type AC1A) excitation system model."""
 from __future__ import annotations
 
 import math
@@ -13,7 +13,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Templates.Rms.excitation_systems.rotating_exciter_base import (
-    _build_saturation_expr,
+    build_saturation_expr,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -22,7 +22,7 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 def _inv_fex_expr(k_c: Expr, efd0: Expr, ifd0: Expr) -> Expr:
     """Build symbolic inverse rectifier regulation ``invFEX(K_C, Efd0, Ifd0)``.
 
-    Matches ``OpenIPSL.Electrical.Controls.PSSE.ES.BaseClasses.invFEX`` across
+    Matches ``Electrical.Controls.PSSE.ES.BaseClasses.invFEX`` across
     all four piecewise operating regions.
 
     :param k_c: Rectifier regulation factor symbol.
@@ -74,7 +74,7 @@ def build_esurry_template(
     V_RMAX: float = 6.03,
     V_RMIN: float = -5.43,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ESURRY (IEEE AC1A) excitation system template.
+    """Build the ESURRY (IEEE AC1A) excitation system template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -121,7 +121,7 @@ def build_esurry_template(
     label: str = "ESURRY" if name is None else name
     c: ControlRealization = ControlRealization(vf, label)
 
-    # Declare runtime parameters in OpenIPSL order.
+    # Declare runtime parameters in order.
     t_r_var: Var = c.parameter("T_R", T_R)
     t_1_var: Var = c.parameter("T_1", T_1)
     t_a_var: Var = c.parameter("T_A", T_A)
@@ -154,7 +154,7 @@ def build_esurry_template(
 
     # Equilibrium initialization: VE0 = invFEX(K_C, EFD0, XADIFD), VFE0 = VR0.
     ve0_init: Expr = _inv_fex_expr(k_c_var, efd0, xadifd)
-    se0_init: Expr = _build_saturation_expr(
+    se0_init: Expr = build_saturation_expr(
         ve0_init, e_1_var, e_2_var, s_ee_1_var, s_ee_2_var, S_EE_1, S_EE_2, E_1, E_2,
     )
     vfe0_init: Expr = ve0_init * (se0_init + k_e_var) + xadifd * k_d_var
@@ -171,7 +171,7 @@ def build_esurry_template(
 
     # Pre-declare exciter internal voltage state V_EX (limited rotating exciter).
     v_ex: Var = vf.add_var(name=f"VEX_{label}")
-    se_runtime: Expr = _build_saturation_expr(
+    se_runtime: Expr = build_saturation_expr(
         v_ex, e_1_var, e_2_var, s_ee_1_var, s_ee_2_var, S_EE_1, S_EE_2, E_1, E_2,
     )
     v_fe: Var = c.algebraic("V_FE", v_ex * (k_e_var + se_runtime) + k_d_var * xadifd, vfe0_init)

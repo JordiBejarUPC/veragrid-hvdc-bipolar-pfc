@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ExponentialRecovery, copyright 2016-2026
 # Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT ExponentialRecovery dynamic load model."""
+"""PSAT ExponentialRecovery dynamic load model."""
 from __future__ import annotations
 
 import math
@@ -31,7 +31,7 @@ def build_exponential_recovery_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT ExponentialRecovery load template.
+    """Build the PSAT ExponentialRecovery load template.
 
     Models dynamic active and reactive power recovery after a voltage step using
     first-order recovery states ``xp`` and ``xq`` when ``Tp > 0`` and ``Tq > 0``,

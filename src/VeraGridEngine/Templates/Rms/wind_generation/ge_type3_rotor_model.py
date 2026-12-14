@@ -30,7 +30,7 @@ def build_ge_type3_rotor_model_template(
         wndtge_ang0: float = 1.0,
         wndtge_spd0: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Turbine.Rotor_Model`` template.
+    """Build the ``Wind.GE.Type_3.Turbine.Rotor_Model`` template.
 
     Models the two-mass turbine-generator shaft dynamics with spring stiffness
     ``Ktg`` and mutual damping ``Dtg``.

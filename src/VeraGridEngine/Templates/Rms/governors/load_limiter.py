@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL LoadLimiter, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/LoadLimiter template."""
+"""Controls/PSSE/TG/BaseClasses/GGOV1/LoadLimiter template."""
 from __future__ import annotations
 
 import math
@@ -51,7 +51,7 @@ def build_load_limiter_template(
     instance_name: str = 'LoadLimiter' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching OpenIPSL names and defaults.
+    # Declare runtime parameters matching names and defaults.
     kturb: Var = c.parameter('Kturb', Kturb)
     kpload: Var = c.parameter('Kpload', Kpload)
     kiload: Var = c.parameter('Kiload', Kiload)

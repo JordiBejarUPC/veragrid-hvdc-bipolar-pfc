@@ -10,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_reactive_power_support import (
-    build_digsilent_reactive_power_support_template,
+    build_reactive_power_support_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Var
@@ -53,7 +53,7 @@ def _evaluate_composite(root: Block, values: dict[int, float], duac: float) -> f
 
 def test_reactive_power_support_equilibrium() -> None:
     """At duac=0, output equals i0 and all algebraic residuals are zero."""
-    block: Block = build_digsilent_reactive_power_support_template(VarFactory(), i0=-0.2).block
+    block: Block = build_reactive_power_support_template(VarFactory(), i0=-0.2).block
     values: dict[int, float] = _collect_all_initialized_values(block)
     all_eqs: list[Expr] = list()
     blk: Block
@@ -67,7 +67,7 @@ def test_reactive_power_support_equilibrium() -> None:
 @pytest.mark.parametrize("i_eeg", (False, True))
 def test_reactive_power_support_characteristics_and_limits(i_eeg: bool) -> None:
     """Both TC2007 and SDLWindV paths produce i0 + K_FRT*(|duac|-Deadband)*sign(duac) when tripped."""
-    block: Block = build_digsilent_reactive_power_support_template(
+    block: Block = build_reactive_power_support_template(
         VarFactory(), iq_max=0.5, iq_min=-0.5, i_eeg=i_eeg, deadband=0.1, k_frt=2.0, i0=0.0
     ).block
     values: dict[int, float] = _collect_all_initialized_values(block)

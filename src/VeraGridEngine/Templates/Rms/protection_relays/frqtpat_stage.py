@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL FRQTPATStage, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls.PSSE.Relays.BaseClasses.FRQTPATStage single-stage frequency relay."""
+"""Controls.PSSE.Relays.BaseClasses.FRQTPATStage single-stage frequency relay."""
 from __future__ import annotations
 
 from enum import Enum
@@ -50,7 +50,7 @@ def build_band_trip_stage_template(
 ) -> RmsModelTemplate:
     """Build a single-stage under/over-threshold trip relay with PSS/E timing.
 
-    Shared realization for OpenIPSL ``FRQTPATStage`` and ``VTGTPATStage``.
+    Shared realization for ``FRQTPATStage`` and ``VTGTPATStage``.
 
     :param vf: Shared symbolic variable factory.
     :param instance_name: Unique template instance name.

@@ -22,7 +22,7 @@ def build_lvacm_template(
     lvpnt0: float = 0.4,
     lvpnt1: float = 0.8,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL LVACM piecewise-linear voltage attenuation block.
+    """Build the LVACM piecewise-linear voltage attenuation block.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

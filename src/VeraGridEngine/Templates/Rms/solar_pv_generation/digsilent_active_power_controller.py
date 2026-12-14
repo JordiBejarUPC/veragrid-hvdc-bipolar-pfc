@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ActivePowerController, copyright 2016-2026
 # Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Active power PI controller with FRT tracking for DIgSILENT PV plants."""
+"""Active power PI controller with FRT tracking for PV plants."""
 from __future__ import annotations
 
 import math
@@ -16,7 +16,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
-def build_digsilent_active_power_controller_template(
+def build_active_power_controller_template(
     vf: VarFactory,
     name: str | None = None,
     k: float = 0.005,
@@ -25,7 +25,7 @@ def build_digsilent_active_power_controller_template(
     yo_max: float = 1.0,
     id0: float = 0.6,
 ) -> RmsModelTemplate:
-    """Build the DIgSILENT PV active power PI controller with FRT reduction.
+    """Build the PV active power PI controller with FRT reduction.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

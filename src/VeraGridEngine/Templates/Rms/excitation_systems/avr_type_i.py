@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL AVRTypeI, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT AVR Type I (IEEE Type II) excitation system."""
+"""PSAT AVR Type I (IEEE Type II) excitation system."""
 from __future__ import annotations
 
 import math
@@ -32,7 +32,7 @@ def build_avr_type_i_template(
         Be: float = 0.9,
         v0: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT AVRTypeI excitation system template.
+    """Build the PSAT AVRTypeI excitation system template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -70,7 +70,7 @@ def build_avr_type_i_template(
     template_name: str = 'AVRTypeI' if name is None else name
     c: ControlRealization = ControlRealization(vf, template_name)
 
-    # Declare runtime parameters matching the OpenIPSL AVRTypeI surface.
+    # Declare runtime parameters matching the AVRTypeI surface.
     p_vrmax: Var = c.parameter('vrmax', vrmax)
     p_vrmin: Var = c.parameter('vrmin', vrmin)
     p_k0: Var = c.parameter('K0', K0)

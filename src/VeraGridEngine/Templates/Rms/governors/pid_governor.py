@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PIDGovernor, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/PIDGovernor template."""
+"""Controls/PSSE/TG/BaseClasses/GGOV1/PIDGovernor template."""
 from __future__ import annotations
 
 import math
@@ -37,7 +37,7 @@ def build_pid_governor_template(
 ) -> RmsModelTemplate:
     """Build the GE GGOV1 general governor frequency controller.
 
-    Implements the OpenIPSL ``PIDGovernor`` block: electrical power transducer
+    Implements the ``PIDGovernor`` block: electrical power transducer
     lag ``s0``, droop feedback selector ``R_select``, limited power-reset
     integrator ``s7``, speed-error deadband and limiter, and parallel PID
     controller (``Kpgov``, integrator ``s2``, derivative lag ``s1``) producing
@@ -79,7 +79,7 @@ def build_pid_governor_template(
     instance_name: str = 'PIDGovernor' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching OpenIPSL names and defaults.
+    # Declare runtime parameters matching names and defaults.
     r_param: Var = c.parameter('R', R)
     t_pelec: Var = c.parameter('T_pelec', T_pelec)
     max_err: Var = c.parameter('maxerr', maxerr)

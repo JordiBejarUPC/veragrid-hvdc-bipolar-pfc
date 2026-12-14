@@ -26,7 +26,7 @@ from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlo
 def _initialize_from_solved_load(template: RmsModelTemplate) -> RmsModelTemplate:
     """Set retained ZIP coefficients from generation-positive solved P/Q.
 
-    :param template: Source-compatible default OpenIPSL load.
+    :param template: Source-compatible default load.
     :return: The configured template.
     """
     block: Block = template.block

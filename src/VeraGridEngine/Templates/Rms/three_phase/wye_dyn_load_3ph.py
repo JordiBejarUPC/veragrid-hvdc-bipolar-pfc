@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WyeDynLoad_3Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/WyeDynLoad_3Ph variable three-phase grounded-wye PQ/ZIP load."""
+"""ThreePhase/Loads/WyeDynLoad_3Ph variable three-phase grounded-wye PQ/ZIP load."""
 from __future__ import annotations
 
 import math

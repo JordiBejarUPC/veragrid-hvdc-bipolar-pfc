@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Transformer_MT, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Hybrid positive-sequence/three-phase two-winding transformer model (OpenIPSL Transformer_MT)."""
+"""Hybrid positive-sequence/three-phase two-winding transformer model (Transformer_MT)."""
 from __future__ import annotations
 
 from enum import Enum
@@ -212,7 +212,7 @@ def build_transformer_mt_template(
         tap=tap,
     )
 
-    # Connections with phase displacement do not have a finite-impedance Norton form in OpenIPSL.
+    # Connections with phase displacement do not have a finite-impedance Norton form in the source model
     if model_type == MonoTriModelType.FINITE_IMPEDANCE and not has_phase_shift:
         y_ser_eff, y_sht_m_eff = compute_finite_impedance_matrices(
             y_ser=y_ser,

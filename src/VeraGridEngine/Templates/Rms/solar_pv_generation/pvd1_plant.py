@@ -70,7 +70,7 @@ def build_pvd1_plant_template(
     vt2: float = 1.1,
     vt3: float = 1.2,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL WECC PlantPVD1 network-connected solar PV plant template.
+    """Build the WECC PlantPVD1 network-connected solar PV plant template.
 
     Combines the PVD1 controller, the ElmGenstat current-source network interface,
     and the StaVmea voltage and frequency measurement block. Active and reactive

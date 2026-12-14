@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Wind.PSSE.WT3G.WT3E1, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Wind.PSSE.WT3G.WT3E1 electrical control for Type 3 wind generator."""
+"""Wind.PSSE.WT3G.WT3E1 electrical control for Type 3 wind generator."""
 from __future__ import annotations
 
 from enum import IntEnum
@@ -117,14 +117,14 @@ def build_wt3e1_template(
         corrected_bypass: bool = False,
         remote_voltage: bool = False,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.PSSE.WT3G.WT3E1`` electrical control template.
+    """Build the ``Wind.PSSE.WT3G.WT3E1`` electrical control template.
 
     Implements the active power/torque PI controller with speed-power lookup
     and rate/power limits, the reactive power/voltage PI controller (with
     constant-Q, reactive-power, and constant-PF modes via ``VARFLG``), and
     the terminal voltage limiter loop (controlled via ``VLRFLG``).
 
-    Note: OpenIPSL ``WT3E1.Speed`` contains a typo in its second branch
+    Note: ``WT3E1.Speed`` contains a typo in its second branch
     (``x > Pmin and x <= 0.2``); this realization uses the intended
     ``x > PMN and x <= 0.2`` so the speed-power curve is continuous.
     The torque PI integrator also blocks outward motion at the power-order

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Wind.PSSE.WT4G.WT4G1, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Wind.PSSE.WT4G.WT4G1 Type 4 wind generator/converter model."""
+"""Wind.PSSE.WT4G.WT4G1 Type 4 wind generator/converter model."""
 from __future__ import annotations
 
 import math
@@ -57,7 +57,7 @@ def build_wt4g1_template(
         v_0: float = 1.0,
         angle_0: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.PSSE.WT4G.WT4G1`` Type 4 wind generator template.
+    """Build the ``Wind.PSSE.WT4G.WT4G1`` Type 4 wind generator template.
 
     Models the full-converter Type 4 wind generator as an equivalent current
     source aligned with the terminal voltage angle, including converter lags on

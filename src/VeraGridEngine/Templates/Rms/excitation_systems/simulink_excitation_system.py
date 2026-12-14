@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controls.Simulink.ES.ExcitationSystem,
 # copyright 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Simulink-style excitation system with OEL and PSS (OpenIPSL Controls.Simulink.ES.ExcitationSystem)."""
+"""Simulink-style excitation system with OEL and PSS (Controls.Simulink.ES.ExcitationSystem)."""
 from __future__ import annotations
 
 import math
@@ -16,11 +16,11 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
-def _build_oel_stage(c: ControlRealization, ifd: Var, vol_cont_input: Expr,
+def build_oel_stage(c: ControlRealization, ifd: Var, vol_cont_input: Expr,
                      ifd_lim: float, r: float, f: float, l1: float) -> Var:
     """Build the Simulink over-excitation limiter (OEL) stage.
 
-    Implements OpenIPSL ``Controls.Simulink.OEL.OEL`` with ``init_OEL_Timer = 0``:
+    Implements ``Controls.Simulink.OEL.OEL`` with ``init_OEL_Timer = 0``:
     a piecewise tangent saturation block on ``ifd - ifd_lim``, a non-windup
     timer integrator bounded on ``[L1, 10000.0]``, a relay switching to
     ``ifd_lim - ifd`` when ``Timer > 0``, and a minimum gate with the voltage
@@ -71,7 +71,7 @@ def _build_oel_stage(c: ControlRealization, ifd: Var, vol_cont_input: Expr,
     return c.algebraic('OELOutput', sym.min(relay_out, vol_cont_input), vol_cont_input)
 
 
-def _build_exciter_stage(c: ControlRealization, oel_output: Var, vfd0: float,
+def build_exciter_stage(c: ControlRealization, oel_output: Var, vfd0: float,
                          g: float, ta: float, tb: float, l2: float,
                          initial_tgr_input: Expr) -> Var:
     """Build the transient gain reduction and limited integrator exciter stage.
@@ -134,7 +134,7 @@ def _build_pss_stage(c: ControlRealization, omega: Var, kp: float, tw: float,
                      t1: float, t2: float, c_lim: float) -> Var:
     """Build the Simulink power system stabilizer (PSS) stage.
 
-    Implements OpenIPSL ``Controls.Simulink.PSS.PSS``: washout filter
+    Implements ``Controls.Simulink.PSS.PSS``: washout filter
     ``Kp * s / (1 + Tw * s)``, two cascaded ``LeadLag(K=1, T1=T1, T2=T2)``
     filters, and symmetric output saturation ``[-C, C]``.
 
@@ -240,7 +240,7 @@ def build_simulink_excitation_system_template(
 
     upss: Var = _build_pss_stage(c, omega, Kp, Tw, T1, T2, C)
     vol_cont_input: Expr = v0_param - v_term + upss
-    oel_out: Var = _build_oel_stage(c, ifd, vol_cont_input, ifd_lim, r, f, L1)
-    vfd: Var = _build_exciter_stage(c, oel_out, vfd0, G, Ta, Tb, L2, v0_param - v_term)
+    oel_out: Var = build_oel_stage(c, ifd, vol_cont_input, ifd_lim, r, f, L1)
+    vfd: Var = build_exciter_stage(c, oel_out, vfd0, G, Ta, Tb, L2, v0_param - v_term)
 
     return c.finish((vfd,), 'Simulink-style excitation system with OEL and PSS')

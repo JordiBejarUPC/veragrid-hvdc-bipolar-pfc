@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL VSource, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Constant internal voltage source behind an impedance (OpenIPSL VSource)."""
+"""Constant internal voltage source behind an impedance (VSource)."""
 from __future__ import annotations
 
 import math
@@ -27,7 +27,7 @@ def build_v_source_template(
 ) -> RmsModelTemplate:
     """Build an RMS constant voltage source behind an internal impedance.
 
-    Models OpenIPSL ``VSource`` (extending ``baseVoltageSource``): an ideal
+    Models ``VSource`` (extending ``baseVoltageSource``): an ideal
     internal voltage phasor ``E0 * exp(j * delta0)`` behind machine-base
     impedance ``R_a + j * X_d`` converted to system base via ``CoB = M_b / S_b``.
     Power and current follow VeraGrid's generator injection convention.
@@ -62,7 +62,7 @@ def build_v_source_template(
     ir_inj: Var = vf.add_var("Ir", reference=VarPowerFlowReferenceType.Ir)
     ii_inj: Var = vf.add_var("Ii", reference=VarPowerFlowReferenceType.Ii)
 
-    # OpenIPSL internal voltage magnitude/angle outputs and initial hold outputs.
+    # internal voltage magnitude/angle outputs and initial hold outputs.
     e_mag: Var = vf.add_var("Emag")
     e_delta: Var = vf.add_var("Edelta")
     e_mag0: Var = vf.add_var("Emag0")

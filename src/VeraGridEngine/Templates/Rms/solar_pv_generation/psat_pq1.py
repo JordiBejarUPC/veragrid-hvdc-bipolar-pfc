@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Solar.PSAT.ConstantPQPV.PQ1, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Solar.PSAT.ConstantPQPV.PQ1 constant PQ solar PV generator template."""
+"""Solar.PSAT.ConstantPQPV.PQ1 constant PQ solar PV generator template."""
 from __future__ import annotations
 
 import math
@@ -29,7 +29,7 @@ def build_psat_pq1_template(
         Td: float = 15.0,
         Tq: float = 15.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT constant-PQ solar PV generator template.
+    """Build the PSAT constant-PQ solar PV generator template.
 
     The model tracks constant active and reactive power references in the dq
     frame aligned with the terminal voltage phasor (vq = vr, vd = -vi). Power

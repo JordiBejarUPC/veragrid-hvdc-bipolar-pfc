@@ -10,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_active_power_controller import (
-    build_digsilent_active_power_controller_template,
+    build_active_power_controller_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import (
@@ -22,7 +22,7 @@ from tests.RMS.test_native_turbine_governors import (
 
 def test_active_power_controller_equilibrium() -> None:
     """The controller initializes at exact equilibrium with zero derivatives and residuals."""
-    block: Block = build_digsilent_active_power_controller_template(VarFactory()).block
+    block: Block = build_active_power_controller_template(VarFactory()).block
     values: dict[int, float] = initialized_values(block)
     np.testing.assert_allclose([eq.eval_uid(values) for eq in block.state_eqs], 0.0, atol=1e-12)
     np.testing.assert_allclose([eq.eval_uid(values) for eq in block.algebraic_eqs], 0.0, atol=1e-12)
@@ -34,7 +34,7 @@ def test_active_power_controller_pi_transfer(frequency: float) -> None:
     """In normal operation (pred=1), yo/yi matches the PI transfer K + K/(s*T)."""
     k_val: float = 0.05
     t_val: float = 0.2
-    block: Block = build_digsilent_active_power_controller_template(
+    block: Block = build_active_power_controller_template(
         VarFactory(), k=k_val, t=t_val, yo_min=0.0, yo_max=2.0, id0=0.5
     ).block
     values: dict[int, float] = initialized_values(block)
@@ -47,7 +47,7 @@ def test_active_power_controller_pi_transfer(frequency: float) -> None:
 
 def test_active_power_controller_limits_and_frt() -> None:
     """Output clips to [yo_min, yo_max], t=0 disables I, and pred<1 applies FRT limit."""
-    block: Block = build_digsilent_active_power_controller_template(
+    block: Block = build_active_power_controller_template(
         VarFactory(), k=2.0, t=0.0, yo_min=0.1, yo_max=0.9, id0=0.5
     ).block
     values: dict[int, float] = initialized_values(block)

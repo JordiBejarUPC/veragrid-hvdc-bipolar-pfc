@@ -213,7 +213,7 @@ from VeraGridEngine.Templates.Rms.wind_generation.wt3e1 import build_wt3e1_templ
 from VeraGridEngine.Templates.Rms.wind_generation.wt3p1 import build_wt3p1_template
 from VeraGridEngine.Templates.Rms.wind_generation.wt4g1 import build_wt4g1_template
 from VeraGridEngine.Templates.Rms.wind_generation.wt4e1 import build_wt4e1_template
-from VeraGridEngine.Templates.Rms.openipsl_models import get_openipsl_model_builders
+from VeraGridEngine.Templates.Rms.openipsl_models import get_model_builders
 
 def get_international_model_builders() -> dict[str, object]:
     """Return the canonical international RMS builder registry.
@@ -385,7 +385,7 @@ def get_international_model_builders() -> dict[str, object]:
         WindProtectionIEC=build_wind_protection_i_e_c_template,
         WindRefFrameRotIEC=build_wind_ref_frame_rot_i_e_c_template,
     )
-    openipsl_builders: dict[InternationalStandardModel, object] = get_openipsl_model_builders()
+    openipsl_builders: dict[InternationalStandardModel, object] = get_model_builders()
     model: InternationalStandardModel
     builder: object
     for model, builder in openipsl_builders.items():

@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-"""Statically registered OpenIPSL-derived RMS control components."""
+"""Statically registered -derived RMS control components."""
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.Templates.Rms.load_characteristics.catalogue_loads import (
     build_catalogue_psse_load_template, build_catalogue_psse_load_switch_template,
@@ -19,8 +19,8 @@ from VeraGridEngine.Templates.Rms.converters.regfma1_regfma1 import build_regfma
 from VeraGridEngine.Templates.Rms.converters.regfma1_pq_lims_and_vr import build_regfma1_pq_lims_and_vr_template
 from VeraGridEngine.Templates.Rms.converters.regfma1_pq_lims_and_fcl import build_regfma1_pq_lims_and_fcl_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.elm_genstat import build_elm_genstat_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_array import build_digsilent_pv_array_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_plant import build_digsilent_pv_plant_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_array import build_pv_array_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_plant import build_pv_plant_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.sta_vmea import build_stavmea_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.picdro import build_picdro_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.elm_phi_pll import build_elm_phi_pll_template
@@ -31,10 +31,10 @@ from VeraGridEngine.Templates.Rms.wind_generation.ge_type3_turbine_model import 
 from VeraGridEngine.Templates.Rms.wind_generation.ge_type3_wind_power_model import build_ge_type3_wind_power_model_template
 from VeraGridEngine.Templates.Rms.converters.volts_hertz_controller import build_volts_hertz_controller_template
 from VeraGridEngine.Templates.Rms.renewable_controls.irradiance_to_power import build_irradiance_to_power_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_controller import build_digsilent_controller_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_current_limiter import build_digsilent_current_limiter_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_dc_bus_bar import build_digsilent_dc_bus_bar_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_module import build_digsilent_pv_module_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_controller import build_controller_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_current_limiter import build_current_limiter_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_dc_bus_bar import build_dc_bus_bar_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_module import build_pv_module_template
 from VeraGridEngine.Templates.Rms.excitation_systems.avr_type_i import build_avr_type_i_template
 from VeraGridEngine.Templates.Rms.excitation_systems.avr_type_ii import build_avr_type_ii_template
 from VeraGridEngine.Templates.Rms.excitation_systems.avr_type_iii import build_avr_type_iii_template
@@ -117,9 +117,9 @@ from VeraGridEngine.Templates.Rms.renewable_controls.reecb1 import build_reecb1_
 from VeraGridEngine.Templates.Rms.renewable_controls.reeccu1 import build_reeccu1_template
 from VeraGridEngine.Templates.Rms.renewable_controls.lvacm import build_lvacm_template
 from VeraGridEngine.Templates.Rms.renewable_controls.lvpl import build_lvpl_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_active_power_controller import build_digsilent_active_power_controller_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_reactive_power_support import build_digsilent_reactive_power_support_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_sld_wind_v import build_digsilent_sld_wind_v_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_active_power_controller import build_active_power_controller_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_reactive_power_support import build_reactive_power_support_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_sld_wind_v import build_sld_wind_v_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.pvd1_controller import build_pvd1_controller_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.pvd1_generation_tripping import build_pvd1_generation_tripping_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.pvd1_pq_priority import build_pvd1_pq_priority_template
@@ -137,8 +137,8 @@ from VeraGridEngine.Templates.Rms.wind_generation.wt4_lvacl import build_wt4_lva
 from VeraGridEngine.Templates.Rms.wind_generation.wt4_lvpl import build_wt4_lvpl_template
 
 
-def get_openipsl_model_builders() -> dict[InternationalStandardModel, object]:
-    """Return the constructible OpenIPSL control component builders.
+def get_model_builders() -> dict[InternationalStandardModel, object]:
+    """Return the constructible control component builders.
 
     :return: Model identifiers mapped to their native builders.
     """
@@ -160,8 +160,8 @@ def get_openipsl_model_builders() -> dict[InternationalStandardModel, object]:
         (InternationalStandardModel.OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_VR, build_regfma1_pq_lims_and_vr_template),
         (InternationalStandardModel.OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_FCL, build_regfma1_pq_lims_and_fcl_template),
         (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_ELM_GENSTAT, build_elm_genstat_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_ARRAY, build_digsilent_pv_array_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_PLANT, build_digsilent_pv_plant_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_ARRAY, build_pv_array_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_PLANT, build_pv_plant_template),
         (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_STA_VMEA, build_stavmea_template),
         (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_PICDRO, build_picdro_template),
         (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_ELM_PHI_PLL, build_elm_phi_pll_template),
@@ -172,10 +172,10 @@ def get_openipsl_model_builders() -> dict[InternationalStandardModel, object]:
         (InternationalStandardModel.OpenIPSL_WIND_GENERATION_GE_TYPE3_WIND_POWER_MODEL, build_ge_type3_wind_power_model_template),
         (InternationalStandardModel.OpenIPSL_CONVERTERS_VOLTS_HERTZ_CONTROLLER, build_volts_hertz_controller_template),
         (InternationalStandardModel.OpenIPSL_RENEWABLE_CONTROLS_IRRADIANCE_TO_POWER, build_irradiance_to_power_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_CONTROLLER, build_digsilent_controller_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_CURRENT_LIMITER, build_digsilent_current_limiter_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_DC_BUS_BAR, build_digsilent_dc_bus_bar_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_MODULE, build_digsilent_pv_module_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_CONTROLLER, build_controller_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_CURRENT_LIMITER, build_current_limiter_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_DC_BUS_BAR, build_dc_bus_bar_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_MODULE, build_pv_module_template),
         (InternationalStandardModel.OpenIPSL_EXCITATION_SYSTEMS_AVR_TYPE_I, build_avr_type_i_template),
         (InternationalStandardModel.OpenIPSL_EXCITATION_SYSTEMS_AVR_TYPE_II, build_avr_type_ii_template),
         (InternationalStandardModel.OpenIPSL_EXCITATION_SYSTEMS_AVR_TYPE_III, build_avr_type_iii_template),
@@ -258,9 +258,9 @@ def get_openipsl_model_builders() -> dict[InternationalStandardModel, object]:
         (InternationalStandardModel.OpenIPSL_RENEWABLE_CONTROLS_REECCU1, build_reeccu1_template),
         (InternationalStandardModel.OpenIPSL_RENEWABLE_CONTROLS_LVACM, build_lvacm_template),
         (InternationalStandardModel.OpenIPSL_RENEWABLE_CONTROLS_LVPL, build_lvpl_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_ACTIVE_POWER_CONTROLLER, build_digsilent_active_power_controller_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_REACTIVE_POWER_SUPPORT, build_digsilent_reactive_power_support_template),
-        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_SLD_WIND_V, build_digsilent_sld_wind_v_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_ACTIVE_POWER_CONTROLLER, build_active_power_controller_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_REACTIVE_POWER_SUPPORT, build_reactive_power_support_template),
+        (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_SLD_WIND_V, build_sld_wind_v_template),
         (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_PVD1_CONTROLLER, build_pvd1_controller_template),
         (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_PVD1_GENERATION_TRIPPING, build_pvd1_generation_tripping_template),
         (InternationalStandardModel.OpenIPSL_SOLAR_PV_GENERATION_PVD1_PQ_PRIORITY, build_pvd1_pq_priority_template),

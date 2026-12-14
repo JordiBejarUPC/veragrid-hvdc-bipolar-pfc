@@ -3551,10 +3551,11 @@ def test_procedural_menu_inserts_selected_logic_into_active_owner() -> None:
         else:
             pass
 
-    # Controller-specific sampled stages require fixed constructor parameters.
+    # Internal timing and controller stages require fixed constructor parameters.
     internal_types: set[ProceduralLogicType] = set((
         ProceduralLogicType.Base,
         ProceduralLogicType.ManufacturerNativeController,
+        ProceduralLogicType.ScheduledBoundary,
         ProceduralLogicType.PeriodicSample,
         ProceduralLogicType.SampledPiLimiter,
         ProceduralLogicType.PssPTIST3SampledOutput,

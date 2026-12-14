@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL LTC_switch, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Switch block for OpenIPSL load tap changing transformer implementation."""
+"""Switch block for load tap changing transformer implementation."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -33,7 +33,7 @@ def build_ltc_switch_template(
     vf: VarFactory,
     name: str | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``LTC_switch`` symbolic RMS template.
+    """Build the ``LTC_switch`` symbolic RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

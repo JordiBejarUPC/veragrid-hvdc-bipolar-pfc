@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Line_MT, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Hybrid positive-sequence/three-phase PI-equivalent line model (OpenIPSL Line_MT)."""
+"""Hybrid positive-sequence/three-phase PI-equivalent line model (Line_MT)."""
 from __future__ import annotations
 
 from enum import Enum
@@ -47,7 +47,7 @@ def build_norton_abc_admittance(
     """
     sqrt3: float = math.sqrt(3.0)
     y_diag: complex = complex((g_0 + g_1 + g_2) / 3.0, (b_0 + b_1 + b_2) / 3.0)
-    # Match the exact OpenIPSL LineFcn vs TransformerFcn off-diagonal ordering.
+    # Match the exact LineFcn vs TransformerFcn off-diagonal ordering.
     y_a: complex = complex(
         (2.0 * g_0 - g_1 + b_1 * sqrt3 - g_2 - b_2 * sqrt3) / 6.0,
         (2.0 * b_0 - g_1 * sqrt3 - b_1 + g_2 * sqrt3 - b_2) / 6.0,

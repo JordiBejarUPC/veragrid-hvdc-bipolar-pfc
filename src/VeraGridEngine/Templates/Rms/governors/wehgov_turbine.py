@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WEHGOV Turbine, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/WEHGOV/Turbine template."""
+"""Controls/PSSE/TG/BaseClasses/WEHGOV/Turbine template."""
 from __future__ import annotations
 
 import math
@@ -40,7 +40,7 @@ def _segment_expr(
         return (x - Const(x_low)) * Const(slope) + Const(y_low)
 
 
-def _piecewise_linear_expr(
+def piecewise_linear_expr(
     x: Expr,
     xs: tuple[float, ...],
     ys: tuple[float, ...],
@@ -97,7 +97,7 @@ def build_wehgov_turbine_template(
     Pmech6: float = 0.82,
     D_TURB: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``WEHGOV.Turbine`` hydraulic turbine template.
+    """Build the ``WEHGOV.Turbine`` hydraulic turbine template.
 
     Implements the gate-to-flow lookup ``Lookup_Gate_Flow``, water-column
     inertia integrator ``1/TW`` driven by ``1 - (q / q_gate)^2``, flow-to-power
@@ -156,7 +156,7 @@ def build_wehgov_turbine_template(
     pmech_pts: tuple[float, ...] = (Pmech1, Pmech2, Pmech3, Pmech4, Pmech5, Pmech6)
     # The source falls back to the second segment above its last breakpoint.
     above_last: Expr = sym.heaviside(pmech0 - Const(Pmech6))
-    f0_expr: Expr = ((Const(1.0) - above_last) * _piecewise_linear_expr(pmech0, pmech_pts, flwp_pts)
+    f0_expr: Expr = ((Const(1.0) - above_last) * piecewise_linear_expr(pmech0, pmech_pts, flwp_pts)
                      + above_last * _segment_expr(pmech0, Pmech2, Pmech3, FLWP2, FLWP3))
     sg_expr: Expr = _segment_expr(f0_expr, FLWG1, FLWG2, G1, G2)
 
@@ -173,7 +173,7 @@ def build_wehgov_turbine_template(
     c.differential(flow_var, (Const(1.0) - head_expr) / tw, f0_expr)
 
     # Flow-to-power lookup scaled by head, minus speed-gate damping.
-    flow_power_expr: Expr = _piecewise_linear_expr(flow_var, flwp_pts, pmech_pts)
+    flow_power_expr: Expr = piecewise_linear_expr(flow_var, flwp_pts, pmech_pts)
     p_flow: Var = c.algebraic('FlowPower', flow_power_expr, flow_power_expr)
     pmech: Var = c.algebraic(
         'PMECH',

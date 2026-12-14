@@ -15,7 +15,7 @@ from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_plant import build_digsilent_pv_plant_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_plant import build_pv_plant_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
@@ -32,7 +32,7 @@ def test_pv_plant_initializes_dc_and_network_equilibrium(p_0: float, q_0: float)
     :param q_0: Initial generated reactive power in MVAr.
     :return: None.
     """
-    template: RmsModelTemplate = build_digsilent_pv_plant_template(
+    template: RmsModelTemplate = build_pv_plant_template(
         VarFactory(), m_b=1., s_b=100., p_0=p_0, q_0=q_0, v_0=1., angle_0=.2)
     block: Block = template.block
     values: dict[int, float] = _collect_all_initialized_values(block)
@@ -66,7 +66,7 @@ def test_pv_plant_runs_on_solved_network() -> None:
     assert power_flow.converged
     generator_power: complex = power_flow.Sbus[0]
     generator_voltage: complex = power_flow.voltage[0]
-    template: RmsModelTemplate = build_digsilent_pv_plant_template(
+    template: RmsModelTemplate = build_pv_plant_template(
         grid.var_factory, p_0=generator_power.real, q_0=generator_power.imag,
         m_b=grid.generators[0].Snom, s_b=grid.Sbase, v_0=abs(generator_voltage),
         angle_0=float(np.angle(generator_voltage)))

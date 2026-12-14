@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Banks.PSSE.Shunt, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSS/E fixed shunt device RMS template."""
+"""PSS/E fixed shunt device RMS template."""
 from __future__ import annotations
 
 import math
@@ -23,9 +23,9 @@ def build_shunt_template(
     G: float = 0.0,
     B: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSS/E fixed-admittance shunt RMS template.
+    """Build the PSS/E fixed-admittance shunt RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.Banks.PSSE.Shunt`` where the terminal
+    Reproduces ``Electrical.Banks.PSSE.Shunt`` where the terminal
     current absorbed by the shunt is ``I = (G + jB) * V``. Because VeraGrid
     shunt devices inject current into the bus, the exported nodal currents are
     ``Ir = -G * Vr + B * Vi`` and ``Ii = -G * Vi - B * Vr``.

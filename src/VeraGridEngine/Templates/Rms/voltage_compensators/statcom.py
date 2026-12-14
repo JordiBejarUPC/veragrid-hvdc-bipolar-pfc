@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL STATCOM, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT Static Synchronous Compensator (STATCOM) RMS template.
+"""PSAT Static Synchronous Compensator (STATCOM) RMS template.
 
 The non-guarded lag resets its wound-up state at the first accepted step
 after reversal. Event localization within a step is not yet available.
@@ -36,7 +36,7 @@ def build_statcom_template(
     i_Min: float = -0.1,
     useWindupGuard: bool = True,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT current-injection STATCOM RMS template.
+    """Build the PSAT current-injection STATCOM RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -66,7 +66,7 @@ def build_statcom_template(
     else:
         pass
 
-    # Convert device-base current limits to system base as in OpenIPSL.
+    # Convert device-base current limits to system base as in the source model
     i_n: float = sn_val / vn_val
     i_b: float = S_b / V_b
     i_max_sys: float = i_Max * i_n / i_b

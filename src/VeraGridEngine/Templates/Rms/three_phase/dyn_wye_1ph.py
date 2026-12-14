@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Dyn_wye_1Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/Dyn_wye_1Ph variable single-phase grounded-wye load."""
+"""ThreePhase/Loads/Dyn_wye_1Ph variable single-phase grounded-wye load."""
 from __future__ import annotations
 
 import math
@@ -42,7 +42,7 @@ def build_dyn_wye_1ph_template(
 ) -> RmsModelTemplate:
     """Build a variable single-phase grounded-wye constant-power load template.
 
-    Follows OpenIPSL ``PwPin`` sign convention: positive active/reactive power
+    Follows ``PwPin`` sign convention: positive active/reactive power
     corresponds to power consumed by the load, and ``Ir_A + j*Ii_A`` flows into
     the load terminal.
 

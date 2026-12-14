@@ -33,7 +33,7 @@ def build_ge_type3_electrical_control_template(
         xiqmax: float = 1.0,
         xiqmin: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Electrical_Control.Electrical_Control`` template.
+    """Build the ``Wind.GE.Type_3.Electrical_Control.Electrical_Control`` template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

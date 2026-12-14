@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL MotorTypeI, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT first-order induction motor RMS model."""
+"""PSAT first-order induction motor RMS model."""
 from __future__ import annotations
 
 import math
@@ -102,12 +102,12 @@ def build_motor_type_i_template(
     c: float = 0.0,
     tup: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT MotorTypeI (Order I) induction motor template.
+    """Build the PSAT MotorTypeI (Order I) induction motor template.
 
     Represents the stator and rotor equivalent circuit algebraically and tracks
     rotor slip ``s`` as the single differential state. Positive ``P`` and ``Q``
     denote power absorbed from the network (load convention). Parameters
-    ``sup`` and ``tup`` are retained for OpenIPSL interface compatibility; they
+    ``sup`` and ``tup`` are retained for interface compatibility; they
     do not enter the continuous Modelica equations.
 
     :param vf: Shared symbolic variable factory.
@@ -138,7 +138,7 @@ def build_motor_type_i_template(
     realization: ControlRealization = ControlRealization(vf, label)
     block: Block = realization.block
 
-    # Declare runtime parameters in OpenIPSL order.
+    # Declare runtime parameters in order.
     sup_p: Var = realization.parameter('Sup', float(sup))
     rs_p: Var = realization.parameter('Rs', rs)
     xs_p: Var = realization.parameter('Xs', xs)

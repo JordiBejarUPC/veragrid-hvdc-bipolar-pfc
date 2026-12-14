@@ -4,13 +4,13 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ULTC, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL discrete under-load tap-changing transformer (ULTC) RMS template.
+"""discrete under-load tap-changing transformer (ULTC) RMS template.
 
 Models an ideal variable-ratio transformer ``n.v = m * p.v``, ``p.i + m * n.i = 0``
 with a delayed discrete tap controller regulating the secondary-side voltage
 magnitude ``vm`` (``Vmt``) within ``[vlow, vhigh]``.
 
-Deviations from OpenIPSL ``Electrical.Branches.Generic.ULTC``:
+Deviations from ``Electrical.Branches.Generic.ULTC``:
 - The paused timer observes accepted solver boundaries and interpolates
   deadband crossings, rather than using a continuous Modelica integrator.
 - Terminal connections follow VeraGrid's polar branch interface
@@ -41,7 +41,7 @@ def build_ultc_template(
     m_min: float = 0.9,
     m_step: float = 0.0125,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ULTC ideal transformer with delayed discrete tap control.
+    """Build the ULTC ideal transformer with delayed discrete tap control.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

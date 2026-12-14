@@ -10,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_current_limiter import (
-    build_digsilent_current_limiter_template,
+    build_current_limiter_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Var
@@ -45,7 +45,7 @@ def _evaluate_limiter(
 
 def test_current_limiter_equilibrium() -> None:
     """At zero inputs, all algebraic residuals vanish and outputs are zero."""
-    block: Block = build_digsilent_current_limiter_template(VarFactory()).block
+    block: Block = build_current_limiter_template(VarFactory()).block
     values: dict[int, float] = initialized_values(block)
     for mode in block.mode_dict:
         values[mode.uid] = 0.
@@ -57,7 +57,7 @@ def test_current_limiter_equilibrium() -> None:
 
 def test_current_limiter_normal_and_frt_modes() -> None:
     """Verify normal-operation limits and FRT d-axis current reduction."""
-    block: Block = build_digsilent_current_limiter_template(
+    block: Block = build_current_limiter_template(
         VarFactory(), max_abs_cur=1.0, max_iq=0.4, deadband=0.1, i_eeg=False
     ).block
     values: dict[int, float] = initialized_values(block)
@@ -79,7 +79,7 @@ def test_current_limiter_relay_pickup_and_delayed_recovery() -> None:
     :return: None.
     """
     vf: VarFactory = VarFactory()
-    block: Block = build_digsilent_current_limiter_template(vf, deadband=.1, i_eeg=False).block
+    block: Block = build_current_limiter_template(vf, deadband=.1, i_eeg=False).block
     voltage_deviation: Var = block.in_vars[2]
     trip: Var = next(variable for variable in block.mode_dict if variable.name.startswith('picdro_trip_'))
     runtime: Block = Block(name='Current limiter relay', state_vars=list((voltage_deviation,)),

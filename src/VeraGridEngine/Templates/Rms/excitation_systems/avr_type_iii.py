@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL AVRtypeIII, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT AVR Type III excitation system."""
+"""PSAT AVR Type III excitation system."""
 from __future__ import annotations
 
 import math
@@ -29,7 +29,7 @@ def build_avr_type_iii_template(
         busFed: bool = False,
         useWindupGuard: bool = True,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT AVRtypeIII excitation system template.
+    """Build the PSAT AVRtypeIII excitation system template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -60,7 +60,7 @@ def build_avr_type_iii_template(
     template_name: str = 'AVRtypeIII' if name is None else name
     c: ControlRealization = ControlRealization(vf, template_name)
 
-    # Declare runtime parameters matching the OpenIPSL AVRtypeIII surface.
+    # Declare runtime parameters matching the AVRtypeIII surface.
     p_vfmax: Var = c.parameter('vfmax', vfmax)
     p_vfmin: Var = c.parameter('vfmin', vfmin)
     p_k0: Var = c.parameter('K0', K0)

@@ -29,7 +29,7 @@ def build_ge_type3_multi_powers_template(
         vf: VarFactory,
         name: str | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Turbine.Multi_Powers`` template.
+    """Build the ``Wind.GE.Type_3.Turbine.Multi_Powers`` template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

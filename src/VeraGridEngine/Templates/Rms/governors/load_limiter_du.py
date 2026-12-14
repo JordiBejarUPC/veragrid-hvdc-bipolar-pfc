@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL LoadLimiterDU, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/LoadLimiterDU template."""
+"""Controls/PSSE/TG/BaseClasses/GGOV1/LoadLimiterDU template."""
 from __future__ import annotations
 
 import math
@@ -56,7 +56,7 @@ def build_load_limiter_du_template(
     instance_name: str = 'LoadLimiterDU' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching OpenIPSL names and defaults.
+    # Declare runtime parameters matching names and defaults.
     kturb: Var = c.parameter('Kturb', Kturb)
     kpload: Var = c.parameter('Kpload', Kpload)
     kiload: Var = c.parameter('Kiload', Kiload)

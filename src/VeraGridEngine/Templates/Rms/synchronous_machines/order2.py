@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Order2, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT second-order (classical) synchronous machine RMS model."""
+"""PSAT second-order (classical) synchronous machine RMS model."""
 from __future__ import annotations
 
 import math
@@ -31,7 +31,7 @@ def build_order2_template(
     v_b: float = 400e3,
     fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Order2 synchronous machine template.
+    """Build the PSAT Order2 synchronous machine template.
 
     Implements the second-order synchronous machine from ``Order2.mo`` and
     ``BaseClasses.baseMachine`` with rotor angle ``delta`` and per-unit speed

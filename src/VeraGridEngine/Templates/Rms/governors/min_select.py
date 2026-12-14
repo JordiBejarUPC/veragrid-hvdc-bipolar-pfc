@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Min_select, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/Min_select template."""
+"""Controls/PSSE/TG/BaseClasses/GGOV1/Min_select template."""
 from __future__ import annotations
 
 import math

@@ -10,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_controller import (
-    build_digsilent_controller_template,
+    build_controller_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Var
@@ -40,7 +40,7 @@ def _collect_all_initialized_values(root: Block) -> dict[int, float]:
 
 def test_digsilent_controller_equilibrium() -> None:
     """Controller initializes at exact equilibrium across all child blocks."""
-    block: Block = build_digsilent_controller_template(VarFactory()).block
+    block: Block = build_controller_template(VarFactory()).block
     values: dict[int, float] = _collect_all_initialized_values(block)
 
     all_state_eqs: list[Expr] = list()
@@ -58,7 +58,7 @@ def test_digsilent_controller_equilibrium() -> None:
 
 def test_digsilent_controller_dc_error_and_u_min_clamp() -> None:
     """DC voltage reference below U_min is clamped and drives the DC error filter derivative."""
-    block: Block = build_digsilent_controller_template(
+    block: Block = build_controller_template(
         VarFactory(), tr=0.01, tmpp=0.0, u_min=200.0, id0=0.6
     ).block
     values: dict[int, float] = _collect_all_initialized_values(block)

@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL RotatingExciterBase, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL RotatingExciterBase rotating exciter model.
+"""RotatingExciterBase rotating exciter model.
 
-Deviation from OpenIPSL: OpenIPSL's ``RotatingExciterBase`` leaves ``sISO`` as a
+Deviation from : 's ``RotatingExciterBase`` leaves ``sISO`` as a
 replaceable ``Modelica.Blocks.Interfaces.SISO`` interface to be redeclared by
 subclasses. To provide a standalone, square DAE template here, ``sISO`` is
 realized as the standard ``1 / (s * T_E)`` integrator (matching
@@ -26,7 +26,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
-def _build_saturation_expr(
+def build_saturation_expr(
     efd_expr: Expr,
     e_1: Var,
     e_2: Var,
@@ -37,9 +37,9 @@ def _build_saturation_expr(
     e_1_val: float,
     e_2_val: float,
 ) -> Expr:
-    """Build the OpenIPSL quadratic exciter saturation expression ``SE(EFD)``.
+    """Build the quadratic exciter saturation expression ``SE(EFD)``.
 
-    Matches ``OpenIPSL.NonElectrical.Functions.SE``: returns zero when
+    Matches ``NonElectrical.Functions.SE``: returns zero when
     ``S_EE_1 == 0``, ``S_EE_2 == 0``, ``EFD <= 0``, or ``EFD <= A``; otherwise
     returns ``B * (EFD - A)^2 / EFD``.
 
@@ -88,7 +88,7 @@ def build_rotating_exciter_core(
     K_D: float,
     description: str,
 ) -> RmsModelTemplate:
-    """Shared builder for the OpenIPSL RotatingExciterBase family.
+    """Shared builder for the RotatingExciterBase family.
 
     :param vf: Shared symbolic variable factory.
     :param label: Instance label.
@@ -118,7 +118,7 @@ def build_rotating_exciter_core(
 
     c: ControlRealization = ControlRealization(vf, label)
 
-    # Declare parameters in OpenIPSL order.
+    # Declare parameters in order.
     t_e: Var = c.parameter("T_E", T_E)
     k_e: Var = c.parameter("K_E", K_E)
     e_1: Var = c.parameter("E_1", E_1)
@@ -131,8 +131,8 @@ def build_rotating_exciter_core(
     efd: Var = vf.add_var(name=f"EFD_{label}")
 
     # Saturation SE(EFD) at runtime and at initialization Efd0.
-    se_runtime: Expr = _build_saturation_expr(efd, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
-    se_init: Expr = _build_saturation_expr(efd0, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
+    se_runtime: Expr = build_saturation_expr(efd, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
+    se_init: Expr = build_saturation_expr(efd0, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
 
     # Compute field feedback Sum.y = EFD * (K_E + SE(EFD)) [+ K_D * XADIFD].
     base_sum_runtime: Expr = efd * (k_e + se_runtime)

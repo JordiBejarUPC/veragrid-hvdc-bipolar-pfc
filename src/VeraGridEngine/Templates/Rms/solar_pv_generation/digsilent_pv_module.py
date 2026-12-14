@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PVModule (DIgSILENT), copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Single PV module I-V characteristic for DIgSILENT PV plants."""
+"""Single PV module I-V characteristic for PV plants."""
 from __future__ import annotations
 
 import math
@@ -16,7 +16,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
-def _solve_initial_irradiance(
+def solve_initial_irradiance(
     p_init: float,
     umpp_stc: float,
     impp_stc: float,
@@ -51,7 +51,7 @@ def _solve_initial_irradiance(
         return e_val
 
 
-def build_digsilent_pv_module_template(
+def build_pv_module_template(
     vf: VarFactory,
     name: str | None = None,
     u0_stc: float = 43.8,
@@ -66,10 +66,10 @@ def build_digsilent_pv_module_template(
     e_stc: float = 1000.0,
     theta_stc: float = 298.15,
 ) -> RmsModelTemplate:
-    """Build the DIgSILENT single PV module algebraic I-V model.
+    """Build the single PV module algebraic I-V model.
 
     When ``use_input_e`` is False, the constant irradiance is solved at build
-    time from ``P_init = Impp(E) * Umpp(E)`` at ``theta_STC`` (in OpenIPSL,
+    time from ``P_init = Impp(E) * Umpp(E)`` at ``theta_STC`` (in the source model,
     ``initial equation: der(local_E) = 0`` solves ``local_E`` at ``t=0``).
 
     :param vf: Shared symbolic variable factory.
@@ -121,7 +121,7 @@ def build_digsilent_pv_module_template(
     if use_input_e:
         local_e: Var = c.input("E", e_stc_var)
     else:
-        e_const_val: float = _solve_initial_irradiance(p_init, umpp_stc, impp_stc, e_stc)
+        e_const_val: float = solve_initial_irradiance(p_init, umpp_stc, impp_stc, e_stc)
         local_e = c.parameter("E_const", e_const_val)
 
     # Optional cell temperature input theta or constant theta_STC.

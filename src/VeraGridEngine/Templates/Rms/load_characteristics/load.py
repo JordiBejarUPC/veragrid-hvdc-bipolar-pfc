@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Load, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSS/E voltage-dependent ZIP load model."""
+"""PSS/E voltage-dependent ZIP load model."""
 from __future__ import annotations
 
 from enum import Enum
@@ -19,7 +19,7 @@ from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
 class PsseLoadCharacteristic(Enum):
-    """Voltage-dependency characteristic selector for OpenIPSL PSS/E loads."""
+    """Voltage-dependency characteristic selector for PSS/E loads."""
 
     CHARACTERISTIC_1 = 1
     CHARACTERISTIC_2 = 2
@@ -202,7 +202,7 @@ def build_psse_base_load_block(
     )
     selected_char: PsseLoadCharacteristic = parse_psse_load_characteristic(characteristic)
 
-    # Convert OpenIPSL complex load components to system-base per-unit parameters.
+    # Convert complex load components to system-base per-unit parameters.
     s_p_re_pu: float = (1.0 - a.real - b.real) * resolved_sp.real / S_b
     s_p_im_pu: float = (1.0 - a.imag - b.imag) * resolved_sp.imag / S_b
     s_i_re_pu: float = (S_i.real + a.real * resolved_sp.real / v_0) / S_b
@@ -309,7 +309,7 @@ def build_load_template(
     PQBRAK: float = 0.7,
     characteristic: PsseLoadCharacteristic | int = PsseLoadCharacteristic.CHARACTERISTIC_1,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSS/E static voltage-dependent ``Load`` RMS template.
+    """Build the PSS/E static voltage-dependent ``Load`` RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL DeltaLoad_2Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/DeltaLoad_2Ph two-phase delta PQ/ZIP load."""
+"""ThreePhase/Loads/DeltaLoad_2Ph two-phase delta PQ/ZIP load."""
 from __future__ import annotations
 
 from enum import Enum
@@ -19,7 +19,7 @@ from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
 class DeltaLoadModelType(Enum):
-    """Voltage-dependency mode matching OpenIPSL ``ModelType``."""
+    """Voltage-dependency mode matching ``ModelType``."""
 
     CONSTANT_POWER = 0
     ZIP = 1
@@ -120,7 +120,7 @@ def build_delta_load_2ph_template(
 ) -> RmsModelTemplate:
     """Build a two-phase delta-connected constant-power or ZIP load template.
 
-    Follows OpenIPSL ``PwPin`` sign convention: positive ``P_ab``, ``Q_ab``
+    Follows ``PwPin`` sign convention: positive ``P_ab``, ``Q_ab``
     corresponds to power consumed between phases A and B, with current flowing
     into pin A and out of pin B.
 

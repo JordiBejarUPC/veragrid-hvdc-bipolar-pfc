@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ThreePhase/Banks/CapacitorBank_1Ph,
 # copyright 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Banks/CapacitorBank_1Ph single-phase capacitor bank RMS template."""
+"""ThreePhase/Banks/CapacitorBank_1Ph single-phase capacitor bank RMS template."""
 from __future__ import annotations
 
 import math
@@ -26,7 +26,7 @@ def build_capacitor_bank_1ph_template(
 ) -> RmsModelTemplate:
     """Build the single-phase constant-susceptance capacitor bank RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.ThreePhase.Banks.CapacitorBank_1Ph`` using
+    Reproduces ``Electrical.ThreePhase.Banks.CapacitorBank_1Ph`` using
     the VeraGrid bus-injection phasor convention (``I_inj = -I_pin``). At nominal
     1 pu voltage, the bank injects reactive power ``Qa = Q_a / (S_b / 3)`` into
     phase A with zero active power (``Pa = 0``), yielding ``Ir_a = Qa * Vi_a``
@@ -61,7 +61,7 @@ def build_capacitor_bank_1ph_template(
     vi_a: Var = vf.add_var(f"Vi_a_{block_name}", reference=VarPowerFlowReferenceType.Vi)
     in_vars: list[Var] = list((vr_a, vi_a))
 
-    # Runtime parameters matching OpenIPSL ThreePhaseComponent and CapacitorBank_1Ph.
+    # Runtime parameters matching ThreePhaseComponent and CapacitorBank_1Ph.
     s_b_var: Var = vf.add_var(f"S_b_{block_name}")
     q_a_var: Var = vf.add_var(f"Q_a_{block_name}")
     va_var: Var = vf.add_var(f"VA_{block_name}")
@@ -79,7 +79,7 @@ def build_capacitor_bank_1ph_template(
     ir_a: Var = vf.add_var(f"Ir_a_{block_name}", reference=VarPowerFlowReferenceType.Ir)
     ii_a: Var = vf.add_var(f"Ii_a_{block_name}", reference=VarPowerFlowReferenceType.Ii)
 
-    # OpenIPSL equations: Pa = vr*ir_pin + vi*ii_pin = 0, Qa = (-vi*ir_pin + vr*ii_pin)/(vr^2+vi^2).
+    # equations: Pa = vr*ir_pin + vi*ii_pin = 0, Qa = (-vi*ir_pin + vr*ii_pin)/(vr^2+vi^2).
     # With bus-injection current I_inj = -I_pin, this solves uniquely to Ir = Qa*Vi, Ii = -Qa*Vr.
     qa_expr: Expr = 3.0 * q_a_var / s_b_var
     algebraic_eqs: list[Expr] = list((

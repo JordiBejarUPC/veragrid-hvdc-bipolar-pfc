@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL SCRX9, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL IEEE/CIGRE SCRX9 bus-fed or solid-fed static excitation system.
+"""IEEE/CIGRE SCRX9 bus-fed or solid-fed static excitation system.
 
-Deviations from OpenIPSL ``Controls/IEEE_CIGRE/SCRX9/SCRX9.mo``:
+Deviations from ``Controls/IEEE_CIGRE/SCRX9/SCRX9.mo``:
 - Continuous-time DAE realization via ``ControlRealization`` instead of the
   discrete fixed-step (``Ts = 0.005`` s) trapezoidal integration and zero-order
   hold (``when sample(0, Ts)``) of the compiled C DLL.
@@ -36,7 +36,7 @@ def build_scrx9_template(
     C_SWITCH: bool = False,
     r_cr_fd: float = 10.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL IEEE/CIGRE SCRX9 static excitation system template.
+    """Build the IEEE/CIGRE SCRX9 static excitation system template.
 
     Reproduces the control structure of ``SCRX9.mo`` and ``SCRX9.c``:
     additive voltage error ``V_REF - ECOMP + VOTHSG + VUEL + VOEL`` passes
@@ -74,7 +74,7 @@ def build_scrx9_template(
     label: str = 'SCRX9' if name is None else name
     c: ControlRealization = ControlRealization(vf, label)
 
-    # Declare runtime parameters matching the OpenIPSL SCRX9 parameter surface.
+    # Declare runtime parameters matching the SCRX9 parameter surface.
     t_at_b_var: Var = c.parameter('T_AT_B', T_AT_B)
     t_b_var: Var = c.parameter('T_B', T_B)
     k_var: Var = c.parameter('K', K)

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL URST5T, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL URST5T (IEEE Proposed Type ST5B) excitation system model."""
+"""URST5T (IEEE Proposed Type ST5B) excitation system model."""
 from __future__ import annotations
 
 import math
@@ -32,7 +32,7 @@ def build_urst5t_template(
     T_1: float = 0.58,
     K_C: float = 0.3,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL URST5T (IEEE ST5B) excitation system template.
+    """Build the URST5T (IEEE ST5B) excitation system template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -64,7 +64,7 @@ def build_urst5t_template(
     label: str = "URST5T" if name is None else name
     c: ControlRealization = ControlRealization(vf, label)
 
-    # Declare runtime parameters in OpenIPSL order.
+    # Declare runtime parameters in order.
     t_r_var: Var = c.parameter("T_R", T_R)
     t_c1_var: Var = c.parameter("T_C1", T_C1)
     t_b1_var: Var = c.parameter("T_B1", T_B1)

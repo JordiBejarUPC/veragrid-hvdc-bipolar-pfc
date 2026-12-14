@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL LTC, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Load tap changing transformer controller from OpenIPSL."""
+"""Load tap changing transformer controller from """
 from __future__ import annotations
 
 import math
@@ -34,7 +34,7 @@ def build_ltc_template(
     position_no: float = 33.0,
     r0: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``LTC`` symbolic RMS template.
+    """Build the ``LTC`` symbolic RMS template.
 
     Composes the voltage error deadband, initial delay limited integrator,
     directional lookup, switching logic, tap-ramp limited integrator, and

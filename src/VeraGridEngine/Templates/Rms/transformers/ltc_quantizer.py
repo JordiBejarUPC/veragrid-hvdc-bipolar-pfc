@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL LTC_quantizer, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Quantizer block for OpenIPSL load tap changing transformer implementation."""
+"""Quantizer block for load tap changing transformer implementation."""
 from __future__ import annotations
 
 import math
@@ -59,7 +59,7 @@ def build_ltc_quantizer_template(
         1.20,
     ),
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``LTC_quantizer`` symbolic RMS template.
+    """Build the ``LTC_quantizer`` symbolic RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

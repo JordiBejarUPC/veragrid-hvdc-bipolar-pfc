@@ -10,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_module import (
-    build_digsilent_pv_module_template,
+    build_pv_module_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Var
@@ -31,7 +31,7 @@ def _eval_module(block: Block, values: dict[int, float], u_val: float) -> tuple[
 
 def test_pv_module_stc_operating_point() -> None:
     """At P_init = Umpp_stc * Impp_stc, module initializes at STC MPP (I=4.58 A, Umpp=35 V)."""
-    block: Block = build_digsilent_pv_module_template(VarFactory(), p_init=35.0 * 4.58).block
+    block: Block = build_pv_module_template(VarFactory(), p_init=35.0 * 4.58).block
     values: dict[int, float] = initialized_values(block)
     np.testing.assert_allclose([float(eq.eval_uid(values)) for eq in block.algebraic_eqs], 0.0, atol=1e-12)
     assert values[block.out_vars[0].uid] == pytest.approx(4.58)
@@ -40,7 +40,7 @@ def test_pv_module_stc_operating_point() -> None:
 
 def test_pv_module_iv_curve_and_p_init_solver() -> None:
     """Verify I-V curve endpoints (Isc at U=0, 0 at U>=U0) and P_init irradiance solver."""
-    block: Block = build_digsilent_pv_module_template(VarFactory(), p_init=80.15).block
+    block: Block = build_pv_module_template(VarFactory(), p_init=80.15).block
     values: dict[int, float] = initialized_values(block)
     i_mpp, u_mpp = _eval_module(block, values, values[block.out_vars[1].uid])
     # Solved irradiance reproduces P_init = I_mpp * U_mpp.

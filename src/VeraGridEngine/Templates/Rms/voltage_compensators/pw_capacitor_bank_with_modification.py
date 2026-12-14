@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Banks.PwCapacitorBankWithModification, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PwCapacitorBankWithModification RMS template."""
+"""PwCapacitorBankWithModification RMS template."""
 from __future__ import annotations
 
 import math
@@ -26,9 +26,9 @@ def build_pw_capacitor_bank_with_modification_template(
     t1: float = 1.0,
     nmod: int = 0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``PwCapacitorBankWithModification`` RMS template.
+    """Build the ``PwCapacitorBankWithModification`` RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.Banks.PwCapacitorBankWithModification``,
+    Reproduces ``Electrical.Banks.PwCapacitorBankWithModification``,
     where the active step count switches from ``nsteps`` to ``nsteps + nmod``
     when simulation time exceeds ``t1``, scaling ``G = nt * Go`` and
     ``B = nt * Bo``. The step transition is implemented via a retained runtime

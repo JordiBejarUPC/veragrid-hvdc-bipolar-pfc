@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL RectifierCommutationVoltageDrop, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL RectifierCommutationVoltageDrop rectifier commutation loading block."""
+"""RectifierCommutationVoltageDrop rectifier commutation loading block."""
 from __future__ import annotations
 
 import math
@@ -21,13 +21,13 @@ def build_rectifier_commutation_voltage_drop_template(
     name: str | None = None,
     K_C: float = 0.2,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL RectifierCommutationVoltageDrop algebraic block.
+    """Build the RectifierCommutationVoltageDrop algebraic block.
 
     Computes the delivered generator field voltage ``EFD = V_EX * FEX(I_N)``
     where ``I_N = K_C * XADIFD / V_EX`` is the normalized rectifier load current
     and ``FEX`` is the IEEE piecewise rectifier regulation characteristic.
     Negative or zero ``I_N`` is clamped to zero before evaluating ``sym.f_exc``
-    so that ``FEX(I_N <= 0) = 1`` matches ``OpenIPSL.NonElectrical.Nonlinear.FEX``.
+    so that ``FEX(I_N <= 0) = 1`` matches ``NonElectrical.Nonlinear.FEX``.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -56,7 +56,7 @@ def build_rectifier_commutation_voltage_drop_template(
     # against an exact zero V_EX via safe_divide.
     i_n: Expr = sym.safe_divide(k_c * xadifd, v_ex, Const(1.0))
 
-    # Clamp I_N at zero so FEX(u <= 0) = 1.0 matches OpenIPSL FEX.mo exactly.
+    # Clamp I_N at zero so FEX(u <= 0) = 1.0 matches FEX.mo exactly.
     f_ex_val: Expr = sym.f_exc(sym.max(i_n, Const(0.0)))
     efd_expr: Expr = v_ex * f_ex_val
 

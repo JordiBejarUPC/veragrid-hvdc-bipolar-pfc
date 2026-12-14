@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WEHGOV Governor, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/WEHGOV/Governor template."""
+"""Controls/PSSE/TG/BaseClasses/WEHGOV/Governor template."""
 from __future__ import annotations
 
 from enum import IntEnum
@@ -161,7 +161,7 @@ def build_governor_template(
 ) -> RmsModelTemplate:
     """Build the WEHGOV governor and hydraulic actuators template.
 
-    Implements the OpenIPSL ``WEHGOV.Governor`` block: electrical power
+    Implements the ``WEHGOV.Governor`` block: electrical power
     transducer ``PE_Transducer``, feedback mode switches (``M >= 1`` uses PID
     output feedback; ``M < 1`` uses electrical power and gate position), speed
     deadband ``DeadBand``, parallel PID with limited integrator ``limIntegrator1``,
@@ -242,7 +242,7 @@ def build_governor_template(
     instance_name: str = 'Governor' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching OpenIPSL names and defaults.
+    # Declare runtime parameters matching names and defaults.
     r_perm_pe: Var = c.parameter('R_PERM_PE', R_PERM_PE)
     r_perm_gate: Var = c.parameter('R_PERM_GATE', R_PERM_GATE)
     t_pe: Var = c.parameter('T_PE', T_PE)

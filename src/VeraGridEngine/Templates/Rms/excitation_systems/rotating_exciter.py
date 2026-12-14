@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL RotatingExciter, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL RotatingExciter model."""
+"""RotatingExciter model."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -25,7 +25,7 @@ def build_rotating_exciter_template(
     S_EE_2: float = 0.1,
     Efd0: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL RotatingExciter template.
+    """Build the RotatingExciter template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Wind.PSSE.WT4G.WT4E1, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Wind.PSSE.WT4G.WT4E1 electrical control for Type 4 wind generator."""
+"""Wind.PSSE.WT4G.WT4E1 electrical control for Type 4 wind generator."""
 from __future__ import annotations
 
 import math
@@ -71,7 +71,7 @@ def build_wt4e1_template(
         p0: float = 0.5,
         q0: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.PSSE.WT4G.WT4E1`` electrical control template.
+    """Build the ``Wind.PSSE.WT4G.WT4E1`` electrical control template.
 
     Implements the active power PI controller with rate feedback and dynamic
     converter current limit ``IPmax``, the reactive power / WindVar emulator
@@ -79,7 +79,7 @@ def build_wt4e1_template(
     variable-limit integrator ``K7`` (``IntegratorLimVar``), and the converter
     current limiter ``CCL``.
 
-    Note: ``IPMAX`` is retained for OpenIPSL parameter parity; in OpenIPSL
+    Note: ``IPMAX`` is retained for parameter parity; in the source model
     ``WT4E1``, the active power controller's upper current limit is driven by
     ``cCL.IPmax``.
 
@@ -97,7 +97,7 @@ def build_wt4e1_template(
     :param Tf: Rate feedback time constant in active power regulator in s.
     :param QMX: Maximum reactive power limit in voltage regulator in p.u.
     :param QMN: Minimum reactive power limit in voltage regulator in p.u.
-    :param IPMAX: Active current limit parameter (retained for OpenIPSL parity).
+    :param IPMAX: Active current limit parameter (retained for parity).
     :param TRV: Voltage sensor lag time constant in s.
     :param dPMX: Maximum active power PI integrator limit in p.u.
     :param dPMN: Minimum active power PI integrator limit in p.u.
@@ -238,7 +238,7 @@ def build_wt4e1_template(
     c.differential(k2_state, kip_v * add3_1_expr, Const(0.0), dpmn_v, dpmx_v)
     pord_expr: Expr = p0_v - pord1_expr
     v_floor: Expr = sym.max(v_in, Const(0.01))
-    # Keep IPMAX referenced as a parameter while using CCL's dynamic IPmax per OpenIPSL WT4E1.
+    # Keep IPMAX referenced as a parameter while using CCL's dynamic IPmax per WT4E1.
     ip_ceiling: Expr = sym.min(ip_max_var, ip_max_var + Const(0.0) * ipmax_v)
     wipcmd_expr: Expr = sym.min(pord_expr / v_floor, ip_ceiling)
     wipcmd_out: Var = c.algebraic("WIPCMD", wipcmd_expr, wipcmd_expr)

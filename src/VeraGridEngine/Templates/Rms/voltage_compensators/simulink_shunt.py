@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Banks.Simulink.Shunt, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Simulink shunt inductor or capacitor RMS template."""
+"""Simulink shunt inductor or capacitor RMS template."""
 from __future__ import annotations
 
 import math
@@ -23,9 +23,9 @@ def build_simulink_shunt_template(
     Qnom: float = 0.0,
     Sbase: float = 100.0e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL Simulink reactive shunt RMS template.
+    """Build the Simulink reactive shunt RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.Banks.Simulink.Shunt`` where ``Qnom`` is
+    Reproduces ``Electrical.Banks.Simulink.Shunt`` where ``Qnom`` is
     the reactive power produced at 1 pu voltage (positive for capacitive,
     negative for inductive) and ``X = Sbase / (-Qnom)``. To remain well-defined
     at ``Qnom = 0``, the susceptance ``b = Qnom / Sbase`` is used directly so

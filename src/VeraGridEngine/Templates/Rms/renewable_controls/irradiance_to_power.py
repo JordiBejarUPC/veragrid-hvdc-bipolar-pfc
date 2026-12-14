@@ -75,7 +75,7 @@ def build_irradiance_to_power_template(
     solar_radiation_table: tuple[tuple[float, float], ...] | None = None,
     solar_temperature_table: tuple[tuple[float, float], ...] | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL IrradianceToPower PV power conversion block.
+    """Build the IrradianceToPower PV power conversion block.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

@@ -119,11 +119,11 @@ def build_gfm_converter_model(vfactory: VarFactory, inputs: List[Var],
     Rf = vfactory.add_var('Rf')  # Resistance filter
     Lf = vfactory.add_var('Lf')  # Inductance filter
     Cf = vfactory.add_var('Cf')  # Capacitance filter
-    
+
     Rc = vfactory.add_var('Rc')  # Grid Filter
     Lc = vfactory.add_var('Lc')  # Grid Filter
     Rcap = vfactory.add_var('Rcap')  # Grid Filter
-    
+
     # Droop gains and references
     Kdp = vfactory.add_var('Kdp')
     Kdq = vfactory.add_var('Kdq')
@@ -460,7 +460,7 @@ def build_gfm_converter_model(vfactory: VarFactory, inputs: List[Var],
             # Capacitor currents (Rcap is large, so damping terms are negligible)
             id_c: id_c_init,
             iq_c: iq_c_init,
-            
+
             # Current references match currents (PI input = 0)
             id_c_ref: id_c,
             iq_c_ref: iq_c,

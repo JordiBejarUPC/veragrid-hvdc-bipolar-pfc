@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL VoltageDependent, copyright 2016-2026
 # Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT VoltageDependent static load model."""
+"""PSAT VoltageDependent static load model."""
 from __future__ import annotations
 
 import math
@@ -27,7 +27,7 @@ def build_voltage_dependent_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT VoltageDependent load template.
+    """Build the PSAT VoltageDependent load template.
 
     Models static active and reactive power as exponential functions of the
     normalized bus voltage magnitude ``a = v / v_0``:

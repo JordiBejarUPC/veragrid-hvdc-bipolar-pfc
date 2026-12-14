@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_array import build_digsilent_pv_array_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_array import build_pv_array_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from tests.RMS.test_native_turbine_governors import initialized_values
@@ -20,7 +20,7 @@ def test_pv_array_mpp_initialization_and_voltage_filter(external_weather: bool) 
     :param external_weather: Use explicit STC irradiance and temperature inputs.
     :return: None.
     """
-    block: Block = build_digsilent_pv_array_template(
+    block: Block = build_pv_array_template(
         VarFactory(), n_series=20, n_parallel=140, tr=.01,
         use_input_e=external_weather, use_input_theta=external_weather).block
     values: dict[int, float] = initialized_values(block)
@@ -37,7 +37,7 @@ def test_pv_array_external_irradiance_changes_current() -> None:
 
     :return: None.
     """
-    block: Block = build_digsilent_pv_array_template(VarFactory(), use_input_e=True).block
+    block: Block = build_pv_array_template(VarFactory(), use_input_e=True).block
     values: dict[int, float] = initialized_values(block)
     nominal_current: float = values[block.out_vars[0].uid]
     values[block.in_vars[1].uid] = 500.
@@ -54,7 +54,7 @@ def test_pv_array_zero_filter_time_is_algebraic() -> None:
 
     :return: None.
     """
-    block: Block = build_digsilent_pv_array_template(VarFactory(), tr=0.).block
+    block: Block = build_pv_array_template(VarFactory(), tr=0.).block
     values: dict[int, float] = initialized_values(block)
     assert len(block.state_vars) == 0
     assert values[block.out_vars[0].uid] == pytest.approx(140. * 4.58)

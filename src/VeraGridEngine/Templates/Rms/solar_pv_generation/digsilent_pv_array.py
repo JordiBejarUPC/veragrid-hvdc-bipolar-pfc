@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 # Derived from OpenIPSL; see ../OPENIPSL_LICENSE.txt.
-"""Photovoltaic array built from the OpenIPSL single-module characteristic."""
+"""Photovoltaic array built from the single-module characteristic."""
 from __future__ import annotations
 
 import math
@@ -13,13 +13,13 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_exciter import substitute_component_input
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_module import (
-    _solve_initial_irradiance, build_digsilent_pv_module_template,
+    solve_initial_irradiance, build_pv_module_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 
 
-def build_digsilent_pv_array_template(
+def build_pv_array_template(
         vf: VarFactory, name: str | None = None, p_init: float = 448840.,
         n_series: int = 20, n_parallel: int = 140, tr: float = .01,
         u0_stc: float = 43.8, umpp_stc: float = 35., impp_stc: float = 4.58,
@@ -57,12 +57,12 @@ def build_digsilent_pv_array_template(
         pass
     instance: str = 'PVArray' if name is None else name
     p_module: float = p_init / (n_series * n_parallel)
-    module: Block = build_digsilent_pv_module_template(
+    module: Block = build_pv_module_template(
         vf, name=instance + '_module', u0_stc=u0_stc, umpp_stc=umpp_stc,
         impp_stc=impp_stc, isc_stc=isc_stc, au=au, ai=ai,
         use_input_e=use_input_e, use_input_theta=use_input_theta, p_init=p_module,
     ).block
-    irradiance: float = 1000. if use_input_e else _solve_initial_irradiance(p_module, umpp_stc, impp_stc, 1000.)
+    irradiance: float = 1000. if use_input_e else solve_initial_irradiance(p_module, umpp_stc, impp_stc, 1000.)
     initial_mpp: float = umpp_stc * math.log(max(irradiance, 1.)) / math.log(1000.)
     control: ControlRealization = ControlRealization(vf, instance)
     voltage: Var = control.input('Uarray', Const(n_series * initial_mpp))

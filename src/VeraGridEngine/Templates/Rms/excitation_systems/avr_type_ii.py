@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL AVRTypeII, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT AVR Type II (IEEE Type I) excitation system."""
+"""PSAT AVR Type II (IEEE Type I) excitation system."""
 from __future__ import annotations
 
 import math
@@ -34,9 +34,9 @@ def build_avr_type_ii_template(
         Be: float = 0.9,
         v0: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT AVRTypeII excitation system template.
+    """Build the PSAT AVRTypeII excitation system template.
 
-    Note on ``useWindupGuard=False``: OpenIPSL uses ``SimpleLagLim`` which
+    Note on ``useWindupGuard=False``: uses ``SimpleLagLim`` which
     resets wound-up lag memory when its derivative reverses beyond a limit.
     Resets are committed at accepted step boundaries.
     The default ``useWindupGuard=True`` uses directional non-windup limits
@@ -79,7 +79,7 @@ def build_avr_type_ii_template(
     template_name: str = 'AVRTypeII' if name is None else name
     c: ControlRealization = ControlRealization(vf, template_name)
 
-    # Declare runtime parameters matching the OpenIPSL AVRTypeII surface.
+    # Declare runtime parameters matching the AVRTypeII surface.
     p_vrmin: Var = c.parameter('vrmin', vrmin)
     p_vrmax: Var = c.parameter('vrmax', vrmax)
     p_ka: Var = c.parameter('Ka', Ka)

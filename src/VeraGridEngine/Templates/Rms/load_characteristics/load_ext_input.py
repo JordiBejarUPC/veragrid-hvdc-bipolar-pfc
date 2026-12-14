@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Load_ExtInput, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSS/E voltage-dependent load with timed variation and external input."""
+"""PSS/E voltage-dependent load with timed variation and external input."""
 from __future__ import annotations
 
 import math
@@ -39,7 +39,7 @@ def build_load_ext_input_template(
     t1: float = 0.0,
     d_t: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSS/E ``Load_ExtInput`` RMS template.
+    """Build the PSS/E ``Load_ExtInput`` RMS template.
 
     Applies a timed active/reactive power step ``(d_P, d_Q)`` over
     ``t1 <= time <= t1 + d_t`` together with an additive active-power

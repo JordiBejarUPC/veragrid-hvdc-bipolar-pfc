@@ -16,7 +16,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
-def build_digsilent_sld_wind_v_template(
+def build_sld_wind_v_template(
     vf: VarFactory,
     name: str | None = None,
     deadband: float = 0.1,

@@ -14,7 +14,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
 
 def build_disabled_pss_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """Build the OpenIPSL DisabledPSS template with two open inputs and zero output.
+    """Build the DisabledPSS template with two open inputs and zero output.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

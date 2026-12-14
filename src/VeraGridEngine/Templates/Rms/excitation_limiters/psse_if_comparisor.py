@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controls/PSSE/OEL/IF_comparisor, copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/OEL/IF_comparisor discrete current comparator."""
+"""Controls/PSSE/OEL/IF_comparisor discrete current comparator."""
 from __future__ import annotations
 
 import math
@@ -34,7 +34,7 @@ def add_if_comparisor_stage(
     :param prefix: Optional name prefix when embedded in a composite controller.
     :return: Tuple of the four mutually exclusive output variables ``(n1, n2, n3, n4)``.
     """
-    # Compute the threshold offsets defined in OpenIPSL IF_comparisor.
+    # Compute the threshold offsets defined in IF_comparisor.
     ll: Expr = Const(1.0) - high_limit
     ml: Expr = Const(1.0) - medium_limit
     hl: Expr = Const(1.0) - low_limit
@@ -53,7 +53,7 @@ def add_if_comparisor_stage(
     cond3: Expr = (Const(1.0) - cond1) * (Const(1.0) - cond2) * ge_ll * lt_ml
     cond4: Expr = Const(1.0) - cond1 - cond2 - cond3
 
-    # Each branch activates exactly one output with its fixed OpenIPSL step value.
+    # Each branch activates exactly one output with its fixed step value.
     n1_expr: Expr = Const(100.0) * cond1
     n2_expr: Expr = Const(-0.1) * cond2
     n3_expr: Expr = Const(-0.2) * cond3

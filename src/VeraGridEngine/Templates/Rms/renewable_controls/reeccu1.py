@@ -92,7 +92,7 @@ def build_reeccu1_template(
     SOCmax: float = 0.8,
     SOCmin: float = 0.2,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL REECCU1 battery energy storage electrical controller template.
+    """Build the REECCU1 battery energy storage electrical controller template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

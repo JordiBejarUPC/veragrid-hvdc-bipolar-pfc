@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WyeLoad_1Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/WyeLoad_1Ph single-phase grounded-wye PQ/ZIP load."""
+"""ThreePhase/Loads/WyeLoad_1Ph single-phase grounded-wye PQ/ZIP load."""
 from __future__ import annotations
 
 from enum import Enum
@@ -19,7 +19,7 @@ from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
 class WyeLoadModelType(Enum):
-    """Voltage-dependency mode matching OpenIPSL ``ModelType``."""
+    """Voltage-dependency mode matching ``ModelType``."""
 
     CONSTANT_POWER = 0
     ZIP = 1
@@ -106,7 +106,7 @@ def build_wye_load_1ph_template(
 ) -> RmsModelTemplate:
     """Build a single-phase grounded-wye constant-power or ZIP load template.
 
-    Follows OpenIPSL ``PwPin`` sign convention: positive phase powers represent
+    Follows ``PwPin`` sign convention: positive phase powers represent
     load consumption, and ``Ir_A + j*Ii_A`` flows into pin A.
 
     :param vf: Shared symbolic variable factory.

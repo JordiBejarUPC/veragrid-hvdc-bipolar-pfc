@@ -1467,6 +1467,13 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
     family_labels["synchronous_machines"] = "Synchronous machines"
     family_labels["voltage_compensators"] = "Voltage compensators"
     family_labels["wind_generation"] = "Wind generation"
+    device_types: dict[InternationalStandardModel, DeviceType] = dict()
+    entry: TemplateCatalogueEntry
+    for entry in get_template_catalogue_entries(mode=DynamicSimulationMode.RMS):
+        if isinstance(entry.source, InternationalStandardTemplateDescriptor):
+            device_types[entry.source.model] = entry.device_type
+        else:
+            pass
     model_key: str
     for model_key in sorted(international_builders):
         builder: object = international_builders[model_key]
@@ -1481,13 +1488,7 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
                 category_path=(family_label,),
                 module_folder=module_parts[-2],
                 module_name=module_parts[-1],
-                device_type=DeviceType.GeneratorDevice if model_key in (
-                    'WT3G1', 'WT4G1', 'OpenIPSL_SOLAR_PV_GENERATION_ELM_GENSTAT',
-                    'OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_PLANT',
-                    'OpenIPSL_CONVERTERS_REGFMA1_LIGHT', 'OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS',
-                    'OpenIPSL_CONVERTERS_REGFMA1',
-                    'OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_VR',
-                    'OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_FCL') else None,
+                device_type=device_types.get(InternationalStandardModel[model_key], None),
             ))
     return tuple(descriptors)
 

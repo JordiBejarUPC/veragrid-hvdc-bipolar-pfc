@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL StepDetector, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls.PSSE.Relays.BaseClasses.StepDetector fast signal tracker."""
+"""Controls.PSSE.Relays.BaseClasses.StepDetector fast signal tracker."""
 from __future__ import annotations
 
 import math

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ReactivePowerSupport, copyright 2016-2026
 # Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Reactive power support for FRT in DIgSILENT PV plants."""
+"""Reactive power support for FRT in PV plants."""
 from __future__ import annotations
 
 import math
@@ -13,7 +13,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_sld_wind_v import (
-    build_digsilent_sld_wind_v_template,
+    build_sld_wind_v_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
@@ -40,7 +40,7 @@ def _attach_subblock(parent: Block, sub_block: Block, inputs: list[Var]) -> list
     return list(sub_block.out_vars)
 
 
-def build_digsilent_reactive_power_support_template(
+def build_reactive_power_support_template(
     vf: VarFactory,
     name: str | None = None,
     iq_max: float = 1.0,
@@ -50,10 +50,10 @@ def build_digsilent_reactive_power_support_template(
     k_frt: float = 2.0,
     i0: float = -0.2,
 ) -> RmsModelTemplate:
-    """Build the DIgSILENT PV reactive power FRT support controller.
+    """Build the PV reactive power FRT support controller.
 
     Instantiates SLDWindV for the SDLWindV characteristic and implements the
-    OpenIPSL Picdro pickup and dropoff timer cascade.
+    Picdro pickup and dropoff timer cascade.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -107,7 +107,7 @@ def build_digsilent_reactive_power_support_template(
         trip_var, picked_up, Const(0.0), t_drop_var + Const(1e-8)))
 
     # Sub-model SLDWindV for the SDLWindV FRT characteristic.
-    sld_wind_v: RmsModelTemplate = build_digsilent_sld_wind_v_template(
+    sld_wind_v: RmsModelTemplate = build_sld_wind_v_template(
         vf,
         name=f"{instance_name}_sLDWindV",
         deadband=deadband,

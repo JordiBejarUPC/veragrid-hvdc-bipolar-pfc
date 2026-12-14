@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL RotatingExciterWithDemagnetizationLimited, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL RotatingExciterWithDemagnetizationLimited model."""
+"""RotatingExciterWithDemagnetizationLimited model."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -26,7 +26,7 @@ def build_rotating_exciter_with_demagnetization_limited_template(
     Efd0: float = 1.0,
     K_D: float = 0.48,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL RotatingExciterWithDemagnetizationLimited template.
+    """Build the RotatingExciterWithDemagnetizationLimited template.
 
     Extends ``RotatingExciterWithDemagnetization`` with a non-windup lower
     integrator limit at zero (``outMin = 0``, ``outMax = inf``).

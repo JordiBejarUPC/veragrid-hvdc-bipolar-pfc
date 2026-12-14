@@ -284,6 +284,7 @@ def test_wt3_remote_regulated_voltage_is_distinct_from_terminal(backend: RmsProb
     case.generators[0].MBASE = 100.
     case.generators[0].PG = 20.
     case.generators[0].QG = 0.
+    case.generators[0].VS = 1.01
     case.buses[0].IDE = 2
     case.buses[1].IDE = 3
     assert case.add_auxiliary(parse_dyr(wt3_records(remote=2), version=33))

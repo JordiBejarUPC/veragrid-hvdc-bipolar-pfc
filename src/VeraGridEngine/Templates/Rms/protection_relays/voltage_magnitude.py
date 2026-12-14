@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL VoltageMagnitude, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls.PSSE.Relays.BaseClasses.VoltageMagnitude bus voltage monitor."""
+"""Controls.PSSE.Relays.BaseClasses.VoltageMagnitude bus voltage monitor."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate

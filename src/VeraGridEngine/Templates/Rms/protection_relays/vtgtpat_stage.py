@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL VTGTPATStage, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls.PSSE.Relays.BaseClasses.VTGTPATStage single-stage voltage relay."""
+"""Controls.PSSE.Relays.BaseClasses.VTGTPATStage single-stage voltage relay."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate

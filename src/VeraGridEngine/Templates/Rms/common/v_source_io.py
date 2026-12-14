@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL VSourceIO, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Controlled internal voltage source behind an impedance (OpenIPSL VSourceIO)."""
+"""Controlled internal voltage source behind an impedance (VSourceIO)."""
 from __future__ import annotations
 
 import math
@@ -28,7 +28,7 @@ def build_v_source_io_template(
 ) -> RmsModelTemplate:
     """Build an RMS voltage source behind an impedance with magnitude/angle inputs.
 
-    Models OpenIPSL ``VSourceIO`` (extending ``baseVoltageSource``): internal
+    Models ``VSourceIO`` (extending ``baseVoltageSource``): internal
     voltage phasor ``Er + j * Ei`` is driven either as an increment
     ``(Er0 + uDEmag*cos(uDEang), Ei0 + uDEmag*sin(uDEang))`` when
     ``useEphasorInternalAsInput`` is ``True``, or as the total polar phasor
@@ -69,7 +69,7 @@ def build_v_source_io_template(
     u_de_mag: Var = vf.add_var("uDEmag")
     u_de_ang: Var = vf.add_var("uDEang")
 
-    # OpenIPSL internal voltage magnitude/angle outputs and initial hold outputs.
+    # internal voltage magnitude/angle outputs and initial hold outputs.
     e_mag: Var = vf.add_var("Emag")
     e_delta: Var = vf.add_var("Edelta")
     e_mag0: Var = vf.add_var("Emag0")

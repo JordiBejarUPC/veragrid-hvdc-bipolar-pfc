@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controls/PSSE/OEL/OEL, copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/OEL/OEL over-excitation limiter template."""
+"""Controls/PSSE/OEL/OEL over-excitation limiter template."""
 from __future__ import annotations
 
 import math
@@ -32,7 +32,7 @@ def build_psse_oel_template(
 ) -> RmsModelTemplate:
     """Build the PSS/E OEL over-excitation limiter template.
 
-    Reproduces OpenIPSL ``Controls.PSSE.OEL.OEL``: an adder ``p = IFD - IFDdes``
+    Reproduces ``Controls.PSSE.OEL.OEL``: an adder ``p = IFD - IFDdes``
     (from ``Add(k1=-1)`` with ``u1 = IFDdes`` and ``u2 = IFD``), the four-branch
     ``IF_comparisor`` stage, four anti-windup limited integrators initialized to
     ``(0.0, 6.0, 6.0, 7.5)``, and their sum ``VOEL``.
@@ -42,9 +42,9 @@ def build_psse_oel_template(
     :param ifd1: Low OEL field-current limit (pu).
     :param ifd2: Medium OEL field-current limit (pu).
     :param ifd3: High OEL field-current limit (pu).
-    :param time1: Timing parameter for low OEL (s), preserved from OpenIPSL interface.
-    :param time2: Timing parameter for medium OEL (s), preserved from OpenIPSL interface.
-    :param time3: Timing parameter for high OEL (s), preserved from OpenIPSL interface.
+    :param time1: Timing parameter for low OEL (s), preserved from interface.
+    :param time2: Timing parameter for medium OEL (s), preserved from interface.
+    :param time3: Timing parameter for high OEL (s), preserved from interface.
     :param ifd_des: Desired field-current setpoint (pu).
     :param vmax: Maximum limited-integrator output (pu).
     :param vmin: Minimum limited-integrator output (pu).
@@ -74,7 +74,7 @@ def build_psse_oel_template(
     model_name: str = 'OEL' if name is None else name
     c: ControlRealization = ControlRealization(vf, model_name)
 
-    # Declare parameters matching OpenIPSL OEL.mo.
+    # Declare parameters matching OEL.mo.
     ifd1_var: Var = c.parameter('IFD1', ifd1)
     ifd2_var: Var = c.parameter('IFD2', ifd2)
     ifd3_var: Var = c.parameter('IFD3', ifd3)

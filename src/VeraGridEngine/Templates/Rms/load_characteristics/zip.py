@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ZIP, copyright 2016-2026 Luigi Vanfretti,
 # ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT ZIP polynomial load model."""
+"""PSAT ZIP polynomial load model."""
 from __future__ import annotations
 
 import math
@@ -31,7 +31,7 @@ def build_zip_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT ZIP load template.
+    """Build the PSAT ZIP load template.
 
     Models static active and reactive power as quadratic polynomials of the
     normalized bus voltage magnitude ``a = v / v_0`` combining constant

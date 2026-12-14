@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PhaseShiftingTransformer, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT PhaseShiftingTransformer RMS template."""
+"""PSAT PhaseShiftingTransformer RMS template."""
 from __future__ import annotations
 
 import math
@@ -35,7 +35,7 @@ def build_phase_shifting_transformer_template(
     pmes0: float = 0.01,
     alpha0: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT phase shifting transformer (PST) RMS template.
+    """Build the PSAT phase shifting transformer (PST) RMS template.
 
     Combines a two-winding transformer with a PI-controlled phase shifter on the
     secondary side that regulates active power flow ``pk`` to ``pref``.
@@ -94,7 +94,7 @@ def build_phase_shifting_transformer_template(
     pt: Var = vf.add_var("Pt", reference=VarPowerFlowReferenceType.Pt)
     qt: Var = vf.add_var("Qt", reference=VarPowerFlowReferenceType.Qt)
 
-    # Rectangular terminal currents (into pin p and pin n, matching OpenIPSL).
+    # Rectangular terminal currents (into pin p and pin n, matching ).
     p_ir: Var = vf.add_var("p_ir")
     p_ii: Var = vf.add_var("p_ii")
     n_ir: Var = vf.add_var("n_ir")
@@ -133,7 +133,7 @@ def build_phase_shifting_transformer_template(
     n_vr: Expr = vmt * cos(vat)
     n_vi: Expr = vmt * sin(vat)
 
-    # Active power measurement derivative and conditional clamping per OpenIPSL PhaseShifter.
+    # Active power measurement derivative and conditional clamping per PhaseShifter.
     # When Tm == 0, pmes tracks pf algebraically and its derivative contribution vanishes.
     if Tm > 0.0:
         dpmes_expr: Expr = (pf - pmes) / tm_var

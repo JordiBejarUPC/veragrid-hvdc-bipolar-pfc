@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WindGenerator, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL WindGenerator time-varying wind speed signal model."""
+"""WindGenerator time-varying wind speed signal model."""
 from __future__ import annotations
 
 from enum import Enum
@@ -18,7 +18,7 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
 class WindGeneratorType(Enum):
-    """Wind speed profile selector matching OpenIPSL WindGenerator ``typ``."""
+    """Wind speed profile selector matching WindGenerator ``typ``."""
 
     CONSTANT = 1
     GUST = 2
@@ -26,7 +26,7 @@ class WindGeneratorType(Enum):
 
 
 def _resolve_wind_generator_type(typ: WindGeneratorType | int) -> WindGeneratorType:
-    """Resolve an enum or OpenIPSL integer selector into ``WindGeneratorType``.
+    """Resolve an enum or integer selector into ``WindGeneratorType``.
 
     :param typ: Profile selector as ``WindGeneratorType`` or integer ``1..3``.
     :return: Validated ``WindGeneratorType`` enum member.
@@ -58,7 +58,7 @@ def build_wind_generator_template(
         sigma: float = 1.0,
         typ: WindGeneratorType | int = WindGeneratorType.CONSTANT,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL WindGenerator wind speed signal template.
+    """Build the WindGenerator wind speed signal template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -86,7 +86,7 @@ def build_wind_generator_template(
     template_name: str = 'WindGenerator' if name is None else name
     c: ControlRealization = ControlRealization(vf, template_name)
 
-    # Declare OpenIPSL WindGenerator parameters.
+    # Declare WindGenerator parameters.
     tstart_var: Var = c.parameter('tstart', tstart)
     tstop_var: Var = c.parameter('tstop', tstop)
     v0_var: Var = c.parameter('v0', v0)
@@ -105,7 +105,7 @@ def build_wind_generator_template(
         vw_init = v0_var
     elif mode == WindGeneratorType.GUST:
         wgwidth_expr: Expr = tstop_var - tstart_var
-        # OpenIPSL condition: time > tstart and time < tstop (heaviside(0) = 0 in VeraGrid).
+        # condition: time > tstart and time < tstop (heaviside(0) = 0 in VeraGrid).
         gust_gate: Expr = sym.heaviside(glob_time - tstart_var) * sym.heaviside(tstop_var - glob_time)
         gust_wave: Expr = (
             wmag_var

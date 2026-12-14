@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PitchControl, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PitchControl block for PSAT Type 3 wind turbines."""
+"""PitchControl block for PSAT Type 3 wind turbines."""
 from __future__ import annotations
 
 import math
@@ -25,7 +25,7 @@ def build_psat_type3_pitch_control_template(
         theta_p_min: float = 0.0,
         theta_p_max: float = 0.78539816339,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Type-3 quantized pitch controller.
+    """Build the PSAT Type-3 quantized pitch controller.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

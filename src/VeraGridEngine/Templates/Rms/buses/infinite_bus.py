@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL InfiniteBus, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL InfiniteBus model ported as a VeraGrid RMS generator template."""
+"""InfiniteBus model ported as a VeraGrid RMS generator template."""
 from __future__ import annotations
 
 import math
@@ -22,12 +22,12 @@ def build_infinite_bus_template(
     angle_0: float = 0.0,
     S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL InfiniteBus RMS template.
+    """Build the InfiniteBus RMS template.
 
     Holds the connected bus voltage magnitude at ``v_0`` and angle at
     ``angle_0`` while allowing per-unit active and reactive power injections
     ``P`` and ``Q`` to be determined by the network nodal balance. Also exposes
-    ``P_W`` and ``Q_var`` scaled by ``S_b`` matching OpenIPSL's SI outputs.
+    ``P_W`` and ``Q_var`` scaled by ``S_b`` matching 's SI outputs.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -52,7 +52,7 @@ def build_infinite_bus_template(
     vm: Var = vf.add_var("Vm", reference=VarPowerFlowReferenceType.Vm)
     va: Var = vf.add_var("Va", reference=VarPowerFlowReferenceType.Va)
 
-    # Power injections in p.u. (network interface) and SI units (OpenIPSL P, Q).
+    # Power injections in p.u. (network interface) and SI units (P, Q).
     p_pu: Var = vf.add_var("P", reference=VarPowerFlowReferenceType.P)
     q_pu: Var = vf.add_var("Q", reference=VarPowerFlowReferenceType.Q)
     p_watt: Var = vf.add_var("P_W")

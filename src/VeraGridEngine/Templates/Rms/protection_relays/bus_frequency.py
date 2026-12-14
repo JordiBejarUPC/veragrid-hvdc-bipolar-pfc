@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL BusFrequency, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls.PSSE.Relays.BaseClasses.BusFrequency bus frequency monitor."""
+"""Controls.PSSE.Relays.BaseClasses.BusFrequency bus frequency monitor."""
 from __future__ import annotations
 
 import math

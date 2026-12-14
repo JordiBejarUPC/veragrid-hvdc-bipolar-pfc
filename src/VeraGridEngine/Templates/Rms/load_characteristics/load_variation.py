@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Load_variation, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSS/E voltage-dependent load with timed step variation."""
+"""PSS/E voltage-dependent load with timed step variation."""
 from __future__ import annotations
 
 import math
@@ -39,7 +39,7 @@ def build_load_variation_template(
     t1: float = 0.0,
     d_t: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSS/E ``Load_variation`` RMS template.
+    """Build the PSS/E ``Load_variation`` RMS template.
 
     Applies a timed active/reactive power step ``(d_P, d_Q)`` over
     ``t1 <= time < t1 + d_t``.

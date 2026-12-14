@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Banks.PSSE.CSVGN1, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSS/E CSVGN1 static shunt compensator RMS template."""
+"""PSS/E CSVGN1 static shunt compensator RMS template."""
 from __future__ import annotations
 
 import math
@@ -37,9 +37,9 @@ def build_csvgn1_template(
     CBASE: float = 100.0e6,
     MBASE: float = 100.0e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSS/E ``CSVGN1`` static shunt compensator RMS template.
+    """Build the PSS/E ``CSVGN1`` static shunt compensator RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.Banks.PSSE.CSVGN1``: the bus voltage error
+    Reproduces ``Electrical.Banks.PSSE.CSVGN1``: the bus voltage error
     ``V - Vref - VOTHSG`` passes through the lead-lag ``K * (1 + s*T1)/(1 + s*T3)``,
     the non-windup bounded lead-lag ``(1 + s*T2)/(1 + s*T4)`` with limits
     ``[VMIN, VMAX]``, and the thyristor lag ``1/(1 + s*T5)`` with limits

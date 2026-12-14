@@ -12,7 +12,7 @@ from typing import Dict, List
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.buses.breaker import _finite_time_or_sentinel
+from VeraGridEngine.Templates.Rms.buses.breaker import finite_time_or_sentinel
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -68,7 +68,7 @@ def build_generator_breaker_template(
     q_gen: Var = vf.add_var("Qf", reference=VarPowerFlowReferenceType.Qf)
     q_bus_in: Var = vf.add_var("Qt", reference=VarPowerFlowReferenceType.Qt)
 
-    # Public outputs matching OpenIPSL GeneratorBreaker.
+    # Public outputs matching GeneratorBreaker.
     open_var: Var = vf.add_var("open")
     p_bus_out: Var = vf.add_var("P_bus")
     q_bus_out: Var = vf.add_var("Q_bus")
@@ -85,11 +85,11 @@ def build_generator_breaker_template(
     else:
         glob_time: Var = vf.add_var(name="glob_time")
         t_o_var: Var = vf.add_var("t_o")
-        t_o_finite: float = _finite_time_or_sentinel(t_o, "t_o")
+        t_o_finite: float = finite_time_or_sentinel(t_o, "t_o")
         event_dict[t_o_var] = vf.add_const(t_o_finite)
         if rc_enabled:
             t_rc_var: Var = vf.add_var("t_rc")
-            t_rc_finite: float = _finite_time_or_sentinel(t_rc, "t_rc")
+            t_rc_finite: float = finite_time_or_sentinel(t_rc, "t_rc")
             event_dict[t_rc_var] = vf.add_const(t_rc_finite)
             open_expr = sym.heaviside(glob_time - t_o_var) * (
                 Const(1.0) - sym.heaviside(glob_time - t_rc_var)

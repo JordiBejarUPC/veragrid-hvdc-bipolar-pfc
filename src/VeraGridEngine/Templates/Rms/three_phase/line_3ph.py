@@ -40,7 +40,7 @@ def build_line_3ph_template(
 ) -> RmsModelTemplate:
     """Build a three-phase PI-equivalent line using per-phase rectangular phasors.
 
-    Reproduces OpenIPSL ``ThreePhase.Branches.Lines.Line_3Ph`` (extending
+    Reproduces ``ThreePhase.Branches.Lines.Line_3Ph`` (extending
     ``baseLine``). Series and half-shunt matrices are symmetric 3x3 complex
     admittances. Base-class parameters ``S`` and ``f`` are unused in the
     per-unit equations, and Modelica ``zero`` in ``Y_sht`` is exact zero.

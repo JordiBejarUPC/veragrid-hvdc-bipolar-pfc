@@ -25,7 +25,7 @@ def build_line_1ph_template(
 ) -> RmsModelTemplate:
     """Build a single-phase PI-equivalent line using rectangular phasors.
 
-    Reproduces OpenIPSL ``ThreePhase.Branches.Lines.Line_1Ph`` (extending
+    Reproduces ``ThreePhase.Branches.Lines.Line_1Ph`` (extending
     ``baseLine``). The base-class parameters ``S`` and ``f`` are not used in
     the per-unit admittance equations, and the Modelica ``zero`` placeholder
     (``Modelica.Constants.eps``) in ``Y_sht`` is represented as exact zero

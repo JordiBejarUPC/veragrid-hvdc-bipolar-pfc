@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WyeLoad_2Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/WyeLoad_2Ph two-phase grounded-wye PQ/ZIP load."""
+"""ThreePhase/Loads/WyeLoad_2Ph two-phase grounded-wye PQ/ZIP load."""
 from __future__ import annotations
 
 import math
@@ -43,7 +43,7 @@ def build_wye_load_2ph_template(
 ) -> RmsModelTemplate:
     """Build a two-phase grounded-wye constant-power or ZIP load template.
 
-    Follows OpenIPSL ``PwPin`` sign convention: positive phase powers represent
+    Follows ``PwPin`` sign convention: positive phase powers represent
     load consumption, and ``Ir_A + j*Ii_A``, ``Ir_B + j*Ii_B`` flow into pins A and B.
 
     :param vf: Shared symbolic variable factory.

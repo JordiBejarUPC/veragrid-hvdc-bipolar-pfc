@@ -7065,10 +7065,10 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         """
         self.ui.apply_button.clicked.connect(self.apply_changes)
         self.ui.validate_code_button.clicked.connect(self.validate_complete_dae_code)
-        self._dae_editor.textChanged.connect(self.on_dae_code_changed)
-        self.ui.equation_owner_combo.currentIndexChanged.connect(self.on_equation_owner_changed)
+        self._dae_editor.textChanged.connect(self.handle_dae_code_changed)
+        self.ui.equation_owner_combo.currentIndexChanged.connect(self.handle_equation_owner_changed)
         self._procedural_add_menu.triggered.connect(self.insert_procedural_logic)
-        self._symbol_model.dataChanged.connect(self.on_symbol_draft_changed)
+        self._symbol_model.dataChanged.connect(self.handle_symbol_draft_changed)
         self._symbol_model.rowsInserted.connect(self.refresh_draft_state)
         self._symbol_model.rowsRemoved.connect(self.refresh_draft_state)
         self._symbol_model.modelReset.connect(self.refresh_draft_state)
@@ -7080,19 +7080,19 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._special_config_tab.draftChanged.connect(self.refresh_draft_state)
         else:
             pass
-        self._retained_mode_model.dataChanged.connect(self.on_retained_mode_draft_changed)
+        self._retained_mode_model.dataChanged.connect(self.handle_retained_mode_draft_changed)
         self._retained_mode_model.rowsInserted.connect(self.refresh_draft_state)
         self._retained_mode_model.rowsRemoved.connect(self.refresh_draft_state)
         self._retained_mode_model.modelReset.connect(self.refresh_draft_state)
         self._retained_mode_model.modeNameChanged.connect(
-            self.on_retained_mode_name_changed
+            self.handle_retained_mode_name_changed
         )
         self.ui.property_tree.customContextMenuRequested.connect(self.show_symbol_context_menu)
         self.ui.property_search.textChanged.connect(self.filter_properties)
         self._property_tree_model.rebuilt.connect(self.restore_property_tree)
-        self._property_tree_model.pendingNameChanged.connect(self.on_pending_symbol_renamed)
+        self._property_tree_model.pendingNameChanged.connect(self.handle_pending_symbol_renamed)
         self._property_tree_model.existingNameChangeRequested.connect(
-            self.on_existing_symbol_name_change_requested
+            self.handle_existing_symbol_name_change_requested
         )
         rename_action: QtGui.QAction = QtGui.QAction(self.tr("Rename"), self.ui.property_tree)
         rename_action.setShortcut(QtGui.QKeySequence(Qt.Key.Key_F2))
@@ -7110,7 +7110,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self.ui.dae_search_next_button.clicked.connect(self.find_next_dae_code_match)
         self.ui.latex_select_all_button.clicked.connect(self.select_all_latex_sections)
         self.ui.latex_clear_button.clicked.connect(self.clear_latex_sections)
-        self.ui.latex_selection_tree.itemChanged.connect(self.on_latex_selection_changed)
+        self.ui.latex_selection_tree.itemChanged.connect(self.handle_latex_selection_changed)
         self.ui.export_rendered_button.clicked.connect(self.export_rendered_equations_pdf)
 
     def has_unapplied_changes(self) -> bool:
@@ -7357,7 +7357,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         root_item.setCheckState(0, root_state)
 
     @QtCore.Slot(QtWidgets.QTreeWidgetItem, int)
-    def on_latex_selection_changed(self,
+    def handle_latex_selection_changed(self,
                                    changed_item: QtWidgets.QTreeWidgetItem,
                                    changed_column: int) -> None:
         """Regenerate copyable source after one equation-group selection changes.
@@ -7584,7 +7584,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             )
 
     @QtCore.Slot(QtCore.QModelIndex, QtCore.QModelIndex, list)
-    def on_symbol_draft_changed(self,
+    def handle_symbol_draft_changed(self,
                                 top_left: QtCore.QModelIndex,
                                 bottom_right: QtCore.QModelIndex,
                                 roles: List[int]) -> None:
@@ -7613,7 +7613,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._clear_dae_validation_feedback()
 
     @QtCore.Slot(QtCore.QModelIndex, QtCore.QModelIndex, list)
-    def on_retained_mode_draft_changed(
+    def handle_retained_mode_draft_changed(
             self,
             top_left: QtCore.QModelIndex,
             bottom_right: QtCore.QModelIndex,
@@ -7643,7 +7643,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 pass
 
     @QtCore.Slot(object, str, str)
-    def on_retained_mode_name_changed(self,
+    def handle_retained_mode_name_changed(self,
                                       owner_object: object,
                                       old_name: str,
                                       new_name: str) -> None:
@@ -8316,7 +8316,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             return None
 
     @QtCore.Slot(object)
-    def on_existing_symbol_name_change_requested(self, request: object) -> None:
+    def handle_existing_symbol_name_change_requested(self, request: object) -> None:
         """Apply one inline existing-symbol rename through the central editor.
 
         The property table owns only detached drafts. Existing variables can
@@ -8382,7 +8382,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             pass
 
     @QtCore.Slot(str, str)
-    def on_pending_symbol_renamed(self, old_name: str, new_name: str) -> None:
+    def handle_pending_symbol_renamed(self, old_name: str, new_name: str) -> None:
         """Synchronize names before a newly added symbol has an Engine identity.
 
         :param old_name: Previous pending identifier.
@@ -8536,7 +8536,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             pass
 
     @QtCore.Slot()
-    def on_dae_code_changed(self) -> None:
+    def handle_dae_code_changed(self) -> None:
         """
         Persist edits and clear stale diagnostics until Validate is pressed.
 
@@ -8556,7 +8556,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self.refresh_draft_state()
 
     @QtCore.Slot(int)
-    def on_equation_owner_changed(self, combo_index: int) -> None:
+    def handle_equation_owner_changed(self, combo_index: int) -> None:
         """
         Switch source buffers without flattening equations across child blocks.
 

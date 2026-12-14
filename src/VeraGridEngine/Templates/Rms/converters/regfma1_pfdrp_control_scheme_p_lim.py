@@ -81,7 +81,7 @@ def build_regfma1_pfdrp_control_scheme_p_lim_template(
     Composes ``LPFilter`` for active power measurement filtering, ``Plimiter``
     for active power overload mitigation, and ``PFdrp`` for frequency droop
     and angle integration. Note that ``f0`` defaults to ``50.0`` Hz matching
-    ``OpenIPSL.Electrical.SystemBase.fn``.
+    ``Electrical.SystemBase.fn``.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

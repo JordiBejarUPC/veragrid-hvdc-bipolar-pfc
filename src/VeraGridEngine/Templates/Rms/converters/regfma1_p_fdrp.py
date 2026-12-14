@@ -27,7 +27,7 @@ def build_regfma1_p_fdrp_template(
     ``omega_droop = omega0 * (1 + omega_dev)`` where ``omega0 = 2 * pi * f0``,
     and integrates ``d(delta_droop)/dt = omega0 * omega_dev`` initialized at
     ``Edelta0``. Note that ``f0`` defaults to ``50.0`` Hz matching
-    ``OpenIPSL.Electrical.SystemBase.fn``.
+    ``Electrical.SystemBase.fn``.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

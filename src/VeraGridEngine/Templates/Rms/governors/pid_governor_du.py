@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PIDGovernorDU, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/PIDGovernorDU template."""
+"""Controls/PSSE/TG/BaseClasses/GGOV1/PIDGovernorDU template."""
 from __future__ import annotations
 
 import math
@@ -77,7 +77,7 @@ def build_pid_governor_du_template(
     instance_name: str = 'PIDGovernorDU' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare runtime parameters matching OpenIPSL names and defaults.
+    # Declare runtime parameters matching names and defaults.
     r_param: Var = c.parameter('R', R)
     t_pelec: Var = c.parameter('T_pelec', T_pelec)
     max_err: Var = c.parameter('maxerr', maxerr)

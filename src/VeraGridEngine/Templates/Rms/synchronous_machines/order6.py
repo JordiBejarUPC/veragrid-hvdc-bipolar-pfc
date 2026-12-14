@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Order6, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT sixth-order synchronous machine RMS model."""
+"""PSAT sixth-order synchronous machine RMS model."""
 from __future__ import annotations
 
 import math
@@ -41,7 +41,7 @@ def build_order6_template(
     v_b: float = 400e3,
     fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Order6 synchronous machine template.
+    """Build the PSAT Order6 synchronous machine template.
 
     Implements the sixth-order synchronous machine from ``Order6.mo`` and
     ``BaseClasses.baseMachine`` with rotor angle ``delta``, per-unit speed ``w``,

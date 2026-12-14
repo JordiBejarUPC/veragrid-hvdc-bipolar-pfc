@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL TGTypeVI, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT Turbine Governor Type VI (TGTypeVI)."""
+"""PSAT Turbine Governor Type VI (TGTypeVI)."""
 from __future__ import annotations
 
 import math
@@ -35,7 +35,7 @@ def build_tg_type_vi_template(
     dref: float = 0.0,
     po: float = 0.5,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL TGTypeVI nonlinear hydro turbine and PID governor template.
+    """Build the TGTypeVI nonlinear hydro turbine and PID governor template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

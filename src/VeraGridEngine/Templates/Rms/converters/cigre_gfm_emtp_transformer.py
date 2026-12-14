@@ -38,7 +38,7 @@ def build_cigre_gfm_emtp_transformer_template(
     ``Rtf_delta`` in each branch, with each delta terminal grounded through
     ``GroundingResistance``.
 
-    Deviation from OpenIPSL: ``NonIdealTransformer`` uses a 2nd-order
+    Deviation from : ``NonIdealTransformer`` uses a 2nd-order
     ``f_cut`` low-pass filter (``filter.y = v2 / Ratio``) which produces a
     high-index DAE when coupled to winding-1 inductors and voltage buses
     without Pantelides index reduction. To obtain a well-posed index-1 DAE,

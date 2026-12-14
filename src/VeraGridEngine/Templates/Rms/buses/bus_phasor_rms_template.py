@@ -23,7 +23,7 @@ import numpy as np
 class BusPhasorRmsTemplate(RmsModelTemplate):
     """
     Phasor-based RMS template for buses using real and imaginary voltage components.
-    
+
     This template represents bus voltage as V = Vr + j*Vi instead of polar coordinates (Vm, Va).
     This representation makes line equations linear in the voltage variables.
     """
@@ -68,7 +68,7 @@ class BusPhasorRmsTemplate(RmsModelTemplate):
                 algebraic_vars=[self.Vr, self.Vi],
                 out_vars=[self.Vr, self.Vi]
             )
-    
+
             self._block.external_mapping = {
                 VarPowerFlowReferenceType.Vr: self.Vr,
                 VarPowerFlowReferenceType.Vi: self.Vi
@@ -78,7 +78,7 @@ class BusPhasorRmsTemplate(RmsModelTemplate):
 def initialize_bus_phasor_rms(bus: Bus, vf: VarFactory):
     """
     Initialize the phasor-based RMS model for a bus.
-    
+
     :param bus: Bus device
     :param vf: VarFactory for creating variables
     :return: None
@@ -88,7 +88,7 @@ def initialize_bus_phasor_rms(bus: Bus, vf: VarFactory):
 def get_bus_phasor_rms_algebraic_vars(bus_rms_model: Block) -> Tuple[Var, Var]:
     """
     Get the algebraic variables (Vr, Vi) from the phasor bus model.
-    
+
     :param bus_rms_model: The block containing the bus model
     :return: Tuple of (Vr, Vi) RMS variables
     """
@@ -101,7 +101,7 @@ def check_empty_bus(bus_rms_model: Block):
 def polar_to_phasor(Vm: float, Va: float) -> Tuple[float, float]:
     """
     Convert polar coordinates (magnitude, angle) to phasor (real, imaginary).
-    
+
     :param Vm: Voltage magnitude in p.u.
     :param Va: Voltage angle in radians
     :return: Tuple of (Vr, Vi)
@@ -113,7 +113,7 @@ def polar_to_phasor(Vm: float, Va: float) -> Tuple[float, float]:
 def phasor_to_polar(Vr: float, Vi: float) -> Tuple[float, float]:
     """
     Convert phasor (real, imaginary) to polar coordinates (magnitude, angle).
-    
+
     :param Vr: Real part of voltage in p.u.
     :param Vi: Imaginary part of voltage in p.u.
     :return: Tuple of (Vm, Va)

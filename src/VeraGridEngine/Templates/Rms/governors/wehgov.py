@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 # Derived from OpenIPSL; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL WEHGOV governor and hydraulic turbine assembly."""
+"""WEHGOV governor and hydraulic turbine assembly."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WindBlk, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL WindBlk aerodynamic torque model for PSAT Type 3 wind turbines."""
+"""WindBlk aerodynamic torque model for PSAT Type 3 wind turbines."""
 from __future__ import annotations
 
 import math
@@ -28,7 +28,7 @@ def build_psat_type3_wind_blk_template(
         freq: float = 50.0,
         wbase: float | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Type-3 aerodynamic wind torque block.
+    """Build the PSAT Type-3 aerodynamic wind torque block.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -55,7 +55,7 @@ def build_psat_type3_wind_blk_template(
     template_name: str = 'WindBlk' if name is None else name
     c: ControlRealization = ControlRealization(vf, template_name)
 
-    # Declare physical parameters matching OpenIPSL WindBlk.
+    # Declare physical parameters matching WindBlk.
     vw_base_var: Var = c.parameter('vw_base', vw_base)
     rho_var: Var = c.parameter('rho', rho)
     sbase_var: Var = c.parameter('Sbase', Sbase)

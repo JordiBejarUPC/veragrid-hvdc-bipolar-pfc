@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL MeasurementBus, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase.Buses.MeasurementBus three-phase measurement bus RMS template."""
+"""ThreePhase.Buses.MeasurementBus three-phase measurement bus RMS template."""
 from __future__ import annotations
 
 import math
@@ -21,7 +21,7 @@ def build_measurement_bus_template(
     name: str | None = None,
     S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL three-phase power measurement bus RMS template.
+    """Build the three-phase power measurement bus RMS template.
 
     Models an ideal series-connected three-phase measurement bus: input pins
     ``(p4, p5, p6)`` are tied to output pins ``(p1, p2, p3)`` with zero

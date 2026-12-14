@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL InfiniteBus, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase.Buses.InfiniteBus three-phase infinite bus RMS template."""
+"""ThreePhase.Buses.InfiniteBus three-phase infinite bus RMS template."""
 from __future__ import annotations
 
 import math
@@ -36,7 +36,7 @@ def build_infinite_bus_template(
     fn: float = 50.0,
     S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL three-phase infinite bus RMS template.
+    """Build the three-phase infinite bus RMS template.
 
     Enforces constant per-phase voltage magnitude and angle at the three
     terminals and computes the active and reactive power supplied per phase and

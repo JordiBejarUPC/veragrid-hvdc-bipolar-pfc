@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL FrequencyDependent, copyright 2016-2026
 # Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT FrequencyDependent load model."""
+"""PSAT FrequencyDependent load model."""
 from __future__ import annotations
 
 import math
@@ -32,7 +32,7 @@ def build_frequency_dependent_template(
         S_b: float = 100e6,
         fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT FrequencyDependent load template.
+    """Build the PSAT FrequencyDependent load template.
 
     Estimates bus frequency deviation ``deltaw`` via a washout filter on the
     rotated voltage phasor ``atan2(vi*cos(phi) - vr*sin(phi), vr*cos(phi) + vi*sin(phi))``

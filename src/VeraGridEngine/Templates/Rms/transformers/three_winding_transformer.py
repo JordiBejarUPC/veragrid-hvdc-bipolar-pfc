@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ThreeWindingTransformer, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT ThreeWindingTransformer RMS template."""
+"""PSAT ThreeWindingTransformer RMS template."""
 from __future__ import annotations
 
 import math
@@ -30,7 +30,7 @@ def build_three_winding_transformer_template(
     x23: float = 0.1,
     m: float = 0.98,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT three-winding transformer RMS template.
+    """Build the PSAT three-winding transformer RMS template.
 
     Models a three-winding transformer as a star equivalent of three
     two-winding branches meeting at a fictitious internal star bus, with
@@ -109,7 +109,7 @@ def build_three_winding_transformer_template(
     i3_r: Var = vf.add_var("i3_r")
     i3_i: Var = vf.add_var("i3_i")
 
-    # Symbolic parameters matching OpenIPSL ThreeWindingTransformer.
+    # Symbolic parameters matching ThreeWindingTransformer.
     s_b_var: Var = vf.add_var("S_b")
     v_b_var: Var = vf.add_var("V_b")
     sn_var: Var = vf.add_var("Sn")

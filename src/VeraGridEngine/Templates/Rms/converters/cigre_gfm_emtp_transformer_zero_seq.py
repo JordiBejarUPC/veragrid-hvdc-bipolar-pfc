@@ -37,7 +37,7 @@ def build_cigre_gfm_emtp_transformer_zero_seq_template(
     through ``Rtf_delta`` in each branch, exposing the secondary line-to-line
     voltage sum ``VabcSum`` and phase-B secondary current ``Bcurrent_i``.
 
-    Deviation from OpenIPSL: ``NonIdealTransformer`` uses a 2nd-order
+    Deviation from : ``NonIdealTransformer`` uses a 2nd-order
     ``f_cut`` low-pass filter (``filter.y = v2 / Ratio``) which produces a
     high-index DAE when coupled to winding-1 inductors and voltage buses
     without Pantelides index reduction. To obtain a well-posed index-1 DAE,

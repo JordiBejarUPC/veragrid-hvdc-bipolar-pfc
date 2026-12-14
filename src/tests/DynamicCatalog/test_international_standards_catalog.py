@@ -20,7 +20,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
 )
 from VeraGridEngine.Templates.Rms import InternationalStandardModel
 from VeraGridEngine.Templates.Rms import build_international_standard_template
-from VeraGridEngine.Templates.Rms.openipsl_models import get_openipsl_model_builders
+from VeraGridEngine.Templates.Rms.openipsl_models import get_model_builders
 def test_psse_mins_trip_relays_have_distinct_native_templates() -> None:
     """Materialize source-specific FRQTPAT and VTGTPAT relay templates.
 
@@ -165,7 +165,7 @@ def test_openipsl_control_catalogue_registers_every_builder_once() -> None:
 
     :return: None.
     """
-    builders: dict[InternationalStandardModel, object] = get_openipsl_model_builders()
+    builders: dict[InternationalStandardModel, object] = get_model_builders()
     descriptors: list[InternationalStandardTemplateDescriptor] = list(
         get_dynamic_library_international_standard_descriptors())
     identifiers: list[InternationalStandardModel] = list(descriptor.model for descriptor in descriptors)

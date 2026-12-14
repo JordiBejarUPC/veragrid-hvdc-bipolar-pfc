@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL SelectLogic, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL SelectLogic excitation limiter voltage selection block."""
+"""SelectLogic excitation limiter voltage selection block."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -18,11 +18,11 @@ def build_select_logic_template(
     vf: VarFactory,
     name: str | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL SelectLogic algebraic selector template.
+    """Build the SelectLogic algebraic selector template.
 
     Implements ``Vout = V3`` when ``VOEL > 0``, else ``V2`` when
     ``VUEL > 0``, else ``V1``. ``VERR`` is exposed as an open input port
-    matching the OpenIPSL interface.
+    matching the interface.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -31,7 +31,7 @@ def build_select_logic_template(
     label: str = "SelectLogic" if name is None else name
     c: ControlRealization = ControlRealization(vf, label)
 
-    # Declare open input ports matching OpenIPSL SelectLogic.
+    # Declare open input ports matching SelectLogic.
     v1: Var = c.input("V1", Const(0.0))
     v2: Var = c.input("V2", Const(0.0))
     v3: Var = c.input("V3", Const(0.0))

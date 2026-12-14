@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Banks.PwCapacitorBank, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PwCapacitorBank RMS template."""
+"""PwCapacitorBank RMS template."""
 from __future__ import annotations
 
 import math
@@ -23,9 +23,9 @@ def build_pw_capacitor_bank_template(
     G: float = 0.0,
     B: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``PwCapacitorBank`` RMS template.
+    """Build the ``PwCapacitorBank`` RMS template.
 
-    In ``OpenIPSL.Electrical.Banks.PwCapacitorBank``, the terminal equations
+    In ``Electrical.Banks.PwCapacitorBank``, the terminal equations
     ``vr = (ir*G + ii*B)/(G^2 + B^2)`` and ``vi = (-ir*B + ii*G)/(G^2 + B^2)``
     invert ``I = (G + jB) * V``. Writing the equivalent admittance form for
     bus-injected currents ``Ir = -G*Vr + B*Vi`` and ``Ii = -B*Vr - G*Vi``

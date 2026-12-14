@@ -31,7 +31,7 @@ def build_line_2ph_template(
 ) -> RmsModelTemplate:
     """Build a two-phase PI-equivalent line using per-phase rectangular phasors.
 
-    Reproduces OpenIPSL ``ThreePhase.Branches.Lines.Line_2Ph`` (extending
+    Reproduces ``ThreePhase.Branches.Lines.Line_2Ph`` (extending
     ``baseLine``). Series and half-shunt matrices are symmetric 2x2 complex
     admittances. Base-class parameters ``S`` and ``f`` are unused in the
     per-unit equations, and Modelica ``zero`` in ``Y_sht`` is exact zero.

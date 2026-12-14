@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Transformer_3Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Three-phase two-winding PI-equivalent transformer model (OpenIPSL Transformer_3Ph)."""
+"""Three-phase two-winding PI-equivalent transformer model (Transformer_3Ph)."""
 from __future__ import annotations
 
 from enum import Enum
@@ -84,7 +84,7 @@ def _add_eps_block(
     block_col: int,
     eps_const: Const,
 ) -> None:
-    """Accumulate the 2x2 ``1e-6`` coupling block used by OpenIPSL models.
+    """Accumulate the 2x2 ``1e-6`` coupling block used by models.
 
     :param matrix: Target 6x6 expression matrix updated in place.
     :param block_row: Phase block row index (0, 1, or 2).
@@ -462,7 +462,7 @@ def build_transformer_3ph_template(
     X: float = 0.001,
     R: float = 0.1,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Transformer_3Ph`` per-phase phasor PI-equivalent template.
+    """Build the ``Transformer_3Ph`` per-phase phasor PI-equivalent template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional template instance name.

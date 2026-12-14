@@ -63,7 +63,7 @@ def build_ge_type3_turbine_model_template(
         wndtge_ang0: float = 1.0,
         wndtge_spd0: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Turbine.Turbine_Model`` template.
+    """Build the ``Wind.GE.Type_3.Turbine.Turbine_Model`` template.
 
     Combines the two-mass rotor shaft, aerodynamic wind-power conversion,
     pitch controller with pitch compensation and anti-windup, and torque/power

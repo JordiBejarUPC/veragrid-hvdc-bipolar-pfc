@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL VoltageSourceReImInput, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Ideal voltage source with rectangular voltage inputs (OpenIPSL VoltageSourceReImInput)."""
+"""Ideal voltage source with rectangular voltage inputs (VoltageSourceReImInput)."""
 from __future__ import annotations
 
 import math
@@ -24,11 +24,11 @@ def build_voltage_source_re_im_input_template(
 ) -> RmsModelTemplate:
     """Build an ideal RMS voltage source driven by real/imaginary voltage inputs.
 
-    Models OpenIPSL ``VoltageSourceReImInput``: enforces terminal voltage
+    Models ``VoltageSourceReImInput``: enforces terminal voltage
     ``Vm * cos(Va) = vRe`` and ``Vm * sin(Va) = vIm`` while solving for the
     required bus current and power injections. Note that ``P`` and ``Q`` on
     the VeraGrid bus interface are expressed in system per-unit using the
-    generator injection convention ``S = V * conj(I_inj)`` rather than OpenIPSL's
+    generator injection convention ``S = V * conj(I_inj)`` rather than 's
     Watt/VAr outputs.
 
     :param vf: Shared symbolic variable factory.
@@ -59,11 +59,11 @@ def build_voltage_source_re_im_input_template(
     v_re: Var = vf.add_var("vRe")
     v_im: Var = vf.add_var("vIm")
 
-    # OpenIPSL bus voltage magnitude and angle outputs.
+    # bus voltage magnitude and angle outputs.
     v_out: Var = vf.add_var("v")
     angle_out: Var = vf.add_var("angle")
 
-    # System base power parameter retained for OpenIPSL interface fidelity.
+    # System base power parameter retained for interface fidelity.
     s_b_var: Var = vf.add_var("S_b")
 
     # Enforce terminal voltage equal to (vRe, vIm) and compute injected power.

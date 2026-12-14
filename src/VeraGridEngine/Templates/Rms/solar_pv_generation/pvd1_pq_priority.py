@@ -24,7 +24,7 @@ def build_pvd1_pq_priority_template(
 ) -> RmsModelTemplate:
     """Build the WECC PVD1 active/reactive current priority limiter.
 
-    Note: Follows OpenIPSL PQPriority.mo literally, where the secondary
+    Note: Follows PQPriority.mo literally, where the secondary
     current limit uses ``Imax^2 - Icmd^2`` directly without a square root.
 
     :param vf: Shared symbolic variable factory.

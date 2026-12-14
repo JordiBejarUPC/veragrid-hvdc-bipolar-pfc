@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL AccelerationLimiter, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/AccelerationLimiter template."""
+"""Controls/PSSE/TG/BaseClasses/GGOV1/AccelerationLimiter template."""
 from __future__ import annotations
 
 import math
@@ -52,7 +52,7 @@ def build_acceleration_limiter_template(
     aset: Var = c.input('ASET', Const(0.0))
     fsr: Var = c.input('FSR', Const(0.0))
 
-    # Declare runtime parameters matching OpenIPSL names and defaults.
+    # Declare runtime parameters matching names and defaults.
     ka: Var = c.parameter('Ka', Ka)
     ta: Var = c.parameter('Ta', Ta)
     delt: Var = c.parameter('DELT', DELT)

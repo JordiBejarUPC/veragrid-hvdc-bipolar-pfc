@@ -23,7 +23,7 @@ def build_lvpl_template(
     Lvpl1: float = 1.22,
     Zerox: float = 0.5,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL LVPL piecewise-linear active power limit curve.
+    """Build the LVPL piecewise-linear active power limit curve.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL R_select, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/BaseClasses/GGOV1/R_select template."""
+"""Controls/PSSE/TG/BaseClasses/GGOV1/R_select template."""
 from __future__ import annotations
 
 from enum import IntEnum
@@ -32,7 +32,7 @@ def r_select_expression(
 ) -> Expr:
     """Select the droop feedback expression according to ``Rselect``.
 
-    Reproduces the OpenIPSL ``R_select`` equation:
+    Reproduces the ``R_select`` equation:
     ``1 -> Pelect``, ``-1 -> ValveStroke``, ``-2 -> GovernorOutput``, ``0 -> 0``.
 
     :param r_select: Droop feedback mode selector.

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Banks.PSSE.SVC, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSS/E SVC static var compensator RMS template."""
+"""PSS/E SVC static var compensator RMS template."""
 from __future__ import annotations
 
 import math
@@ -36,15 +36,15 @@ def build_svc_template(
     var_C: float = 100.0e6,
     var_R: float = -50.0e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSS/E ``SVC`` static var compensator RMS template.
+    """Build the PSS/E ``SVC`` static var compensator RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.Banks.PSSE.SVC``: the terminal voltage
+    Reproduces ``Electrical.Banks.PSSE.SVC``: the terminal voltage
     error ``Verr = Vref - |V|`` is combined with ``Bref`` and ``OtherSignals``
     as ``Verr - Bref - OtherSignals``, passed through two lead-lag stages, a
     static limiter ``[Vmin, Vmax]``, and a non-windup thyristor bridge lag
     ``1/(1 + s*T5)``. A three-way override relay selects ``var_C`` when
     ``Verr > Vov``, ``var_R`` when ``Verr < -Vov``, and the lag output
-    otherwise. Note: in OpenIPSL ``SVC.mo``, ``outMin=var_C`` and
+    otherwise. Note: in ``SVC.mo``, ``outMin=var_C`` and
     ``outMax=var_R`` are swapped relative to their default signs
     (``var_C=+100e6, var_R=-50e6``); this implementation orders the lag bounds
     as ``[min(var_C, var_R), max(var_C, var_R)]`` so the physical capability

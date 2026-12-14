@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Bus_1Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase.Buses.Bus_1Ph single-phase bus RMS template."""
+"""ThreePhase.Buses.Bus_1Ph single-phase bus RMS template."""
 from __future__ import annotations
 
 import math
@@ -23,7 +23,7 @@ def build_bus_1ph_template(
     V_1: float = 1.0,
     angle_1: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL single-phase bus RMS template.
+    """Build the single-phase bus RMS template.
 
     Represents a single-phase node with rectangular phasor voltage ``(vr1, vi1)``
     and algebraic polar outputs ``(V1, angle1)``.

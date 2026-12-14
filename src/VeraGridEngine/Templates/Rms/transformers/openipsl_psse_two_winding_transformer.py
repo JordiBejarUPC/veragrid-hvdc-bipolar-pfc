@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Electrical.Branches.PSSE.TwoWindingTransformer,
 # copyright 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL.Electrical.Branches.PSSE.TwoWindingTransformer RMS template."""
+"""Electrical.Branches.PSSE.TwoWindingTransformer RMS template."""
 from __future__ import annotations
 
 import math
@@ -17,7 +17,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, cos, sin
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
-def build_openipsl_psse_two_winding_transformer_template(
+def build_psse_two_winding_transformer_template(
     vf: VarFactory,
     name: str | None = None,
     S_b: float = 100e6,
@@ -38,7 +38,7 @@ def build_openipsl_psse_two_winding_transformer_template(
 ) -> RmsModelTemplate:
     """Build the PSS/E static two-winding transformer RMS template.
 
-    Models ``OpenIPSL.Electrical.Branches.PSSE.TwoWindingTransformer`` in polar
+    Models ``Electrical.Branches.PSSE.TwoWindingTransformer`` in polar
     terminal coordinates (``Vmf``, ``Vaf``, ``Vmt``, ``Vat`` inputs and
     ``Pf``, ``Qf``, ``Pt``, ``Qt`` outputs using the branch into-device power
     sign convention).
@@ -89,7 +89,7 @@ def build_openipsl_psse_two_winding_transformer_template(
     else:
         pass
 
-    # Convert specified impedance to system MVA base per OpenIPSL CZ logic.
+    # Convert specified impedance to system MVA base per CZ logic.
     if CZ == 1:
         r_pu: float = R
         x_pu: float = X
@@ -105,7 +105,7 @@ def build_openipsl_psse_two_winding_transformer_template(
     vnom1_int: float = VB1 if abs(VNOM1) < eps else VNOM1
     vnom2_int: float = VB2 if abs(VNOM2) < eps else VNOM2
 
-    # Compute effective off-nominal tap ratios T1 and T2 per OpenIPSL CW logic.
+    # Compute effective off-nominal tap ratios T1 and T2 per CW logic.
     if CW == 1:
         t1_eff: float = t1
         t2_eff: float = t2

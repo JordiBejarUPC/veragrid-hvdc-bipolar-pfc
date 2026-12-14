@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PwLine, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PwLine pi-equivalent transmission line with timed terminal opening."""
+"""PwLine pi-equivalent transmission line with timed terminal opening."""
 from __future__ import annotations
 
 from enum import Enum
@@ -20,7 +20,7 @@ from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
 class PwLineOpening(Enum):
-    """Supported OpenIPSL PwLine opening configurations during ``t1 <= t < t2``."""
+    """Supported PwLine opening configurations during ``t1 <= t < t2``."""
 
     BOTH = 1
     SENDING = 2
@@ -30,9 +30,9 @@ class PwLineOpening(Enum):
 def _resolve_opening_mode(opening: PwLineOpening | int) -> PwLineOpening:
     """Validate and normalize the opening mode selection to ``PwLineOpening``.
 
-    :param opening: Opening mode enum or OpenIPSL integer choice (1, 2, or 3).
+    :param opening: Opening mode enum or integer choice (1, 2, or 3).
     :return: Validated ``PwLineOpening`` enum member.
-    :raises ValueError: When ``opening`` is not a valid OpenIPSL choice.
+    :raises ValueError: When ``opening`` is not a valid choice.
     """
     if isinstance(opening, PwLineOpening):
         return opening
@@ -59,9 +59,9 @@ def build_pw_line_template(
     t2: float = math.inf,
     opening: PwLineOpening | int = PwLineOpening.BOTH,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PwLine pi-equivalent transmission line RMS template.
+    """Build the PwLine pi-equivalent transmission line RMS template.
 
-    Reproduces the complex pi-equivalent equations of ``OpenIPSL.Electrical.Branches.PwLine``
+    Reproduces the complex pi-equivalent equations of ``Electrical.Branches.PwLine``
     with series impedance ``Z = R + j*X``, half-shunt admittance ``Y = G + j*B`` at each
     terminal, and timed opening on ``t1 <= time < t2``. Terminal interface uses VeraGrid's
     standard ``LineDevice`` polar voltages (``Vmf, Vaf, Vmt, Vat``) and per-unit terminal
@@ -73,7 +73,7 @@ def build_pw_line_template(
     :param x: Series reactance in per-unit.
     :param g: Shunt half conductance in per-unit.
     :param b: Shunt half susceptance in per-unit.
-    :param s_b: System base power in VA (retained for OpenIPSL parity; terminal powers are pu).
+    :param s_b: System base power in VA (retained for parity; terminal powers are pu).
     :param t1: Opening start time in seconds (``math.inf`` disables opening).
     :param t2: Opening end time in seconds (``math.inf`` keeps line open after ``t1``).
     :param opening: Opening mode (1/BOTH, 2/SENDING, or 3/RECEIVING).
@@ -113,7 +113,7 @@ def build_pw_line_template(
     q_f: Var = vf.add_var("Qf", reference=VarPowerFlowReferenceType.Qf)
     q_t: Var = vf.add_var("Qt", reference=VarPowerFlowReferenceType.Qt)
 
-    # Model parameters matching OpenIPSL PwLine declarations.
+    # Model parameters matching PwLine declarations.
     r_var: Var = vf.add_var("R")
     x_var: Var = vf.add_var("X")
     g_var: Var = vf.add_var("G")
@@ -148,7 +148,7 @@ def build_pw_line_template(
     eq_closed_ir_re: Expr = (vr_re - vs_re) - (r_var * ir_ser_re - x_var * ir_ser_im)
     eq_closed_ir_im: Expr = (vr_im - vs_im) - (r_var * ir_ser_im + x_var * ir_ser_re)
 
-    # Opening residuals for each OpenIPSL opening mode during t1 <= time < t2.
+    # Opening residuals for each opening mode during t1 <= time < t2.
     eq_open_is_re: Expr
     eq_open_is_im: Expr
     eq_open_ir_re: Expr

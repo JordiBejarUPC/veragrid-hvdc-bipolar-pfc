@@ -11,16 +11,16 @@ import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_exciter import substitute_component_input
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_controller import build_digsilent_controller_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_dc_bus_bar import build_digsilent_dc_bus_bar_template
-from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_array import build_digsilent_pv_array_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_controller import build_controller_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_dc_bus_bar import build_dc_bus_bar_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_pv_array import build_pv_array_template
 from VeraGridEngine.Templates.Rms.solar_pv_generation.elm_genstat import build_elm_genstat_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType
 
 
-def build_digsilent_pv_plant_template(
+def build_pv_plant_template(
         vf: VarFactory, name: str | None = None, m_b: float = 1., s_b: float = 100.,
         p_0: float = .44884, q_0: float = 0., v_0: float = 1., angle_0: float = 0.,
         n_series: int = 20, n_parallel: int = 140, tr: float = .01,
@@ -32,7 +32,7 @@ def build_digsilent_pv_plant_template(
         deadband: float = .1, k_frt: float = 2., i_eeg: bool = False,
         max_abs_cur: float = 1., max_iq: float = 1.,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL DIgSILENT network-connected PV plant.
+    """Build the network-connected PV plant.
 
     Power and base arguments use MW and MVA; the array and DC link use watts,
     volts and amperes. Source ``P_0`` and ``Q_0`` are fixed initial settings,
@@ -85,18 +85,18 @@ def build_digsilent_pv_plant_template(
     generator: RmsModelTemplate = build_elm_genstat_template(
         vf, name=instance, M_b=m_b, S_b=s_b, P_0=p_0, Q_0=q_0, v_0=v_0, angle_0=angle_0)
     host: Block = generator.block
-    control: Block = build_digsilent_controller_template(
+    control: Block = build_controller_template(
         vf, name=instance + '_control', kp=kp, tip=tip, tr=trm, tmpp=tmpp,
         id_min=id_min, id_max=id_max, u_min=u_min, iq_min=iq_min, iq_max=iq_max,
         deadband=deadband, k_frt=k_frt, i_eeg=i_eeg, max_abs_cur=max_abs_cur,
         max_iq=max_iq, uac0=v_0, id0=p_0 / (m_b * v_0), iq0=-q_0 / (m_b * v_0),
     ).block
-    array: Block = build_digsilent_pv_array_template(
+    array: Block = build_pv_array_template(
         vf, name=instance + '_array', p_init=p_0 * 1e6, n_series=n_series,
         n_parallel=n_parallel, tr=tr, u0_stc=u0_stc, umpp_stc=umpp_stc,
         impp_stc=impp_stc, isc_stc=isc_stc, au=au, ai=ai,
     ).block
-    busbar: Block = build_digsilent_dc_bus_bar_template(vf, name=instance + '_dc', c=capacitance).block
+    busbar: Block = build_dc_bus_bar_template(vf, name=instance + '_dc', c=capacitance).block
     host_inputs: list[Var] = list(host.in_vars)
     control_inputs: list[Var] = list(control.in_vars)
     array_inputs: list[Var] = list(array.in_vars)

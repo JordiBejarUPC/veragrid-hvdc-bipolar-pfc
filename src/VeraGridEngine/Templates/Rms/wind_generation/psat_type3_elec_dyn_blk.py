@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ElecDynBlk, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ElecDynBlk rotor-current controller for PSAT Type 3 wind turbines."""
+"""ElecDynBlk rotor-current controller for PSAT Type 3 wind turbines."""
 from __future__ import annotations
 
 import math
@@ -43,7 +43,7 @@ def build_psat_type3_elec_dyn_blk_template(
         Te: float = 0.01,
         Tdmy: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Type-3 rotor-current dynamic controller block.
+    """Build the PSAT Type-3 rotor-current dynamic controller block.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

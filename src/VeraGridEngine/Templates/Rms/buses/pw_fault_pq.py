@@ -28,7 +28,7 @@ def build_pw_fault_pq_template(
 ) -> RmsModelTemplate:
     """Build a transitory shunt short-circuit fault RMS template with P/Q outputs.
 
-    Reproduces the OpenIPSL PwFaultPQ formulation and exposes active and
+    Reproduces the PwFaultPQ formulation and exposes active and
     reactive power supplied to the fault as outputs, while injecting their
     negatives into the connected bus.
 

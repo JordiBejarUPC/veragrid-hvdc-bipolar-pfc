@@ -49,7 +49,7 @@ def build_current_limit_logic_reecc_template(
     p_start_ir: Var = c.parameter('start_ir', start_ir)
     i_max: Var = c.parameter('Imax', Imax)
 
-    # Expose OpenIPSL inputs; pqflag is encoded as > 0.5 for P-priority (true) and <= 0.5 for Q-priority (false).
+    # Expose inputs; pqflag is encoded as > 0.5 for P-priority (true) and <= 0.5 for Q-priority (false).
     vdl1_out: Var = c.input('VDL1_out', i_max)
     pqflag: Var = c.input('pqflag', Const(0.0))
     vdl2_out: Var = c.input('VDL2_out', i_max)

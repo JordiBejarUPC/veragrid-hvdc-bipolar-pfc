@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PQ, copyright 2016-2026 Luigi Vanfretti,
 # ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT PQ constant-power load model."""
+"""PSAT PQ constant-power load model."""
 from __future__ import annotations
 
 import math
@@ -29,7 +29,7 @@ def build_pq_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT PQ load template.
+    """Build the PSAT PQ load template.
 
     Maintains constant active and reactive power when ``forcePQ`` is ``True``
     or when bus voltage magnitude lies within ``[Vmin, Vmax]``. When

@@ -18,7 +18,7 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
-def _finite_time_or_sentinel(time_value: float, label: str) -> float:
+def finite_time_or_sentinel(time_value: float, label: str) -> float:
     """Convert positive infinity to a large finite sentinel for symbolic evaluation.
 
     :param time_value: Switching time in seconds.
@@ -99,11 +99,11 @@ def build_breaker_template(
     else:
         glob_time: Var = vf.add_var(name="glob_time")
         t_o_var: Var = vf.add_var("t_o")
-        t_o_finite: float = _finite_time_or_sentinel(t_o, "t_o")
+        t_o_finite: float = finite_time_or_sentinel(t_o, "t_o")
         event_dict[t_o_var] = vf.add_const(t_o_finite)
         if rc_enabled:
             t_rc_var: Var = vf.add_var("t_rc")
-            t_rc_finite: float = _finite_time_or_sentinel(t_rc, "t_rc")
+            t_rc_finite: float = finite_time_or_sentinel(t_rc, "t_rc")
             event_dict[t_rc_var] = vf.add_const(t_rc_finite)
             # Open during [t_o, t_rc) and reclosed from t_rc onward.
             open_expr = sym.heaviside(glob_time - t_o_var) * (

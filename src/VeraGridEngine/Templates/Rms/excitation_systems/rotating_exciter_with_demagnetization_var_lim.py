@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL RotatingExciterWithDemagnetizationVarLim, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL RotatingExciterWithDemagnetizationVarLim model."""
+"""RotatingExciterWithDemagnetizationVarLim model."""
 from __future__ import annotations
 
 import math
@@ -13,7 +13,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Templates.Rms.excitation_systems.rotating_exciter_base import (
-    _build_saturation_expr,
+    build_saturation_expr,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -31,7 +31,7 @@ def build_rotating_exciter_with_demagnetization_var_lim_template(
     Efd0: float = 1.0,
     K_D: float = 0.48,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL RotatingExciterWithDemagnetizationVarLim template.
+    """Build the RotatingExciterWithDemagnetizationVarLim template.
 
     Extends ``RotatingExciterWithDemagnetization`` by replacing the integrator
     with ``IntegratorLimVar`` driven by external ``outMin`` and ``outMax``
@@ -83,8 +83,8 @@ def build_rotating_exciter_with_demagnetization_var_lim_template(
     efd: Var = c.algebraic("EFD", sym.hard_sat(w, out_min, out_max), efd_init)
 
     # Saturation SE(EFD) at runtime and at initialization.
-    se_runtime: Expr = _build_saturation_expr(efd, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
-    se_init: Expr = _build_saturation_expr(efd_init, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
+    se_runtime: Expr = build_saturation_expr(efd, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
+    se_init: Expr = build_saturation_expr(efd_init, e_1, e_2, s_ee_1, s_ee_2, S_EE_1, S_EE_2, E_1, E_2)
 
     # Armature reaction demagnetization input XADIFD and field feedback V_FE.
     xadifd: Var = c.input("XADIFD", Const(0.0))
@@ -95,7 +95,7 @@ def build_rotating_exciter_with_demagnetization_var_lim_template(
     # Field control input I_C, initialized to balance V_FE at equilibrium.
     i_c: Var = c.input("I_C", v_fe_init)
 
-    # Reorder in_vars to match OpenIPSL inheritance: (I_C, XADIFD, outMin, outMax).
+    # Reorder in_vars to match inheritance: (I_C, XADIFD, outMin, outMax).
     c.block.in_vars = [i_c, xadifd, out_min, out_max]
 
     # Non-windup integrator state equation with variable bounds [outMin, outMax].

@@ -29,7 +29,7 @@ def build_psat_oel_template(
     V_b: float = 400e3,
     S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Over-Excitation Limiter (OEL) template.
+    """Build the PSAT Over-Excitation Limiter (OEL) template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
@@ -72,7 +72,7 @@ def build_psat_oel_template(
     v_b_param: Var = control.parameter('V_b', V_b)
     s_b_param: Var = control.parameter('S_b', S_b)
 
-    # Declare open input ports matching the OpenIPSL OEL interface.
+    # Declare open input ports matching the OEL interface.
     v: Var = control.input('v', Const(1.0))
     p: Var = control.input('p', Const(0.0))
     q: Var = control.input('q', Const(0.0))

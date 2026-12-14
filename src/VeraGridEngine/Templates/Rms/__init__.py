@@ -355,7 +355,7 @@ get_international_model_builders as get_builders,
 from VeraGridEngine.Templates.Rms.international_models import (
 get_international_model_builders,
 )
-from VeraGridEngine.Templates.Rms.openipsl_models import get_openipsl_model_builders
+from VeraGridEngine.Templates.Rms.openipsl_models import get_model_builders
 
 
 def _build_python_identifier(source_name: str) -> str:
@@ -850,8 +850,8 @@ def build_international_standard_template(
         template = build_esst2a_template(vf=vf, name=name)
     elif model == InternationalStandardModel.EXST2:
         template = build_exst2_template(vf=vf, name=name)
-    elif model in get_openipsl_model_builders():
-        openipsl_builders: dict[InternationalStandardModel, object] = get_openipsl_model_builders()
+    elif model in get_model_builders():
+        openipsl_builders: dict[InternationalStandardModel, object] = get_model_builders()
         template = openipsl_builders[model](vf=vf, name=name)
     else:
 

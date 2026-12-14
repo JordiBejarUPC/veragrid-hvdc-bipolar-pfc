@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ConstantPower, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Controls/PSSE/TG/ConstantPower template."""
+"""Controls/PSSE/TG/ConstantPower template."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -17,7 +17,7 @@ def build_constant_power_template(
     vf: VarFactory,
     name: str | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``ConstantPower`` feed-through governor template.
+    """Build the ``ConstantPower`` feed-through governor template.
 
     Exposes ``SPEED`` and ``PMECH0`` inputs from ``BaseGovernor`` and passes
     ``PMECH0`` directly through to ``PMECH``.

@@ -10,7 +10,7 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.solar_pv_generation.digsilent_dc_bus_bar import (
-    build_digsilent_dc_bus_bar_template,
+    build_dc_bus_bar_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import initialized_values
@@ -18,19 +18,19 @@ from tests.RMS.test_native_turbine_governors import initialized_values
 
 def test_dc_bus_bar_equilibrium_and_validation() -> None:
     """DCBusBar initializes at equilibrium and rejects nonpositive capacitance."""
-    block: Block = build_digsilent_dc_bus_bar_template(VarFactory(), c=1.5e-3).block
+    block: Block = build_dc_bus_bar_template(VarFactory(), c=1.5e-3).block
     values: dict[int, float] = initialized_values(block)
     np.testing.assert_allclose([float(eq.eval_uid(values)) for eq in block.state_eqs], 0.0, atol=1e-12)
     assert values[block.out_vars[0].uid] == pytest.approx(1.0)
 
     with pytest.raises(ValueError):
-        build_digsilent_dc_bus_bar_template(VarFactory(), c=0.0)
+        build_dc_bus_bar_template(VarFactory(), c=0.0)
 
 
 def test_dc_bus_bar_capacitor_derivative() -> None:
     """Verify dUdc/dt = (I_pv - P_conv / Udc) / C at a nonzero operating point."""
     cap: float = 2.0e-3
-    block: Block = build_digsilent_dc_bus_bar_template(VarFactory(), c=cap).block
+    block: Block = build_dc_bus_bar_template(VarFactory(), c=cap).block
     values: dict[int, float] = initialized_values(block)
 
     # Set operating point: Udc = 700 V, I_pv = 100 A, P_conv = 63000 W -> dUdc/dt = (100 - 90) / 0.002 = 5000 V/s.

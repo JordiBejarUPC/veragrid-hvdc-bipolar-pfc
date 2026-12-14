@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PQvar, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT PQvar time-varying PQ load model."""
+"""PSAT PQvar time-varying PQ load model."""
 from __future__ import annotations
 
 import math
@@ -37,13 +37,13 @@ def build_p_qvar_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT PQvar time-varying load template.
+    """Build the PSAT PQvar time-varying load template.
 
     Applies two prioritized time-window power variations ``(dP1, dQ1)`` during
     ``[t_start_1, t_end_1)`` and ``(dP2, dQ2)`` during ``[t_start_2, t_end_2)``
     using VeraGrid's reserved ``glob_time`` symbol.
 
-    Note: Reproduces OpenIPSL ``PQvar.mo`` where the ``v > Vmax`` and
+    Note: Reproduces ``PQvar.mo`` where the ``v > Vmax`` and
     ``v < Vmin`` branches (when ``forcePQ=False``) divide ``Pd`` and ``Qd`` by
     ``S_b`` in addition to the ``1 / S_b`` inside ``Pd`` and ``Qd``. Also omits
     Modelica's ``initial()`` guard as VeraGrid DAE initialization satisfies the
@@ -147,7 +147,7 @@ def build_p_qvar_template(
     else:
         above: Expr = sym.heaviside(vm - vmax_var)
         below: Expr = sym.heaviside(vmin_var - vm)
-        # Reproduces OpenIPSL PQvar.mo lines 47-51 (additional 1/S_b factor outside [Vmin, Vmax]).
+        # Reproduces PQvar.mo lines 47-51 (additional 1/S_b factor outside [Vmin, Vmax]).
         scale = (
             above * ((vm / vmax_var) ** Const(2.0)) / sb_var
             + below * ((vm / vmin_var) ** Const(2.0)) / sb_var

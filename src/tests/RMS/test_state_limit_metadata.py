@@ -9,7 +9,7 @@ import copy
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Utils.Symbolic.block import Block, flatten_block
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from tests.symbolic_block_roundtrip import roundtrip_block
 
@@ -71,3 +71,24 @@ def test_state_limit_metadata_affects_content_hash() -> None:
     original: str = block.content_hash
     block.state_limits[state] = (Const(-1.), Const(0.), Const(1.))
     assert block.content_hash != original
+
+
+def test_numeric_state_limits_survive_rewiring_and_roundtrip() -> None:
+    """Numeric bounds remain symbolic through both rewiring paths and transport.
+
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    realization: ControlRealization = ControlRealization(factory, 'numeric_limits')
+    state: Var = factory.add_var('state')
+    replacement: Var = factory.add_var('replacement')
+    final: Var = factory.add_var('final')
+    realization.differential(state, -state, Const(.5), 0., 1.)
+    block: Block = realization.block
+    block.update_model(state, replacement)
+    block.update_model_bulk({replacement: final})
+    assert block.content_hash
+    restored: Block = roundtrip_block(duplicate_block(block, VarFactory()))
+    parts: tuple[Expr, Expr, Expr] = next(iter(restored.state_limits.values()))
+    assert parts[1].value == 0.
+    assert parts[2].value == 1.

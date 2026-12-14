@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL IEEEVC, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Voltage regulator current compensating model (OpenIPSL IEEEVC)."""
+"""Voltage regulator current compensating model (IEEEVC)."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -20,7 +20,7 @@ def build_ieeevc_template(
     rc: float = 0.0,
     xc: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL IEEEVC voltage regulator current compensator.
+    """Build the IEEEVC voltage regulator current compensator.
 
     Computes the compensated terminal voltage magnitude
     ``VCT = |V_T + (RC + j*XC) * I_T|`` from rectangular terminal voltage and

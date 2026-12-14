@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controls.Simulink.ES.ExcitationSystemKp0,
 # copyright 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Simulink-style excitation system with OEL and without PSS (OpenIPSL Controls.Simulink.ES.ExcitationSystemKp0)."""
+"""Simulink-style excitation system with OEL and without PSS (Controls.Simulink.ES.ExcitationSystemKp0)."""
 from __future__ import annotations
 
 import math
@@ -13,8 +13,8 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Templates.Rms.excitation_systems.simulink_excitation_system import (
-    _build_exciter_stage,
-    _build_oel_stage,
+    build_exciter_stage,
+    build_oel_stage,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 
@@ -63,7 +63,7 @@ def build_simulink_excitation_system_kp0_template(
     v_term: Var = c.input('V', v0_param - Const(vfd0 / G))
 
     vol_cont_input: Expr = v0_param - v_term
-    oel_out: Var = _build_oel_stage(c, ifd, vol_cont_input, ifd_lim, r, f, L1)
-    vfd: Var = _build_exciter_stage(c, oel_out, vfd0, G, Ta, Tb, L2, vol_cont_input)
+    oel_out: Var = build_oel_stage(c, ifd, vol_cont_input, ifd_lim, r, f, L1)
+    vfd: Var = build_exciter_stage(c, oel_out, vfd0, G, Ta, Tb, L2, vol_cont_input)
 
     return c.finish((vfd,), 'Simulink-style excitation system with OEL and without PSS')

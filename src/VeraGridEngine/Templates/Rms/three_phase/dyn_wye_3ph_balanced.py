@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Dyn_wye_3Ph_balanced, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/Dyn_wye_3Ph_balanced variable balanced three-phase wye load."""
+"""ThreePhase/Loads/Dyn_wye_3Ph_balanced variable balanced three-phase wye load."""
 from __future__ import annotations
 
 import math

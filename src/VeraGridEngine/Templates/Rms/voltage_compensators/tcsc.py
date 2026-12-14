@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL TCSC, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT Thyristor Controlled Series Compensator (TCSC) RMS template.
+"""PSAT Thyristor Controlled Series Compensator (TCSC) RMS template.
 
 The non-guarded lag resets its wound-up state at the first accepted step
 after reversal. Event localization within a step is not yet available.
@@ -23,7 +23,7 @@ from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
 class TcscControlType(Enum):
-    """Control mode of the PSAT TCSC (OpenIPSL ``Types.Ctrl``)."""
+    """Control mode of the PSAT TCSC (``Types.Ctrl``)."""
 
     ALPHA = 1
     XTCSC = 2
@@ -195,7 +195,7 @@ def build_tcsc_template(
     alpha0: float | None = None,
     alphaTol: float = 1e-5,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Thyristor Controlled Series Compensator template.
+    """Build the PSAT Thyristor Controlled Series Compensator template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

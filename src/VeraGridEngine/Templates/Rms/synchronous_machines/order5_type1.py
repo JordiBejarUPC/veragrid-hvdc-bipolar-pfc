@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Order5_Type1, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT fifth-order type 1 synchronous machine RMS model."""
+"""PSAT fifth-order type 1 synchronous machine RMS model."""
 from __future__ import annotations
 
 import math
@@ -37,7 +37,7 @@ def build_order5_type1_template(
     v_b: float = 400e3,
     fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Order5_Type1 synchronous machine template.
+    """Build the PSAT Order5_Type1 synchronous machine template.
 
     Implements the fifth-order type 1 synchronous machine from
     ``Order5_Type1.mo`` and ``BaseClasses.baseMachine`` with rotor angle

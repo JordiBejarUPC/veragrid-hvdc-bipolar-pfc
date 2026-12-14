@@ -30,7 +30,7 @@ def build_ge_type3_generator_template(
         SYS_base: float = 1.0,
         Lpp: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Generator.Generator`` template.
+    """Build the ``Wind.GE.Type_3.Generator.Generator`` template.
 
     Represents the Type 3 doubly-fed induction generator equivalent behind
     subtransient reactance ``Lpp`` with a proportional phase-locked loop (PLL)

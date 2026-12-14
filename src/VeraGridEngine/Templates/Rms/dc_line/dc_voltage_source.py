@@ -70,21 +70,21 @@ def DCVoltageSource(vfactory: VarFactory, Vdc: sym.Var,
                     name: str = "DC voltage source RMS template") -> RmsModelTemplate:
     """
     Builds an RMS model template for a DC voltage source with capacitive filtering.
-    
+
     Models a DC voltage source (e.g., photovoltaic array, battery) connected through
     a DC-link capacitor and series resistance. The model captures the DC-side dynamics
     and power injection into the AC grid.
-    
+
     The circuit consists of:
     - DC voltage source (Vpv) with internal resistance (Rpv)
     - DC-link capacitor (C) for energy storage and ripple filtering
     - DC current (Idc) and power (Pdc) output to the converter
-    
+
     The differential-algebraic equations governing the system:
         - Algebraic: Pdc = Idc * Vdc (power balance)
         - Algebraic: Vpv = Vpv0 (source voltage)
         - Differential: C*dVdc/dt + Idc = (Vpv - Vdc)/Rpv (capacitor dynamics)
-    
+
     :param vfactory: Factory that owns the symbolic variables in the model.
     :param Vdc: DC-link voltage state variable in per unit.
     :param name: Name assigned to the generated RMS model template.
@@ -142,17 +142,17 @@ def DCCurrentSource(vfactory: VarFactory, Vdc: sym.Var,
     Models a DC current source (e.g., fuel cell, grid-connected inverter) connected through
     a DC-link capacitor and series resistance. The model captures the DC-side dynamics
     and power injection into the AC grid.
-    
+
     The circuit consists of:
     - DC voltage source (Vpv) with internal resistance (Rpv)
     - DC-link capacitor (C) for energy storage and ripple filtering
     - DC current (Idc) and power (Pdc) output to the converter
-    
+
     The differential-algebraic equations governing the system:
         - Algebraic: Pdc = Idc * Vdc (power balance)
         - Algebraic: Vpv = Vpv0 (source voltage)
         - Differential: C*dVdc/dt + Idc = (Vpv - Vdc)/Rpv (capacitor dynamics)
-    
+
     :param vfactory: Factory that owns the symbolic variables in the model.
     :param Vdc: DC-link voltage state variable in per unit.
     :param name: Name assigned to the generated RMS model template.

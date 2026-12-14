@@ -630,7 +630,7 @@ def build_psse_cim_motor_template(
 ) -> RmsModelTemplate:
     """Build PSS/E CIM5, CIM6 or CIMW induction-motor RMS equations.
 
-    The circuit reductions and electrical state equations follow the OpenIPSL
+    The circuit reductions and electrical state equations follow the source model
     PSS/E CIM implementation archived with the research sources. P/Q are
     converted from motor base to system base, and the undervoltage relay uses
     PSS/E cycle-valued timing parameters.

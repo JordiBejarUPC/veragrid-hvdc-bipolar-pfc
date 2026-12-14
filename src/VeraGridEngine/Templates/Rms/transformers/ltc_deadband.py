@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL LTC_deadband, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Deadband block for OpenIPSL load tap changing transformer implementation."""
+"""Deadband block for load tap changing transformer implementation."""
 from __future__ import annotations
 
 import math
@@ -39,7 +39,7 @@ def build_ltc_deadband_template(
     uplim: float = 0.01,
     downlim: float = -0.01,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``LTC_deadband`` symbolic RMS template.
+    """Build the ``LTC_deadband`` symbolic RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

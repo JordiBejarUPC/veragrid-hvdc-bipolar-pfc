@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL SineNoiseInjection, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL SineNoiseInjection model (white Gaussian noise plus sine wave)."""
+"""SineNoiseInjection model (white Gaussian noise plus sine wave)."""
 from __future__ import annotations
 
 import math
@@ -31,7 +31,7 @@ def build_sine_noise_injection_template(
     offset: float = 0.0,
     start_time: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL SineNoiseInjection RMS template.
+    """Build the SineNoiseInjection RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

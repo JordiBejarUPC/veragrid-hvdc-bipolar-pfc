@@ -4,10 +4,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL SoftPMU, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL SoftPMU phasor measurement unit RMS template.
+"""SoftPMU phasor measurement unit RMS template.
 
-Deviation from OpenIPSL:
-OpenIPSL ``NonElectrical.Nonlinear.FrequencyCalc`` declares ``Ts`` as a
+Deviation from :
+``NonElectrical.Nonlinear.FrequencyCalc`` declares ``Ts`` as a
 smoothing filter time constant while instantiating ideal
 ``Modelica.Blocks.Continuous.Der`` blocks. Because causal DAE blocks cannot
 differentiate algebraic bus-voltage inputs directly, this template implements
@@ -33,7 +33,7 @@ def build_soft_pmu_template(
     ts: float = 0.01,
     fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL SoftPMU phasor measurement unit template.
+    """Build the SoftPMU phasor measurement unit template.
 
     The model connects two rectangular-phasor terminals ``p`` (from) and
     ``n`` (to) with zero impedance (``connect(p, n)``), exposes the voltage
@@ -67,7 +67,7 @@ def build_soft_pmu_template(
     vit: Var = vf.add_var('Vit_' + instance_name, VarPowerFlowReferenceType.Vit)
     inputs: list[Var] = list((vrf, vif, vrt, vit))
 
-    # Declare runtime parameters matching OpenIPSL SoftPMU.
+    # Declare runtime parameters matching SoftPMU.
     v0_param: Var = vf.add_var('v_0_' + instance_name)
     angle0_param: Var = vf.add_var('angle_0_' + instance_name)
     ts_param: Var = vf.add_var('Ts_' + instance_name)

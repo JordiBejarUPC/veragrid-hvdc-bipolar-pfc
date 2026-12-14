@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL CurrentSourceReImInput, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Ideal current source with rectangular current inputs (OpenIPSL CurrentSourceReImInput)."""
+"""Ideal current source with rectangular current inputs (CurrentSourceReImInput)."""
 from __future__ import annotations
 
 import math
@@ -24,11 +24,11 @@ def build_current_source_re_im_input_template(
 ) -> RmsModelTemplate:
     """Build an ideal RMS current source driven by real/imaginary current inputs.
 
-    Models OpenIPSL ``CurrentSourceReImInput``: pin currents ``p.ir = iRe`` and
+    Models ``CurrentSourceReImInput``: pin currents ``p.ir = iRe`` and
     ``p.ii = iIm`` (flowing into the source) map to VeraGrid bus current
     injections ``Ir = -iRe`` and ``Ii = -iIm``. Note that ``P`` and ``Q`` on
     the VeraGrid bus interface are expressed in system per-unit using the
-    generator injection convention ``S = V * conj(I_inj)`` rather than OpenIPSL's
+    generator injection convention ``S = V * conj(I_inj)`` rather than 's
     Watt/VAr outputs.
 
     :param vf: Shared symbolic variable factory.
@@ -55,15 +55,15 @@ def build_current_source_re_im_input_template(
     ir_inj: Var = vf.add_var("Ir", reference=VarPowerFlowReferenceType.Ir)
     ii_inj: Var = vf.add_var("Ii", reference=VarPowerFlowReferenceType.Ii)
 
-    # External rectangular current inputs (OpenIPSL pin sign: into the component).
+    # External rectangular current inputs (pin sign: into the component).
     i_re: Var = vf.add_var("iRe")
     i_im: Var = vf.add_var("iIm")
 
-    # OpenIPSL bus voltage magnitude and angle outputs.
+    # bus voltage magnitude and angle outputs.
     v_out: Var = vf.add_var("v")
     angle_out: Var = vf.add_var("angle")
 
-    # System base power parameter retained for OpenIPSL interface fidelity.
+    # System base power parameter retained for interface fidelity.
     s_b_var: Var = vf.add_var("S_b")
 
     # Map pin current inputs to injected currents and compute injected power.

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controls.Simulink.TG.Governor, copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Speed governor model for hydro turbines (OpenIPSL Simulink TG Governor)."""
+"""Speed governor model for hydro turbines (Simulink TG Governor)."""
 from __future__ import annotations
 
 import math
@@ -20,7 +20,7 @@ def build_simulink_governor_template(vf: VarFactory, name: str | None = None,
                                      D: float = 0.04, p0: float = 0.5) -> RmsModelTemplate:
     """Build the Simulink-derived hydro turbine speed governor template.
 
-    Reproduces ``OpenIPSL.Electrical.Controls.Simulink.TG.Governor``: a speed
+    Reproduces ``Electrical.Controls.Simulink.TG.Governor``: a speed
     and droop-compensated power error feeds a PI controller whose output drives
     a rate-limited, position-limited servomotor producing gate opening ``z``.
 
@@ -44,7 +44,7 @@ def build_simulink_governor_template(vf: VarFactory, name: str | None = None,
     instance_name: str = 'SimulinkGovernor' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare OpenIPSL model parameters.
+    # Declare model parameters.
     droop_param: Var = c.parameter('D', D)
     p0_param: Var = c.parameter('p0', p0)
 

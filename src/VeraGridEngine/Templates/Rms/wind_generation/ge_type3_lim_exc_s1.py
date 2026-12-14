@@ -28,7 +28,7 @@ class LimExcS1Mode(Enum):
 def resolve_lim_exc_s1_mode(typpe: int | LimExcS1Mode) -> LimExcS1Mode:
     """Convert an integer or enum selector into a ``LimExcS1Mode`` value.
 
-    :param typpe: OpenIPSL ``typpe`` selector (0, 1, or 2) or enum member.
+    :param typpe: ``typpe`` selector (0, 1, or 2) or enum member.
     :return: Validated limiter mode enum.
     """
     if isinstance(typpe, LimExcS1Mode):
@@ -90,7 +90,7 @@ def build_ge_type3_lim_exc_s1_template(
         xiqmax: float = 1.0,
         typpe: int | LimExcS1Mode = 1,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Electrical_Control.lim_exc_s1`` template.
+    """Build the ``Wind.GE.Type_3.Electrical_Control.lim_exc_s1`` template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

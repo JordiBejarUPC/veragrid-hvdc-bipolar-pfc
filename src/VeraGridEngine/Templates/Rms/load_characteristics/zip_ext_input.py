@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ZIP_ExtInput, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT ZIP_ExtInput load model with external active power input."""
+"""PSAT ZIP_ExtInput load model with external active power input."""
 from __future__ import annotations
 
 import math
@@ -31,7 +31,7 @@ def build_zip_ext_input_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT ZIP_ExtInput load template.
+    """Build the PSAT ZIP_ExtInput load template.
 
     Extends the static ZIP polynomial load with an external real input ``u``
     added directly to the per-unit active power ``P``.

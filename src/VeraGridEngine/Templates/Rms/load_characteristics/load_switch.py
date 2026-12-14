@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Load_switch, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSS/E voltage-dependent load with timed switching."""
+"""PSS/E voltage-dependent load with timed switching."""
 from __future__ import annotations
 
 import math
@@ -38,7 +38,7 @@ def build_load_switch_template(
     t1: float = 0.0,
     t2: float = 1e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSS/E ``Load_switch`` RMS template.
+    """Build the PSS/E ``Load_switch`` RMS template.
 
     Energizes the load over ``t1 <= time < t2`` and disconnects it (zero current,
     ``P = 0``, ``Q = 0``) outside that window.

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL TwoWindingTransformer, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT TwoWindingTransformer RMS template."""
+"""PSAT TwoWindingTransformer RMS template."""
 from __future__ import annotations
 
 import math
@@ -26,7 +26,7 @@ def build_two_winding_transformer_template(
     xT: float = 0.1,
     m: float = 1.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT two-winding transformer RMS template.
+    """Build the PSAT two-winding transformer RMS template.
 
     Models a two-winding transformer with series impedance (without iron losses)
     and a fixed off-nominal tap ratio on the primary side.
@@ -71,13 +71,13 @@ def build_two_winding_transformer_template(
     pt: Var = vf.add_var("Pt", reference=VarPowerFlowReferenceType.Pt)
     qt: Var = vf.add_var("Qt", reference=VarPowerFlowReferenceType.Qt)
 
-    # Rectangular terminal currents (into pin p and pin n, matching OpenIPSL).
+    # Rectangular terminal currents (into pin p and pin n, matching ).
     p_ir: Var = vf.add_var("p_ir")
     p_ii: Var = vf.add_var("p_ii")
     n_ir: Var = vf.add_var("n_ir")
     n_ii: Var = vf.add_var("n_ii")
 
-    # Symbolic parameters matching OpenIPSL TwoWindingTransformer.
+    # Symbolic parameters matching TwoWindingTransformer.
     s_b_var: Var = vf.add_var("S_b")
     v_b_var: Var = vf.add_var("V_b")
     sn_var: Var = vf.add_var("Sn")
@@ -92,7 +92,7 @@ def build_two_winding_transformer_template(
     r_expr: Expr = rt_var * zn_expr / zb_expr
     x_expr: Expr = xt_var * zn_expr / zb_expr
 
-    # Convert polar bus voltages to rectangular coordinates for OpenIPSL current equations.
+    # Convert polar bus voltages to rectangular coordinates for current equations.
     p_vr: Expr = vmf * cos(vaf)
     p_vi: Expr = vmf * sin(vaf)
     n_vr: Expr = vmt * cos(vat)

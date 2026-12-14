@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PwCurrent, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PwCurrent ideal series current sensor RMS template."""
+"""PwCurrent ideal series current sensor RMS template."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -16,7 +16,7 @@ from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
 def build_pw_current_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """Build the OpenIPSL PwCurrent ideal series current sensor template.
+    """Build the PwCurrent ideal series current sensor template.
 
     The sensor connects two rectangular-phasor terminals ``p`` (from) and
     ``n`` (to) with zero voltage drop (``Vrf = Vrt``, ``Vif = Vit``) and

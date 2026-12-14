@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ConstantExcitation, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ConstantExcitation feed-through excitation model."""
+"""ConstantExcitation feed-through excitation model."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -17,7 +17,7 @@ def build_constant_excitation_template(
     vf: VarFactory,
     name: str | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ConstantExcitation template.
+    """Build the ConstantExcitation template.
 
     Extends ``BaseExciter`` by feeding ``EFD0`` directly through to ``EFD``.
 

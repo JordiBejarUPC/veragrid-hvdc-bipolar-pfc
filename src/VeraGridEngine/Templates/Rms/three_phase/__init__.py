@@ -3,4 +3,4 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-"""Per-phase (unbalanced) RMS phasor models derived from OpenIPSL ThreePhase."""
+"""Per-phase (unbalanced) RMS phasor models derived from ThreePhase."""

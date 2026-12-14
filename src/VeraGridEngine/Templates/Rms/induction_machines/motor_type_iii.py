@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL MotorTypeIII, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT third-order induction motor RMS model."""
+"""PSAT third-order induction motor RMS model."""
 from __future__ import annotations
 
 import math
@@ -121,11 +121,11 @@ def build_motor_type_iii_template(
     tup: float = 0.0,
     fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT MotorTypeIII (Order III) induction motor template.
+    """Build the PSAT MotorTypeIII (Order III) induction motor template.
 
     Models single-cage rotor flux dynamics ``(epr, epm)`` and rotor slip ``s``.
     Positive ``P`` and ``Q`` denote power absorbed from the network (load
-    convention). Parameters ``sup`` and ``tup`` are retained for OpenIPSL
+    convention). Parameters ``sup`` and ``tup`` are retained for the source model
     interface compatibility; they do not enter the continuous equations.
 
     :param vf: Shared symbolic variable factory.
@@ -157,7 +157,7 @@ def build_motor_type_iii_template(
     realization: ControlRealization = ControlRealization(vf, label)
     block: Block = realization.block
 
-    # Declare runtime parameters in OpenIPSL order.
+    # Declare runtime parameters in order.
     sup_p: Var = realization.parameter('Sup', float(sup))
     rs_p: Var = realization.parameter('Rs', rs)
     xs_p: Var = realization.parameter('Xs', xs)
@@ -185,7 +185,7 @@ def build_motor_type_iii_template(
     epr: Var = vf.add_var('epr_' + label)
     epm: Var = vf.add_var('epm_' + label)
 
-    # Derived electrical parameters matching OpenIPSL MotorTypeIII.
+    # Derived electrical parameters matching MotorTypeIII.
     omegab: Expr = Const(2.0 * math.pi) * fn_p
     x0: Expr = xs_p + xm_p
     xp: Expr = xs_p + xr1_p * xm_p / (xr1_p + xm_p)
@@ -197,7 +197,7 @@ def build_motor_type_iii_template(
     cap_b: Expr = -b_p - Const(2.0) * c_p
     cap_c: Expr = c_p
 
-    # Rectangular terminal voltage components: OpenIPSL Vm = p.vr, Vr = p.vi.
+    # Rectangular terminal voltage components: Vm = p.vr, Vr = p.vi.
     v_re: Expr = vm * sym.cos(va)
     v_im: Expr = vm * sym.sin(va)
 

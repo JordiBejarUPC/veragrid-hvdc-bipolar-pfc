@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ThermostaticallyControlled, copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT ThermostaticallyControlled dynamic load model."""
+"""PSAT ThermostaticallyControlled dynamic load model."""
 from __future__ import annotations
 
 import math
@@ -34,7 +34,7 @@ def build_thermostatically_controlled_template(
         angle_0: float = 0.0,
         S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT ThermostaticallyControlled load template.
+    """Build the PSAT ThermostaticallyControlled load template.
 
     Models a thermostatically controlled load whose active conductance ``G`` is
     regulated by a PI controller with anti-windup and conductance limits

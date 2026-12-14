@@ -6,12 +6,12 @@
 # copyright 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
 """Complete GE Type 3 doubly-fed induction generator (DFIG) wind turbine template.
 
-Deviations from OpenIPSL ``Wind.GE.Type_3.GE_WT``:
-- OpenIPSL ``GE_WT.mo`` passes ``qgen = _Q0 / GEN_base`` to ``electrical_Control1.Qord``
+Deviations from ``Wind.GE.Type_3.GE_WT``:
+- ``GE_WT.mo`` passes ``qgen = _Q0 / GEN_base`` to ``electrical_Control1.Qord``
   while ``Electrical_Control`` divides ``Qord`` by ``Qbase`` (default ``50e6``). To
   preserve power-flow equilibrium (``der(ex_x0) == 0``), ``Qord`` is initialized to
   ``qgen_pf * Qbase``.
-- OpenIPSL ``GE_WT.mo`` uses iterative ``while`` loops (``get_Vw``, ``get_theta``)
+- ``GE_WT.mo`` uses iterative ``while`` loops (``get_Vw``, ``get_theta``)
   to solve initial wind speed and pitch angle; here ``Wind_Speed`` is seeded at
   ``10.0`` m/s and ``wndtge_kp`` is solved symbolically from power-flow active power
   so ``Pm == Pe`` at equilibrium without procedural loops.
@@ -123,7 +123,7 @@ def build_ge_type3_wind_turbine_template(
         Dtg: float = 1.5,
         Kl: float = 56.6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.GE_WT`` composite wind turbine template.
+    """Build the ``Wind.GE.Type_3.GE_WT`` composite wind turbine template.
 
     Integrates ``Generator``, ``Electrical_Control``, and ``Turbine_Model``
     with power-flow initialization from VeraGrid bus/generator references.

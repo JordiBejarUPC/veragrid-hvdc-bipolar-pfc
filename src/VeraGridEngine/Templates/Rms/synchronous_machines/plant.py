@@ -6,7 +6,7 @@
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
 """Composite power plant framework combining machine, exciter, governor and PSS.
 
-In OpenIPSL ``Electrical.Machines.PSSE.Plant``, the four sub-models
+In ``Electrical.Machines.PSSE.Plant``, the four sub-models
 (``machine``, ``exciter``, ``governor``, ``pss``) are replaceable partial base
 classes (``baseMachine``, ``BaseExciter``, ``BaseGovernor``, ``BasePSS``) with
 unusable placeholder parameters on ``baseMachine`` (such as ``Xpd = Xl = 0.01``).
@@ -14,7 +14,7 @@ When any sub-template is omitted here, this builder substitutes the standard
 concrete default (``GENROU`` with valid physical defaults, ``ConstantExcitation``
 feed-through, ``ConstantPower`` feed-through, and ``DisabledPSS``) so the
 assembled plant initializes and simulates out of the box while preserving every
-OpenIPSL ``Plant`` interconnection.
+``Plant`` interconnection.
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def _build_zero_block(vf: VarFactory, name: str) -> Block:
 
 
 def _build_constant_power_governor_block(vf: VarFactory, name: str) -> Block:
-    """Build the OpenIPSL ConstantPower feed-through governor (PMECH = PMECH0).
+    """Build the ConstantPower feed-through governor (PMECH = PMECH0).
 
     :param vf: Shared symbolic variable factory.
     :param name: Unique block instance name.
@@ -81,7 +81,7 @@ def _build_constant_power_governor_block(vf: VarFactory, name: str) -> Block:
 
 
 def _build_constant_excitation_block(vf: VarFactory, name: str) -> Block:
-    """Build the OpenIPSL ConstantExcitation feed-through exciter (EFD = EFD0).
+    """Build the ConstantExcitation feed-through exciter (EFD = EFD0).
 
     :param vf: Shared symbolic variable factory.
     :param name: Unique block instance name.
@@ -133,10 +133,10 @@ def build_plant_template(
     governor: RmsModelTemplate | None = None,
     pss: RmsModelTemplate | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL Plant composite generator framework.
+    """Build the Plant composite generator framework.
 
     Wires a synchronous machine, excitation system, turbine governor and power
-    system stabilizer according to ``OpenIPSL.Electrical.Machines.PSSE.Plant``,
+    system stabilizer according to ``Electrical.Machines.PSSE.Plant``,
     grounding ``VUEL`` and ``VOEL`` to zero.
 
     :param vf: Shared symbolic variable factory.
@@ -204,7 +204,7 @@ def build_plant_template(
     vf.add_connection(machine_block.in_vars[3], exciter_block.out_vars[0])
     exciter_in_count: int = len(exciter_block.in_vars)
     if exciter_in_count == 6:
-        # OpenIPSL BaseExciter order: ECOMP, VOTHSG, EFD0, XADIFD, VUEL, VOEL.
+        # BaseExciter order: ECOMP, VOTHSG, EFD0, XADIFD, VUEL, VOEL.
         _connect_and_drop_input_seed(vf, exciter_block, exciter_block.in_vars[0], machine_block.in_vars[0])
         _connect_and_drop_input_seed(vf, exciter_block, exciter_block.in_vars[1], pss_block.out_vars[0])
         _connect_and_drop_input_seed(vf, exciter_block, exciter_block.in_vars[2], machine_block.out_vars[3])

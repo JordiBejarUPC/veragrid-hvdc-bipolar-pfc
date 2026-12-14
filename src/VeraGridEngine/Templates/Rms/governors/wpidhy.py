@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 # Derived from OpenIPSL; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL WPIDHY hydro governor and water-column model."""
+"""WPIDHY hydro governor and water-column model."""
 from __future__ import annotations
 
 import math
@@ -11,7 +11,7 @@ import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
-from VeraGridEngine.Templates.Rms.governors.wehgov_turbine import _piecewise_linear_expr
+from VeraGridEngine.Templates.Rms.governors.wehgov_turbine import piecewise_linear_expr
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
@@ -88,7 +88,7 @@ def build_wpidhy_template(
     power_max: Var = c.parameter('PMAX', PMAX)
     damping: Var = c.parameter('D', D)
     # Invert the gate curve at the reference power to seed the gate integrator.
-    gate_start: Expr = _piecewise_linear_expr(reference, (0., P1, P2, P3), (G0, G1, G2, 1.))
+    gate_start: Expr = piecewise_linear_expr(reference, (0., P1, P2, P3), (G0, G1, G2, 1.))
     filtered_power: Var = c.lag('PowerFeedback', reg * (power - reference), t_reg, T_REG, Const(0.))
     error: Expr = filtered_power - speed
     integral: Var = vf.add_var('Integral_' + c.name)
@@ -104,7 +104,7 @@ def build_wpidhy_template(
     gate: Var = vf.add_var('GateIntegrator_' + c.name)
     c.differential(gate, sym.hard_sat(gate_velocity, velocity_min, velocity_max), gate_start)
     limited_gate: Expr = sym.hard_sat(gate, gate_min, gate_max)
-    gate_power: Expr = _piecewise_linear_expr(limited_gate, (G0, G1, G2, 1.), (0., P1, P2, P3))
+    gate_power: Expr = piecewise_linear_expr(limited_gate, (G0, G1, G2, 1.), (0., P1, P2, P3))
     water: Var = c.lead_lag('Water', gate_power, -t_w, t_w / Const(2.), -T_W, T_W / 2., reference)
     output_expr: Expr = sym.hard_sat(water, power_min, power_max) - damping * speed
     output: Var = c.algebraic('PMECH', output_expr, output_expr)

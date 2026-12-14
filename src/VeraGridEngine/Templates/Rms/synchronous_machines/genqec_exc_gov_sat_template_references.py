@@ -836,9 +836,9 @@ def get_exciter_rms(vfactory: VarFactory, name: str = "exciter") -> RmsModelTemp
 
 def OELBuild(vfactory: VarFactory, name: str = "OEL") -> RmsModelTemplate:
     """
-    
-    :param name: 
-    :return: 
+
+    :param name:
+    :return:
     """
     templ = RmsModelTemplate(name=name)
 
@@ -1071,8 +1071,8 @@ def OELBuild(vfactory: VarFactory, name: str = "OEL") -> RmsModelTemplate:
 
 def get_complete_generator_template_rms(vfactory: VarFactory, name="complete generator rms template") -> RmsModelTemplate:
     """
-    
-    :return: 
+
+    :return:
     """
     templ = RmsModelTemplate(name=name)
     templ.tpe = DeviceType.GeneratorDevice

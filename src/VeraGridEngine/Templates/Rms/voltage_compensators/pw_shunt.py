@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Banks.PwShunt, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PwShunt thyristor-controlled shunt reactor/capacitor RMS template."""
+"""PwShunt thyristor-controlled shunt reactor/capacitor RMS template."""
 from __future__ import annotations
 
 import math
@@ -22,9 +22,9 @@ def build_pw_shunt_template(
     name: str | None = None,
     fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``PwShunt`` RMS template.
+    """Build the ``PwShunt`` RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.Banks.PwShunt``: given the bus voltage
+    Reproduces ``Electrical.Banks.PwShunt``: given the bus voltage
     phasor ``V = Vr + j*Vi`` and the reactive power input ``Q`` produced by the
     shunt (in per unit, positive for capacitive and negative for inductive), the
     equivalent capacitance ``c`` (for ``Q >= 0``) or inductance ``l`` (for
@@ -52,7 +52,7 @@ def build_pw_shunt_template(
     vi: Var = vf.add_var(name=f"Vi_{instance_name}", reference=VarPowerFlowReferenceType.Vi)
     q_in: Var = vf.add_var(name=f"Q_{instance_name}")
 
-    # Injected shunt currents and OpenIPSL internal electrical quantities.
+    # Injected shunt currents and internal electrical quantities.
     ir: Var = vf.add_var(name=f"Ir_{instance_name}")
     ii: Var = vf.add_var(name=f"Ii_{instance_name}")
     c_var: Var = vf.add_var(name=f"c_{instance_name}")

@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL DeltaDynLoad_3Ph, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Loads/DeltaDynLoad_3Ph variable three-phase delta PQ/ZIP load.
+"""ThreePhase/Loads/DeltaDynLoad_3Ph variable three-phase delta PQ/ZIP load.
 
-Deviation note: OpenIPSL ``DeltaDynLoad_3Ph.mo`` line 70 references ``Pca`` instead
+Deviation note: ``DeltaDynLoad_3Ph.mo`` line 70 references ``Pca`` instead
 of parameter ``P_ca`` inside ``TPhasePower``; this port uses parameter ``P_ca`` as
 documented by the model.
 """

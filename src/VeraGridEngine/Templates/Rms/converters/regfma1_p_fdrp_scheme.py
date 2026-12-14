@@ -76,7 +76,7 @@ def build_regfma1_p_fdrp_scheme_template(
     Composes ``LPFilter`` for active power measurement filtering and ``PFdrp``
     for frequency droop and angle integration, with ``Plim_in`` fixed to zero
     and ``Pref0 = Pout0``. Note that ``f0`` defaults to ``50.0`` Hz matching
-    ``OpenIPSL.Electrical.SystemBase.fn``.
+    ``Electrical.SystemBase.fn``.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

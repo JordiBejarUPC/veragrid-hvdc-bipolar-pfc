@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Bus, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL Bus model ported as a VeraGrid RMS bus template."""
+"""Bus model ported as a VeraGrid RMS bus template."""
 from __future__ import annotations
 
 import math
@@ -22,7 +22,7 @@ def build_bus_template(
     v_0: float = 1.0,
     angle_0: float = 0.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL Bus RMS template.
+    """Build the Bus RMS template.
 
     Represents an electrical bus with rectangular phasor coordinates ``Vr``,
     ``Vi`` and derived polar voltage magnitude ``Vm`` and angle ``Va``.
@@ -51,7 +51,7 @@ def build_bus_template(
     vr: Var = vf.add_var("Vr", reference=VarPowerFlowReferenceType.Vr)
     vi: Var = vf.add_var("Vi", reference=VarPowerFlowReferenceType.Vi)
 
-    # Derived polar voltage magnitude and angle matching OpenIPSL Bus equations.
+    # Derived polar voltage magnitude and angle matching Bus equations.
     v_mag: Var = vf.add_var("Vm", reference=VarPowerFlowReferenceType.Vm)
     v_ang: Var = vf.add_var("Va", reference=VarPowerFlowReferenceType.Va)
 

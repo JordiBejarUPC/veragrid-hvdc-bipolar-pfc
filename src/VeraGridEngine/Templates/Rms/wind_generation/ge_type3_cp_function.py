@@ -18,7 +18,7 @@ def build_ge_type3_cp_function_template(
         vf: VarFactory,
         name: str | None = None,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL ``Wind.GE.Type_3.Turbine.Cp_function`` template.
+    """Build the ``Wind.GE.Type_3.Turbine.Cp_function`` template.
 
     Evaluates the 5x5 bivariate polynomial ``Cp(Lambda, Theta)`` using the
     GE Type 3 aerodynamic coefficient matrix.

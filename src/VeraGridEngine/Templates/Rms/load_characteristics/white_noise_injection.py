@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WhiteNoiseInjection, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL WhiteNoiseInjection model (direct white Gaussian noise signal)."""
+"""WhiteNoiseInjection model (direct white Gaussian noise signal)."""
 from __future__ import annotations
 
 import math
@@ -25,7 +25,7 @@ def add_normal_noise_stage(
     sample_period: float,
     noise_start_time: float,
 ) -> Var:
-    """Build the OpenIPSL BaseClass Modelica.Blocks.Noise.NormalNoise stage.
+    """Build the BaseClass Modelica.Blocks.Noise.NormalNoise stage.
 
     A periodic sample-and-hold updates a Box-Muller Gaussian draw every
     ``sample_period`` seconds, while a Heaviside gate keeps the output at zero
@@ -100,14 +100,14 @@ def build_white_noise_injection_template(
     sample_period: float = 0.02,
     start_time: float = 0.1,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL WhiteNoiseInjection RMS template.
+    """Build the WhiteNoiseInjection RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
     :param active_mu: Expectation value of active power noise.
     :param active_sigma: Standard deviation of active power noise.
     :param sample_period: Noise sample period in seconds.
-    :param start_time: Noise generator start time in seconds (OpenIPSL default 0.1).
+    :param start_time: Noise generator start time in seconds (default 0.1).
     :return: WhiteNoiseInjection signal-generator template with output ``y``.
     :raises ValueError: Invalid noise parameters.
     """

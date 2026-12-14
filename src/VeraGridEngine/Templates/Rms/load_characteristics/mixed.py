@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Mixed, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT Mixed load model."""
+"""PSAT Mixed load model."""
 from __future__ import annotations
 
 import math
@@ -35,7 +35,7 @@ def build_mixed_template(
         S_b: float = 100e6,
         fn: float = 50.0,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Mixed load template.
+    """Build the PSAT Mixed load template.
 
     Combines exponential voltage dependence, filtered voltage-magnitude
     derivative terms, and washout-filtered frequency deviation.

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL PVBus, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PVBus model ported as a VeraGrid RMS generator template."""
+"""PVBus model ported as a VeraGrid RMS generator template."""
 from __future__ import annotations
 
 import math
@@ -24,7 +24,7 @@ def build_pv_bus_template(
     Q_0: float = 0.0,
     S_b: float = 100e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PVBus RMS template.
+    """Build the PVBus RMS template.
 
     Holds active power injection at ``P_0 / S_b`` and terminal voltage
     magnitude at ``v_0``, leaving reactive power ``Q`` and voltage angle

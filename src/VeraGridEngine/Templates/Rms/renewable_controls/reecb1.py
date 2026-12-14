@@ -21,10 +21,10 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
 class Reecb1RampConvention(Enum):
-    """Select OpenIPSL's input clamp or WECC's power-order rate limits.
+    """Select 's input clamp or WECC's power-order rate limits.
 
     WECC specifies ``dPmax`` and ``dPmin`` in pu/s on the power-order lag;
-    OpenIPSL clamps the lag input difference before division by its time.
+    clamps the lag input difference before division by its time.
     """
 
     OPENIPSL = 'openipsl'
@@ -81,7 +81,7 @@ def build_reecb1_template(
     voltage_pi_convention: Reecb1VoltagePiConvention = Reecb1VoltagePiConvention.OPENIPSL,
     reactive_pi_convention: Reecb1ReactivePiConvention = Reecb1ReactivePiConvention.OPENIPSL,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL REECB1 photovoltaic electrical controller template.
+    """Build the REECB1 photovoltaic electrical controller template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

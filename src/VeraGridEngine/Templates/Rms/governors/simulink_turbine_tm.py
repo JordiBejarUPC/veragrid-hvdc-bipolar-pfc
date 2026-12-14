@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL Controls.Simulink.TG.TurbineTm, copyright
 # 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""Hydraulic turbine model with mechanical torque output (OpenIPSL Simulink TG TurbineTm)."""
+"""Hydraulic turbine model with mechanical torque output (Simulink TG TurbineTm)."""
 from __future__ import annotations
 
 import math
@@ -19,7 +19,7 @@ def build_simulink_turbine_tm_template(vf: VarFactory, name: str | None = None,
                                        init_Turbine_V1: float = 0.5) -> RmsModelTemplate:
     """Build the Simulink-derived hydraulic turbine template outputting mechanical torque.
 
-    Reproduces ``OpenIPSL.Electrical.Controls.Simulink.TG.TurbineTm``: water
+    Reproduces ``Electrical.Controls.Simulink.TG.TurbineTm``: water
     flow ``q`` evolves under ``dq/dt = Hs - (q / z)^2`` with ``Hs = 1`` and
     ``Tw = 1``, mechanical power is ``Pm = q * (q / z)^2``, and mechanical
     torque is ``Tm = Pm / Omega``.
@@ -39,7 +39,7 @@ def build_simulink_turbine_tm_template(vf: VarFactory, name: str | None = None,
     instance_name: str = 'SimulinkTurbineTm' if name is None else name
     c: ControlRealization = ControlRealization(vf, instance_name)
 
-    # Declare OpenIPSL model parameter and input ports (gate opening z and rotor speed Omega).
+    # Declare model parameter and input ports (gate opening z and rotor speed Omega).
     init_param: Var = c.parameter('init_Turbine_V1', init_Turbine_V1)
     z: Var = c.input('z', init_param)
     omega: Var = c.input('Omega', Const(1.0))

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL WienerProcessInjection, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL WienerProcessInjection model (integrated white Gaussian noise)."""
+"""WienerProcessInjection model (integrated white Gaussian noise)."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -23,7 +23,7 @@ def build_wiener_process_injection_template(
     active_sigma: float = 0.01,
     sample_period: float = 0.02,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL WienerProcessInjection RMS template.
+    """Build the WienerProcessInjection RMS template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

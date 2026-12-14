@@ -16,12 +16,12 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
-def build_digsilent_dc_bus_bar_template(
+def build_dc_bus_bar_template(
     vf: VarFactory,
     name: str | None = None,
     c: float = 1.5e-3,
 ) -> RmsModelTemplate:
-    """Build the DIgSILENT DC busbar capacitor model.
+    """Build the DC busbar capacitor model.
 
     Models the DC-link capacitor voltage ``Udc`` driven by the net current
     ``I_pv - P_conv / Udc`` with capacitance ``C``.

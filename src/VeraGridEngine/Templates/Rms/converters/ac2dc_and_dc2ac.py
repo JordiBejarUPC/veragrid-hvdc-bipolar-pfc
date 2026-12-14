@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL AC2DCandDC2AC, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL AC2DCandDC2AC phasor-based variable speed drive converter model."""
+"""AC2DCandDC2AC phasor-based variable speed drive converter model."""
 from __future__ import annotations
 
 import math
@@ -29,7 +29,7 @@ def build_ac2dc_and_dc2ac_template(
     Ron: float = 1e-5,
     Goff: float = 1e-5,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL AC2DCandDC2AC phasor-based VSD converter RMS template.
+    """Build the AC2DCandDC2AC phasor-based VSD converter RMS template.
 
     Models a three-phase diode rectifier feeding an RLC DC link with an ideal
     opening switch that blocks reverse DC-link current, followed by a PWM

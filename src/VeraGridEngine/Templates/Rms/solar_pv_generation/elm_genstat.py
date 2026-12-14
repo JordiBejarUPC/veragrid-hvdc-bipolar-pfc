@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 # Derived from OpenIPSL; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ElmGenstat static current-source generator."""
+"""ElmGenstat static current-source generator."""
 from __future__ import annotations
 
 import math

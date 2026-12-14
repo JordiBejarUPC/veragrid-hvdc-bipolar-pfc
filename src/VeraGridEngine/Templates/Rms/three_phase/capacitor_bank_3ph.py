@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL ThreePhase/Banks/CapacitorBank_3Ph,
 # copyright 2016-2026 Luigi Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL ThreePhase/Banks/CapacitorBank_3Ph three-phase capacitor bank RMS template."""
+"""ThreePhase/Banks/CapacitorBank_3Ph three-phase capacitor bank RMS template."""
 from __future__ import annotations
 
 import math
@@ -32,7 +32,7 @@ def build_capacitor_bank_3ph_template(
 ) -> RmsModelTemplate:
     """Build the three-phase constant-susceptance capacitor bank RMS template.
 
-    Reproduces ``OpenIPSL.Electrical.ThreePhase.Banks.CapacitorBank_3Ph`` with
+    Reproduces ``Electrical.ThreePhase.Banks.CapacitorBank_3Ph`` with
     explicit per-phase phasor voltages and bus-injection currents for phases A, B,
     and C. Each phase ``p`` has nominal reactive power ``Qp = Q_p / (S_b / 3)``
     with zero active power (``Pp = 0``), yielding ``Ir_p = Qp * Vi_p`` and

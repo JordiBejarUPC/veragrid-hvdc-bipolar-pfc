@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 # Derived from OpenIPSL; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL WSIEG1 two-shaft steam governor."""
+"""WSIEG1 two-shaft steam governor."""
 from __future__ import annotations
 
 import math
@@ -12,7 +12,7 @@ import sys
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
-from VeraGridEngine.Templates.Rms.governors.wehgov_turbine import _piecewise_linear_expr
+from VeraGridEngine.Templates.Rms.governors.wehgov_turbine import piecewise_linear_expr
 from VeraGridEngine.Utils.procedural_logic import sampled_value
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -97,7 +97,7 @@ def build_wsieg1_template(
     speed: Var = c.input('SPEED_HP', Const(0.))
     initial_power: Var = c.input('PMECH0', Const(.5))
     normalized: Expr = initial_power / Const(high_gain if HP_LP == 1 else low_gain if HP_LP == 2 else 1.)
-    gate_start: Expr = _piecewise_linear_expr(normalized, (PGV1, PGV2, PGV3, PGV4, PGV5),
+    gate_start: Expr = piecewise_linear_expr(normalized, (PGV1, PGV2, PGV3, PGV4, PGV5),
                                               (GV1, GV2, GV3, GV4, GV5))
     kp: Var = c.parameter('K', K)
     lag: Var = c.parameter('T_1', T_1)
@@ -133,7 +133,7 @@ def build_wsieg1_template(
         pass
     velocity: Expr = sym.hard_sat((gate_start - compensated - gate_feedback) / servo, rate_low, rate_high)
     c.differential(gate, velocity, gate_start, lower, upper)
-    gate_power: Expr = _piecewise_linear_expr(gate_feedback, (GV1, GV2, GV3, GV4, GV5),
+    gate_power: Expr = piecewise_linear_expr(gate_feedback, (GV1, GV2, GV3, GV4, GV5),
                                               (PGV1, PGV2, PGV3, PGV4, PGV5))
     stage: Expr = gate_power
     high_power: Expr = Const(0.)

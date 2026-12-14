@@ -59,7 +59,7 @@ def build_psat_field_current_template(
     xd: float = 1.8,
     xq: float = 1.7,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT FieldCurrent algebraic estimator template.
+    """Build the PSAT FieldCurrent algebraic estimator template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

@@ -91,29 +91,35 @@ class RecordingBdf12(AdaptiveBdf12Integration):
         self.problem: InternalTrialProblem = problem
         self._history_work: np.ndarray = np.zeros(1)
         self.samples: list[np.ndarray] = list()
+        self.trial_times: list[float] = list()
 
-    def _solve(self, alpha: float, beta: np.ndarray, predictor: np.ndarray) -> np.ndarray:
+    def _solve(self, alpha: float, beta: np.ndarray, predictor: np.ndarray,
+               target_time: float = 0.) -> np.ndarray:
         """Record one first-order trial and return a changed state.
 
         :param alpha: Derivative coefficient.
         :param beta: History contribution.
         :param predictor: Trial starting state.
+        :param target_time: Trial target time.
         :return: Deterministic trial state.
         """
         self.samples.append(self.problem.variable_parameters_values.copy())
+        self.trial_times.append(target_time)
         return predictor + .1
 
     def _bdf2_step(self, current: np.ndarray, previous: np.ndarray,
-                   previous_h: float, step: float) -> np.ndarray:
+                   previous_h: float, step: float, target_time: float = 0.) -> np.ndarray:
         """Record one second-order trial and return a changed state.
 
         :param current: Current state.
         :param previous: Previous state.
         :param previous_h: Previous interval.
         :param step: Trial interval.
+        :param target_time: Trial target time.
         :return: Deterministic trial state.
         """
         self.samples.append(self.problem.variable_parameters_values.copy())
+        self.trial_times.append(target_time)
         return current + .1
 
     def _error_norm(self, a: np.ndarray, b: np.ndarray) -> float:
@@ -145,6 +151,7 @@ def test_internal_half_trial_uses_its_own_previous_sample(second_order: bool) ->
     order: int
     result, error, order = solver._candidate(current, previous, previous_h, .1, 1., 1.1)
     assert result is not None
+    np.testing.assert_allclose(solver.trial_times, [1.1, 1.05, 1.1])
     np.testing.assert_allclose(solver.samples[0], [.6, .1])
     np.testing.assert_allclose(solver.samples[1], [.6, .05])
     np.testing.assert_allclose(solver.samples[2], [.7, .05])

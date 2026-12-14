@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL MechaBlk, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL MechaBlk mechanical shaft model for PSAT Type 3 wind turbines."""
+"""MechaBlk mechanical shaft model for PSAT Type 3 wind turbines."""
 from __future__ import annotations
 
 import math
@@ -24,7 +24,7 @@ def build_psat_type3_mecha_blk_template(
         Hm: float = 0.3,
         Pc: float = 0.016,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL PSAT Type-3 single-mass mechanical shaft block.
+    """Build the PSAT Type-3 single-mass mechanical shaft block.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.

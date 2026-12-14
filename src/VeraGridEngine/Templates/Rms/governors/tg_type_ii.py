@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # Model structure derived from OpenIPSL TGTypeII, copyright 2016-2026 Luigi
 # Vanfretti, ALSETLab and contributors; see ../OPENIPSL_LICENSE.txt.
-"""OpenIPSL PSAT Turbine Governor Type II (TGTypeII)."""
+"""PSAT Turbine Governor Type II (TGTypeII)."""
 from __future__ import annotations
 
 import math
@@ -28,7 +28,7 @@ def build_tg_type_ii_template(
     S_b: float = 100e6,
     Sn: float = 20e6,
 ) -> RmsModelTemplate:
-    """Build the OpenIPSL TGTypeII turbine governor template.
+    """Build the TGTypeII turbine governor template.
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional instance name.
