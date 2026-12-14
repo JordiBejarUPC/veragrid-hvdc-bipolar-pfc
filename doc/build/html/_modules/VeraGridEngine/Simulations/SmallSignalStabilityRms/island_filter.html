@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -112,7 +112,7 @@
 <span class="c1"># License, v. 2.0. If a copy of the MPL was not distributed with this</span>
 <span class="c1"># file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
-<span class="sd">"""Remove disconnected single-node islands from an RMS assessment."""</span>
+<span class="sd">&quot;&quot;&quot;Remove disconnected single-node islands from an RMS assessment.&quot;&quot;&quot;</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy</span>
 
@@ -170,11 +170,11 @@
         <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
         <span class="n">pf_results</span><span class="p">:</span> <span class="n">PowerFlowResults</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">PowerFlowResults</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return a grid view and matching PF results, leaving the input untouched.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return a grid view and matching PF results, leaving the input untouched.</span>
 
 <span class="sd">    Island sizes are measured after reducible switches have merged their buses.</span>
 <span class="sd">    All connected islands are retained, including those smaller than the main one.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
     <span class="n">islands</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">split_into_islands</span><span class="p">(</span><span class="n">consider_hvdc_as_island_links</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">retained_representatives</span> <span class="o">=</span> <span class="p">{</span>
@@ -190,7 +190,7 @@
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">bus_indices</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">buses</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">grid</span><span class="p">,</span> <span class="n">pf_results</span><span class="p">,</span> <span class="mi">0</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">bus_indices</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"RMS small-signal analysis has no connected bus island"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;RMS small-signal analysis has no connected bus island&quot;</span><span class="p">)</span>
 
     <span class="n">retained_buses</span> <span class="o">=</span> <span class="p">{</span><span class="n">grid</span><span class="o">.</span><span class="n">buses</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">bus_indices</span><span class="p">}</span>
 

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -129,43 +129,43 @@
 <div class="viewcode-block" id="build_jmarti_complex_frequency_points">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.build_jmarti_complex_frequency_points">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_jmarti_complex_frequency_points</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Map one real frequency grid to the continuous-time imaginary axis.</span>
 
 <span class="sd">    :param frequency_hz: Frequency grid in Hz.</span>
 <span class="sd">    :return: Complex s-plane samples ``j*2*pi*f``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span></div>
 
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_reciprocal_pole_basis</span><span class="p">(</span><span class="n">s_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the reciprocal pole basis ``1 / (s - p)``.</span>
 
 <span class="sd">    :param s_values: Complex frequency samples.</span>
 <span class="sd">    :param poles_s: Pole vector.</span>
 <span class="sd">    :return: Basis matrix with shape ``(ns, npoles)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">s_values</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">poles_s</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span>
 
 
 <div class="viewcode-block" id="JMartiRealPoleBasis">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.JMartiRealPoleBasis">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">JMartiRealPoleBasis</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Real-coordinate parameterization of a real rational function on fixed poles.</span>
 
 <span class="sd">    Real poles contribute one real coordinate and each conjugate pair two</span>
 <span class="sd">    (``Re r``, ``Im r``). The same coordinates are the output row of the real</span>
 <span class="sd">    state-space realization ``(A, B)`` built from the pole blocks.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'_basis'</span><span class="p">,</span> <span class="s1">'_state'</span><span class="p">,</span> <span class="s1">'_input_vector'</span><span class="p">,</span> <span class="s1">'_residue_map'</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;_basis&#39;</span><span class="p">,</span> <span class="s1">&#39;_state&#39;</span><span class="p">,</span> <span class="s1">&#39;_input_vector&#39;</span><span class="p">,</span> <span class="s1">&#39;_residue_map&#39;</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">input_vector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                  <span class="n">residue_map</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Store the basis, realization and residue map.</span>
 
 <span class="sd">        :param basis: Response columns ``(samples, coordinates)`` at the evaluation points.</span>
@@ -173,7 +173,7 @@
 <span class="sd">        :param input_vector: Real input vector ``B``.</span>
 <span class="sd">        :param residue_map: Complex map from real coordinates to the stored residues.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_basis</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">basis</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">state</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_input_vector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">input_vector</span>
@@ -182,44 +182,44 @@
 <div class="viewcode-block" id="JMartiRealPoleBasis.get_basis">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.JMartiRealPoleBasis.get_basis">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_basis</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the response columns at the evaluation points.</span>
 
 <span class="sd">        :return: Complex matrix ``(samples, coordinates)``.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_basis</span></div>
 
 
 <div class="viewcode-block" id="JMartiRealPoleBasis.get_state">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.JMartiRealPoleBasis.get_state">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the real state matrix ``A``.</span>
 
 <span class="sd">        :return: Square real matrix.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state</span></div>
 
 
 <div class="viewcode-block" id="JMartiRealPoleBasis.get_input_vector">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.JMartiRealPoleBasis.get_input_vector">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_input_vector</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the real input vector ``B``.</span>
 
 <span class="sd">        :return: Real vector.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_input_vector</span></div>
 
 
 <div class="viewcode-block" id="JMartiRealPoleBasis.get_residue_map">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.JMartiRealPoleBasis.get_residue_map">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_residue_map</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the map from real coordinates to complex residues.</span>
 
 <span class="sd">        :return: Complex square matrix aligned with the poles.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_residue_map</span></div>
 </div>
 
@@ -228,17 +228,17 @@
 <div class="viewcode-block" id="build_jmarti_real_pole_basis">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.build_jmarti_real_pole_basis">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_jmarti_real_pole_basis</span><span class="p">(</span><span class="n">s_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRealPoleBasis</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Parameterize a real rational function without adding pole states.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Parameterize a real rational function without adding pole states.</span>
 
 <span class="sd">    :param s_values: Complex evaluation points, possibly empty for relocation.</span>
 <span class="sd">    :param poles_s: Finite real poles and exact conjugate pairs.</span>
 <span class="sd">    :return: Basis, real realization and complex residue map.</span>
 <span class="sd">    :raises ValueError: If the seed is nonfinite or not closed under conjugation.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">poles_s</span><span class="p">)):</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI real fitting requires finite conjugate-paired poles"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI real fitting requires finite conjugate-paired poles&quot;</span><span class="p">)</span>
     <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">poles_s</span><span class="o">.</span><span class="n">size</span>
     <span class="n">basis</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">s_values</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">count</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
     <span class="n">state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">count</span><span class="p">,</span> <span class="n">count</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -267,7 +267,7 @@
                 <span class="k">if</span> <span class="n">matches</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                     <span class="n">partner</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">matches</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI real fitting requires finite conjugate-paired poles"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI real fitting requires finite conjugate-paired poles&quot;</span><span class="p">)</span>
                 <span class="n">first</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">s_values</span> <span class="o">-</span> <span class="n">pole</span><span class="p">)</span>
                 <span class="n">second</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">s_values</span> <span class="o">-</span> <span class="n">pole</span><span class="o">.</span><span class="n">conjugate</span><span class="p">())</span>
                 <span class="c1"># A pair r/(s-p)+r*/(s-p*) has two REAL unknowns, Re(r)</span>
@@ -294,12 +294,12 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_solve_jmarti_real_least_squares</span><span class="p">(</span><span class="n">system_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">rhs_vector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Fit complex samples using real rational-coordinate unknowns.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Fit complex samples using real rational-coordinate unknowns.</span>
 
 <span class="sd">    :param system_matrix: Complex response basis with real unknown parameters.</span>
 <span class="sd">    :param rhs_vector: Complex target samples.</span>
 <span class="sd">    :return: Real least-squares coefficients fitting both sample components.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">system_matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">real_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">2</span> <span class="o">*</span> <span class="n">rows</span><span class="p">,</span> <span class="n">system_matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="n">real_rhs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">rows</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -313,24 +313,24 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_sort_poles_by_real_imag</span><span class="p">(</span><span class="n">poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Sort poles deterministically by real part and then by imaginary part.</span>
 
 <span class="sd">    :param poles_s: Complex pole vector.</span>
 <span class="sd">    :return: Sorted pole vector.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">sort_index</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">lexsort</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">poles_s</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">poles_s</span><span class="p">)))</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">poles_s</span><span class="p">[</span><span class="n">sort_index</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_enforce_stable_poles</span><span class="p">(</span><span class="n">poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">real_part_floor</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Reflect unstable poles into the left half-plane.</span>
 
 <span class="sd">    :param poles_s: Candidate pole vector.</span>
 <span class="sd">    :param real_part_floor: Minimum absolute negative real part after reflection.</span>
 <span class="sd">    :return: Stable pole vector.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">stabilized_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">poles_s</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">pole_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">real_part_value</span><span class="p">:</span> <span class="nb">float</span>
@@ -356,7 +356,7 @@
                                         <span class="n">include_constant_term</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                                         <span class="n">include_proportional_term</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                                         <span class="n">real_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the relaxed scalar Vector Fitting relocation least-squares system.</span>
 
 <span class="sd">    :param s_values: Complex frequency samples.</span>
@@ -366,7 +366,7 @@
 <span class="sd">    :param include_proportional_term: Whether to include one proportional ``s`` term.</span>
 <span class="sd">    :param real_model: Parameterize conjugate pairs using real unknowns.</span>
 <span class="sd">    :return: Tuple ``(A, b)``; solve in real coordinates when requested.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">basis_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="p">(</span><span class="n">build_jmarti_real_pole_basis</span><span class="p">(</span><span class="n">s_values</span><span class="p">,</span> <span class="n">poles_s</span><span class="p">)</span><span class="o">.</span><span class="n">get_basis</span><span class="p">()</span>
                                 <span class="k">if</span> <span class="n">real_model</span> <span class="k">else</span> <span class="n">_build_reciprocal_pole_basis</span><span class="p">(</span><span class="n">s_values</span><span class="p">,</span> <span class="n">poles_s</span><span class="p">))</span>
     <span class="n">column_blocks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">basis_matrix</span><span class="p">])</span>
@@ -394,7 +394,7 @@
                                      <span class="n">pole_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                                      <span class="n">include_constant_term</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                                      <span class="n">include_proportional_term</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Unpack one relocation least-squares solution vector.</span>
 
 <span class="sd">    :param solution_vector: Complex least-squares solution vector.</span>
@@ -402,7 +402,7 @@
 <span class="sd">    :param include_constant_term: Whether one constant term is present.</span>
 <span class="sd">    :param include_proportional_term: Whether one proportional term is present.</span>
 <span class="sd">    :return: Tuple ``(residues, constant_term, proportional_term, sigma_residues)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">pole_count</span>
     <span class="n">residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">solution_vector</span><span class="p">[:</span><span class="n">pole_count</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
     <span class="n">constant_term</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="o">+</span> <span class="mf">0.0</span><span class="n">j</span>
@@ -427,14 +427,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_relocate_poles_from_sigma</span><span class="p">(</span><span class="n">current_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                <span class="n">sigma_residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                <span class="n">real_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the zeros of the relaxed sigma function.</span>
 
 <span class="sd">    :param current_poles_s: Current pole vector.</span>
 <span class="sd">    :param sigma_residues: Sigma residues, or real basis coordinates for a real model.</span>
 <span class="sd">    :param real_model: Relocate the equivalent real state matrix.</span>
 <span class="sd">    :return: Relocated poles with unchanged cardinality.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">state_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="k">if</span> <span class="n">real_model</span><span class="p">:</span>
         <span class="n">input_vector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -449,13 +449,13 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_compute_relative_pole_shift</span><span class="p">(</span><span class="n">old_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">new_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute one relative pole-shift metric.</span>
 
 <span class="sd">    :param old_poles_s: Previous pole vector.</span>
 <span class="sd">    :param new_poles_s: Updated pole vector.</span>
 <span class="sd">    :return: Maximum relative pole shift.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">denominator</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">old_poles_s</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">new_poles_s</span> <span class="o">-</span> <span class="n">old_poles_s</span><span class="p">)</span> <span class="o">/</span> <span class="n">denominator</span><span class="p">))</span>
 
@@ -465,7 +465,7 @@
                                    <span class="n">include_constant_term</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                                    <span class="n">include_proportional_term</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
                                    <span class="n">real_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the final fixed-pole rational least-squares system.</span>
 
 <span class="sd">    :param s_values: Complex frequency samples.</span>
@@ -474,7 +474,7 @@
 <span class="sd">    :param include_proportional_term: Whether to include one proportional term.</span>
 <span class="sd">    :param real_model: Parameterize conjugate pairs using real unknowns.</span>
 <span class="sd">    :return: Complex sample matrix; its unknown coefficients may be constrained real.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">basis_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="p">(</span><span class="n">build_jmarti_real_pole_basis</span><span class="p">(</span><span class="n">s_values</span><span class="p">,</span> <span class="n">poles_s</span><span class="p">)</span><span class="o">.</span><span class="n">get_basis</span><span class="p">()</span>
                                 <span class="k">if</span> <span class="n">real_model</span> <span class="k">else</span> <span class="n">_build_reciprocal_pole_basis</span><span class="p">(</span><span class="n">s_values</span><span class="p">,</span> <span class="n">poles_s</span><span class="p">))</span>
     <span class="n">column_blocks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">basis_matrix</span><span class="p">])</span>
@@ -497,13 +497,13 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit.evaluate_jmarti_rational_mode_fit">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_jmarti_rational_mode_fit</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">,</span>
                                       <span class="n">frequency_hz</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Evaluate one fitted scalar rational mode on the imaginary axis.</span>
 
 <span class="sd">    :param fit: Fitted scalar rational mode.</span>
 <span class="sd">    :param frequency_hz: Frequency grid in Hz.</span>
 <span class="sd">    :return: Complex response samples.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">s_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">build_jmarti_complex_frequency_points</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">)</span>
     <span class="n">basis_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">_build_reciprocal_pole_basis</span><span class="p">(</span><span class="n">s_values</span><span class="p">,</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">())</span>
     <span class="n">response_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">basis_matrix</span> <span class="o">@</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_residues</span><span class="p">()</span>
@@ -522,7 +522,7 @@
                                  <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                  <span class="n">real_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                  <span class="n">strictly_proper</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRationalModeFit</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build one scalar Vector Fitting refinement from a Loewner seed.</span>
 
 <span class="sd">    :param frequency_hz: Frequency grid in Hz.</span>
@@ -535,7 +535,7 @@
 <span class="sd">        vanishes at infinite frequency instead of keeping an out-of-band feedthrough.</span>
 <span class="sd">    :return: Scalar rational fit; the default mathematical path remains complex.</span>
 <span class="sd">    :raises ValueError: If real fitting is requested for a non conjugate-closed seed.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
     <span class="n">s_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">build_jmarti_complex_frequency_points</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">)</span>
     <span class="n">response_array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">response_values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>

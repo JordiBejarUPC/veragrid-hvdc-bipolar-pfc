@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Utils.Symbolic.symbolic_ml &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Utils.Symbolic.symbolic_ml &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -127,15 +127,15 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">ml_positive_part</span><span class="p">(</span>
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
     <span class="n">u</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="p">,</span>
     <span class="n">scale_balance</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">scale_complementarity</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">scale_equalities</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">):</span>
-    <span class="n">u_plus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_plus1_'</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
-    <span class="n">u_plus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_plus2_'</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
-    <span class="n">u_minus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_minus1_'</span> <span class="o">+</span><span class="n">name</span><span class="p">)</span>
-    <span class="n">u_minus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_minus2_'</span> <span class="o">+</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">u_plus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_plus1_&#39;</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">u_plus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_plus2_&#39;</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">u_minus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_minus1_&#39;</span> <span class="o">+</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">u_minus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_minus2_&#39;</span> <span class="o">+</span><span class="n">name</span><span class="p">)</span>
     <span class="n">s_bal</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="k">if</span> <span class="n">scale_balance</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">scale_balance</span>
     <span class="n">s_comp</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="k">if</span> <span class="n">scale_complementarity</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">scale_complementarity</span>
     <span class="n">s_eq</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="k">if</span> <span class="n">scale_equalities</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">scale_equalities</span>
@@ -159,10 +159,10 @@
 
 <div class="viewcode-block" id="ml_positive_part_alt">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.ml_positive_part_alt">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">ml_positive_part_alt</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">A</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s1">''</span><span class="p">):</span>
-    <span class="n">u_plus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_plus1_'</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
-    <span class="n">u_plus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_plus2_'</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
-    <span class="n">u_plus3</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'abs_'</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ml_positive_part_alt</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">A</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
+    <span class="n">u_plus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_plus1_&#39;</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">u_plus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_plus2_&#39;</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">u_plus3</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;abs_&#39;</span><span class="o">+</span><span class="n">name</span><span class="p">)</span>
     <span class="n">positive_part_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span>
             <span class="n">u_plus1</span><span class="o">-</span><span class="n">u_plus2</span><span class="p">,</span>
@@ -176,7 +176,7 @@
 
 <div class="viewcode-block" id="ml_max">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.ml_max">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">ml_max</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">alternative</span><span class="p">:</span><span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s1">''</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ml_max</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">alternative</span><span class="p">:</span><span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">alternative</span><span class="p">:</span>
         <span class="n">hv_var</span><span class="p">,</span> <span class="n">block_hv</span> <span class="o">=</span> <span class="n">ml_heaviside</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span><span class="o">-</span><span class="n">v</span><span class="p">)</span>
         <span class="n">max_expr</span> <span class="o">=</span> <span class="n">hv_var</span><span class="o">*</span><span class="n">u</span> <span class="o">+</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">-</span><span class="n">hv_var</span><span class="p">)</span><span class="o">*</span><span class="n">v</span>
@@ -193,20 +193,20 @@
     <span class="n">u</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">u_min</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">u_max</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="n">alternative_positive_part</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">scale_balance</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">scale_complementarity</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">scale_equalities</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">):</span>
     <span class="k">if</span> <span class="n">alternative_positive_part</span><span class="p">:</span>
-        <span class="n">block1</span><span class="p">,</span> <span class="n">expr1_plus</span><span class="p">,</span> <span class="n">expr1_minus</span> <span class="o">=</span> <span class="n">ml_positive_part_alt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_max</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">"_max"</span><span class="p">)</span>
-        <span class="n">block2</span><span class="p">,</span> <span class="n">expr2_plus</span><span class="p">,</span> <span class="n">expr2_minus</span> <span class="o">=</span> <span class="n">ml_positive_part_alt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_min</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">"_min"</span><span class="p">)</span>
+        <span class="n">block1</span><span class="p">,</span> <span class="n">expr1_plus</span><span class="p">,</span> <span class="n">expr1_minus</span> <span class="o">=</span> <span class="n">ml_positive_part_alt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_max</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;_max&quot;</span><span class="p">)</span>
+        <span class="n">block2</span><span class="p">,</span> <span class="n">expr2_plus</span><span class="p">,</span> <span class="n">expr2_minus</span> <span class="o">=</span> <span class="n">ml_positive_part_alt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_min</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;_min&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">block1</span><span class="p">,</span> <span class="n">expr1_plus</span><span class="p">,</span> <span class="n">expr1_minus</span> <span class="o">=</span> <span class="n">ml_positive_part</span><span class="p">(</span>
             <span class="n">vf</span><span class="p">,</span>
             <span class="n">u</span> <span class="o">-</span> <span class="n">u_max</span><span class="p">,</span>
-            <span class="n">name</span> <span class="o">+</span> <span class="s2">"_max"</span><span class="p">,</span>
+            <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;_max&quot;</span><span class="p">,</span>
             <span class="n">scale_balance</span><span class="o">=</span><span class="n">scale_balance</span><span class="p">,</span>
             <span class="n">scale_complementarity</span><span class="o">=</span><span class="n">scale_complementarity</span><span class="p">,</span>
             <span class="n">scale_equalities</span><span class="o">=</span><span class="n">scale_equalities</span><span class="p">,</span>
@@ -214,7 +214,7 @@
         <span class="n">block2</span><span class="p">,</span> <span class="n">expr2_plus</span><span class="p">,</span> <span class="n">expr2_minus</span> <span class="o">=</span> <span class="n">ml_positive_part</span><span class="p">(</span>
             <span class="n">vf</span><span class="p">,</span>
             <span class="n">u</span> <span class="o">-</span> <span class="n">u_min</span><span class="p">,</span>
-            <span class="n">name</span> <span class="o">+</span> <span class="s2">"_min"</span><span class="p">,</span>
+            <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;_min&quot;</span><span class="p">,</span>
             <span class="n">scale_balance</span><span class="o">=</span><span class="n">scale_balance</span><span class="p">,</span>
             <span class="n">scale_complementarity</span><span class="o">=</span><span class="n">scale_complementarity</span><span class="p">,</span>
             <span class="n">scale_equalities</span><span class="o">=</span><span class="n">scale_equalities</span><span class="p">,</span>
@@ -239,7 +239,7 @@
     <span class="n">u_max</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">lam</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Smooth approximation of ``hard_sat(u, u_min, u_max)``.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Smooth approximation of ``hard_sat(u, u_min, u_max)``.</span>
 
 <span class="sd">    The expression converges pointwise to exact clipping on ``[u_min, u_max]``</span>
 <span class="sd">    as ``lam`` approaches zero:</span>
@@ -249,7 +249,7 @@
 <span class="sd">               - sqrt((u - u_max)^2 + lam))</span>
 
 <span class="sd">    ``lam`` has squared units of ``u`` and should be positive.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">lam_expr</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">lam</span><span class="p">))</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="k">else</span> <span class="n">lam</span>
     <span class="n">half</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
@@ -267,20 +267,20 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">ml_smooth_sqrt</span><span class="p">(</span>
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
     <span class="n">x</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Multilinear auxiliary representation of ``sqrt(x)``.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Multilinear auxiliary representation of ``sqrt(x)``.</span>
 
 <span class="sd">    The runtime equations are bilinear/linear:</span>
 <span class="sd">    ``root_a * root_b = x``, ``root_a = root_b``, ``root_a = pos_a * pos_b``,</span>
 <span class="sd">    and ``pos_a = pos_b``. The last two equations select the non-negative root</span>
 <span class="sd">    branch when initialized consistently.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">root_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"sqrt_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">root_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"sqrt_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">pos_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"sqrt_pos_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">pos_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"sqrt_pos_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">root_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;sqrt_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">root_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;sqrt_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">pos_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;sqrt_pos_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">pos_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;sqrt_pos_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
     <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span>
             <span class="n">root_a</span> <span class="o">*</span> <span class="n">root_b</span> <span class="o">-</span> <span class="n">x</span><span class="p">,</span>
@@ -308,24 +308,24 @@
     <span class="n">u_min</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">u_max</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">lam</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Multilinearized smooth approximation of ``hard_sat``.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Multilinearized smooth approximation of ``hard_sat``.</span>
 
 <span class="sd">    This is the auxiliary-variable form of ``smooth_hard_sat``. Runtime equations</span>
 <span class="sd">    use only linear and bilinear products; direct ``sqrt`` only appears in</span>
 <span class="sd">    initialization equations.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">lam_expr</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">lam</span><span class="p">))</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="k">else</span> <span class="n">lam</span>
     <span class="n">half</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
 
-    <span class="n">du_min</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"du_min_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">du_max</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"du_max_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">du_min_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"du_min_aux_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">du_max_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"du_max_aux_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">rad_min</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"rad_min_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">rad_max</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"rad_max_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">du_min</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;du_min_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">du_max</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;du_max_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">du_min_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;du_min_aux_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">du_max_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;du_max_aux_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">rad_min</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;rad_min_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">rad_max</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;rad_max_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">shift_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span>
@@ -346,8 +346,8 @@
             <span class="n">rad_max</span><span class="p">:</span> <span class="n">du_max</span> <span class="o">*</span> <span class="n">du_max_aux</span> <span class="o">+</span> <span class="n">lam_expr</span><span class="p">,</span>
         <span class="p">},</span>
     <span class="p">)</span>
-    <span class="n">sqrt_min_block</span><span class="p">,</span> <span class="n">sqrt_min</span> <span class="o">=</span> <span class="n">ml_smooth_sqrt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">rad_min</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">"_min"</span><span class="p">)</span>
-    <span class="n">sqrt_max_block</span><span class="p">,</span> <span class="n">sqrt_max</span> <span class="o">=</span> <span class="n">ml_smooth_sqrt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">rad_max</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">"_max"</span><span class="p">)</span>
+    <span class="n">sqrt_min_block</span><span class="p">,</span> <span class="n">sqrt_min</span> <span class="o">=</span> <span class="n">ml_smooth_sqrt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">rad_min</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;_min&quot;</span><span class="p">)</span>
+    <span class="n">sqrt_max_block</span><span class="p">,</span> <span class="n">sqrt_max</span> <span class="o">=</span> <span class="n">ml_smooth_sqrt</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">rad_max</span><span class="p">,</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;_max&quot;</span><span class="p">)</span>
     <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span><span class="n">children</span><span class="o">=</span><span class="p">[</span><span class="n">shift_block</span><span class="p">,</span> <span class="n">sqrt_min_block</span><span class="p">,</span> <span class="n">sqrt_max_block</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">block</span><span class="p">,</span> <span class="n">half</span> <span class="o">*</span> <span class="p">(</span><span class="n">u_min</span> <span class="o">+</span> <span class="n">u_max</span> <span class="o">+</span> <span class="n">sqrt_min</span> <span class="o">-</span> <span class="n">sqrt_max</span><span class="p">)</span></div>
 
@@ -359,24 +359,24 @@
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
     <span class="n">x</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">lamda</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Smooth sign approximation with an algebraic auxiliary variable.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Smooth sign approximation with an algebraic auxiliary variable.</span>
 
 <span class="sd">    This represents ``softsign_x = x / sqrt(x^2 + lamda)`` without division or</span>
 <span class="sd">    direct square roots in runtime equations. The generated equations are</span>
 <span class="sd">    bilinear/linear, with direct ``sqrt`` only used for initialization.</span>
 <span class="sd">    ``lamda`` has squared units of ``x`` and should be positive.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">lamda_expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">lamda</span><span class="p">))</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lamda</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">))</span> <span class="k">else</span> <span class="n">lamda</span>
-    <span class="n">softsign_x</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"softsign_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">x_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"softsign_x_aux_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">radicand</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"softsign_radicand_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">denom_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"softsign_denom_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">denom_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"softsign_denom_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">denom_pos_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"softsign_denom_pos_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">denom_pos_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"softsign_denom_pos_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">softsign_x</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;softsign_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">x_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;softsign_x_aux_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">radicand</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;softsign_radicand_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">denom_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;softsign_denom_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">denom_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;softsign_denom_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">denom_pos_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;softsign_denom_pos_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">denom_pos_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;softsign_denom_pos_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">algebraic_vars</span><span class="o">=</span><span class="p">[</span><span class="n">softsign_x</span><span class="p">,</span> <span class="n">x_aux</span><span class="p">,</span> <span class="n">radicand</span><span class="p">,</span> <span class="n">denom_a</span><span class="p">,</span> <span class="n">denom_b</span><span class="p">,</span> <span class="n">denom_pos_a</span><span class="p">,</span> <span class="n">denom_pos_b</span><span class="p">],</span>
@@ -413,26 +413,26 @@
     <span class="n">ref_c</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">carrier</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">lamda</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Smooth three-phase carrier PWM comparator without boolean guards.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Smooth three-phase carrier PWM comparator without boolean guards.</span>
 
 <span class="sd">    Gates are computed as ``0.5 * (1 + soft_sign(ref - carrier))`` using</span>
 <span class="sd">    ``ml_soft_sign``. The outputs approach the boolean comparator gates as</span>
 <span class="sd">    ``lamda`` approaches zero, while remaining continuous in ``ref - carrier``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_c_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_c_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">s_a</span> <span class="o">=</span> <span class="n">ref_a</span> <span class="o">-</span> <span class="n">carrier</span>
     <span class="n">s_b</span> <span class="o">=</span> <span class="n">ref_b</span> <span class="o">-</span> <span class="n">carrier</span>
     <span class="n">s_c</span> <span class="o">=</span> <span class="n">ref_c</span> <span class="o">-</span> <span class="n">carrier</span>
 
-    <span class="n">block_a</span><span class="p">,</span> <span class="n">softsign_a</span> <span class="o">=</span> <span class="n">ml_soft_sign</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">s_a</span><span class="p">,</span> <span class="n">lamda</span><span class="o">=</span><span class="n">lamda</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"pwm_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">block_b</span><span class="p">,</span> <span class="n">softsign_b</span> <span class="o">=</span> <span class="n">ml_soft_sign</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">s_b</span><span class="p">,</span> <span class="n">lamda</span><span class="o">=</span><span class="n">lamda</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"pwm_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">block_c</span><span class="p">,</span> <span class="n">softsign_c</span> <span class="o">=</span> <span class="n">ml_soft_sign</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">s_c</span><span class="p">,</span> <span class="n">lamda</span><span class="o">=</span><span class="n">lamda</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"pwm_c_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">block_a</span><span class="p">,</span> <span class="n">softsign_a</span> <span class="o">=</span> <span class="n">ml_soft_sign</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">s_a</span><span class="p">,</span> <span class="n">lamda</span><span class="o">=</span><span class="n">lamda</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;pwm_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">block_b</span><span class="p">,</span> <span class="n">softsign_b</span> <span class="o">=</span> <span class="n">ml_soft_sign</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">s_b</span><span class="p">,</span> <span class="n">lamda</span><span class="o">=</span><span class="n">lamda</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;pwm_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">block_c</span><span class="p">,</span> <span class="n">softsign_c</span> <span class="o">=</span> <span class="n">ml_soft_sign</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">s_c</span><span class="p">,</span> <span class="n">lamda</span><span class="o">=</span><span class="n">lamda</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;pwm_c_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">c_half</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
     <span class="n">c_one</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
@@ -459,19 +459,19 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.ml_three_phase_carrier_pwm_direct_params">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ml_three_phase_carrier_pwm_direct_params</span><span class="p">(</span>
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="n">lamda</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">,</span>
     <span class="n">ref_a0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">ref_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">ref_c0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">carrier0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Smooth direct three-phase carrier PWM with runtime-parameter inputs."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Smooth direct three-phase carrier PWM with runtime-parameter inputs.&quot;&quot;&quot;</span>
 
-    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_a_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_b_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_c_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">carrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_carrier_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_a_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_b_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_c_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">carrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_carrier_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">block</span><span class="p">,</span> <span class="n">gate_a</span><span class="p">,</span> <span class="n">gate_b</span><span class="p">,</span> <span class="n">gate_c</span> <span class="o">=</span> <span class="n">ml_three_phase_carrier_pwm_direct</span><span class="p">(</span>
         <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span>
@@ -502,17 +502,17 @@
     <span class="n">uu</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">yl</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">yu</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""MTI hard saturation following toolbox-style mixed constraints.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;MTI hard saturation following toolbox-style mixed constraints.</span>
 
 
-<span class="sd">    """</span>
-    <span class="n">b1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b1_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">b2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b2_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">b3</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b3_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">b4</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b4_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">y</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"y_sat_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">b1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b1_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b2_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b3</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b3_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b4</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b4_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;y_sat_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
 
     <span class="n">y_expr</span> <span class="o">=</span> <span class="n">b2</span> <span class="o">*</span> <span class="n">yl</span> <span class="o">+</span> <span class="n">b1</span> <span class="o">*</span> <span class="n">b4</span> <span class="o">*</span> <span class="n">u</span> <span class="o">+</span> <span class="n">b3</span> <span class="o">*</span> <span class="n">yu</span>
@@ -552,22 +552,22 @@
     <span class="n">ref_c</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">carrier</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">eps</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Direct three-phase MTI carrier PWM comparator.</span>
 
 <span class="sd">    The generated gates follow the memoryless comparator rule</span>
 <span class="sd">    ``gate = 1`` when ``ref - carrier &gt;= 0`` and ``gate = 0`` when</span>
-<span class="sd">    ``ref - carrier &lt;= 0``. Inequalities use VeraGrid's MTI convention</span>
+<span class="sd">    ``ref - carrier &lt;= 0``. Inequalities use VeraGrid&#39;s MTI convention</span>
 <span class="sd">    ``G &lt;= 0``.</span>
-<span class="sd">    """</span>
-    <span class="n">b_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_pwm_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">b_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_pwm_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">b_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_pwm_c_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_c_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">b_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_pwm_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_pwm_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_pwm_c_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_c_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">s_a</span> <span class="o">=</span> <span class="n">ref_a</span> <span class="o">-</span> <span class="n">carrier</span>
     <span class="n">s_b</span> <span class="o">=</span> <span class="n">ref_b</span> <span class="o">-</span> <span class="n">carrier</span>
@@ -615,25 +615,25 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.mti_three_phase_carrier_pwm_direct_params">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">mti_three_phase_carrier_pwm_direct_params</span><span class="p">(</span>
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="n">eps</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">ref_a0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">ref_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">ref_c0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">carrier0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Direct three-phase MTI carrier PWM comparator with input signals modeled as runtime parameters.</span>
 
-<span class="sd">    This mirrors toolbox-style ``u`` inputs in VeraGrid's current block model by</span>
+<span class="sd">    This mirrors toolbox-style ``u`` inputs in VeraGrid&#39;s current block model by</span>
 <span class="sd">    declaring ``u_ref_a``, ``u_ref_b``, ``u_ref_c`` and ``u_carrier`` in</span>
 <span class="sd">    ``event_dict``. The MTI inequalities then switch boolean gate modes from the</span>
 <span class="sd">    parameter residuals ``u_ref_phase - u_carrier``.</span>
-<span class="sd">    """</span>
-    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_a_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_b_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_c_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">carrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_carrier_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_a_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_b_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_c_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">carrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_carrier_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">block</span><span class="p">,</span> <span class="n">gate_a</span><span class="p">,</span> <span class="n">gate_b</span><span class="p">,</span> <span class="n">gate_c</span> <span class="o">=</span> <span class="n">mti_three_phase_carrier_pwm_direct</span><span class="p">(</span>
         <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span>
@@ -659,7 +659,7 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.mti_three_phase_carrier_pwm_internal_carrier_params">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">mti_three_phase_carrier_pwm_internal_carrier_params</span><span class="p">(</span>
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="n">omega_sw0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="mf">1000.0</span><span class="p">,</span>
     <span class="n">direction_eps</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">=</span> <span class="mf">1.0e-9</span><span class="p">,</span>
     <span class="n">ref_a0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
@@ -668,7 +668,7 @@
     <span class="n">carrier0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span>
     <span class="n">carrier_rising0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Three-phase MTI PWM with runtime-parameter references and internal triangular carrier.</span>
 
 <span class="sd">    The reference signals are modeled as runtime parameters because the current</span>
@@ -676,22 +676,22 @@
 <span class="sd">    carrier direction is not external: it is represented by the internal boolean</span>
 <span class="sd">    ``b_carrier_rise`` and the carrier is a continuous state with slope selected</span>
 <span class="sd">    by that boolean.</span>
-<span class="sd">    """</span>
-    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_a_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_b_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_c_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">omega_sw</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_omega_sw_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_a_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_b_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_c_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">omega_sw</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_omega_sw_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
-    <span class="n">carrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"carrier_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">dcarrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s2">"dt_carrier_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">carrier</span><span class="p">)</span>
-    <span class="n">b_carrier_rise</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_carrier_rise_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">carrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;carrier_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">dcarrier</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s2">&quot;dt_carrier_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">carrier</span><span class="p">)</span>
+    <span class="n">b_carrier_rise</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_carrier_rise_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
-    <span class="n">b_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_pwm_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">b_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_pwm_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">b_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_pwm_c_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_c_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_pwm_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_pwm_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_pwm_c_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_c_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">c_one</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
     <span class="n">c_two</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
@@ -750,7 +750,7 @@
         <span class="n">half_period</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
         <span class="n">b_carrier_rise</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the symbolic PWM carrier-crossing time expression for one phase.</span>
 
 <span class="sd">    :param ref: Reference signal expression.</span>
@@ -758,7 +758,7 @@
 <span class="sd">    :param half_period: Carrier half-period expression.</span>
 <span class="sd">    :param b_carrier_rise: Binary guard selecting rising vs falling carrier slope.</span>
 <span class="sd">    :return: Symbolic crossing time expression.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">c_one</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
     <span class="n">c_half</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
     <span class="n">rising_cross</span> <span class="o">=</span> <span class="n">interval_start</span> <span class="o">+</span> <span class="n">c_half</span> <span class="o">*</span> <span class="p">(</span><span class="n">ref</span> <span class="o">+</span> <span class="n">c_one</span><span class="p">)</span> <span class="o">*</span> <span class="n">half_period</span>
@@ -767,13 +767,13 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_mti_pwm_gate_expr</span><span class="p">(</span><span class="n">q_after</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">b_carrier_rise</span><span class="p">:</span> <span class="n">Expr</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the symbolic PWM gate expression from post-crossing state.</span>
 
 <span class="sd">    :param q_after: Post-crossing binary state expression.</span>
 <span class="sd">    :param b_carrier_rise: Binary guard selecting rising vs falling carrier slope.</span>
 <span class="sd">    :return: Symbolic gate expression.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">c_one</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">c_one</span> <span class="o">-</span> <span class="n">q_after</span><span class="p">)</span> <span class="o">*</span> <span class="n">b_carrier_rise</span> <span class="o">+</span> <span class="n">q_after</span> <span class="o">*</span> <span class="p">(</span><span class="n">c_one</span> <span class="o">-</span> <span class="n">b_carrier_rise</span><span class="p">)</span>
 
@@ -783,7 +783,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">mti_three_phase_carrier_pwm_scheduled_params</span><span class="p">(</span>
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
     <span class="n">time</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="n">transition_eps</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">=</span> <span class="mf">1.0e-9</span><span class="p">,</span>
     <span class="n">ref_a0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">ref_b0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
@@ -792,30 +792,30 @@
     <span class="n">half_period0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0e-4</span><span class="p">,</span>
     <span class="n">carrier_rising0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Scheduled-event MTI approximation of regular-sampled carrier PWM.</span>
 
 <span class="sd">    The block models the procedural PWM schedule explicitly: sampled references</span>
 <span class="sd">    and interval timing are runtime parameters, while the phase transition modes</span>
 <span class="sd">    are MTI booleans driven by ``time - t_cross`` inequalities.</span>
-<span class="sd">    """</span>
-    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_a_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_b_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_ref_c_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">interval_start</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_interval_start_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">half_period</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"u_half_period_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">ref_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_a_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_b_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">ref_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_ref_c_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">interval_start</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_interval_start_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">half_period</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;u_half_period_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
-    <span class="n">b_carrier_rise</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"b_carrier_rise_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">q_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"q_after_a_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">q_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"q_after_b_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">q_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"q_after_c_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">b_carrier_rise</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;b_carrier_rise_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">q_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;q_after_a_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">q_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;q_after_b_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">q_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;q_after_c_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
-    <span class="n">t_cross_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"t_cross_a_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">t_cross_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"t_cross_b_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">t_cross_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"t_cross_c_sched_pwm_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_a_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_b_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">"gate_pwm_c_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">t_cross_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;t_cross_a_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">t_cross_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;t_cross_b_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">t_cross_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;t_cross_c_sched_pwm_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_a</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_a_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_b</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_b_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">gate_c</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;gate_pwm_c_&quot;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">c_one</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
     <span class="n">eps_expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">transition_eps</span><span class="p">))</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">transition_eps</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">))</span> <span class="k">else</span> <span class="n">transition_eps</span>
@@ -884,14 +884,14 @@
 
 <div class="viewcode-block" id="exponential_ml">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.exponential_ml">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">exponential_ml</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">exponential_ml</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">):</span>
     <span class="n">algebraic_eqs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">algebraic_vars</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-    <span class="n">y</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'exp_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">dy</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'dt_'</span><span class="o">+</span><span class="n">y</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">y</span><span class="p">)</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;exp_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">dy</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;dt_&#39;</span><span class="o">+</span><span class="n">y</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">y</span><span class="p">)</span>
     
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
-        <span class="n">u</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span> <span class="o">+</span> <span class="s1">'_aux'</span><span class="p">)</span>
+        <span class="n">u</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span> <span class="o">+</span> <span class="s1">&#39;_aux&#39;</span><span class="p">)</span>
         <span class="n">aux_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span><span class="n">u</span><span class="o">-</span><span class="n">x</span><span class="p">],</span>
             <span class="n">algebraic_vars</span><span class="o">=</span><span class="p">[</span><span class="n">u</span><span class="p">],</span>
@@ -901,7 +901,7 @@
         <span class="n">aux_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">()</span>
         <span class="n">u</span> <span class="o">=</span> <span class="n">x</span>
 
-    <span class="n">du</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'dt_'</span><span class="o">+</span><span class="n">u</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u</span><span class="p">)</span>
+    <span class="n">du</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;dt_&#39;</span><span class="o">+</span><span class="n">u</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u</span><span class="p">)</span>
     <span class="n">children</span> <span class="o">=</span> <span class="p">[</span><span class="n">aux_block</span><span class="p">]</span>
     <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">algebraic_eqs</span><span class="o">=</span> <span class="p">[</span><span class="n">dy</span> <span class="o">-</span> <span class="n">du</span><span class="o">*</span><span class="n">y</span><span class="p">]</span> <span class="o">+</span> <span class="n">algebraic_eqs</span><span class="p">,</span>
@@ -917,12 +917,12 @@
 
 <div class="viewcode-block" id="ml_heaviside">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.ml_heaviside">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">ml_heaviside</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s1">''</span><span class="p">):</span>
-    <span class="n">u_plus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_plus1_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">u_plus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_plus2_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">u_minus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_minus1_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">u_minus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_minus2_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">hv</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'hv_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ml_heaviside</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span><span class="nb">str</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
+    <span class="n">u_plus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_plus1_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">u_plus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_plus2_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">u_minus1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_minus1_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">u_minus2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_minus2_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">hv</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;hv_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
     <span class="n">positive_part_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span>
             <span class="n">u</span> <span class="o">-</span> <span class="p">(</span><span class="n">u_plus1</span><span class="o">*</span><span class="n">u_plus2</span> <span class="o">-</span> <span class="n">u_minus1</span><span class="o">*</span><span class="n">u_minus2</span><span class="p">),</span>
@@ -949,11 +949,11 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">ml_heaviside_sigmoid</span><span class="p">(</span>
     <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
     <span class="n">u</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="p">,</span>
     <span class="n">k</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">20.0</span><span class="p">),</span>
     <span class="n">exp_clip</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">60.0</span><span class="p">),</span>
 <span class="p">):</span>
-    <span class="n">hv</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'hv_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">hv</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;hv_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
     <span class="n">sig_arg</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">sym</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">k</span> <span class="o">*</span> <span class="n">u</span><span class="p">,</span> <span class="n">exp_clip</span><span class="p">),</span> <span class="o">-</span><span class="n">exp_clip</span><span class="p">)</span>
     <span class="n">hv_rhs</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">sym</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">sig_arg</span><span class="p">))</span>
     <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
@@ -972,12 +972,12 @@
     <span class="n">u</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">u_min</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
     <span class="n">u_max</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="p">,</span>
     <span class="n">k</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">20.0</span><span class="p">),</span>
     <span class="n">exp_clip</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">60.0</span><span class="p">),</span>
 <span class="p">):</span>
-    <span class="n">block_min</span><span class="p">,</span> <span class="n">h_min</span> <span class="o">=</span> <span class="n">ml_heaviside_sigmoid</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_min</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_min"</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">exp_clip</span><span class="o">=</span><span class="n">exp_clip</span><span class="p">)</span>
-    <span class="n">block_max</span><span class="p">,</span> <span class="n">h_max</span> <span class="o">=</span> <span class="n">ml_heaviside_sigmoid</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_max</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_max"</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">exp_clip</span><span class="o">=</span><span class="n">exp_clip</span><span class="p">)</span>
+    <span class="n">block_min</span><span class="p">,</span> <span class="n">h_min</span> <span class="o">=</span> <span class="n">ml_heaviside_sigmoid</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_min</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_min&quot;</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">exp_clip</span><span class="o">=</span><span class="n">exp_clip</span><span class="p">)</span>
+    <span class="n">block_max</span><span class="p">,</span> <span class="n">h_max</span> <span class="o">=</span> <span class="n">ml_heaviside_sigmoid</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">u</span> <span class="o">-</span> <span class="n">u_max</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_max&quot;</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">exp_clip</span><span class="o">=</span><span class="n">exp_clip</span><span class="p">)</span>
     <span class="n">sat_expr</span> <span class="o">=</span> <span class="n">u_min</span> <span class="o">+</span> <span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="n">u_min</span><span class="p">)</span> <span class="o">*</span> <span class="n">h_min</span> <span class="o">-</span> <span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="n">u_max</span><span class="p">)</span> <span class="o">*</span> <span class="n">h_max</span>
     <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span><span class="n">children</span><span class="o">=</span><span class="p">[</span><span class="n">block_min</span><span class="p">,</span> <span class="n">block_max</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">block</span><span class="p">,</span> <span class="n">sat_expr</span></div>
@@ -996,21 +996,21 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">ml_piecewise</span><span class="p">(</span>
         <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
         <span class="n">x</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
-        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
+        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="p">,</span>
         <span class="n">counter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Expr</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Block</span><span class="p">],</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Recursively traverse expression x, replacing Heaviside() nodes with</span>
 <span class="sd">    ml_heaviside() outputs and collecting Blocks.</span>
 <span class="sd">    Each Heaviside gets a unique suffix via an integer counter.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># --- base cases ---</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Var</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">x</span><span class="p">,</span> <span class="nb">list</span><span class="p">(),</span> <span class="n">counter</span>
 
     <span class="c1"># --- Heaviside function case ---</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Func</span><span class="p">)</span> <span class="ow">and</span> <span class="n">x</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="s2">"heaviside"</span><span class="p">:</span>
-        <span class="n">local_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'hv'</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">counter</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Func</span><span class="p">)</span> <span class="ow">and</span> <span class="n">x</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="s2">&quot;heaviside&quot;</span><span class="p">:</span>
+        <span class="n">local_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">&#39;hv&#39;</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">counter</span><span class="si">}</span><span class="s2">&quot;</span>
         <span class="n">block</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">ml_heaviside</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">x</span><span class="o">.</span><span class="n">arg</span><span class="p">,</span> <span class="n">local_name</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">y</span><span class="p">,</span> <span class="p">[</span><span class="n">block</span><span class="p">],</span> <span class="n">counter</span> <span class="o">+</span> <span class="mi">1</span>
 
@@ -1029,14 +1029,14 @@
         <span class="k">return</span> <span class="n">x</span><span class="p">,</span> <span class="n">all_blocks</span><span class="p">,</span> <span class="n">counter</span>
 
     <span class="c1"># --- fallback ---</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported expression type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported expression type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="park_transform">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.park_transform">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">park_transform</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span><span class="n">Var</span><span class="p">,</span> <span class="n">ang</span><span class="p">:</span><span class="n">Var</span><span class="p">,</span> <span class="n">delta</span><span class="p">:</span><span class="n">Var</span><span class="p">,</span> <span class="n">multilinear</span><span class="p">:</span><span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
-    <span class="n">Xd</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'Xd'</span><span class="p">)</span>
-    <span class="n">Xq</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'Xq'</span><span class="p">)</span>
+    <span class="n">Xd</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Xd&#39;</span><span class="p">)</span>
+    <span class="n">Xq</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Xq&#39;</span><span class="p">)</span>
     <span class="n">sqrt_2</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">multilinear</span><span class="p">:</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
@@ -1047,12 +1047,12 @@
             <span class="n">algebraic_vars</span><span class="o">=</span> <span class="p">[</span><span class="n">Xd</span><span class="p">,</span> <span class="n">Xq</span><span class="p">]</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos'</span><span class="p">)</span>
-        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin'</span><span class="p">)</span>
-        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_cos'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
-        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_sin'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
-        <span class="n">d_delta</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_delta'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">delta</span><span class="p">)</span>
-        <span class="n">d_ang</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_ang'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">ang</span><span class="p">)</span>
+        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos&#39;</span><span class="p">)</span>
+        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin&#39;</span><span class="p">)</span>
+        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_cos&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
+        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_sin&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
+        <span class="n">d_delta</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_delta&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">delta</span><span class="p">)</span>
+        <span class="n">d_ang</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_ang&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">ang</span><span class="p">)</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span> <span class="p">[</span>
             <span class="n">Xd</span> <span class="o">-</span> <span class="n">X</span><span class="o">*</span><span class="n">u_cos</span><span class="o">*</span><span class="n">sqrt_2</span><span class="p">,</span>
@@ -1071,10 +1071,10 @@
 
 <div class="viewcode-block" id="trig_transform">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_ml.trig_transform">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">trig_transform</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="nb">type</span> <span class="o">=</span> <span class="s1">'usual'</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">trig_transform</span><span class="p">(</span><span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">u</span><span class="p">:</span><span class="n">Expr</span><span class="p">,</span> <span class="nb">type</span> <span class="o">=</span> <span class="s1">&#39;usual&#39;</span><span class="p">):</span>
     <span class="n">aux_block</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
-        <span class="n">x</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'x'</span><span class="p">)</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;x&#39;</span><span class="p">)</span>
         <span class="n">aux_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span><span class="n">x</span> <span class="o">-</span> <span class="n">u</span><span class="p">],</span>
             <span class="n">algebraic_vars</span><span class="o">=</span><span class="p">[</span><span class="n">x</span><span class="p">],</span>
@@ -1082,12 +1082,12 @@
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">x</span> <span class="o">=</span> <span class="n">u</span>
-    <span class="k">if</span> <span class="nb">type</span> <span class="o">==</span> <span class="s1">'usual'</span><span class="p">:</span>
-        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos'</span><span class="p">)</span>
-        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin'</span><span class="p">)</span>
-        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_cos'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
-        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_sin'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
-        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_delta'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">type</span> <span class="o">==</span> <span class="s1">&#39;usual&#39;</span><span class="p">:</span>
+        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos&#39;</span><span class="p">)</span>
+        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin&#39;</span><span class="p">)</span>
+        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_cos&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
+        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_sin&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
+        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_delta&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_vars</span><span class="o">=</span> <span class="p">[</span><span class="n">u_cos</span><span class="p">,</span> <span class="n">u_sin</span><span class="p">],</span>
             <span class="n">algebraic_eqs</span> <span class="o">=</span><span class="p">[</span>
@@ -1102,20 +1102,20 @@
                 <span class="n">u_sin</span><span class="p">:</span> <span class="n">sym</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">x</span><span class="p">),</span>
             <span class="p">}</span>
         <span class="p">)</span>
-    <span class="k">elif</span> <span class="nb">type</span> <span class="o">==</span> <span class="s1">'norm'</span><span class="p">:</span>
-        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos'</span><span class="p">)</span>
-        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin'</span><span class="p">)</span>
-        <span class="n">u_cos_n</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos_n'</span><span class="p">)</span>
-        <span class="n">u_sin_n</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin_n'</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">type</span> <span class="o">==</span> <span class="s1">&#39;norm&#39;</span><span class="p">:</span>
+        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos&#39;</span><span class="p">)</span>
+        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin&#39;</span><span class="p">)</span>
+        <span class="n">u_cos_n</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos_n&#39;</span><span class="p">)</span>
+        <span class="n">u_sin_n</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin_n&#39;</span><span class="p">)</span>
 
-        <span class="n">norm</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'norm'</span><span class="p">)</span>
-        <span class="n">u_cos_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos_aux'</span><span class="p">)</span>
-        <span class="n">u_sin_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin_aux'</span><span class="p">)</span>
-        <span class="n">norm_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'norm_aux'</span><span class="p">)</span>
+        <span class="n">norm</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;norm&#39;</span><span class="p">)</span>
+        <span class="n">u_cos_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos_aux&#39;</span><span class="p">)</span>
+        <span class="n">u_sin_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin_aux&#39;</span><span class="p">)</span>
+        <span class="n">norm_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;norm_aux&#39;</span><span class="p">)</span>
 
-        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_cos'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
-        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_sin'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
-        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_delta'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_cos&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
+        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_sin&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
+        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_delta&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_vars</span><span class="o">=</span> <span class="p">[</span><span class="n">u_cos</span><span class="p">,</span> <span class="n">u_sin</span><span class="p">],</span>
             <span class="n">differential_eqs</span><span class="o">=</span><span class="p">[</span>
@@ -1150,16 +1150,16 @@
         <span class="n">u_sin</span> <span class="o">=</span> <span class="n">u_sin_n</span>
         <span class="n">block</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">norm_block</span><span class="p">)</span>
 
-    <span class="k">elif</span> <span class="nb">type</span> <span class="o">==</span><span class="s1">'singular'</span><span class="p">:</span>
-        <span class="n">int_xsinx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'int_xsinx'</span><span class="p">)</span>
-        <span class="n">int_xcosx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'int_xcosx'</span><span class="p">)</span>
-        <span class="n">dt_int_xsinx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'dt_int_xsinx'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_xsinx</span><span class="p">)</span>
-        <span class="n">dt_int_xcosx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'dt_int_xcosx'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_xcosx</span><span class="p">)</span>
-        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos'</span><span class="p">)</span>
-        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin'</span><span class="p">)</span>
-        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_cos'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
-        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_sin'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
-        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_delta'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">type</span> <span class="o">==</span><span class="s1">&#39;singular&#39;</span><span class="p">:</span>
+        <span class="n">int_xsinx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;int_xsinx&#39;</span><span class="p">)</span>
+        <span class="n">int_xcosx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;int_xcosx&#39;</span><span class="p">)</span>
+        <span class="n">dt_int_xsinx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;dt_int_xsinx&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_xsinx</span><span class="p">)</span>
+        <span class="n">dt_int_xcosx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;dt_int_xcosx&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_xcosx</span><span class="p">)</span>
+        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos&#39;</span><span class="p">)</span>
+        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin&#39;</span><span class="p">)</span>
+        <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_cos&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
+        <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_sin&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
+        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_delta&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_vars</span><span class="o">=</span> <span class="p">[</span><span class="n">u_cos</span><span class="p">,</span> <span class="n">u_sin</span><span class="p">,</span> <span class="n">int_xcosx</span><span class="p">,</span> <span class="n">int_xsinx</span><span class="p">],</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span>
@@ -1184,13 +1184,13 @@
             <span class="p">}</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos'</span><span class="p">)</span>
-        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin'</span><span class="p">)</span>
-        <span class="n">int_sin2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'int_sin2'</span><span class="p">)</span>
-        <span class="n">int_sin2cos2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'int_sin2cos2'</span><span class="p">)</span>
-        <span class="n">dt_int_sin2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'dt_int_sin2'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_sin2</span><span class="p">)</span>
-        <span class="n">dt_int_sin2cos2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'dt_int_sin2cos2'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_sin2cos2</span><span class="p">)</span>
-        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_delta'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos&#39;</span><span class="p">)</span>
+        <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin&#39;</span><span class="p">)</span>
+        <span class="n">int_sin2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;int_sin2&#39;</span><span class="p">)</span>
+        <span class="n">int_sin2cos2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;int_sin2cos2&#39;</span><span class="p">)</span>
+        <span class="n">dt_int_sin2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;dt_int_sin2&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_sin2</span><span class="p">)</span>
+        <span class="n">dt_int_sin2cos2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;dt_int_sin2cos2&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">int_sin2cos2</span><span class="p">)</span>
+        <span class="n">dx</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_delta&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x</span><span class="p">)</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_vars</span><span class="o">=</span> <span class="p">[</span><span class="n">u_cos</span><span class="p">,</span> <span class="n">u_sin</span><span class="p">,</span> <span class="n">int_sin2</span><span class="p">,</span> <span class="n">int_sin2cos2</span><span class="p">],</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span>
@@ -1223,7 +1223,7 @@
     <span class="n">aux_block</span> <span class="o">=</span> <span class="kc">None</span>
     
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">delta1</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
-        <span class="n">x1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'x1'</span><span class="p">)</span>
+        <span class="n">x1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;x1&#39;</span><span class="p">)</span>
         <span class="n">aux_block1</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span><span class="n">x1</span> <span class="o">-</span> <span class="n">delta1</span><span class="p">],</span>
             <span class="n">algebraic_vars</span><span class="o">=</span><span class="p">[</span><span class="n">x1</span><span class="p">],</span>
@@ -1234,7 +1234,7 @@
         <span class="n">aux_block1</span> <span class="o">=</span> <span class="kc">None</span>
     
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">delta2</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
-        <span class="n">x2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'x2'</span><span class="p">)</span>
+        <span class="n">x2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;x2&#39;</span><span class="p">)</span>
         <span class="n">aux_block2</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="p">[</span><span class="n">x2</span> <span class="o">-</span> <span class="n">delta2</span><span class="p">],</span>
             <span class="n">algebraic_vars</span><span class="o">=</span><span class="p">[</span><span class="n">x2</span><span class="p">],</span>
@@ -1246,12 +1246,12 @@
     
     <span class="n">diff</span> <span class="o">=</span> <span class="n">x1</span> <span class="o">-</span> <span class="n">x2</span>
     
-    <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_cos'</span><span class="p">)</span>
-    <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'u_sin'</span><span class="p">)</span>
-    <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_cos'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
-    <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_u_sin'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
-    <span class="n">d_delta1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_delta1'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x1</span><span class="p">)</span>
-    <span class="n">d_delta2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">'d_delta2'</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x2</span><span class="p">)</span>
+    <span class="n">u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_cos&#39;</span><span class="p">)</span>
+    <span class="n">u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;u_sin&#39;</span><span class="p">)</span>
+    <span class="n">d_u_cos</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_cos&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_cos</span><span class="p">)</span>
+    <span class="n">d_u_sin</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_u_sin&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">u_sin</span><span class="p">)</span>
+    <span class="n">d_delta1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_delta1&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x1</span><span class="p">)</span>
+    <span class="n">d_delta2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_diff_var</span><span class="p">(</span><span class="s1">&#39;d_delta2&#39;</span><span class="p">,</span> <span class="n">base_var</span><span class="o">=</span><span class="n">x2</span><span class="p">)</span>
     
     <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">algebraic_vars</span><span class="o">=</span><span class="p">[</span><span class="n">u_cos</span><span class="p">,</span> <span class="n">u_sin</span><span class="p">],</span>
@@ -1282,9 +1282,9 @@
     <span class="n">ml_block2</span><span class="p">,</span> <span class="n">hv2</span> <span class="o">=</span> <span class="n">ml_heaviside</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span> <span class="o">-</span> <span class="n">In</span><span class="p">)</span>
     <span class="n">ml_block3</span><span class="p">,</span> <span class="n">hv3</span> <span class="o">=</span> <span class="n">ml_heaviside</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">In</span><span class="p">)</span>
 
-    <span class="n">In_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'In_aux'</span><span class="p">)</span>
-    <span class="n">sqrt1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'sqrt1'</span><span class="p">)</span>
-    <span class="n">sqrt2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">'sqrt2'</span><span class="p">)</span>
+    <span class="n">In_aux</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;In_aux&#39;</span><span class="p">)</span>
+    <span class="n">sqrt1</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;sqrt1&#39;</span><span class="p">)</span>
+    <span class="n">sqrt2</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;sqrt2&#39;</span><span class="p">)</span>
     <span class="n">exp1</span> <span class="o">=</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="mf">0.577</span><span class="p">)</span> <span class="o">*</span> <span class="n">In</span><span class="p">)</span>
     <span class="n">exp2</span> <span class="o">=</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span>  <span class="o">-</span> <span class="n">In</span><span class="o">*</span><span class="n">In_aux</span><span class="p">)</span>
     <span class="n">exp3</span> <span class="o">=</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.732</span><span class="p">)</span> <span class="o">-</span> <span class="n">In</span> <span class="o">*</span> <span class="n">Const</span><span class="p">(</span><span class="mf">1.732</span><span class="p">))</span>

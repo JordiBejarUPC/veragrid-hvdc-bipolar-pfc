@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -129,19 +129,19 @@
 <div class="viewcode-block" id="CpfNumericResults">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.ContinuationPowerFlow.html#VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow.CpfNumericResults">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CpfNumericResults</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    CpfNumericResults</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s2">"V"</span><span class="p">,</span>
-        <span class="s2">"Sbus"</span><span class="p">,</span>
-        <span class="s2">"lmbda"</span><span class="p">,</span>
-        <span class="s2">"Sf"</span><span class="p">,</span>
-        <span class="s2">"St"</span><span class="p">,</span>
-        <span class="s2">"loading"</span><span class="p">,</span>
-        <span class="s2">"losses"</span><span class="p">,</span>
-        <span class="s2">"normF"</span><span class="p">,</span>
-        <span class="s2">"success"</span><span class="p">,</span>
+        <span class="s2">&quot;V&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;Sbus&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;lmbda&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;Sf&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;St&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;loading&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;losses&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;normF&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;success&quot;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -159,7 +159,7 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.ContinuationPowerFlow.html#VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow.CpfNumericResults.add">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">sbus</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Sf</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">St</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">lam</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
             <span class="n">losses</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">loading</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">normf</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">converged</span><span class="p">:</span> <span class="nb">bool</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :param v:</span>
 <span class="sd">        :param sbus:</span>
@@ -171,7 +171,7 @@
 <span class="sd">        :param normf:</span>
 <span class="sd">        :param converged:</span>
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">Sbus</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sbus</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">lmbda</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">lam</span><span class="p">)</span>
@@ -199,7 +199,7 @@
           <span class="n">lamprv</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
           <span class="n">idx_dtheta</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
           <span class="n">idx_dVm</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Computes the value of the Current Parametrization Function</span>
 <span class="sd">    :param parametrization: Value of  option (1: Natural, 2:Arc-length, 3: pseudo arc-length)</span>
 <span class="sd">    :param step: continuation step size</span>
@@ -211,9 +211,9 @@
 <span class="sd">    :param idx_dtheta: vector of indices of PV|PQ|PQV|P buses</span>
 <span class="sd">    :param idx_dVm: vector of indices of PQ|P buses</span>
 <span class="sd">    :return: value of the parametrization function at the current point</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    #CPF_P Computes the value of the CPF parametrization function.</span>
 <span class="sd">    #</span>
 <span class="sd">    #   P = CPF_P(parametrization, STEP, Z, V, LAM, VPRV, LAMPRV, PV, PQ)</span>
@@ -249,7 +249,7 @@
 <span class="sd">    #   See http://www.pserc.cornell.edu/matpower/ for more info.</span>
 
 <span class="sd">    ## evaluate P(x0, lambda0)</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">parametrization</span> <span class="o">==</span> <span class="n">CpfParametrization</span><span class="o">.</span><span class="n">Natural</span><span class="p">:</span>  <span class="c1"># natural</span>
         <span class="k">if</span> <span class="n">lam</span> <span class="o">&gt;=</span> <span class="n">lamprv</span><span class="p">:</span>
             <span class="n">P</span> <span class="o">=</span> <span class="n">lam</span> <span class="o">-</span> <span class="n">lamprv</span> <span class="o">-</span> <span class="n">step</span>
@@ -290,7 +290,7 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.ContinuationPowerFlow.html#VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow.cpf_p_jac">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">cpf_p_jac</span><span class="p">(</span><span class="n">parametrization</span><span class="p">:</span> <span class="n">CpfParametrization</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">Vprv</span><span class="p">,</span> <span class="n">lamprv</span><span class="p">,</span>
               <span class="n">idx_dtheta</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dVm</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Computes partial derivatives of Current Parametrization Function (CPF).</span>
 <span class="sd">    :param parametrization:</span>
 <span class="sd">    :param z: normalized tangent prediction vector from previous step</span>
@@ -302,9 +302,9 @@
 <span class="sd">    :param idx_dVm: vector of indices of PQ|P buses</span>
 <span class="sd">    :return:  partial of parametrization function w.r.t. voltages</span>
 <span class="sd">              partial of parametrization function w.r.t. lambda</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    #CPF_P_JAC Computes partial derivatives of CPF parametrization function.</span>
 <span class="sd">    #</span>
 <span class="sd">    #   [DP_DV, DP_DLAM ] = CPF_P_JAC(parametrization, Z, V, LAM, ...</span>
@@ -340,7 +340,7 @@
 <span class="sd">    #   This file is part of MATPOWER.</span>
 <span class="sd">    #   Covered by the 3-clause BSD License (see LICENSE file for details).</span>
 <span class="sd">    #   See http://www.pserc.cornell.edu/matpower/ for more info.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">parametrization</span> <span class="o">==</span> <span class="n">CpfParametrization</span><span class="o">.</span><span class="n">Natural</span><span class="p">:</span>  <span class="c1"># natural</span>
         <span class="n">dP_dV</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">idx_dtheta</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx_dVm</span><span class="p">))</span>
@@ -382,7 +382,7 @@
               <span class="n">idx_dtheta</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dVm</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dP</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dQ</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
               <span class="n">step</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">Vprv</span><span class="p">,</span> <span class="n">lamprv</span><span class="p">,</span>
               <span class="n">parametrization</span><span class="p">:</span> <span class="n">CpfParametrization</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Computes a prediction (approximation) to the next solution of the</span>
 <span class="sd">    continuation power flow using a normalized tangent predictor.</span>
 <span class="sd">    :param V: complex bus voltage vector at current solution</span>
@@ -401,7 +401,7 @@
 <span class="sd">    :return: V0 : predicted complex bus voltage vector</span>
 <span class="sd">             LAM0 : predicted lambda continuation parameter</span>
 <span class="sd">             Z : the normalized tangent prediction vector</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="c1"># sizes</span>
     <span class="n">nb</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">V</span><span class="p">)</span>
@@ -425,10 +425,10 @@
     <span class="n">dP_dV</span><span class="p">,</span> <span class="n">dP_dlam</span> <span class="o">=</span> <span class="n">cpf_p_jac</span><span class="p">(</span><span class="n">parametrization</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">Vprv</span><span class="p">,</span> <span class="n">lamprv</span><span class="p">,</span> <span class="n">idx_dtheta</span><span class="p">,</span> <span class="n">idx_dVm</span><span class="p">)</span>
 
     <span class="c1"># linear operator for computing the tangent predictor</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    J2 = [   J   dF_dlam</span>
 <span class="sd">           dP_dV dP_dlam ]</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="c1"># last_col = np.empty((nj, 1))</span>
     <span class="c1"># last_col[:, 0] = dF_dlam</span>
@@ -477,7 +477,7 @@
               <span class="n">idx_dtheta</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dVm</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dP</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dQ</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
               <span class="n">lam0</span><span class="p">,</span> <span class="n">Sxfr</span><span class="p">,</span> <span class="n">Vprv</span><span class="p">,</span> <span class="n">lamprv</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">parametrization</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="n">max_it</span><span class="p">,</span>
               <span class="n">verbose</span><span class="p">,</span> <span class="n">mu_0</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">acceleration_parameter</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Solves the corrector step of a continuation power flow using a full Newton method</span>
 <span class="sd">    with selected parametrization scheme.</span>
 
@@ -516,7 +516,7 @@
 <span class="sd">    :param mu_0:</span>
 <span class="sd">    :param acceleration_parameter:</span>
 <span class="sd">    :return: Voltage, converged, iterations, lambda, power error, calculated power</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="c1"># initialize</span>
     <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
@@ -560,7 +560,7 @@
     <span class="n">normF</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
     <span class="n">converged</span> <span class="o">=</span> <span class="n">normF</span> <span class="o">&lt;</span> <span class="n">tol</span>
     <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Converged!</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">Converged!</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
 
     <span class="n">dF_dlam</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span>
         <span class="n">Sxfr</span><span class="p">[</span><span class="n">idx_dP</span><span class="p">]</span><span class="o">.</span><span class="n">real</span><span class="p">,</span>
@@ -583,12 +583,12 @@
         <span class="n">dP_dV</span><span class="p">,</span> <span class="n">dP_dlam</span> <span class="o">=</span> <span class="n">cpf_p_jac</span><span class="p">(</span><span class="n">parametrization</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">Vprv</span><span class="p">,</span> <span class="n">lamprv</span><span class="p">,</span> <span class="n">idx_dtheta</span><span class="p">,</span> <span class="n">idx_dVm</span><span class="p">)</span>
 
         <span class="c1"># augment J with real/imag - Sxfr and z^T</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        J = [   J   dF_dlam </span>
 <span class="sd">              dP_dV dP_dlam ]</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="c1"># J = sp.vstack([sp.hstack([J, dF_dlam.reshape(nj, 1)]),</span>
-        <span class="c1">#                sp.hstack([dP_dV, dP_dlam])], format="csc")</span>
+        <span class="c1">#                sp.hstack([dP_dV, dP_dlam])], format=&quot;csc&quot;)</span>
 
         <span class="c1"># last_col = np.empty((nj, 1))</span>
         <span class="c1"># last_col[:, 0] = dF_dlam</span>
@@ -650,7 +650,7 @@
             <span class="n">l_iter</span> <span class="o">+=</span> <span class="mi">1</span>
 
             <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">#3d        #10.3e'</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">normF</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">#3d        #10.3e&#39;</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">normF</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">l_iter</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">back_track_condition</span><span class="p">:</span>
             <span class="c1"># this means that not even the backtracking was able to correct the solution so, restore and end</span>
@@ -664,11 +664,11 @@
 
         <span class="n">converged</span> <span class="o">=</span> <span class="n">normF</span> <span class="o">&lt;</span> <span class="n">tol</span>
         <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Newton''s method corrector converged in '</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s1">' iterations.</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">Newton&#39;&#39;s method corrector converged in &#39;</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s1">&#39; iterations.</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Newton method corrector did not converge in  '</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s1">' iterations.</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">Newton method corrector did not converge in  &#39;</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s1">&#39; iterations.</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">V</span><span class="p">,</span> <span class="n">converged</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">normF</span><span class="p">,</span> <span class="n">Scalc</span></div>
 
@@ -706,14 +706,14 @@
                     <span class="n">base_overload_number</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                     <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                     <span class="n">call_back_fx</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CpfNumericResults</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Runs a full AC continuation power flow using a normalized tangent</span>
 <span class="sd">    predictor and selected approximation_order scheme.</span>
 <span class="sd">    :param Ybus: Admittance matrix</span>
-<span class="sd">    :param Cf: Connectivity matrix of the Branches and the "from" nodes</span>
-<span class="sd">    :param Ct: Connectivity matrix of the Branches and the "to" nodes</span>
-<span class="sd">    :param Yf: Admittance matrix of the "from" nodes</span>
-<span class="sd">    :param Yt: Admittance matrix of the "to" nodes</span>
+<span class="sd">    :param Cf: Connectivity matrix of the Branches and the &quot;from&quot; nodes</span>
+<span class="sd">    :param Ct: Connectivity matrix of the Branches and the &quot;to&quot; nodes</span>
+<span class="sd">    :param Yf: Admittance matrix of the &quot;from&quot; nodes</span>
+<span class="sd">    :param Yt: Admittance matrix of the &quot;to&quot; nodes</span>
 <span class="sd">    :param branch_rates: array of branch rates to check the overload condition</span>
 <span class="sd">    :param Sbase:</span>
 <span class="sd">    :param Sbus_base: Power array of the base solvable case</span>
@@ -736,7 +736,7 @@
 <span class="sd">    :param error_tol: Error tolerance</span>
 <span class="sd">    :param tol: Solutions tolerance</span>
 <span class="sd">    :param max_it: Maximum iterations</span>
-<span class="sd">    :param stop_at:  Value of Lambda to stop at. It can be a number or {'NOSE', 'FULL'}</span>
+<span class="sd">    :param stop_at:  Value of Lambda to stop at. It can be a number or {&#39;NOSE&#39;, &#39;FULL&#39;}</span>
 <span class="sd">    :param control_q: Type of reactive power control</span>
 <span class="sd">    :param qmax_bus: Array of maximum reactive power per node</span>
 <span class="sd">    :param qmin_bus: Array of minimum reactive power per node</span>
@@ -756,7 +756,7 @@
 
 <span class="sd">        MATPOWER is covered by the 3-clause BSD License (see LICENSE file for details).</span>
 <span class="sd">        See http://www.pserc.cornell.edu/matpower/ for more info.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="c1">########################################</span>
     <span class="c1"># INITIALIZATION</span>
@@ -883,7 +883,7 @@
             <span class="n">results</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">Scalc</span><span class="p">,</span> <span class="n">Sf</span><span class="p">,</span> <span class="n">St</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">losses</span><span class="p">,</span> <span class="n">loading</span><span class="p">,</span> <span class="n">normF</span><span class="p">,</span> <span class="n">success</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s1">'Step: '</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">' Lambda prev: '</span><span class="p">,</span> <span class="n">lam_prev</span><span class="p">,</span> <span class="s1">' Lambda: '</span><span class="p">,</span> <span class="n">lam</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Step: &#39;</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">&#39; Lambda prev: &#39;</span><span class="p">,</span> <span class="n">lam_prev</span><span class="p">,</span> <span class="s1">&#39; Lambda: &#39;</span><span class="p">,</span> <span class="n">lam</span><span class="p">)</span>
                 <span class="nb">print</span><span class="p">(</span><span class="n">V</span><span class="p">)</span>
 
             <span class="c1"># Check controls</span>
@@ -918,14 +918,14 @@
                 <span class="n">vd</span><span class="p">,</span> <span class="n">pq</span><span class="p">,</span> <span class="n">pv</span><span class="p">,</span> <span class="n">pqv</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">pqpv</span> <span class="o">=</span> <span class="n">compile_types</span><span class="p">(</span><span class="n">Pbus</span><span class="o">=</span><span class="n">Sbus</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="n">types</span><span class="o">=</span><span class="n">types_new</span><span class="p">,</span> <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-                    <span class="nb">print</span><span class="p">(</span><span class="s1">'Q controls Ok'</span><span class="p">)</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Q controls Ok&#39;</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="n">stop_at</span> <span class="o">==</span> <span class="n">CpfStopAt</span><span class="o">.</span><span class="n">Full</span><span class="p">:</span>
 
                 <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">lam</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-8</span><span class="p">:</span>
                     <span class="c1"># traced the full continuation curve</span>
                     <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-                        <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Traced full continuation curve in '</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">' continuation steps</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">Traced full continuation curve in &#39;</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">&#39; continuation steps</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
                     <span class="n">continuation</span> <span class="o">=</span> <span class="kc">False</span>
 
                 <span class="k">elif</span> <span class="p">(</span><span class="n">lam</span> <span class="o">&lt;</span> <span class="n">lam_prev</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">lam</span> <span class="o">-</span> <span class="n">step</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">):</span>
@@ -945,7 +945,7 @@
                 <span class="k">if</span> <span class="n">lam</span> <span class="o">&lt;</span> <span class="n">lam_prev</span><span class="p">:</span>
                     <span class="c1"># reached the nose point</span>
                     <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-                        <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">Reached steady state loading limit in '</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">' continuation steps</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">Reached steady state loading limit in &#39;</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">&#39; continuation steps</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
                     <span class="n">continuation</span> <span class="o">=</span> <span class="kc">False</span>
 
             <span class="k">elif</span> <span class="n">stop_at</span> <span class="o">==</span> <span class="n">CpfStopAt</span><span class="o">.</span><span class="n">ExtraOverloads</span><span class="p">:</span>
@@ -955,7 +955,7 @@
                     <span class="n">continuation</span> <span class="o">=</span> <span class="kc">False</span>
 
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Stop point </span><span class="si">{</span><span class="n">stop_at</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s1"> not recognised.'</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Stop point </span><span class="si">{</span><span class="n">stop_at</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s1"> not recognised.&#39;</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="n">adapt_step</span> <span class="ow">and</span> <span class="n">continuation</span><span class="p">:</span>
 
@@ -986,7 +986,7 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">continuation</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s1">'step '</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">' : lambda = '</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="s1">', corrector did not converge in '</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s1">' iterations</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;step &#39;</span><span class="p">,</span> <span class="n">cont_steps</span><span class="p">,</span> <span class="s1">&#39; : lambda = &#39;</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="s1">&#39;, corrector did not converge in &#39;</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s1">&#39; iterations</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">results</span></div>
 

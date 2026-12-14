@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -234,6 +233,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt4bcurrentsource2020</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt4bcurrentsource2020_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt4bcurrentsource</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt4bcurrentsource_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt4injector</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt4injector_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt3g1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt3g1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt3e1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt3e1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt3p1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt3p1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt4g1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt4g1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt4e1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt4e1_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wtg4acurrentsource</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wtg4acurrentsource_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wtg4bcurrentsource</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wtg4bcurrentsource_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.excitation_systems.ieeevc_1981</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_ieeevc_1981_template</span>
@@ -412,7 +416,7 @@
     <span class="n">PsseCimMotorModel</span><span class="p">,</span>
     <span class="n">PsseCimMotorParameters</span><span class="p">,</span>
     <span class="n">PsseCimMotorType</span><span class="p">,</span>
-    <span class="n">build_psse_cim_motor_template</span><span class="p">,</span>
+    <span class="n">build_cim_motor_template</span><span class="p">,</span>
     <span class="n">calculate_cimw_c0</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.synchronous_machines.gensal</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_gensal_template</span>
@@ -461,6 +465,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.international_models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 <span class="n">get_international_model_builders</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.openipsl_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_model_builders</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_python_identifier</span><span class="p">(</span><span class="n">source_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -519,35 +524,28 @@
 <span class="sd">    :param existing_variable_uids: Stable identities present before import.</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">all_variables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">new_variables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-    <span class="n">seen_variable_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
     <span class="n">occupied_names</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
     <span class="n">variable_uid</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">variable</span><span class="p">:</span> <span class="n">Var</span>
 
-    <span class="c1"># Differential variables can live in their own factory registry. Merge</span>
-    <span class="c1"># both registries once while retaining their stable insertion order.</span>
-    <span class="k">for</span> <span class="n">variable_uid</span><span class="p">,</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">vf</span><span class="o">.</span><span class="n">get_vars_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">variable_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen_variable_uids</span><span class="p">:</span>
-            <span class="n">all_variables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span>
-            <span class="n">seen_variable_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">variable_uid</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">pass</span>
-
-    <span class="k">for</span> <span class="n">variable_uid</span><span class="p">,</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">vf</span><span class="o">.</span><span class="n">get_diff_var_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">variable_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen_variable_uids</span><span class="p">:</span>
-            <span class="n">all_variables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span>
-            <span class="n">seen_variable_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">variable_uid</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">pass</span>
-
-    <span class="c1"># Reserve the spellings owned by the editor before this model was added.</span>
-    <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">all_variables</span><span class="p">:</span>
+    <span class="c1"># Reserve existing names and collect new variables in registry order.</span>
+    <span class="c1"># Main-registry keys are already unique; use that registry to skip</span>
+    <span class="c1"># derivative entries that also appear there without building another set.</span>
+    <span class="n">main_registry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">get_vars_dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">main_registry</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">variable</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">existing_variable_uids</span><span class="p">:</span>
             <span class="n">occupied_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">new_variables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">variable_uid</span><span class="p">,</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">vf</span><span class="o">.</span><span class="n">get_diff_var_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">variable_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">main_registry</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">variable</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">existing_variable_uids</span><span class="p">:</span>
+                <span class="n">occupied_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">new_variables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
     <span class="c1"># Rename the imported surface without changing any symbolic UID links.</span>
     <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">new_variables</span><span class="p">:</span>
@@ -946,6 +944,16 @@
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_wt12t1_drive_train_template</span><span class="p">(</span>
             <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;WT12T1 drive train&#39;</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
         <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">WT3G1</span><span class="p">:</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_wt3g1_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">WT3E1</span><span class="p">:</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_wt3e1_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">WT3P1</span><span class="p">:</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_wt3p1_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">WT4G1</span><span class="p">:</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_wt4g1_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">WT4E1</span><span class="p">:</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_wt4e1_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">REMCMP</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_remcmp_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">MNLEX1</span><span class="p">:</span>
@@ -960,6 +968,9 @@
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_esst2a_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">EXST2</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_exst2_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">get_model_builders</span><span class="p">():</span>
+        <span class="n">openipsl_builders</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InternationalStandardModel</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_model_builders</span><span class="p">()</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">openipsl_builders</span><span class="p">[</span><span class="n">model</span><span class="p">](</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
 
         <span class="n">international_model_builders</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_international_model_builders</span><span class="p">()</span>

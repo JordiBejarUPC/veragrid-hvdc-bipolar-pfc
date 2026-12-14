@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Utils.Symbolic.symbolic_io &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Utils.Symbolic.symbolic_io &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -929,6 +928,21 @@
             <span class="n">composite_expression_ids</span><span class="o">=</span><span class="n">composite_expression_ids</span>
         <span class="p">)</span>
 
+        <span class="n">state_limit_entries</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">limited_var</span><span class="p">:</span> <span class="n">Var</span>
+        <span class="n">limit_parts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">limited_var</span><span class="p">,</span> <span class="n">limit_parts</span> <span class="ow">in</span> <span class="n">blk</span><span class="o">.</span><span class="n">state_limits</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_var_registered</span><span class="p">(</span><span class="n">limited_var</span><span class="p">)</span>
+            <span class="n">state_limit_entries</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+                <span class="s2">&quot;var&quot;</span><span class="p">:</span> <span class="n">limited_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span>
+                <span class="s2">&quot;expressions&quot;</span><span class="p">:</span> <span class="n">expr_list_to_list</span><span class="p">(</span>
+                    <span class="n">lst</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">limit_parts</span><span class="p">),</span>
+                    <span class="n">const_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">var_factory</span><span class="o">.</span><span class="n">get_const_dict</span><span class="p">(),</span>
+                    <span class="n">var_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">var_factory</span><span class="o">.</span><span class="n">get_vars_dict</span><span class="p">(),</span>
+                    <span class="n">diff_var_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">var_factory</span><span class="o">.</span><span class="n">get_diff_var_dict</span><span class="p">(),</span>
+                    <span class="n">composite_expression_ids</span><span class="o">=</span><span class="n">composite_expression_ids</span><span class="p">),</span>
+            <span class="p">})</span>
+
         <span class="n">init_eq_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="n">diff_init_eq_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">expr</span> <span class="ow">in</span> <span class="n">blk</span><span class="o">.</span><span class="n">init_eqs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -1136,6 +1150,8 @@
             <span class="s2">&quot;state_vars&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">v</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">blk</span><span class="o">.</span><span class="n">state_vars</span><span class="p">],</span>
 
             <span class="s2">&quot;state_eqs&quot;</span><span class="p">:</span> <span class="n">state_expressions</span><span class="p">,</span>
+
+            <span class="s2">&quot;state_limits&quot;</span><span class="p">:</span> <span class="n">state_limit_entries</span><span class="p">,</span>
 
             <span class="s2">&quot;inequalities&quot;</span><span class="p">:</span> <span class="n">inequality_expressions</span><span class="p">,</span>
 
@@ -2720,6 +2736,25 @@
                                     <span class="n">diff_var_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_diff_var_identity_lookup</span><span class="p">,</span>
                                     <span class="n">composite_expressions</span><span class="o">=</span><span class="n">composite_expressions</span><span class="p">)</span>
 
+        <span class="n">state_limits</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">limit_entry</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+        <span class="n">limited_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
+        <span class="n">parts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">limit_entry</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;state_limits&quot;</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">limited_var</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_var_or_warn</span><span class="p">(</span><span class="n">limit_entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;var&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="n">block_name</span><span class="p">,</span> <span class="n">block_uid_value</span><span class="p">,</span> <span class="s2">&quot;state_limits&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">limited_var</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;State limit references a missing state&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">parts</span> <span class="o">=</span> <span class="n">parse_expression_list</span><span class="p">(</span><span class="n">lst</span><span class="o">=</span><span class="n">limit_entry</span><span class="p">[</span><span class="s2">&quot;expressions&quot;</span><span class="p">],</span>
+                                              <span class="n">const_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">var_factory</span><span class="o">.</span><span class="n">get_const_dict</span><span class="p">(),</span>
+                                              <span class="n">var_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_var_identity_lookup</span><span class="p">,</span>
+                                              <span class="n">diff_var_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_diff_var_identity_lookup</span><span class="p">,</span>
+                                              <span class="n">composite_expressions</span><span class="o">=</span><span class="n">composite_expressions</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;State limit requires derivative and two bounds&quot;</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">state_limits</span><span class="p">[</span><span class="n">limited_var</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">parts</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+
         <span class="n">algebraic_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">v_uid</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;algebraic_vars&quot;</span><span class="p">,</span> <span class="nb">list</span><span class="p">()):</span>
             <span class="n">algebraic_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_var_or_warn</span><span class="p">(</span><span class="n">v_uid</span><span class="p">,</span>
@@ -3062,6 +3097,7 @@
         <span class="n">block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
             <span class="n">state_vars</span><span class="o">=</span><span class="n">state_vars</span><span class="p">,</span>
             <span class="n">state_eqs</span><span class="o">=</span><span class="n">state_eqs</span><span class="p">,</span>
+            <span class="n">state_limits</span><span class="o">=</span><span class="n">state_limits</span><span class="p">,</span>
             <span class="n">algebraic_vars</span><span class="o">=</span><span class="n">algebraic_vars</span><span class="p">,</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="n">algebraic_eqs</span><span class="p">,</span>
             <span class="n">inequalities</span><span class="o">=</span><span class="n">inequalities</span><span class="p">,</span>
@@ -3970,6 +4006,15 @@
         <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">block</span><span class="o">.</span><span class="n">state_eqs</span>
     <span class="p">]</span>
+    <span class="n">new_state_limits</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">limited_var</span><span class="p">:</span> <span class="n">Var</span>
+    <span class="n">limit_parts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">limited_var</span><span class="p">,</span> <span class="n">limit_parts</span> <span class="ow">in</span> <span class="n">block</span><span class="o">.</span><span class="n">state_limits</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">new_state_limits</span><span class="p">[</span><span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">limited_var</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">limit_parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+            <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">limit_parts</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+            <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">limit_parts</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+        <span class="p">)</span>
     <span class="n">new_algebraic_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
         <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">block</span><span class="o">.</span><span class="n">algebraic_eqs</span>
@@ -4110,6 +4155,7 @@
     <span class="n">new_block</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>
         <span class="n">state_vars</span><span class="o">=</span><span class="n">new_state_vars</span><span class="p">,</span>
         <span class="n">state_eqs</span><span class="o">=</span><span class="n">new_state_eqs</span><span class="p">,</span>
+        <span class="n">state_limits</span><span class="o">=</span><span class="n">new_state_limits</span><span class="p">,</span>
         <span class="n">algebraic_vars</span><span class="o">=</span><span class="n">new_algebraic_vars</span><span class="p">,</span>
         <span class="n">algebraic_eqs</span><span class="o">=</span><span class="n">new_algebraic_eqs</span><span class="p">,</span>
         <span class="n">inequalities</span><span class="o">=</span><span class="n">new_inequalities</span><span class="p">,</span>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -250,6 +249,8 @@
 <span class="sd">        - Store residual equations</span>
 <span class="sd">        - Store sparsity patterns</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">supports_state_limit_projection</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+
     <span class="n">VARS_NAME</span> <span class="o">=</span> <span class="s2">&quot;vrs&quot;</span>
     <span class="n">VARS_BUS_VM_NAME</span> <span class="o">=</span> <span class="s2">&quot;varsbusvm&quot;</span>
     <span class="n">VARS_BUS_VA_NAME</span> <span class="o">=</span> <span class="s2">&quot;varsbusva&quot;</span>
@@ -361,6 +362,7 @@
         <span class="s2">&quot;_alias_names_dict_vect&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_vars_info&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_glob_time&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_current_time&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_state_algeb_vars&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_x_gather_idx&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_dx_gather_idx&quot;</span><span class="p">,</span>
@@ -576,6 +578,7 @@
 
 
         <span class="c1"># create time global time variable and add it to the compilation dict</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_current_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">Var</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">TIME_NAME</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">TIME_NAME</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_t</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_glob_time</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
@@ -1330,6 +1333,40 @@
 
         <span class="n">t0</span> <span class="o">=</span> <span class="n">_tic</span><span class="p">()</span>
         <span class="c1"># here we iterate throurgh equivalence_dict and fill the self._rhs_by_types</span>
+        <span class="c1"># A controller can measure variables owned by another device. Register</span>
+        <span class="c1"># those dependencies as class inputs and Jacobian columns after all</span>
+        <span class="c1"># global state/algebraic indices have been assigned.</span>
+        <span class="k">for</span> <span class="n">model_type</span><span class="p">,</span> <span class="n">peer_models</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">equivalence_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">aligned</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">peers</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span> <span class="n">peers</span> <span class="k">for</span> <span class="n">peers</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">variables_equivalence_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">model_type</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="n">peers</span><span class="p">}</span>
+            <span class="n">equations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_state_eqs_equiv_class_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">model_type</span><span class="p">,</span> <span class="p">[])</span>
+                                     <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_eqs_equiv_class_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">model_type</span><span class="p">,</span> <span class="p">[]))</span>
+            <span class="k">for</span> <span class="n">equation</span> <span class="ow">in</span> <span class="n">equations</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">external_var</span> <span class="ow">in</span> <span class="n">get_expression_vars</span><span class="p">(</span><span class="n">equation</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="n">external_var</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">TIME_NAME</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict_vect</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">TIME_NAME</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_alias_names_dict_vect</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">TIME_NAME</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                    <span class="k">if</span> <span class="p">(</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict_vect</span><span class="p">[</span><span class="n">model_type</span><span class="p">]</span>
+                            <span class="ow">and</span> <span class="n">external_var</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">):</span>
+                        <span class="n">peers</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">aligned</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="p">[</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">])</span>
+                        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">peers</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">peer_models</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
+                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Cross-device RMS variable has no complete vectorized instance alignment: &#39;</span>
+                                             <span class="o">+</span> <span class="n">external_var</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                        <span class="n">class_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">model_type</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict_vect</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARS_NAME</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">class_idx</span><span class="si">}</span><span class="s2">]&quot;</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_alias_names_dict_vect</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARS_NAME</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">class_idx</span><span class="si">}</span><span class="s2">&quot;</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars_vec</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_idx</span>
+                        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_vars</span><span class="p">[</span><span class="n">external_var</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_state</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars_equiv_class_dict</span><span class="p">[</span><span class="n">model_type</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">external_var</span><span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars_equiv_class_dict</span><span class="p">[</span><span class="n">model_type</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">external_var</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_vars</span><span class="p">[</span><span class="n">model_type</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_idx</span> <span class="o">+</span> <span class="mi">1</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
         <span class="n">raw_names</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;j11_raw&quot;</span><span class="p">,</span> <span class="s2">&quot;j12_raw&quot;</span><span class="p">,</span> <span class="s2">&quot;j13_raw&quot;</span><span class="p">,</span>
                      <span class="s2">&quot;j21_raw&quot;</span><span class="p">,</span> <span class="s2">&quot;j22_raw&quot;</span><span class="p">,</span> <span class="s2">&quot;j23_raw&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_raw_partial_fns_by_type</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">raw_names</span><span class="p">}</span>
@@ -1941,6 +1978,7 @@
 <span class="sd">        :param params: Mutable full parameter vector.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_current_time</span> <span class="o">=</span> <span class="n">t</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_dynamic_mode_defaults</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block_boundary_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_block_boundary_updater</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
@@ -2860,7 +2898,8 @@
                 <span class="n">rhs_state</span> <span class="o">=</span> <span class="n">rhs_state_fn</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
                                          <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span>
                                          <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span>
-                                         <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">3</span><span class="p">])</span>
+                                         <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">3</span><span class="p">],</span>
+                                         <span class="bp">self</span><span class="o">.</span><span class="n">_current_time</span><span class="p">)</span>
                 <span class="n">_t1</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
                 <span class="k">if</span> <span class="n">rhs_state</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
                     <span class="n">rhs_state</span> <span class="o">=</span> <span class="n">rhs_state</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -2886,7 +2925,8 @@
             <span class="n">rhs_algeb</span> <span class="o">=</span> <span class="n">rhs_algeb_fn</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
                                      <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span>
                                      <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span>
-                                     <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">3</span><span class="p">])</span>
+                                     <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">3</span><span class="p">],</span>
+                                         <span class="bp">self</span><span class="o">.</span><span class="n">_current_time</span><span class="p">)</span>
             <span class="n">_t1</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">rhs_algeb</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
                 <span class="n">rhs_algeb</span> <span class="o">=</span> <span class="n">rhs_algeb</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -2937,6 +2977,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_input_matrices_by_model</span><span class="p">[</span><span class="n">model_type</span><span class="p">][</span><span class="mi">3</span><span class="p">],</span>
                 <span class="n">h</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_current_time</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">if</span> <span class="n">data_out</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
                 <span class="n">data_out</span> <span class="o">=</span> <span class="n">data_out</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>

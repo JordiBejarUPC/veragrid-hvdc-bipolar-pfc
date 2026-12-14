@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Sddp.sddp_cut &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.Sddp.sddp_cut &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -394,6 +393,79 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">retained</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">retained</span></div>
+
+
+
+<div class="viewcode-block" id="select_level1_cuts">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Sddp.html#VeraGridEngine.Simulations.Sddp.sddp_cut.select_level1_cuts">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">select_level1_cuts</span><span class="p">(</span>
+    <span class="n">cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">],</span>
+    <span class="n">archived</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">],</span>
+    <span class="n">max_cuts</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Keep the best cut at each recorded anchor and archive the others.</span>
+
+<span class="sd">    The archive retains both cuts and their anchors, allowing a previously</span>
+<span class="sd">    inactive cut to return when it is best at a newly visited state. Active</span>
+<span class="sd">    cuts precede archived cuts to avoid unnecessary native LP row changes.</span>
+
+<span class="sd">    :param cuts: Currently active cuts, including newly generated cuts.</span>
+<span class="sd">    :param archived: Previously inactive cuts for the same stage and scenario.</span>
+<span class="sd">    :param max_cuts: Cut count above which selection is applied, not a hard cap.</span>
+<span class="sd">    :return: Active cuts and the remaining archived cuts.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">candidates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cuts</span><span class="p">)</span>
+    <span class="n">candidates</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">archived</span><span class="p">)</span>
+    <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">max_cuts</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="n">max_cuts</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">candidates</span><span class="p">,</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">n_battery</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">lp_pi_battery_pu</span><span class="o">.</span><span class="n">size</span>
+        <span class="n">n_fluid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">lp_pi_fluid</span><span class="o">.</span><span class="n">size</span>
+        <span class="n">slopes</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">count</span><span class="p">,</span> <span class="n">n_battery</span> <span class="o">+</span> <span class="n">n_fluid</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">count</span><span class="p">,</span> <span class="n">n_battery</span> <span class="o">+</span> <span class="n">n_fluid</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">intercepts</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">valid</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">cut</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">candidates</span><span class="p">):</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_battery_pu</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="n">n_battery</span> <span class="ow">or</span> <span class="n">cut</span><span class="o">.</span><span class="n">trial_battery_energy_mwh</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="n">n_battery</span>
+                    <span class="ow">or</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_fluid</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="n">n_fluid</span> <span class="ow">or</span> <span class="n">cut</span><span class="o">.</span><span class="n">trial_fluid_level_m3</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="n">n_fluid</span>
+                    <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">sbase</span><span class="p">)):</span>
+                <span class="n">valid</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">cut</span><span class="o">.</span><span class="n">sbase</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                    <span class="n">slopes</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">n_battery</span><span class="p">]</span> <span class="o">=</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_battery_pu</span> <span class="o">/</span> <span class="n">cut</span><span class="o">.</span><span class="n">sbase</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="n">slopes</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">n_battery</span><span class="p">:]</span> <span class="o">=</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_fluid</span>
+                <span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">n_battery</span><span class="p">]</span> <span class="o">=</span> <span class="n">cut</span><span class="o">.</span><span class="n">trial_battery_energy_mwh</span>
+                <span class="n">points</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">n_battery</span><span class="p">:]</span> <span class="o">=</span> <span class="n">cut</span><span class="o">.</span><span class="n">trial_fluid_level_m3</span>
+                <span class="n">intercepts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_intercept</span>
+
+        <span class="k">if</span> <span class="n">valid</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">slopes</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">points</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">intercepts</span><span class="p">)):</span>
+            <span class="n">selected</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">cut</span><span class="o">.</span><span class="n">iteration</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">cut</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+            <span class="c1"># Bound temporary memory while evaluating all historical anchors.</span>
+            <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="mi">256</span><span class="p">):</span>
+                <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">start</span> <span class="o">+</span> <span class="mi">256</span><span class="p">]</span> <span class="o">@</span> <span class="n">slopes</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">intercepts</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)):</span>
+                    <span class="n">selected</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">valid</span> <span class="o">=</span> <span class="kc">False</span>
+                    <span class="k">break</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">valid</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="k">if</span> <span class="n">valid</span><span class="p">:</span>
+            <span class="n">active</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="n">inactive</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">cut</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">candidates</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">selected</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+                    <span class="n">active</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">inactive</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">active</span><span class="p">,</span> <span class="n">inactive</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">candidates</span><span class="p">,</span> <span class="nb">list</span><span class="p">()</span></div>
 
 
 

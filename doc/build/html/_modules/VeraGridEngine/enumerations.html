@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.enumerations &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.enumerations &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -2344,6 +2344,23 @@
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">SolutionState</span><span class="o">.</span><span class="n">NotOptimal</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="SddpCutSelection">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.SddpCutSelection">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SddpCutSelection</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Select the SDDP cut-pruning rule.&quot;&quot;&quot;</span>
+
+    <span class="n">Dominance</span> <span class="o">=</span> <span class="s2">&quot;Dominance&quot;</span>
+    <span class="n">Level1</span> <span class="o">=</span> <span class="s2">&quot;Level 1&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the displayed selection name.</span>
+
+<span class="sd">        :return: Selection name.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
 
 
 
@@ -5924,6 +5941,8 @@
     <span class="n">SystemResults</span> <span class="o">=</span> <span class="s1">&#39;System&#39;</span>
     <span class="n">BusResults</span> <span class="o">=</span> <span class="s1">&#39;Bus&#39;</span>
     <span class="n">BranchResults</span> <span class="o">=</span> <span class="s1">&#39;Branch&#39;</span>
+    <span class="n">SequenceResults</span> <span class="o">=</span> <span class="s1">&#39;Sequences&#39;</span>
+    <span class="n">PhaseResults</span> <span class="o">=</span> <span class="s1">&#39;Phases&#39;</span>
     <span class="n">HvdcResults</span> <span class="o">=</span> <span class="s1">&#39;Hvdc&#39;</span>
     <span class="n">VscResults</span> <span class="o">=</span> <span class="s1">&#39;Vsc&#39;</span>
     <span class="n">LccResults</span> <span class="o">=</span> <span class="s1">&#39;LCC&#39;</span>
@@ -9170,6 +9189,7 @@
     <span class="n">FixedSample</span> <span class="o">=</span> <span class="s2">&quot;fixed_sample&quot;</span>
     <span class="n">SampledValue</span> <span class="o">=</span> <span class="s2">&quot;sampled_value&quot;</span>
     <span class="n">PeriodicSample</span> <span class="o">=</span> <span class="s2">&quot;periodic_sample&quot;</span>
+    <span class="n">ScheduledBoundary</span> <span class="o">=</span> <span class="s2">&quot;scheduled_boundary&quot;</span>
     <span class="n">SampledPiLimiter</span> <span class="o">=</span> <span class="s2">&quot;sampled_pi_limiter&quot;</span>
     <span class="n">DelayedStepControl</span> <span class="o">=</span> <span class="s2">&quot;delayed_step_control&quot;</span>
     <span class="n">PssPTIST3SampledOutput</span> <span class="o">=</span> <span class="s2">&quot;pss_ptist3_sampled_output&quot;</span>
@@ -9238,6 +9258,144 @@
     <span class="n">BBGOV1</span> <span class="o">=</span> <span class="s1">&#39;bbgov1&#39;</span>
     <span class="n">BESSCBCURRENTSOURCENOPLANTCONTROL</span> <span class="o">=</span> <span class="s1">&#39;besscbcurrentsourcenoplantcontrol&#39;</span>
     <span class="n">WT12T1</span> <span class="o">=</span> <span class="s1">&#39;wt12t1&#39;</span>
+    <span class="n">WT3G1</span> <span class="o">=</span> <span class="s1">&#39;wt3g1&#39;</span>
+    <span class="n">WT3E1</span> <span class="o">=</span> <span class="s1">&#39;wt3e1&#39;</span>
+    <span class="n">WT3P1</span> <span class="o">=</span> <span class="s1">&#39;wt3p1&#39;</span>
+    <span class="n">WT4G1</span> <span class="o">=</span> <span class="s1">&#39;wt4g1&#39;</span>
+    <span class="n">WT4E1</span> <span class="o">=</span> <span class="s1">&#39;wt4e1&#39;</span>
+    <span class="n">OpenIPSL_PSAT_FREQUENCY_DEPENDENT_LOAD</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psat_frequency_dependent_load&#39;</span>
+    <span class="n">OpenIPSL_PSAT_ZIP_LOAD</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psat_zip_load&#39;</span>
+    <span class="n">OpenIPSL_PSAT_MIXED_LOAD</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psat_mixed_load&#39;</span>
+    <span class="n">OpenIPSL_PSAT_PQ_LIMITED_LOAD</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psat_pq_limited_load&#39;</span>
+    <span class="n">OpenIPSL_PSAT_VOLTAGE_DEPENDENT_LOAD</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psat_voltage_dependent_load&#39;</span>
+    <span class="n">OpenIPSL_PSSE_LOAD</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psse_load&#39;</span>
+    <span class="n">OpenIPSL_PSSE_LOAD_SWITCH</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psse_load_switch&#39;</span>
+    <span class="n">OpenIPSL_PSSE_LOAD_VARIATION</span> <span class="o">=</span> <span class="s1">&#39;openipsl_psse_load_variation&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_WEHGOV</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_wehgov&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_WPIDHY</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_wpidhy&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_WSIEG1</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_wsieg1&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_LIGHT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_light&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_pq_lims&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_VR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_pq_lims_and_vr&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_FCL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_pq_lims_and_fcl&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_ELM_GENSTAT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_elm_genstat&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_ARRAY</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_pv_array&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_PLANT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_pv_plant&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_STA_VMEA</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_sta_vmea&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_PICDRO</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_picdro&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_ELM_PHI_PLL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_elm_phi_pll&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_GE_TYPE3_CP_FUNCTION</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_ge_type3_cp_function&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_GE_TYPE3_MULTI_POWERS</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_ge_type3_multi_powers&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_GE_TYPE3_ROTOR_MODEL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_ge_type3_rotor_model&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_GE_TYPE3_TURBINE_MODEL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_ge_type3_turbine_model&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_GE_TYPE3_WIND_POWER_MODEL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_ge_type3_wind_power_model&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_VOLTS_HERTZ_CONTROLLER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_volts_hertz_controller&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_IRRADIANCE_TO_POWER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_irradiance_to_power&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_CONTROLLER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_controller&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_CURRENT_LIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_current_limiter&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_DC_BUS_BAR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_dc_bus_bar&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_MODULE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_pv_module&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_AVR_TYPE_I</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_avr_type_i&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_AVR_TYPE_II</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_avr_type_ii&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_AVR_TYPE_III</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_avr_type_iii&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_LIMITERS_PSAT_FIELD_CURRENT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_limiters_psat_field_current&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_LIMITERS_PSAT_OEL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_limiters_psat_oel&#39;</span>
+    <span class="n">OpenIPSL_POWER_SYSTEM_STABILIZERS_PSS_TYPE_I</span> <span class="o">=</span> <span class="s1">&#39;openipsl_power_system_stabilizers_pss_type_i&#39;</span>
+    <span class="n">OpenIPSL_POWER_SYSTEM_STABILIZERS_PSS_TYPE_II</span> <span class="o">=</span> <span class="s1">&#39;openipsl_power_system_stabilizers_pss_type_ii&#39;</span>
+    <span class="n">OpenIPSL_POWER_SYSTEM_STABILIZERS_PSS_TYPE_III</span> <span class="o">=</span> <span class="s1">&#39;openipsl_power_system_stabilizers_pss_type_iii&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_TG_TYPE_I</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_tg_type_i&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_TG_TYPE_II</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_tg_type_ii&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_TG_TYPE_III</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_tg_type_iii&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_TG_TYPE_IV</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_tg_type_iv&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_TG_TYPE_V</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_tg_type_v&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_TG_TYPE_VI</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_tg_type_vi&#39;</span>
+    <span class="n">OpenIPSL_VOLTAGE_COMPENSATORS_IEEEVC</span> <span class="o">=</span> <span class="s1">&#39;openipsl_voltage_compensators_ieeevc&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_RECTIFIER_COMMUTATION_VOLTAGE_DROP</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_rectifier_commutation_voltage_drop&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_ROTATING_EXCITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_rotating_exciter&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_ROTATING_EXCITER_LIMITED</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_rotating_exciter_limited&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_ROTATING_EXCITER_WITH_DEMAGNETIZATION</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_rotating_exciter_with_demagnetization&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_ROTATING_EXCITER_WITH_DEMAGNETIZATION_LIMITED</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_rotating_exciter_with_demagnetization_limited&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_ROTATING_EXCITER_WITH_DEMAGNETIZATION_VAR_LIM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_rotating_exciter_with_demagnetization_var_lim&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_SELECT_LOGIC</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_select_logic&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_CONSTANT_EXCITATION</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_constant_excitation&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_ESURRY</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_esurry&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_URST5T</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_urst5t&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_LIMITERS_PSSE_IF_COMPARISOR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_limiters_psse_if_comparisor&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_LIMITERS_PSSE_OEL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_limiters_psse_oel&#39;</span>
+    <span class="n">OpenIPSL_POWER_SYSTEM_STABILIZERS_DISABLED_PSS</span> <span class="o">=</span> <span class="s1">&#39;openipsl_power_system_stabilizers_disabled_pss&#39;</span>
+    <span class="n">OpenIPSL_PROTECTION_RELAYS_BUS_FREQUENCY</span> <span class="o">=</span> <span class="s1">&#39;openipsl_protection_relays_bus_frequency&#39;</span>
+    <span class="n">OpenIPSL_PROTECTION_RELAYS_STEP_DETECTOR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_protection_relays_step_detector&#39;</span>
+    <span class="n">OpenIPSL_PROTECTION_RELAYS_VTGTPAT_STAGE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_protection_relays_vtgtpat_stage&#39;</span>
+    <span class="n">OpenIPSL_PROTECTION_RELAYS_VOLTAGE_MAGNITUDE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_protection_relays_voltage_magnitude&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_ACCELERATION_LIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_acceleration_limiter&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_DM_SELECT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_dm_select&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_FLAG</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_flag&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_LOAD_LIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_load_limiter&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_LOAD_LIMITER_DU</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_load_limiter_du&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_PID_GOVERNOR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_pid_governor&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_PID_GOVERNOR_DU</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_pid_governor_du&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_R_SELECT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_r_select&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_TURBINE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_turbine&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_GOVERNOR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_governor&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_WEHGOV_TURBINE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_wehgov_turbine&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_CONSTANT_POWER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_constant_power&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_SIMULINK_EXCITATION_SYSTEM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_simulink_excitation_system&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_SYSTEMS_SIMULINK_EXCITATION_SYSTEM_KP0</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_systems_simulink_excitation_system_kp0&#39;</span>
+    <span class="n">OpenIPSL_EXCITATION_LIMITERS_SIMULINK_OEL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_excitation_limiters_simulink_oel&#39;</span>
+    <span class="n">OpenIPSL_POWER_SYSTEM_STABILIZERS_SIMULINK_PSS</span> <span class="o">=</span> <span class="s1">&#39;openipsl_power_system_stabilizers_simulink_pss&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_SIMULINK_GOVERNOR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_simulink_governor&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_SIMULINK_TURBINE_PM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_simulink_turbine_pm&#39;</span>
+    <span class="n">OpenIPSL_GOVERNORS_SIMULINK_TURBINE_TM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_governors_simulink_turbine_tm&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_LP_FILTER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_lp_filter&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_P_FDRP</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_p_fdrp&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_P_FDRP_SCHEME</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_p_fdrp_scheme&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_Q_VDRP</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_q_vdrp&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_Q_VDRP_CNTRL_SCHEME</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_q_vdrp_cntrl_scheme&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_CLAMP</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_clamp&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_CLAMP_OR_VIRTUAL_RESISTOR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_clamp_or_virtual_resistor&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_NO_LIMIT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_no_limit&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_CLAMP_LIMITED_VOLTAGE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_clamp_limited_voltage&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_CURRENT_LIMIT_VALUE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_current_limit_value&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_V_RE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_v_re&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_VIRTUAL_RESISTOR_LIMITED_VOLTAGE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_virtual_resistor_limited_voltage&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_VIRTUAL_RESISTOR</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_virtual_resistor&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_PFDRP_CONTROL_SCHEME_P_LIM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_pfdrp_control_scheme_p_lim&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_PLIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_plimiter&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_Q_VDRP_CNTRL_SCHEME_Q_LIM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_q_vdrp_cntrl_scheme_q_lim&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_QLIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_qlimiter&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_LEGACY_PFDRP_CONTROL_SCHEME_P_LIM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_legacy_pfdrp_control_scheme_p_lim&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_LEGACY_PLIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_legacy_plimiter&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_LEGACY_Q_VDRP_CNTRL_SCHEME_Q_LIM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_legacy_q_vdrp_cntrl_scheme_q_lim&#39;</span>
+    <span class="n">OpenIPSL_CONVERTERS_REGFMA1_LEGACY_QLIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_converters_regfma1_legacy_qlimiter&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_CURRENT_LIMIT_LOGIC_REECA</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_current_limit_logic_reeca&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_CURRENT_LIMIT_LOGIC_REECB</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_current_limit_logic_reecb&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_CURRENT_LIMIT_LOGIC_REECC</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_current_limit_logic_reecc&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_P_IWITH_NO_VARIABLE_LIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_p_iwith_no_variable_limiter&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_P_IWITH_VARIABLE_LIMITER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_p_iwith_variable_limiter&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_STATE_OF_CHARGE_LOGIC</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_state_of_charge_logic&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_REECB1</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_reecb1&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_REECCU1</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_reeccu1&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_LVACM</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_lvacm&#39;</span>
+    <span class="n">OpenIPSL_RENEWABLE_CONTROLS_LVPL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_renewable_controls_lvpl&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_ACTIVE_POWER_CONTROLLER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_active_power_controller&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_REACTIVE_POWER_SUPPORT</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_reactive_power_support&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_SLD_WIND_V</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_digsilent_sld_wind_v&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_PVD1_CONTROLLER</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_pvd1_controller&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_PVD1_GENERATION_TRIPPING</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_pvd1_generation_tripping&#39;</span>
+    <span class="n">OpenIPSL_SOLAR_PV_GENERATION_PVD1_PQ_PRIORITY</span> <span class="o">=</span> <span class="s1">&#39;openipsl_solar_pv_generation_pvd1_pq_priority&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_GE_TYPE3_ELECTRICAL_CONTROL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_ge_type3_electrical_control&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_GE_TYPE3_LIM_EXC_S1</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_ge_type3_lim_exc_s1&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_PSAT_TYPE3_ELEC_BLK</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_psat_type3_elec_blk&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_PSAT_TYPE3_ELEC_DYN_BLK</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_psat_type3_elec_dyn_blk&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_PSAT_TYPE3_MECHA_BLK</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_psat_type3_mecha_blk&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_PSAT_TYPE3_WIND_TURBINE</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_psat_type3_wind_turbine&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_PSAT_TYPE3_PITCH_CONTROL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_psat_type3_pitch_control&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_PSAT_TYPE3_WIND_BLK</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_psat_type3_wind_blk&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_WT4_CCL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_wt4_ccl&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_WT4_HVRCL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_wt4_hvrcl&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_WT4_LVACL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_wt4_lvacl&#39;</span>
+    <span class="n">OpenIPSL_WIND_GENERATION_WT4_LVPL</span> <span class="o">=</span> <span class="s1">&#39;openipsl_wind_generation_wt4_lvpl&#39;</span>
     <span class="n">DC1A</span> <span class="o">=</span> <span class="s1">&#39;dc1a&#39;</span>
     <span class="n">DC1C</span> <span class="o">=</span> <span class="s1">&#39;dc1c&#39;</span>
     <span class="n">EXAC1</span> <span class="o">=</span> <span class="s1">&#39;exac1&#39;</span>

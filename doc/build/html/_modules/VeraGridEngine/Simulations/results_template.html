@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.results_template &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.results_template &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -116,6 +115,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Tuple</span>
@@ -128,6 +128,45 @@
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>  <span class="c1"># Only imports the below statements during type checking</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Clustering.clustering_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClusteringResults</span>
+
+
+<span class="n">ResultTree</span> <span class="o">=</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">,</span> <span class="s1">&#39;ResultTree&#39;</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]]</span>
+
+
+<div class="viewcode-block" id="result_tree_leaves">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Simulations.html#VeraGridEngine.Simulations.results_template.result_tree_leaves">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">result_tree_leaves</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">ResultTree</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Collect result types from a possibly nested result tree.</span>
+
+<span class="sd">    :param tree: Enum-keyed result groups or result leaves.</span>
+<span class="sd">    :return: Result types in display order.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">leaves</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">leaves</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">result_tree_leaves</span><span class="p">(</span><span class="n">child</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">leaves</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">leaves</span></div>
+
+
+
+<div class="viewcode-block" id="result_tree_names">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Simulations.html#VeraGridEngine.Simulations.results_template.result_tree_names">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">result_tree_names</span><span class="p">(</span><span class="n">tree</span><span class="p">:</span> <span class="n">ResultTree</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert a result tree to its display-name representation.</span>
+
+<span class="sd">    :param tree: Enum-keyed result groups or result leaves.</span>
+<span class="sd">    :return: Equivalent nested tree of strings.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">names</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">names</span><span class="p">[</span><span class="n">key</span><span class="o">.</span><span class="n">value</span><span class="p">]</span> <span class="o">=</span> <span class="n">result_tree_names</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">names</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">tree</span><span class="p">]</span></div>
+
 
 
 <div class="viewcode-block" id="ResultsProperty">
@@ -238,8 +277,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-            <span class="n">available_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]],</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]],</span>
-            <span class="c1"># available_results: Union[Dict[ResultTypes, List[ResultTypes]], List[ResultTypes], Dict[ResultTypes, Dict[ResultTypes, List[ResultTypes]]], List[ResultTypes, Dict[ResultTypes, Dict[ResultTypes, List[ResultTypes]]]]],</span>
+            <span class="n">available_results</span><span class="p">:</span> <span class="n">ResultTree</span><span class="p">,</span>
             <span class="n">time_array</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">DateVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
             <span class="n">clustering_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ClusteringResults</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
             <span class="n">study_results_type</span><span class="p">:</span> <span class="n">StudyResultsType</span><span class="p">,</span>
@@ -258,7 +296,7 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">study_results_type</span><span class="p">:</span> <span class="n">StudyResultsType</span> <span class="o">=</span> <span class="n">study_results_type</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]]</span> <span class="o">=</span> <span class="n">available_results</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">:</span> <span class="n">ResultTree</span> <span class="o">=</span> <span class="n">available_results</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_data_variables</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ResultsProperty</span><span class="p">]</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">CLASS_DATA_VARIABLES</span>
 
@@ -460,17 +498,7 @@
 
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">d</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
-                    <span class="n">d</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">value</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">:</span>
-                <span class="n">d</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">value</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span>
-
-        <span class="k">return</span> <span class="n">d</span></div>
+        <span class="k">return</span> <span class="p">{</span><span class="n">item</span><span class="o">.</span><span class="n">value</span><span class="p">:</span> <span class="n">item</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">result_tree_leaves</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">)}</span></div>
 
 
 <div class="viewcode-block" id="ResultsTemplate.get_results_type_dict">
@@ -481,17 +509,7 @@
 
 <span class="sd">        :return: Dictionary mapping each result type to itself.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">d</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">,</span> <span class="n">ResultTypes</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
-                    <span class="n">d</span><span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">:</span>
-                <span class="n">d</span><span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span>
-
-        <span class="k">return</span> <span class="n">d</span></div>
+        <span class="k">return</span> <span class="p">{</span><span class="n">item</span><span class="p">:</span> <span class="n">item</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">result_tree_leaves</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">)}</span></div>
 
 
 <div class="viewcode-block" id="ResultsTemplate.get_name_tree">
@@ -501,32 +519,18 @@
 
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">d</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="o">.</span><span class="n">value</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">values</span><span class="p">]</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-            <span class="n">d</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">]</span>
-
-        <span class="k">return</span> <span class="n">d</span></div>
+        <span class="k">return</span> <span class="n">result_tree_names</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ResultsTemplate.get_results_type_tree">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Simulations.html#VeraGridEngine.Simulations.results_template.ResultsTemplate.get_results_type_tree">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_results_type_tree</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]],</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_results_type_tree</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ResultTree</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Get the result tree using enum values as runtime payloads.</span>
 
 <span class="sd">        :return: Result type tree.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">d</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]],</span> <span class="n">List</span><span class="p">[</span><span class="n">ResultTypes</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-            <span class="n">d</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">d</span></div>
+        <span class="k">return</span> <span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">available_results</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ResultsTemplate.to_json">

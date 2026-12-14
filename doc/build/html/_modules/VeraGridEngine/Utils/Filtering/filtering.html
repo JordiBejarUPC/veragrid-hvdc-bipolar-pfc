@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Utils.Filtering.filtering &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Utils.Filtering.filtering &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -121,11 +121,11 @@
 <div class="viewcode-block" id="is_odd">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.is_odd">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">is_odd</span><span class="p">(</span><span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Check if number is odd</span>
 <span class="sd">    :param number:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">number</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span></div>
 
 
@@ -133,12 +133,12 @@
 <div class="viewcode-block" id="is_numeric">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.is_numeric">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">is_numeric</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Checks if the numpy array is numeric</span>
 <span class="sd">    :param obj:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
-    <span class="n">attrs</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'__add__'</span><span class="p">,</span> <span class="s1">'__sub__'</span><span class="p">,</span> <span class="s1">'__mul__'</span><span class="p">,</span> <span class="s1">'__truediv__'</span><span class="p">,</span> <span class="s1">'__pow__'</span><span class="p">]</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">attrs</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;__add__&#39;</span><span class="p">,</span> <span class="s1">&#39;__sub__&#39;</span><span class="p">,</span> <span class="s1">&#39;__mul__&#39;</span><span class="p">,</span> <span class="s1">&#39;__truediv__&#39;</span><span class="p">,</span> <span class="s1">&#39;__pow__&#39;</span><span class="p">]</span>
     <span class="k">return</span> <span class="nb">all</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">attr</span><span class="p">)</span> <span class="k">for</span> <span class="n">attr</span> <span class="ow">in</span> <span class="n">attrs</span><span class="p">)</span></div>
 
 
@@ -146,21 +146,21 @@
 <div class="viewcode-block" id="CompOps">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.CompOps">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CompOps</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Enumeration of filter oprations</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">()</span>
 
-    <span class="n">GT</span> <span class="o">=</span> <span class="s2">"&gt;"</span>
-    <span class="n">LT</span> <span class="o">=</span> <span class="s2">"&lt;"</span>
-    <span class="n">GEQ</span> <span class="o">=</span> <span class="s2">"&gt;="</span>
-    <span class="n">LEQ</span> <span class="o">=</span> <span class="s2">"&lt;="</span>
-    <span class="n">NOT_EQ</span> <span class="o">=</span> <span class="s2">"!="</span>
-    <span class="n">EQ</span> <span class="o">=</span> <span class="s2">"="</span>
-    <span class="n">LIKE</span> <span class="o">=</span> <span class="s2">"like"</span>
-    <span class="n">NOT_LIKE</span> <span class="o">=</span> <span class="s2">"notlike"</span>
-    <span class="n">STARTS</span> <span class="o">=</span> <span class="s2">"starts"</span>
-    <span class="n">ENDS</span> <span class="o">=</span> <span class="s2">"ends"</span>
+    <span class="n">GT</span> <span class="o">=</span> <span class="s2">&quot;&gt;&quot;</span>
+    <span class="n">LT</span> <span class="o">=</span> <span class="s2">&quot;&lt;&quot;</span>
+    <span class="n">GEQ</span> <span class="o">=</span> <span class="s2">&quot;&gt;=&quot;</span>
+    <span class="n">LEQ</span> <span class="o">=</span> <span class="s2">&quot;&lt;=&quot;</span>
+    <span class="n">NOT_EQ</span> <span class="o">=</span> <span class="s2">&quot;!=&quot;</span>
+    <span class="n">EQ</span> <span class="o">=</span> <span class="s2">&quot;=&quot;</span>
+    <span class="n">LIKE</span> <span class="o">=</span> <span class="s2">&quot;like&quot;</span>
+    <span class="n">NOT_LIKE</span> <span class="o">=</span> <span class="s2">&quot;notlike&quot;</span>
+    <span class="n">STARTS</span> <span class="o">=</span> <span class="s2">&quot;starts&quot;</span>
+    <span class="n">ENDS</span> <span class="o">=</span> <span class="s2">&quot;ends&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
@@ -172,11 +172,11 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.CompOps.argparse">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :param s:</span>
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">CompOps</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
@@ -187,10 +187,10 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.CompOps.list">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">]</span></div>
 </div>
 
@@ -199,13 +199,13 @@
 <div class="viewcode-block" id="FilterOps">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.FilterOps">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FilterOps</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Enumeration of filter operations</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">()</span>
 
-    <span class="n">AND</span> <span class="o">=</span> <span class="s2">"and"</span>
-    <span class="n">OR</span> <span class="o">=</span> <span class="s2">"or"</span>
+    <span class="n">AND</span> <span class="o">=</span> <span class="s2">&quot;and&quot;</span>
+    <span class="n">OR</span> <span class="o">=</span> <span class="s2">&quot;or&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
@@ -217,11 +217,11 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.FilterOps.argparse">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :param s:</span>
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">FilterOps</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
@@ -232,10 +232,10 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.FilterOps.list">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">]</span></div>
 </div>
 
@@ -244,16 +244,16 @@
 <div class="viewcode-block" id="FilterSubject">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.FilterSubject">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FilterSubject</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Enumeration of filter operations</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">()</span>
 
-    <span class="n">COL</span> <span class="o">=</span> <span class="s2">"col"</span>
-    <span class="n">IDX</span> <span class="o">=</span> <span class="s2">"idx"</span>
-    <span class="n">VAL</span> <span class="o">=</span> <span class="s2">"val"</span>
-    <span class="n">COL_OBJECT</span> <span class="o">=</span> <span class="s2">"colobj"</span>
-    <span class="n">IDX_OBJECT</span> <span class="o">=</span> <span class="s2">"idxobj"</span>
+    <span class="n">COL</span> <span class="o">=</span> <span class="s2">&quot;col&quot;</span>
+    <span class="n">IDX</span> <span class="o">=</span> <span class="s2">&quot;idx&quot;</span>
+    <span class="n">VAL</span> <span class="o">=</span> <span class="s2">&quot;val&quot;</span>
+    <span class="n">COL_OBJECT</span> <span class="o">=</span> <span class="s2">&quot;colobj&quot;</span>
+    <span class="n">IDX_OBJECT</span> <span class="o">=</span> <span class="s2">&quot;idxobj&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
@@ -265,11 +265,11 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.FilterSubject.argparse">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :param s:</span>
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">FilterSubject</span><span class="p">[</span><span class="n">s</span><span class="p">]</span>
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
@@ -280,10 +280,10 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.FilterSubject.list">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">]</span></div>
 </div>
 
@@ -295,14 +295,14 @@
 <div class="viewcode-block" id="Filter">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.Filter">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Filter</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Filter</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s2">"element"</span><span class="p">,</span>
-        <span class="s2">"element_args"</span><span class="p">,</span>
-        <span class="s2">"op"</span><span class="p">,</span>
-        <span class="s2">"value"</span><span class="p">,</span>
+        <span class="s2">&quot;element&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;element_args&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;op&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;value&quot;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -310,20 +310,20 @@
                  <span class="n">element_args</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
                  <span class="n">op</span><span class="p">:</span> <span class="n">CompOps</span><span class="p">,</span>
                  <span class="n">value</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">PRIMARY_TYPES</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">PRIMARY_TYPES</span><span class="p">]]):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Filter constructor</span>
 <span class="sd">        :param element: FilterSubject</span>
 <span class="sd">        :param element_args: further search elements</span>
 <span class="sd">        :param op: CompOps</span>
 <span class="sd">        :param value: Comparison value</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">element</span> <span class="o">=</span> <span class="n">element</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">element_args</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">element_args</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">op</span> <span class="o">=</span> <span class="n">op</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">value</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">element</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">op</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">element</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">op</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
@@ -331,10 +331,10 @@
 <div class="viewcode-block" id="Filter.is_negative">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.Filter.is_negative">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_negative</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Is the filter operation negative?</span>
 <span class="sd">        :return: is negative?</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="n">CompOps</span><span class="o">.</span><span class="n">GT</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
 
@@ -366,19 +366,19 @@
             <span class="k">return</span> <span class="kc">False</span>
 
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown op: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">op</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+            <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown op: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">op</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Filter.get_list_of_values">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.Filter.get_list_of_values">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_list_of_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Get a list of values to compare to</span>
 <span class="sd">        :return: list of strings</span>
-<span class="sd">        """</span>
-        <span class="k">if</span> <span class="s2">"["</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
-            <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"["</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"]"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="n">lst</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">val</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)]</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="s2">&quot;[&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
+            <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;[&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;]&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="n">lst</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">val</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;,&quot;</span><span class="p">)]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">lst</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">]</span>
 
@@ -389,11 +389,11 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.Filter.try_numeric">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">try_numeric</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Try to convert a value to a numeric type</span>
 <span class="sd">        :param value:</span>
 <span class="sd">        :return: float</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">True</span>
@@ -406,18 +406,18 @@
 <div class="viewcode-block" id="Filter.apply_filter_op">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.Filter.apply_filter_op">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">apply_filter_op</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj_val</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">val</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Apply the filter operation</span>
 <span class="sd">        :param obj_val: value of the object</span>
 <span class="sd">        :param val: value to compare</span>
 <span class="sd">        :return: passes the filter?</span>
-<span class="sd">        """</span>
-        <span class="n">obj_is_none</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">obj_val</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">obj_val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"none"</span>
-        <span class="n">val_is_none</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">val</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"none"</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">obj_is_none</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">obj_val</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">obj_val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;none&quot;</span>
+        <span class="n">val_is_none</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">val</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;none&quot;</span>
 
         <span class="k">if</span> <span class="n">obj_is_none</span> <span class="ow">or</span> <span class="n">val_is_none</span><span class="p">:</span>
-            <span class="n">obj_text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span> <span class="k">if</span> <span class="n">obj_is_none</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">obj_val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-            <span class="n">val_text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span> <span class="k">if</span> <span class="n">val_is_none</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="n">obj_text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;none&quot;</span> <span class="k">if</span> <span class="n">obj_is_none</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">obj_val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="n">val_text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;none&quot;</span> <span class="k">if</span> <span class="n">val_is_none</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="n">CompOps</span><span class="o">.</span><span class="n">EQ</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">obj_text</span> <span class="o">==</span> <span class="n">val_text</span>
@@ -512,44 +512,44 @@
 <div class="viewcode-block" id="MasterFilter">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.MasterFilter">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">MasterFilter</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    MasterFilter</span>
-<span class="sd">    """</span>
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"stack"</span><span class="p">,)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;stack&quot;</span><span class="p">,)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">stack</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="n">Filter</span><span class="p">,</span> <span class="n">FilterOps</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
 
 <div class="viewcode-block" id="MasterFilter.add">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.MasterFilter.add">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elm</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Filter</span><span class="p">,</span> <span class="n">FilterOps</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Add filter or filter operation to the stack</span>
 <span class="sd">        :param elm: filter or filter operation</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">elm</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="MasterFilter.size">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.MasterFilter.size">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">size</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Get the size of the stack</span>
 <span class="sd">        :return: int</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stack</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="MasterFilter.is_correct_size">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.MasterFilter.is_correct_size">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_correct_size</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Returns if the stack has the right size: an odd number</span>
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="n">is_odd</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">())</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span></div>
 </div>
 
@@ -558,27 +558,27 @@
 <div class="viewcode-block" id="parse_single">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.parse_single">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_single</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">Filter</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Parse single token, these are tokens that are composed on 3 parts: element, operation, comparison value</span>
 <span class="sd">    :param token: Token</span>
 <span class="sd">    :return: Filter or None if the token is not valid</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="c1">#  old: r'(?&lt;=\s)([&lt;&gt;=!]=?|in|starts|ends|like|notlike)(?=\s)'</span>
-    <span class="c1"># elms = re.split(r'(?&lt;!\S)([&lt;&gt;=!]=?|in|starts|ends|like|notlike)(?!\S)', token)</span>
+    <span class="c1">#  old: r&#39;(?&lt;=\s)([&lt;&gt;=!]=?|in|starts|ends|like|notlike)(?=\s)&#39;</span>
+    <span class="c1"># elms = re.split(r&#39;(?&lt;!\S)([&lt;&gt;=!]=?|in|starts|ends|like|notlike)(?!\S)&#39;, token)</span>
 
     <span class="n">TOKEN_SPLIT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-        <span class="sa">r</span><span class="s1">'\s*('</span>  <span class="c1"># optional whitespace to discard</span>
-        <span class="sa">r</span><span class="s1">'\b(?:in|starts|ends|like|notlike)\b'</span>  <span class="c1"># alphabetic operators – whole words</span>
-        <span class="sa">r</span><span class="s1">'|!=|&gt;=|&lt;=|[&lt;&gt;]|='</span>  <span class="c1"># symbolic operators</span>
-        <span class="sa">r</span><span class="s1">')\s*'</span>  <span class="c1"># optional whitespace to discard</span>
+        <span class="sa">r</span><span class="s1">&#39;\s*(&#39;</span>  <span class="c1"># optional whitespace to discard</span>
+        <span class="sa">r</span><span class="s1">&#39;\b(?:in|starts|ends|like|notlike)\b&#39;</span>  <span class="c1"># alphabetic operators – whole words</span>
+        <span class="sa">r</span><span class="s1">&#39;|!=|&gt;=|&lt;=|[&lt;&gt;]|=&#39;</span>  <span class="c1"># symbolic operators</span>
+        <span class="sa">r</span><span class="s1">&#39;)\s*&#39;</span>  <span class="c1"># optional whitespace to discard</span>
     <span class="p">)</span>
     <span class="n">elms</span> <span class="o">=</span> <span class="n">TOKEN_SPLIT_RE</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">elms</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
 
-        <span class="k">if</span> <span class="s2">"."</span> <span class="ow">in</span> <span class="n">elms</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
-            <span class="n">coms</span> <span class="o">=</span> <span class="n">elms</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;.&quot;</span> <span class="ow">in</span> <span class="n">elms</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="n">coms</span> <span class="o">=</span> <span class="n">elms</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)</span>
             <span class="n">element</span> <span class="o">=</span> <span class="n">coms</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
             <span class="n">coms</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
             <span class="n">element_args</span> <span class="o">=</span> <span class="n">coms</span>
@@ -590,7 +590,7 @@
             <span class="n">filter_subject</span> <span class="o">=</span> <span class="n">FilterSubject</span><span class="p">(</span><span class="n">element</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">filter_subject</span> <span class="o">=</span> <span class="n">FilterSubject</span><span class="p">(</span><span class="s2">"idxobj"</span><span class="p">)</span>
+                <span class="n">filter_subject</span> <span class="o">=</span> <span class="n">FilterSubject</span><span class="p">(</span><span class="s2">&quot;idxobj&quot;</span><span class="p">)</span>
                 <span class="n">element_args</span> <span class="o">=</span> <span class="p">[</span><span class="n">element</span><span class="p">]</span>
             <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                 <span class="k">return</span> <span class="kc">None</span>
@@ -608,26 +608,26 @@
 <div class="viewcode-block" id="has_operators">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.has_operators">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">has_operators</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Check if there are operators and , or in the token</span>
 <span class="sd">    :param token: any token</span>
 <span class="sd">    :return: has operators?</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">words</span> <span class="o">=</span> <span class="n">token</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
-    <span class="k">return</span> <span class="s2">"and"</span> <span class="ow">in</span> <span class="n">words</span> <span class="ow">or</span> <span class="s2">"or"</span> <span class="ow">in</span> <span class="n">words</span></div>
+    <span class="k">return</span> <span class="s2">&quot;and&quot;</span> <span class="ow">in</span> <span class="n">words</span> <span class="ow">or</span> <span class="s2">&quot;or&quot;</span> <span class="ow">in</span> <span class="n">words</span></div>
 
 
 
 <div class="viewcode-block" id="parse_expression">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Filtering.html#VeraGridEngine.Utils.Filtering.filtering.parse_expression">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_expression</span><span class="p">(</span><span class="n">expression</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MasterFilter</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Parses the query expression</span>
 <span class="sd">    :param expression:</span>
 <span class="sd">    :return: MasterFilter</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">mst_flt</span> <span class="o">=</span> <span class="n">MasterFilter</span><span class="p">()</span>
-    <span class="n">master_tokens</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(?&lt;=\s)(and|or)(?=\s)'</span><span class="p">,</span> <span class="n">expression</span><span class="p">)</span>
+    <span class="n">master_tokens</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;(?&lt;=\s)(and|or)(?=\s)&#39;</span><span class="p">,</span> <span class="n">expression</span><span class="p">)</span>
 
     <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">master_tokens</span><span class="p">:</span>
 

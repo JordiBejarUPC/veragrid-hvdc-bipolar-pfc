@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -129,13 +129,13 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_trapezoidal_discrete_coefficients</span><span class="p">(</span><span class="n">poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                             <span class="n">residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                             <span class="n">time_step_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">complex</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Convert pole-residue filters to a trapezoidal companion realization.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert pole-residue filters to a trapezoidal companion realization.</span>
 
 <span class="sd">    The runtime stores history states with transfer beta / (z - alpha).</span>
 <span class="sd">    Trapezoidal integration also contributes an instantaneous input term;</span>
 <span class="sd">    return it separately so it enters the Norton conductance as well as the</span>
 <span class="sd">    propagation filter. Omitting this term would introduce a sample lag.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">denominator</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">time_step_s</span> <span class="o">*</span> <span class="n">poles_s</span>
     <span class="n">alpha</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">time_step_s</span> <span class="o">*</span> <span class="n">poles_s</span><span class="p">)</span> <span class="o">/</span> <span class="n">denominator</span>
     <span class="n">beta</span> <span class="o">=</span> <span class="n">time_step_s</span> <span class="o">*</span> <span class="n">residues</span> <span class="o">/</span> <span class="n">denominator</span><span class="o">**</span><span class="mi">2</span>
@@ -144,13 +144,13 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_delay_step_decomposition</span><span class="p">(</span><span class="n">tau_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">time_step_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Split one pure delay into an integer number of EMT steps and a residual part.</span>
 
 <span class="sd">    :param tau_s: Pure delay in seconds.</span>
 <span class="sd">    :param time_step_s: EMT time step in seconds.</span>
 <span class="sd">    :return: Tuple ``(delay_step_count, residual_delay_s)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">delay_step_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">tau_s</span><span class="p">)</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">time_step_s</span><span class="p">)))</span>
     <span class="n">residual_delay_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">tau_s</span> <span class="o">-</span> <span class="n">delay_step_count</span> <span class="o">*</span> <span class="n">time_step_s</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">delay_step_count</span><span class="p">,</span> <span class="n">residual_delay_s</span>
@@ -160,7 +160,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.build_jmarti_runtime_data">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_jmarti_runtime_data</span><span class="p">(</span><span class="n">fit_bundle</span><span class="p">:</span> <span class="n">JMartiFitBundle</span> <span class="o">|</span> <span class="n">JMartiRuntimeData</span><span class="p">,</span>
                               <span class="n">time_step_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRuntimeData</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Build a private timestep-specific record from declared continuous data.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build a private timestep-specific record from declared continuous data.</span>
 
 <span class="sd">    New records use trapezoidal coefficients. Data overrides retain their</span>
 <span class="sd">    physical coefficients when retimed; their declared method determines how</span>
@@ -172,7 +172,7 @@
 <span class="sd">    :param time_step_s: Positive finite target EMT timestep in seconds.</span>
 <span class="sd">    :return: New runtime data; the supplied source is never modified.</span>
 <span class="sd">    :raises ValueError: If mandatory source metadata is inconsistent or invalid.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">h</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">time_step_s</span><span class="p">)</span>
     <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_mode_count</span><span class="p">()</span>
     <span class="n">transform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_modal_transform</span><span class="p">()</span>
@@ -185,21 +185,21 @@
             <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_reference_frequency_hz</span><span class="p">())):</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI conversion requires finite positive timestep and aligned source dimensions"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI conversion requires finite positive timestep and aligned source dimensions&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fit_bundle</span><span class="p">,</span> <span class="n">JMartiFitBundle</span><span class="p">):</span>
         <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_yc_fits</span><span class="p">())</span> <span class="o">==</span> <span class="n">count</span>
                 <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_hres_fits</span><span class="p">())</span> <span class="o">==</span> <span class="n">count</span>
                 <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_mode_delays</span><span class="p">())</span> <span class="o">==</span> <span class="n">count</span><span class="p">):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI fit families have inconsistent cardinality"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI fit families have inconsistent cardinality&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="n">source_h</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_time_step_s</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fit_bundle</span><span class="p">,</span> <span class="n">JMartiRuntimeData</span><span class="p">)</span> <span class="k">else</span> <span class="n">h</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">source_h</span><span class="p">)</span> <span class="ow">and</span> <span class="n">source_h</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI declared runtime timestep is invalid"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI declared runtime timestep is invalid&quot;</span><span class="p">)</span>
     <span class="n">unit_roundoff</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">eps</span> <span class="o">/</span> <span class="mf">2.0</span>
     <span class="n">gamma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">128.0</span> <span class="o">*</span> <span class="n">unit_roundoff</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="mf">128.0</span> <span class="o">*</span> <span class="n">unit_roundoff</span><span class="p">)</span>
     <span class="n">underflow</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">128.0</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nextafter</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
@@ -221,7 +221,7 @@
             <span class="k">if</span> <span class="n">source</span><span class="o">.</span><span class="n">get_mode_index</span><span class="p">()</span> <span class="o">==</span> <span class="n">index</span><span class="p">:</span>
                 <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI runtime mode order contradicts its declared metadata"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI runtime mode order contradicts its declared metadata&quot;</span><span class="p">)</span>
             <span class="n">tau</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">get_tau_s</span><span class="p">()</span>
             <span class="n">poles_y</span><span class="p">,</span> <span class="n">residues_y</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">get_yc_poles_s</span><span class="p">(),</span> <span class="n">source</span><span class="o">.</span><span class="n">get_yc_residues</span><span class="p">()</span>
             <span class="n">poles_h</span><span class="p">,</span> <span class="n">residues_h</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">get_hres_poles_s</span><span class="p">(),</span> <span class="n">source</span><span class="o">.</span><span class="n">get_hres_residues</span><span class="p">()</span>
@@ -242,14 +242,14 @@
                     <span class="ow">and</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_mode_delays</span><span class="p">()[</span><span class="n">index</span><span class="p">]</span><span class="o">.</span><span class="n">get_mode_index</span><span class="p">()</span> <span class="o">==</span> <span class="n">index</span><span class="p">):</span>
                 <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI fit families are not aligned by mode"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI fit families are not aligned by mode&quot;</span><span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tau</span><span class="p">)</span> <span class="ow">and</span> <span class="n">tau</span> <span class="o">&gt;=</span> <span class="mf">0.0</span>
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">direct_y</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">direct_h</span><span class="p">)</span>
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">proportional_y</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">proportional_h</span><span class="p">)</span>
                 <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">proportional_y</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1.0e-14</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">proportional_h</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1.0e-14</span><span class="p">):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI delay/direct terms are invalid or proportional terms unsupported"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI delay/direct terms are invalid or proportional terms unsupported&quot;</span><span class="p">)</span>
         <span class="n">family_index</span><span class="p">:</span> <span class="nb">int</span>
         <span class="k">for</span> <span class="n">family_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
             <span class="n">poles</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">poles_y</span> <span class="k">if</span> <span class="n">family_index</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">poles_h</span>
@@ -258,7 +258,7 @@
                     <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">poles</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">residues</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
                 <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI continuous pole/residue family is invalid"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI continuous pole/residue family is invalid&quot;</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">get_yc_alpha</span><span class="p">()</span> <span class="k">if</span> <span class="n">family_index</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">source</span><span class="o">.</span><span class="n">get_hres_alpha</span><span class="p">()</span>
                 <span class="n">beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">get_yc_beta</span><span class="p">()</span> <span class="k">if</span> <span class="n">family_index</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">source</span><span class="o">.</span><span class="n">get_hres_beta</span><span class="p">()</span>
@@ -266,7 +266,7 @@
                         <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">alpha</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">beta</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI discrete family does not match continuous metadata"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI discrete family does not match continuous metadata&quot;</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_discretization</span><span class="p">()</span> <span class="o">==</span> <span class="n">JMartiDiscretization</span><span class="o">.</span><span class="n">Trapezoidal</span><span class="p">:</span>
                     <span class="n">expected_alpha</span><span class="p">,</span> <span class="n">expected_beta</span><span class="p">,</span> <span class="n">direct_increment</span> <span class="o">=</span> <span class="n">_build_trapezoidal_discrete_coefficients</span><span class="p">(</span>
                         <span class="n">poles</span><span class="p">,</span> <span class="n">residues</span><span class="p">,</span> <span class="n">source_h</span><span class="p">,</span>
@@ -280,7 +280,7 @@
                             <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">actual_component</span> <span class="o">-</span> <span class="n">expected_component</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">bound</span><span class="p">):</span>
                                 <span class="k">pass</span>
                             <span class="k">else</span><span class="p">:</span>
-                                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI trapezoidal coefficients contradict declared poles/residues"</span><span class="p">)</span>
+                                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI trapezoidal coefficients contradict declared poles/residues&quot;</span><span class="p">)</span>
                     <span class="c1"># Recover the continuous direct term before changing h.</span>
                     <span class="k">if</span> <span class="n">family_index</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                         <span class="n">direct_y</span> <span class="o">-=</span> <span class="n">direct_increment</span>
@@ -309,7 +309,7 @@
                         <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">a_bound</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span><span class="nb">abs</span><span class="p">(</span><span class="n">a_delta</span><span class="o">.</span><span class="n">real</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">a_delta</span><span class="o">.</span><span class="n">imag</span><span class="p">)))</span> <span class="o">&lt;=</span> <span class="n">a_bound</span><span class="p">):</span>
                             <span class="k">pass</span>
                         <span class="k">else</span><span class="p">:</span>
-                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI alpha contradicts declared continuous poles"</span><span class="p">)</span>
+                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI alpha contradicts declared continuous poles&quot;</span><span class="p">)</span>
                         <span class="n">beta_valid</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
                         <span class="n">spelling</span><span class="p">:</span> <span class="nb">int</span>
                         <span class="k">for</span> <span class="n">spelling</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
@@ -347,9 +347,9 @@
                         <span class="k">if</span> <span class="n">beta_valid</span><span class="p">:</span>
                             <span class="k">pass</span>
                         <span class="k">else</span><span class="p">:</span>
-                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI beta contradicts declared continuous poles/residues"</span><span class="p">)</span>
+                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI beta contradicts declared continuous poles/residues&quot;</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI runtime discretization is unsupported"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI runtime discretization is unsupported&quot;</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
         <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -360,7 +360,7 @@
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">source_lag_time</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">lag_source</span><span class="p">)</span> <span class="o">*</span> <span class="n">source_h</span>
             <span class="k">except</span> <span class="ne">OverflowError</span> <span class="k">as</span> <span class="n">conversion_error</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI declared delay count cannot be checked in finite arithmetic"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">conversion_error</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI declared delay count cannot be checked in finite arithmetic&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">conversion_error</span>
             <span class="n">source_reconstruction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">source_lag_time</span> <span class="o">+</span> <span class="n">residual_source</span>
             <span class="n">delay_bound</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">gamma</span> <span class="o">*</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">tau</span><span class="p">)</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">source_lag_time</span><span class="p">)</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">residual_source</span><span class="p">))</span> <span class="o">+</span> <span class="n">underflow</span>
             <span class="k">if</span> <span class="p">(</span><span class="n">lag_source</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">residual_source</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">source_lag_time</span><span class="p">)</span>
@@ -369,7 +369,7 @@
                     <span class="ow">and</span> <span class="o">-</span><span class="n">delay_bound</span> <span class="o">&lt;=</span> <span class="n">residual_source</span> <span class="o">&lt;=</span> <span class="n">source_h</span> <span class="o">+</span> <span class="n">delay_bound</span><span class="p">):</span>
                 <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI delay split contradicts declared continuous delay"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI delay split contradicts declared continuous delay&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
         <span class="n">lag</span><span class="p">:</span> <span class="nb">int</span>
@@ -378,7 +378,7 @@
         <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">target_delay_ratio</span><span class="p">):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI private delay/timestep ratio is not finite"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI private delay/timestep ratio is not finite&quot;</span><span class="p">)</span>
         <span class="n">lag</span><span class="p">,</span> <span class="n">residual</span> <span class="o">=</span> <span class="n">_build_delay_step_decomposition</span><span class="p">(</span><span class="n">tau</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
         <span class="n">lag_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">lag</span> <span class="o">*</span> <span class="n">h</span>
         <span class="n">reconstruction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">lag_time</span> <span class="o">+</span> <span class="n">residual</span>
@@ -387,7 +387,7 @@
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">reconstruction</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">split_bound</span><span class="p">)</span>
                 <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">tau</span> <span class="o">-</span> <span class="n">reconstruction</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">split_bound</span>
                 <span class="ow">and</span> <span class="o">-</span><span class="n">split_bound</span> <span class="o">&lt;=</span> <span class="n">residual</span> <span class="o">&lt;=</span> <span class="n">h</span> <span class="o">+</span> <span class="n">split_bound</span><span class="p">):</span>
-            <span class="c1"># Normalize only arithmetic endpoints to the existing sampler's</span>
+            <span class="c1"># Normalize only arithmetic endpoints to the existing sampler&#39;s</span>
             <span class="c1"># effective interpolation. Source tau and source h are untouched.</span>
             <span class="n">fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">residual</span> <span class="o">/</span> <span class="n">h</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">fraction</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">:</span>
@@ -396,7 +396,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">residual</span> <span class="o">=</span> <span class="n">fraction</span> <span class="o">*</span> <span class="n">h</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI private delay split cannot be represented consistently"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI private delay split cannot be represented consistently&quot;</span><span class="p">)</span>
         <span class="n">ay</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
         <span class="n">by</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
         <span class="n">ah</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -408,19 +408,19 @@
                 <span class="n">direct_y</span> <span class="o">+</span> <span class="n">direct_y_increment</span><span class="p">,</span> <span class="n">proportional_y</span><span class="p">,</span> <span class="n">poles_h</span><span class="p">,</span> <span class="n">residues_h</span><span class="p">,</span>
                 <span class="n">direct_h</span> <span class="o">+</span> <span class="n">direct_h_increment</span><span class="p">,</span> <span class="n">proportional_h</span><span class="p">,</span> <span class="n">ay</span><span class="p">,</span> <span class="n">by</span><span class="p">,</span> <span class="n">ah</span><span class="p">,</span> <span class="n">bh</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI private discrete coefficients are not finite"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI private discrete coefficients are not finite&quot;</span><span class="p">)</span>
     <span class="n">first_record</span><span class="p">:</span> <span class="n">JMartiModeRuntimeData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">records</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">first_record</span><span class="p">,</span> <span class="n">JMartiModeRuntimeData</span><span class="p">):</span>
         <span class="n">final_records</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">JMartiModeRuntimeData</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">first_record</span><span class="p">,))</span> <span class="o">*</span> <span class="n">count</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI private conversion did not produce its first modal record"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI private conversion did not produce its first modal record&quot;</span><span class="p">)</span>
     <span class="n">record</span><span class="p">:</span> <span class="n">JMartiModeRuntimeData</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
         <span class="n">record</span> <span class="o">=</span> <span class="n">records</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">JMartiModeRuntimeData</span><span class="p">):</span>
             <span class="n">final_records</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="n">record</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI private conversion did not produce every modal record"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI private conversion did not produce every modal record&quot;</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">JMartiRuntimeData</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_line_length_m</span><span class="p">(),</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_phase_labels</span><span class="p">(),</span>
         <span class="n">transform</span><span class="p">,</span> <span class="n">inverse</span><span class="p">,</span> <span class="n">fit_bundle</span><span class="o">.</span><span class="n">get_reference_frequency_hz</span><span class="p">(),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">final_records</span><span class="p">),</span>
         <span class="n">JMartiDiscretization</span><span class="o">.</span><span class="n">Trapezoidal</span><span class="p">)</span></div>
@@ -430,7 +430,7 @@
 <div class="viewcode-block" id="is_jmarti_phase_real_runtime_data">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.is_jmarti_phase_real_runtime_data">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">is_jmarti_phase_real_runtime_data</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">JMartiRuntimeData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Prove a sufficient exact real-convolution invariant in phase space.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Prove a sufficient exact real-convolution invariant in phase space.</span>
 
 <span class="sd">    A failed structural proof preserves general complex coordinates. An invalid</span>
 <span class="sd">    declared inverse cannot support either coordinate representation and fails</span>
@@ -440,7 +440,7 @@
 <span class="sd">    :param data: Fixed typed coefficients and declared modal basis.</span>
 <span class="sd">    :return: True only for an exactly recognized real phase convolution.</span>
 <span class="sd">    :raises ValueError: If the mandatory basis is invalid or unbounded.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get_mode_count</span><span class="p">()</span>
     <span class="n">transform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get_modal_transform</span><span class="p">()</span>
     <span class="n">inverse</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get_modal_transform_inv</span><span class="p">()</span>
@@ -448,7 +448,7 @@
             <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">transform</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">inverse</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI coupled modal basis dimensions or values are invalid"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI coupled modal basis dimensions or values are invalid&quot;</span><span class="p">)</span>
     <span class="n">u</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">eps</span> <span class="o">/</span> <span class="mf">2.0</span>
     <span class="n">operations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">64</span> <span class="o">*</span> <span class="n">count</span> <span class="o">+</span> <span class="mi">64</span>
     <span class="n">gamma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">operations</span> <span class="o">*</span> <span class="n">u</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">operations</span> <span class="o">*</span> <span class="n">u</span><span class="p">)</span>
@@ -461,7 +461,7 @@
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">residual</span> <span class="o">+</span> <span class="n">bound</span><span class="p">,</span> <span class="nb">ord</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI declared modal transform/inverse are inconsistent"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI declared modal transform/inverse are inconsistent&quot;</span><span class="p">)</span>
     <span class="n">all_real</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">transform</span><span class="o">.</span><span class="n">imag</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">inverse</span><span class="o">.</span><span class="n">imag</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">))</span>
     <span class="n">modes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">JMartiModeRuntimeData</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get_mode_data</span><span class="p">()</span>
     <span class="n">mode</span><span class="p">:</span> <span class="n">JMartiModeRuntimeData</span>
@@ -473,13 +473,13 @@
                 <span class="n">all_real</span> <span class="o">=</span> <span class="n">all_real</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">coefficients</span><span class="o">.</span><span class="n">imag</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">))</span>
                 <span class="n">maximum_order</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">maximum_order</span><span class="p">,</span> <span class="n">coefficients</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI coupled discrete coefficients are invalid"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI coupled discrete coefficients are invalid&quot;</span><span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span><span class="n">mode</span><span class="o">.</span><span class="n">get_yc_alpha</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">mode</span><span class="o">.</span><span class="n">get_yc_beta</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span>
                 <span class="ow">and</span> <span class="n">mode</span><span class="o">.</span><span class="n">get_hres_alpha</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">mode</span><span class="o">.</span><span class="n">get_hres_beta</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span>
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">mode</span><span class="o">.</span><span class="n">get_yc_constant_term</span><span class="p">())</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">mode</span><span class="o">.</span><span class="n">get_hres_constant_term</span><span class="p">())):</span>
             <span class="n">all_real</span> <span class="o">=</span> <span class="n">all_real</span> <span class="ow">and</span> <span class="n">mode</span><span class="o">.</span><span class="n">get_yc_constant_term</span><span class="p">()</span><span class="o">.</span><span class="n">imag</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">mode</span><span class="o">.</span><span class="n">get_hres_constant_term</span><span class="p">()</span><span class="o">.</span><span class="n">imag</span> <span class="o">==</span> <span class="mf">0.0</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI coupled filter families are not aligned"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI coupled filter families are not aligned&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">all_real</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">True</span>
     <span class="k">else</span><span class="p">:</span>
@@ -526,7 +526,7 @@
         <span class="k">return</span> <span class="kc">True</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
-    <span class="c1"># Otherwise a conjugate permutation of Tv's columns induces the same</span>
+    <span class="c1"># Otherwise a conjugate permutation of Tv&#39;s columns induces the same</span>
     <span class="c1"># permutation on the dual current map and on the rows of Tv^-1. Matching</span>
     <span class="c1"># conjugate filters therefore makes both sets of phase kernels real.</span>
     <span class="n">partners</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>

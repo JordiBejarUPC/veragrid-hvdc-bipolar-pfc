@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.governors.gast2a &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.governors.gast2a &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -124,6 +123,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Dynamic.var_factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">VarFactory</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.common.control_realization</span><span class="w"> </span><span class="kn">import</span> <span class="n">ControlRealization</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Var</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ResetOnRisingEdgeLogic</span><span class="p">,</span> <span class="n">delay</span><span class="p">,</span> <span class="n">reset</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sym</span>
 
 
@@ -172,7 +172,7 @@
             <span class="n">k6</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
             <span class="n">tc</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store constants in PSS/E Model Library order.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store constants in source record order.</span>
 
 <span class="sd">        :param w: Governor gain on turbine base.</span>
 <span class="sd">        :param x: Governor lead time in seconds.</span>
@@ -240,6 +240,29 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_gast2a_transport</span><span class="p">(</span><span class="n">control</span><span class="p">:</span> <span class="n">ControlRealization</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
+                      <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">initial</span><span class="p">:</span> <span class="n">Expr</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Delay a signal using accepted-step history, or bypass a zero delay.</span>
+
+<span class="sd">    :param control: Controller owning the signal and its procedural history.</span>
+<span class="sd">    :param name: Unique local identifier for this transport path.</span>
+<span class="sd">    :param source: Signal entering the transport delay.</span>
+<span class="sd">    :param duration: Delay in seconds.</span>
+<span class="sd">    :param initial: Initial steady signal value.</span>
+<span class="sd">    :return: Delayed signal expression.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">duration</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">source</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">source_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">algebraic</span><span class="p">(</span><span class="n">name</span> <span class="o">+</span> <span class="s1">&#39;Input&#39;</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">initial</span><span class="p">)</span>
+        <span class="n">duration_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">parameter</span><span class="p">(</span><span class="n">name</span> <span class="o">+</span> <span class="s1">&#39;Time&#39;</span><span class="p">,</span> <span class="n">duration</span><span class="p">)</span>
+        <span class="n">output</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span> <span class="o">+</span> <span class="s1">&#39;Output_&#39;</span> <span class="o">+</span> <span class="n">control</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">control</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">mode_dict</span><span class="p">[</span><span class="n">output</span><span class="p">]</span> <span class="o">=</span> <span class="n">initial</span>
+        <span class="n">control</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">init_eqs</span><span class="p">[</span><span class="n">output</span><span class="p">]</span> <span class="o">=</span> <span class="n">initial</span>
+        <span class="n">control</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">procedural_logic</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">delay</span><span class="p">(</span><span class="n">source_var</span><span class="p">,</span> <span class="n">duration_var</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">output</span>
+
+
 <div class="viewcode-block" id="build_gast2a_template">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.governors.html#VeraGridEngine.Templates.Rms.governors.gast2a.build_gast2a_template">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_gast2a_template</span><span class="p">(</span>
@@ -248,19 +271,27 @@
         <span class="n">parameters</span><span class="p">:</span> <span class="n">Gast2aParameters</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">initial_mechanical_power_pu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
         <span class="n">initial_speed_deviation_pu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">initial_power_input</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">sampled_transport_delays</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RmsModelTemplate</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build the 13-state GAST2A speed, fuel, temperature and turbine chain.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build the GAST2A speed, fuel, temperature and turbine chain.</span>
 
-<span class="sd">    The three PSS/E transport-delay blocks are realized as two equal first-order</span>
-<span class="sd">    stages each, matching the documented pair of delay states. This realization</span>
-<span class="sd">    remains a source approximation and must be compared with PSS/E before the</span>
-<span class="sd">    DYR binding is enabled.</span>
+<span class="sd">    The source transport-delay option uses accepted-step sampled signal history</span>
+<span class="sd">    and holds the last sample at or before the delayed time; it does not</span>
+<span class="sd">    interpolate between samples, so timing accuracy depends on the solver step.</span>
+<span class="sd">    The default catalogue realization uses two first-order lag stages per delay.</span>
+<span class="sd">    Temperature-control takeover is applied on the</span>
+<span class="sd">    first accepted step after the error changes sign, without event localization.</span>
+<span class="sd">    With a symbolic shaft-power input, the host must verify fuel-flow, governor</span>
+<span class="sd">    limits and the temperature equilibrium after resolving the operating point.</span>
 
+<span class="sd">    :param sampled_transport_delays: Use sampled transport delays instead of the legacy lag approximation.</span>
 <span class="sd">    :param vf: Symbol factory owning the model equations.</span>
 <span class="sd">    :param name: Unique model instance name.</span>
 <span class="sd">    :param parameters: The 31 source constants; defaults form a test operating point.</span>
 <span class="sd">    :param initial_mechanical_power_pu: Solved shaft power on turbine rating.</span>
 <span class="sd">    :param initial_speed_deviation_pu: Solved speed minus synchronous speed.</span>
+<span class="sd">    :param initial_power_input: Optional symbolic shaft power on turbine base.</span>
 <span class="sd">    :return: A two-input, one-output governor on turbine power base.</span>
 <span class="sd">    :raises ValueError: Source values or the requested equilibrium are infeasible.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
@@ -289,7 +320,9 @@
 
     <span class="c1"># The turbine f2 relation uniquely determines steady fuel when BF2 is nonzero.</span>
     <span class="n">absolute_speed</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">+</span> <span class="n">initial_speed_deviation_pu</span>
-    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">bf2</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">bf2</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">initial_power_input</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Symbolic GAST2A initialization requires nonzero BF2&#39;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">p</span><span class="o">.</span><span class="n">bf2</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span>
                 <span class="n">initial_mechanical_power_pu</span> <span class="o">/</span> <span class="n">absolute_speed</span><span class="p">,</span>
                 <span class="n">p</span><span class="o">.</span><span class="n">af2</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">cf2</span> <span class="o">*</span> <span class="n">initial_speed_deviation_pu</span><span class="p">,</span>
@@ -302,7 +335,7 @@
             <span class="n">p</span><span class="o">.</span><span class="n">af2</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">cf2</span> <span class="o">*</span> <span class="n">initial_speed_deviation_pu</span>
             <span class="o">-</span> <span class="n">initial_mechanical_power_pu</span> <span class="o">/</span> <span class="n">absolute_speed</span>
         <span class="p">)</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">bf2</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">)</span> <span class="ow">or</span> <span class="n">initial_fuel_flow</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">initial_power_input</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">)</span> <span class="ow">or</span> <span class="n">initial_fuel_flow</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;GAST2A requested power implies an invalid steady fuel flow&#39;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
@@ -311,7 +344,7 @@
     <span class="n">initial_governor_output</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">initial_fuel_flow</span> <span class="o">*</span> <span class="n">p</span><span class="o">.</span><span class="n">c</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">a</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">k6</span> <span class="o">+</span> <span class="n">p</span><span class="o">.</span><span class="n">kf</span> <span class="o">*</span> <span class="n">initial_fuel_flow</span>
     <span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k3</span> <span class="o">*</span> <span class="n">absolute_speed</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">minimum</span> <span class="o">&lt;=</span> <span class="n">initial_governor_output</span> <span class="o">&lt;=</span> <span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">initial_power_input</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">minimum</span> <span class="o">&lt;=</span> <span class="n">initial_governor_output</span> <span class="o">&lt;=</span> <span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;GAST2A shaft power is outside the source governor limits&#39;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
@@ -322,24 +355,41 @@
         <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">bf1</span> <span class="o">*</span> <span class="n">initial_speed_deviation_pu</span>
     <span class="p">)</span>
     <span class="n">initial_temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k4</span> <span class="o">+</span> <span class="n">p</span><span class="o">.</span><span class="n">k5</span><span class="p">)</span> <span class="o">*</span> <span class="n">initial_f1</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">initial_temperature</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">tc</span><span class="p">,</span> <span class="n">rel_tol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">abs_tol</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">initial_power_input</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">initial_temperature</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">tc</span><span class="p">,</span> <span class="n">rel_tol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">abs_tol</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;GAST2A initial turbine temperature must match TC&#39;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
     <span class="n">control</span><span class="p">:</span> <span class="n">ControlRealization</span> <span class="o">=</span> <span class="n">ControlRealization</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
     <span class="n">speed</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">input</span><span class="p">(</span><span class="s1">&#39;SpeedDeviationPu&#39;</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_speed_deviation_pu</span><span class="p">))</span>
+    <span class="n">initial_power</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_mechanical_power_pu</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">initial_power_input</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">control</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">in_vars</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">initial_power_input</span><span class="p">)</span>
+        <span class="n">control</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">init_eqs</span><span class="p">[</span><span class="n">initial_power_input</span><span class="p">]</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_mechanical_power_pu</span><span class="p">)</span>
+        <span class="n">initial_power</span> <span class="o">=</span> <span class="n">initial_power_input</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="n">fuel_initial</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">((</span><span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">af2</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">cf2</span> <span class="o">*</span> <span class="n">initial_speed_deviation_pu</span><span class="p">)</span>
+                           <span class="o">-</span> <span class="n">initial_power</span> <span class="o">/</span> <span class="n">Const</span><span class="p">(</span><span class="n">absolute_speed</span><span class="p">))</span> <span class="o">/</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">bf2</span><span class="p">)</span>
+                          <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">bf2</span> <span class="o">!=</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">))</span>
+    <span class="n">governor_initial</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">((</span><span class="n">fuel_initial</span> <span class="o">*</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">c</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">a</span> <span class="o">+</span> <span class="n">p</span><span class="o">.</span><span class="n">kf</span><span class="p">)</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k6</span><span class="p">))</span>
+                              <span class="o">/</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k3</span> <span class="o">*</span> <span class="n">absolute_speed</span><span class="p">))</span>
+    <span class="n">f1_initial</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tr</span> <span class="o">-</span> <span class="n">p</span><span class="o">.</span><span class="n">bf1</span> <span class="o">*</span> <span class="n">initial_speed_deviation_pu</span><span class="p">)</span>
+                        <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">af1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">fuel_initial</span><span class="p">))</span>
+    <span class="n">temperature_initial</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k4</span> <span class="o">+</span> <span class="n">p</span><span class="o">.</span><span class="n">k5</span><span class="p">)</span> <span class="o">*</span> <span class="n">f1_initial</span>
     <span class="n">reference_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">initial_speed_deviation_pu</span>
         <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">z</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">initial_speed_deviation_pu</span> <span class="o">+</span> <span class="n">initial_governor_output</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">w</span>
     <span class="p">)</span>
     <span class="n">reference</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">input</span><span class="p">(</span><span class="s1">&#39;GovernorReferencePu&#39;</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">reference_value</span><span class="p">))</span>
+    <span class="n">control</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">init_eqs</span><span class="p">[</span><span class="n">reference</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="n">initial_speed_deviation_pu</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">z</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span>
+                                        <span class="n">Const</span><span class="p">(</span><span class="n">initial_speed_deviation_pu</span><span class="p">)</span> <span class="o">+</span> <span class="n">governor_initial</span> <span class="o">/</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">w</span><span class="p">))</span>
     <span class="n">governor_error</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">reference</span> <span class="o">-</span> <span class="n">speed</span>
     <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">z</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">governor_integrator</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;GAST2AGovernorIntegralPu_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
         <span class="n">control</span><span class="o">.</span><span class="n">differential</span><span class="p">(</span>
             <span class="n">governor_integrator</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">w</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">y</span> <span class="o">*</span> <span class="n">governor_error</span><span class="p">,</span>
-            <span class="n">Const</span><span class="p">(</span><span class="n">initial_governor_output</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">minimum</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">),</span>
+            <span class="n">governor_initial</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">minimum</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="n">governor_output</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">algebraic</span><span class="p">(</span>
             <span class="s1">&#39;SpeedGovernorPu&#39;</span><span class="p">,</span>
@@ -347,13 +397,13 @@
                 <span class="n">governor_integrator</span> <span class="o">+</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">w</span> <span class="o">*</span> <span class="n">p</span><span class="o">.</span><span class="n">x</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">)</span> <span class="o">*</span> <span class="n">governor_error</span><span class="p">,</span>
                 <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">minimum</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">),</span>
             <span class="p">),</span>
-            <span class="n">Const</span><span class="p">(</span><span class="n">initial_governor_output</span><span class="p">),</span>
+            <span class="n">governor_initial</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">governor_output</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">bounded_lead_lag</span><span class="p">(</span>
             <span class="s1">&#39;SpeedGovernorPu&#39;</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">w</span><span class="p">)</span> <span class="o">*</span> <span class="n">governor_error</span><span class="p">,</span>
             <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">y</span><span class="p">,</span>
-            <span class="n">Const</span><span class="p">(</span><span class="n">initial_governor_output</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">minimum</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">),</span>
+            <span class="n">governor_initial</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">minimum</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">),</span>
         <span class="p">)</span>
 
     <span class="c1"># Temperature control is a feedback override, so declare its memory before</span>
@@ -363,28 +413,42 @@
     <span class="n">temperature_error</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tc</span><span class="p">)</span> <span class="o">-</span> <span class="n">thermocouple</span>
     <span class="n">control</span><span class="o">.</span><span class="n">differential</span><span class="p">(</span>
         <span class="n">temperature_integrator</span><span class="p">,</span> <span class="n">temperature_error</span> <span class="o">/</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">taut</span><span class="p">),</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_governor_output</span><span class="p">),</span>
+        <span class="n">governor_initial</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1"># On a falling temperature error, align the PI output with the speed</span>
+    <span class="c1"># governor before temperature control takes over the low-value selector.</span>
+    <span class="n">takeover</span><span class="p">:</span> <span class="n">ResetOnRisingEdgeLogic</span> <span class="o">=</span> <span class="n">reset</span><span class="p">(</span>
+        <span class="n">temperature_integrator</span><span class="p">,</span> <span class="n">temperature_error</span> <span class="o">&lt;</span> <span class="n">Const</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span>
+        <span class="n">governor_output</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t5</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">taut</span><span class="p">)</span> <span class="o">*</span> <span class="n">temperature_error</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="s1">&#39;TemperatureTakeover_&#39;</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">takeover</span><span class="o">.</span><span class="n">accepted_boundary_only</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">control</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">procedural_logic</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">takeover</span><span class="p">)</span>
     <span class="n">temperature_command</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">min</span><span class="p">(</span>
         <span class="n">temperature_integrator</span> <span class="o">+</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t5</span> <span class="o">/</span> <span class="n">p</span><span class="o">.</span><span class="n">taut</span><span class="p">)</span> <span class="o">*</span> <span class="n">temperature_error</span><span class="p">,</span>
         <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">maximum</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="n">selected_control</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">algebraic</span><span class="p">(</span>
         <span class="s1">&#39;SelectedFuelControlPu&#39;</span><span class="p">,</span> <span class="n">sym</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">governor_output</span><span class="p">,</span> <span class="n">temperature_command</span><span class="p">),</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_governor_output</span><span class="p">),</span>
+        <span class="n">governor_initial</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="c1"># GAST2A uses two cascaded lag states for each of its documented delay pairs.</span>
-    <span class="n">fuel_control_delay_1</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
-        <span class="s1">&#39;FuelControlDelay1Pu&#39;</span><span class="p">,</span>
-        <span class="n">selected_control</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">speed</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_governor_output</span> <span class="o">*</span> <span class="n">absolute_speed</span><span class="p">),</span>
-    <span class="p">)</span>
-    <span class="n">fuel_control_delay_2</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
-        <span class="s1">&#39;FuelControlDelay2Pu&#39;</span><span class="p">,</span> <span class="n">fuel_control_delay_1</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_governor_output</span> <span class="o">*</span> <span class="n">absolute_speed</span><span class="p">),</span>
-    <span class="p">)</span>
+    <span class="c1"># Keep the legacy catalogue realization while DYR uses transport history.</span>
+    <span class="n">fuel_control_delay_2</span><span class="p">:</span> <span class="n">Expr</span>
+    <span class="k">if</span> <span class="n">sampled_transport_delays</span><span class="p">:</span>
+        <span class="n">fuel_control_delay_2</span> <span class="o">=</span> <span class="n">_gast2a_transport</span><span class="p">(</span>
+            <span class="n">control</span><span class="p">,</span> <span class="s1">&#39;FuelControlDelay&#39;</span><span class="p">,</span> <span class="n">selected_control</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">speed</span><span class="p">),</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">governor_initial</span> <span class="o">*</span> <span class="n">Const</span><span class="p">(</span><span class="n">absolute_speed</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">fuel_control_delay_1</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
+            <span class="s1">&#39;FuelControlDelay1Pu&#39;</span><span class="p">,</span>
+            <span class="n">selected_control</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">speed</span><span class="p">),</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
+            <span class="n">governor_initial</span> <span class="o">*</span> <span class="n">Const</span><span class="p">(</span><span class="n">absolute_speed</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">fuel_control_delay_2</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
+            <span class="s1">&#39;FuelControlDelay2Pu&#39;</span><span class="p">,</span> <span class="n">fuel_control_delay_1</span><span class="p">,</span>
+            <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
+            <span class="n">governor_initial</span> <span class="o">*</span> <span class="n">Const</span><span class="p">(</span><span class="n">absolute_speed</span><span class="p">),</span>
+        <span class="p">)</span>
     <span class="n">valve_input</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k3</span><span class="p">)</span> <span class="o">*</span> <span class="n">fuel_control_delay_2</span> <span class="o">+</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k6</span><span class="p">)</span>
     <span class="n">fuel_flow</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;FuelFlowPu_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
     <span class="n">valve_input</span> <span class="o">=</span> <span class="n">valve_input</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">kf</span><span class="p">)</span> <span class="o">*</span> <span class="n">fuel_flow</span>
@@ -392,25 +456,29 @@
     <span class="n">control</span><span class="o">.</span><span class="n">differential</span><span class="p">(</span>
         <span class="n">valve_positioner</span><span class="p">,</span>
         <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">a</span><span class="p">)</span> <span class="o">*</span> <span class="n">valve_input</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">c</span><span class="p">)</span> <span class="o">*</span> <span class="n">valve_positioner</span><span class="p">)</span> <span class="o">/</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">b</span><span class="p">),</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">),</span>
+        <span class="n">fuel_initial</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
         <span class="s1">&#39;FuelFlowPu&#39;</span><span class="p">,</span> <span class="n">valve_positioner</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tauf</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">tauf</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">),</span> <span class="n">output</span><span class="o">=</span><span class="n">fuel_flow</span><span class="p">,</span>
+        <span class="n">fuel_initial</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">fuel_flow</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="n">combustor_delay_1</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
-        <span class="s1">&#39;CombustorDelay1Pu&#39;</span><span class="p">,</span> <span class="n">fuel_flow</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">),</span>
-    <span class="p">)</span>
-    <span class="n">combustor_delay_2</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
-        <span class="s1">&#39;CombustorDelay2Pu&#39;</span><span class="p">,</span> <span class="n">combustor_delay_1</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">),</span>
-    <span class="p">)</span>
+    <span class="n">combustor_delay_2</span><span class="p">:</span> <span class="n">Expr</span>
+    <span class="k">if</span> <span class="n">sampled_transport_delays</span><span class="p">:</span>
+        <span class="n">combustor_delay_2</span> <span class="o">=</span> <span class="n">_gast2a_transport</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="s1">&#39;CombustorDelay&#39;</span><span class="p">,</span> <span class="n">fuel_flow</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">ecr</span><span class="p">,</span> <span class="n">fuel_initial</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">combustor_delay_1</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
+            <span class="s1">&#39;CombustorDelay1Pu&#39;</span><span class="p">,</span> <span class="n">fuel_flow</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
+            <span class="n">fuel_initial</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">combustor_delay_2</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
+            <span class="s1">&#39;CombustorDelay2Pu&#39;</span><span class="p">,</span> <span class="n">combustor_delay_1</span><span class="p">,</span>
+            <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">ecr</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
+            <span class="n">fuel_initial</span><span class="p">,</span>
+        <span class="p">)</span>
     <span class="n">turbine_fuel</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
         <span class="s1">&#39;TurbineDynamicsFuelPu&#39;</span><span class="p">,</span> <span class="n">combustor_delay_2</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tcd</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">tcd</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">),</span>
+        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tcd</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">tcd</span><span class="p">,</span> <span class="n">fuel_initial</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">turbine_power_function</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">af2</span><span class="p">)</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">bf2</span><span class="p">)</span> <span class="o">*</span> <span class="n">turbine_fuel</span>
@@ -418,39 +486,47 @@
     <span class="p">)</span>
     <span class="n">turbine_output</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">algebraic</span><span class="p">(</span>
         <span class="s1">&#39;TurbinePowerFunctionPu&#39;</span><span class="p">,</span> <span class="n">turbine_power_function</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_mechanical_power_pu</span> <span class="o">/</span> <span class="n">absolute_speed</span><span class="p">),</span>
+        <span class="n">initial_power</span> <span class="o">/</span> <span class="n">Const</span><span class="p">(</span><span class="n">absolute_speed</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="n">mechanical_power</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">algebraic</span><span class="p">(</span>
         <span class="s1">&#39;MechanicalPowerPu&#39;</span><span class="p">,</span> <span class="n">turbine_output</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">speed</span><span class="p">),</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_mechanical_power_pu</span><span class="p">),</span>
+        <span class="n">initial_power</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="n">exhaust_delay_1</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
-        <span class="s1">&#39;TurbineExhaustDelay1Pu&#39;</span><span class="p">,</span> <span class="n">combustor_delay_2</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">),</span>
-    <span class="p">)</span>
-    <span class="n">exhaust_delay_2</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
-        <span class="s1">&#39;TurbineExhaustDelay2Pu&#39;</span><span class="p">,</span> <span class="n">exhaust_delay_1</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_fuel_flow</span><span class="p">),</span>
-    <span class="p">)</span>
+    <span class="n">turbine_temperature_expr</span><span class="p">:</span> <span class="n">Expr</span>
+    <span class="k">if</span> <span class="n">sampled_transport_delays</span><span class="p">:</span>
+        <span class="n">undelayed_temperature</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tr</span><span class="p">)</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">af1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">combustor_delay_2</span><span class="p">)</span>
+                                       <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">bf1</span><span class="p">)</span> <span class="o">*</span> <span class="n">speed</span><span class="p">)</span>
+        <span class="n">turbine_temperature_expr</span> <span class="o">=</span> <span class="n">_gast2a_transport</span><span class="p">(</span>
+            <span class="n">control</span><span class="p">,</span> <span class="s1">&#39;TurbineExhaustDelay&#39;</span><span class="p">,</span> <span class="n">undelayed_temperature</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">etd</span><span class="p">,</span> <span class="n">f1_initial</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">exhaust_delay_1</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
+            <span class="s1">&#39;TurbineExhaustDelay1Pu&#39;</span><span class="p">,</span> <span class="n">combustor_delay_2</span><span class="p">,</span>
+            <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">fuel_initial</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">exhaust_delay_2</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
+            <span class="s1">&#39;TurbineExhaustDelay2Pu&#39;</span><span class="p">,</span> <span class="n">exhaust_delay_1</span><span class="p">,</span>
+            <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">etd</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">fuel_initial</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">turbine_temperature_expr</span> <span class="o">=</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tr</span><span class="p">)</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">af1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">exhaust_delay_2</span><span class="p">)</span>
+                                    <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">bf1</span><span class="p">)</span> <span class="o">*</span> <span class="n">speed</span><span class="p">)</span>
     <span class="n">turbine_temperature</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">algebraic</span><span class="p">(</span>
         <span class="s1">&#39;TurbineTemperature&#39;</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">tr</span><span class="p">)</span> <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">af1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Const</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">exhaust_delay_2</span><span class="p">)</span>
-        <span class="o">-</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">bf1</span><span class="p">)</span> <span class="o">*</span> <span class="n">speed</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_f1</span><span class="p">),</span>
+        <span class="n">turbine_temperature_expr</span><span class="p">,</span>
+        <span class="n">f1_initial</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">radiation_memory</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
         <span class="s1">&#39;RadiationShieldMemory&#39;</span><span class="p">,</span> <span class="n">turbine_temperature</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t3</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t3</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_f1</span><span class="p">),</span>
+        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t3</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t3</span><span class="p">,</span> <span class="n">f1_initial</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">radiation_temperature</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">algebraic</span><span class="p">(</span>
         <span class="s1">&#39;RadiationShieldTemperature&#39;</span><span class="p">,</span>
         <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k4</span><span class="p">)</span> <span class="o">*</span> <span class="n">turbine_temperature</span> <span class="o">+</span> <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">k5</span><span class="p">)</span> <span class="o">*</span> <span class="n">radiation_memory</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">initial_temperature</span><span class="p">),</span>
+        <span class="n">temperature_initial</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">control</span><span class="o">.</span><span class="n">lag</span><span class="p">(</span>
         <span class="s1">&#39;ThermocoupleTemperature&#39;</span><span class="p">,</span> <span class="n">radiation_temperature</span><span class="p">,</span>
-        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t4</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t4</span><span class="p">,</span> <span class="n">Const</span><span class="p">(</span><span class="n">initial_temperature</span><span class="p">),</span> <span class="n">output</span><span class="o">=</span><span class="n">thermocouple</span><span class="p">,</span>
+        <span class="n">Const</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">t4</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">t4</span><span class="p">,</span> <span class="n">temperature_initial</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">thermocouple</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">control</span><span class="o">.</span><span class="n">finish</span><span class="p">(</span>
         <span class="p">(</span><span class="n">mechanical_power</span><span class="p">,),</span>

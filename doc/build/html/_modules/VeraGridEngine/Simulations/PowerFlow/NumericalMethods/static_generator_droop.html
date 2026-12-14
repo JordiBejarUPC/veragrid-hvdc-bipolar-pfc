@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -126,16 +126,16 @@
 <div class="viewcode-block" id="StaticGeneratorDroop">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop.StaticGeneratorDroop">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">StaticGeneratorDroop</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Evaluate existing Q-V laws for static/synchronous generators and shunts."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Evaluate existing Q-V laws for static/synchronous generators and shunts.&quot;&quot;&quot;</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'idx'</span><span class="p">,</span> <span class="s1">'shunt_idx'</span><span class="p">,</span> <span class="s1">'generator_idx'</span><span class="p">,</span> <span class="s1">'generator_data'</span><span class="p">,</span> <span class="s1">'bus_idx'</span><span class="p">,</span> <span class="s1">'reference'</span><span class="p">,</span>
-                 <span class="s1">'snom'</span><span class="p">,</span> <span class="s1">'droop'</span><span class="p">,</span> <span class="s1">'vset'</span><span class="p">,</span> <span class="s1">'vmin'</span><span class="p">,</span> <span class="s1">'vmax'</span><span class="p">,</span> <span class="s1">'sbase'</span><span class="p">,</span> <span class="s1">'nbus'</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;idx&#39;</span><span class="p">,</span> <span class="s1">&#39;shunt_idx&#39;</span><span class="p">,</span> <span class="s1">&#39;generator_idx&#39;</span><span class="p">,</span> <span class="s1">&#39;generator_data&#39;</span><span class="p">,</span> <span class="s1">&#39;bus_idx&#39;</span><span class="p">,</span> <span class="s1">&#39;reference&#39;</span><span class="p">,</span>
+                 <span class="s1">&#39;snom&#39;</span><span class="p">,</span> <span class="s1">&#39;droop&#39;</span><span class="p">,</span> <span class="s1">&#39;vset&#39;</span><span class="p">,</span> <span class="s1">&#39;vmin&#39;</span><span class="p">,</span> <span class="s1">&#39;vmax&#39;</span><span class="p">,</span> <span class="s1">&#39;sbase&#39;</span><span class="p">,</span> <span class="s1">&#39;nbus&#39;</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nc</span><span class="p">:</span> <span class="n">NumericalCircuit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Select active droop devices without changing their fixed P/Q reference.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Select active droop devices without changing their fixed P/Q reference.</span>
 
 <span class="sd">        :param nc: Compiled circuit with static generators in load data.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">active</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">q_droop</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">idx</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="o">-</span><span class="n">nc</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">S</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">idx</span><span class="p">]</span> <span class="o">/</span> <span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
@@ -169,11 +169,11 @@
 <div class="viewcode-block" id="StaticGeneratorDroop.power">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop.StaticGeneratorDroop.power">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">power</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Evaluate the existing VSC curve with the AC injection sign.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Evaluate the existing VSC curve with the AC injection sign.</span>
 
 <span class="sd">        :param voltage: Terminal positive-sequence voltage of each selected device, pu.</span>
 <span class="sd">        :return: Total three-phase complex injection per device, system pu.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">power</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">k</span><span class="p">:</span> <span class="nb">int</span>
         <span class="n">offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">idx</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shunt_idx</span><span class="p">)</span>
@@ -195,12 +195,12 @@
 <div class="viewcode-block" id="StaticGeneratorDroop.delta_q_bus">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop.StaticGeneratorDroop.delta_q_bus">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">delta_q_bus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">include_generators</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Correct the fixed Q reference already present in balanced bus injections.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Correct the fixed Q reference already present in balanced bus injections.</span>
 
 <span class="sd">        :param voltage: Bus voltages in pu.</span>
 <span class="sd">        :param include_generators: Exclude generators when preparing the fixed non-generator result split.</span>
 <span class="sd">        :return: Additional injected Q per bus, system pu.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">result</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">)</span>
         <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">)</span> <span class="k">if</span> <span class="n">include_generators</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">idx</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shunt_idx</span><span class="p">)</span>
         <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[:</span><span class="n">count</span><span class="p">],</span>
@@ -211,11 +211,11 @@
 <div class="viewcode-block" id="StaticGeneratorDroop.dq_dvm_per_device">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop.StaticGeneratorDroop.dq_dvm_per_device">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">dq_dvm_per_device</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the injected Q sensitivity to each selected device's voltage magnitude.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the injected Q sensitivity to each selected device&#39;s voltage magnitude.</span>
 
 <span class="sd">        :param voltage: Voltage of each selected device in power() order, p.u.</span>
 <span class="sd">        :return: Reactive power sensitivity of each device in system p.u.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">vm</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">voltage</span><span class="p">)</span>
         <span class="n">offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">idx</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shunt_idx</span><span class="p">)</span>
         <span class="n">inside</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vmin</span> <span class="o">&lt;</span> <span class="n">vm</span><span class="p">[:</span><span class="n">offset</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">vm</span><span class="p">[:</span><span class="n">offset</span><span class="p">]</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">vmax</span><span class="p">)</span>
@@ -235,11 +235,11 @@
 <div class="viewcode-block" id="StaticGeneratorDroop.dq_dvm">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop.StaticGeneratorDroop.dq_dvm">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">dq_dvm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the injected droop Q derivative by bus voltage magnitude.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the injected droop Q derivative by bus voltage magnitude.</span>
 
 <span class="sd">        :param voltage: Bus voltages in pu.</span>
 <span class="sd">        :return: nbus x nbus diagonal matrix in system pu.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dq_dvm_per_device</span><span class="p">(</span><span class="n">voltage</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">])</span>
         <span class="k">return</span> <span class="n">scipy_to_mat</span><span class="p">(</span><span class="n">csc_matrix</span><span class="p">((</span><span class="n">values</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">)),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">)))</span></div>
 </div>

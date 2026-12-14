@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.hvdc.hvdc_rms_template &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.hvdc.hvdc_rms_template &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -142,7 +141,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nc</span><span class="p">:</span> <span class="n">NumericalCircuit</span><span class="p">,</span> <span class="n">hvdc</span><span class="p">:</span> <span class="n">HvdcLine</span><span class="p">,</span> <span class="n">hvdc_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;hvdc_rms_template&quot;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Create the RMS Template of an HVDC Line</span>
-<span class="sd">        </span>
+
 <span class="sd">        :param nc: NumericalCircuit with compiled data</span>
 <span class="sd">        :param hvdc: HVDC Line device</span>
 <span class="sd">        :param hvdc_idx: Index of the HVDC in nc.hvdc_data</span>
@@ -150,8 +149,8 @@
 <span class="sd">        :param name: Name of the RMS Model</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
-        
-        <span class="bp">self</span><span class="o">.</span><span class="n">tpe</span><span class="p">:</span> <span class="n">DeviceType</span> <span class="o">=</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">HVDCLineDevice</span> 
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">tpe</span><span class="p">:</span> <span class="n">DeviceType</span> <span class="o">=</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">HVDCLineDevice</span>
 
         <span class="k">if</span> <span class="n">hvdc</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
             <span class="c1"># Create algebraic variables for power flow</span>
@@ -159,14 +158,14 @@
             <span class="n">Pt</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;Pt&quot;</span><span class="p">)</span>
             <span class="n">Qf</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;Qf&quot;</span><span class="p">)</span>
             <span class="n">Qt</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s2">&quot;Qt&quot;</span><span class="p">)</span>
-            
+
             <span class="c1"># Get voltage magnitude references from connected buses</span>
             <span class="c1"># These are symbolic variables linked to bus voltages via .E()</span>
             <span class="n">Vmf</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Vmf&quot;</span><span class="p">)</span>
             <span class="n">Vaf</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Vaf&quot;</span><span class="p">)</span>
             <span class="n">Vmt</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Vmt&quot;</span><span class="p">)</span>
             <span class="n">Vat</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Vat&quot;</span><span class="p">)</span>
-            
+
             <span class="c1">#Parameters</span>
             <span class="n">Ti</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Ti&#39;</span><span class="p">)</span>  <span class="c1"># Time constant for control dynamics</span>
             <span class="n">Tr</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Tr&#39;</span><span class="p">)</span>  <span class="c1"># Time constant for control dynamics</span>
@@ -195,14 +194,14 @@
             <span class="n">ir_dc</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ir_dc&quot;</span><span class="p">)</span>  <span class="c1"># DC current variable</span>
             <span class="n">k</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.9995</span><span class="o">*</span><span class="mi">3</span><span class="o">/</span><span class="n">pi</span><span class="p">)</span><span class="o">*</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
             <span class="n">K_droop</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.05</span><span class="p">)</span>  <span class="c1"># Droop gain for frequency control</span>
-            
+
             <span class="n">x_r</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;m_f&quot;</span><span class="p">)</span>  <span class="c1"># Tap for from side (rectifier control)</span>
             <span class="n">x_i</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;m_t&quot;</span><span class="p">)</span>  <span class="c1"># Tap for to side (inverter control)</span>
             <span class="n">ii_dc</span> <span class="o">=</span> <span class="n">ir_dc</span>
-            <span class="n">m_f</span> <span class="o">=</span> <span class="n">x_r</span>  
-            <span class="n">m_t</span> <span class="o">=</span> <span class="n">x_i</span> 
+            <span class="n">m_f</span> <span class="o">=</span> <span class="n">x_r</span>
+            <span class="n">m_t</span> <span class="o">=</span> <span class="n">x_i</span>
 
-            <span class="n">r</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">])</span>  
+            <span class="n">r</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">])</span>
             <span class="n">vr_dc</span> <span class="o">=</span> <span class="n">k</span><span class="o">*</span><span class="n">m_f</span><span class="o">*</span><span class="n">Vmf</span><span class="o">*</span><span class="n">cos</span><span class="p">(</span><span class="n">phi_f</span><span class="p">)</span>
             <span class="n">vi_dc</span> <span class="o">=</span> <span class="n">k</span><span class="o">*</span><span class="n">m_t</span><span class="o">*</span><span class="n">Vmt</span><span class="o">*</span><span class="n">cos</span><span class="p">(</span><span class="n">phi_t</span><span class="p">)</span>
             <span class="n">P_loss</span> <span class="o">=</span> <span class="n">r</span><span class="o">*</span><span class="p">(</span><span class="n">Pf</span><span class="o">/</span><span class="n">Vmf</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
@@ -276,7 +275,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">initialize_hvdc_rms</span><span class="p">(</span><span class="n">hvdc</span><span class="p">:</span> <span class="n">HvdcLine</span><span class="p">,</span> <span class="n">hvdc_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">nc</span><span class="p">:</span> <span class="n">NumericalCircuit</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Initialize the RMS model for an HVDC Line</span>
-<span class="sd">    </span>
+
 <span class="sd">    :param hvdc: HVDC Line device</span>
 <span class="sd">    :param hvdc_idx: Index of the HVDC in nc.hvdc_data</span>
 <span class="sd">    :param vf: VarFactory</span>

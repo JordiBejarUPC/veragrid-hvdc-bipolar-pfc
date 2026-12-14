@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -125,15 +125,15 @@
 <div class="viewcode-block" id="ShuntDroop">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop.ShuntDroop">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ShuntDroop</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Q-V droop shunts: Q = Qdroop * (Vset - |Vc|), kept within [Bmin, Bmax] * |V|^2 at the shunt bus."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Q-V droop shunts: Q = Qdroop * (Vset - |Vc|), kept within [Bmin, Bmax] * |V|^2 at the shunt bus.&quot;&quot;&quot;</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'idx'</span><span class="p">,</span> <span class="s1">'bus_idx'</span><span class="p">,</span> <span class="s1">'control_bus_idx'</span><span class="p">,</span> <span class="s1">'slope'</span><span class="p">,</span> <span class="s1">'vset'</span><span class="p">,</span> <span class="s1">'bmin'</span><span class="p">,</span> <span class="s1">'bmax'</span><span class="p">,</span> <span class="s1">'nbus'</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;idx&#39;</span><span class="p">,</span> <span class="s1">&#39;bus_idx&#39;</span><span class="p">,</span> <span class="s1">&#39;control_bus_idx&#39;</span><span class="p">,</span> <span class="s1">&#39;slope&#39;</span><span class="p">,</span> <span class="s1">&#39;vset&#39;</span><span class="p">,</span> <span class="s1">&#39;bmin&#39;</span><span class="p">,</span> <span class="s1">&#39;bmax&#39;</span><span class="p">,</span> <span class="s1">&#39;nbus&#39;</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nc</span><span class="p">:</span> <span class="n">NumericalCircuit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Select the active ShuntControlMode.QVDroop shunts of a compiled circuit.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Select the active ShuntControlMode.QVDroop shunts of a compiled circuit.</span>
 
 <span class="sd">        :param nc: Compiled circuit</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span>
             <span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
             <span class="o">&amp;</span> <span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">control_mode_int</span> <span class="o">==</span> <span class="n">ShuntControlMode</span><span class="o">.</span><span class="n">QVDroop</span><span class="o">.</span><span class="n">idx</span><span class="p">())</span>
@@ -164,12 +164,12 @@
 <div class="viewcode-block" id="ShuntDroop.q_and_limits">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop.ShuntDroop.q_and_limits">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">q_and_limits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">squared_voltage</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">control_magnitude</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Evaluate the common shunt law and identify active susceptance limits.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Evaluate the common shunt law and identify active susceptance limits.</span>
 
 <span class="sd">        :param squared_voltage: Squared effective voltage across each shunt.</span>
 <span class="sd">        :param control_magnitude: Voltage magnitude measured by each controller.</span>
 <span class="sd">        :return: Injected reactive power and whether a susceptance limit is active.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">requested</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">slope</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vset</span> <span class="o">-</span> <span class="n">control_magnitude</span><span class="p">)</span>
         <span class="n">lower</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bmin</span> <span class="o">*</span> <span class="n">squared_voltage</span>
         <span class="n">upper</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bmax</span> <span class="o">*</span> <span class="n">squared_voltage</span>
@@ -179,11 +179,11 @@
 <div class="viewcode-block" id="ShuntDroop.q">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop.ShuntDroop.q">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">q</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Injected reactive power of each shunt.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Injected reactive power of each shunt.</span>
 
 <span class="sd">        :param voltage: Bus voltages in p.u.</span>
 <span class="sd">        :return: Injected Q per shunt, system p.u.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">vm</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">voltage</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">])</span>
         <span class="n">vc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">voltage</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">control_bus_idx</span><span class="p">])</span>
         <span class="n">values</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_and_limits</span><span class="p">(</span><span class="n">vm</span> <span class="o">*</span> <span class="n">vm</span><span class="p">,</span> <span class="n">vc</span><span class="p">)</span>
@@ -193,11 +193,11 @@
 <div class="viewcode-block" id="ShuntDroop.delta_q_bus">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop.ShuntDroop.delta_q_bus">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">delta_q_bus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Injected reactive power per bus; these shunts add nothing to the compiled admittances.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Injected reactive power per bus; these shunts add nothing to the compiled admittances.</span>
 
 <span class="sd">        :param voltage: Bus voltages in p.u.</span>
 <span class="sd">        :return: Injected Q per bus, system p.u.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">result</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">)</span>
         <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">q</span><span class="p">(</span><span class="n">voltage</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">result</span></div>
@@ -206,13 +206,13 @@
 <div class="viewcode-block" id="ShuntDroop.dq_dvm">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop.ShuntDroop.dq_dvm">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">dq_dvm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Derivative of the injected Q per bus with respect to the bus voltage modules.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Derivative of the injected Q per bus with respect to the bus voltage modules.</span>
 
 <span class="sd">        Inside the band Q follows the control voltage; on a limit it follows B * |V|^2 at the shunt bus.</span>
 
 <span class="sd">        :param voltage: Bus voltages in p.u.</span>
 <span class="sd">        :return: nbus x nbus matrix, rows are the injecting buses and columns the voltage modules</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">vm</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">voltage</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">])</span>
         <span class="n">vc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">voltage</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">control_bus_idx</span><span class="p">])</span>
         <span class="n">droop</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">slope</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vset</span> <span class="o">-</span> <span class="n">vc</span><span class="p">)</span>

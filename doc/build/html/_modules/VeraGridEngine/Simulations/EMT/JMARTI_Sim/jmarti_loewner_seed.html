@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -128,23 +128,23 @@
 <div class="viewcode-block" id="JMartiModeLoewnerSeed">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">JMartiModeLoewnerSeed</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Loewner-based order and pole seed for one scalar JMARTI modal target.</span>
 
 <span class="sd">    The class stores the reduced-order information that later feeds the Vector</span>
 <span class="sd">    Fitting stage. The seed is intentionally scalar per mode because the first</span>
 <span class="sd">    JMARTI implementation in VeraGrid fits each modal channel independently.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s1">'_mode_index'</span><span class="p">,</span>
-        <span class="s1">'_target_name'</span><span class="p">,</span>
-        <span class="s1">'_left_frequencies_hz'</span><span class="p">,</span>
-        <span class="s1">'_right_frequencies_hz'</span><span class="p">,</span>
-        <span class="s1">'_singular_values'</span><span class="p">,</span>
-        <span class="s1">'_estimated_order'</span><span class="p">,</span>
-        <span class="s1">'_initial_poles_s'</span><span class="p">,</span>
-        <span class="s1">'_truncation_ratio'</span><span class="p">,</span>
+        <span class="s1">&#39;_mode_index&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_target_name&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_left_frequencies_hz&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_right_frequencies_hz&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_singular_values&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_estimated_order&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_initial_poles_s&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_truncation_ratio&#39;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -156,7 +156,7 @@
                  <span class="n">estimated_order</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                  <span class="n">initial_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                  <span class="n">truncation_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Store one Loewner seed bundle for a scalar modal target.</span>
 
 <span class="sd">        :param mode_index: Modal channel index.</span>
@@ -168,7 +168,7 @@
 <span class="sd">        :param initial_poles_s: Initial poles in the continuous-time s-plane.</span>
 <span class="sd">        :param truncation_ratio: First discarded-to-leading singular-value ratio.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mode_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">mode_index</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_target_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">target_name</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_left_frequencies_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">left_frequencies_hz</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -181,88 +181,88 @@
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_mode_index">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_mode_index">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_mode_index</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the modal channel index.</span>
 
 <span class="sd">        :return: Modal channel index.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode_index</span></div>
 
 
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_target_name">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_target_name">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_target_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the scalar target name.</span>
 
 <span class="sd">        :return: Target name.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_target_name</span></div>
 
 
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_left_frequencies_hz">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_left_frequencies_hz">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_left_frequencies_hz</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the left frequency subset.</span>
 
 <span class="sd">        :return: Left sample frequencies in Hz.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_left_frequencies_hz</span></div>
 
 
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_right_frequencies_hz">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_right_frequencies_hz">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_right_frequencies_hz</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the right frequency subset.</span>
 
 <span class="sd">        :return: Right sample frequencies in Hz.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_right_frequencies_hz</span></div>
 
 
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_singular_values">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_singular_values">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_singular_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the singular values of the Loewner matrix.</span>
 
 <span class="sd">        :return: Singular-value vector.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_singular_values</span></div>
 
 
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_estimated_order">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_estimated_order">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_estimated_order</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the estimated reduced order.</span>
 
 <span class="sd">        :return: Reduced order.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_estimated_order</span></div>
 
 
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_initial_poles_s">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_initial_poles_s">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_initial_poles_s</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the initial continuous-time poles.</span>
 
 <span class="sd">        :return: Complex pole vector.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_initial_poles_s</span></div>
 
 
 <div class="viewcode-block" id="JMartiModeLoewnerSeed.get_truncation_ratio">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed.JMartiModeLoewnerSeed.get_truncation_ratio">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_truncation_ratio</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the first discarded-to-leading singular-value ratio.</span>
 
 <span class="sd">        :return: Truncation ratio.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_truncation_ratio</span></div>
 </div>
 
@@ -273,7 +273,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">build_jmarti_loewner_left_right_partition</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                               <span class="n">response_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                               <span class="n">minimum_frequency_samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Split one scalar frequency response into interleaved left and right subsets.</span>
 
 <span class="sd">    The Loewner framework requires two disjoint sampling sets. Interleaving the</span>
@@ -285,21 +285,21 @@
 <span class="sd">    :param minimum_frequency_samples: Minimum number of total samples required by the user options.</span>
 <span class="sd">    :return: Tuple ``(left_f_hz, right_f_hz, left_resp, right_resp)``.</span>
 <span class="sd">    :raises ValueError: If the sample vectors are too short or inconsistent.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">sample_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">frequency_hz</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
 
     <span class="c1"># Stage 1: validate that a non-trivial left/right partition is possible.</span>
     <span class="k">if</span> <span class="n">response_values</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="n">sample_count</span><span class="p">,):</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Loewner seed expects a one-dimensional scalar response vector"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Loewner seed expects a one-dimensional scalar response vector&quot;</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">sample_count</span> <span class="o">&gt;=</span> <span class="nb">int</span><span class="p">(</span><span class="n">minimum_frequency_samples</span><span class="p">):</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s2">"Loewner seed requires at least "</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">minimum_frequency_samples</span><span class="p">)</span><span class="si">}</span><span class="s2"> scalar frequency samples"</span>
+            <span class="s2">&quot;Loewner seed requires at least &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">minimum_frequency_samples</span><span class="p">)</span><span class="si">}</span><span class="s2"> scalar frequency samples&quot;</span>
         <span class="p">)</span>
 
     <span class="c1"># Stage 2: interleave samples so both subsets span the whole frequency band.</span>
@@ -311,7 +311,7 @@
     <span class="k">if</span> <span class="n">left_frequencies_hz</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">right_frequencies_hz</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Loewner seed requires at least two samples in both left and right subsets"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Loewner seed requires at least two samples in both left and right subsets&quot;</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">left_frequencies_hz</span><span class="p">,</span> <span class="n">right_frequencies_hz</span><span class="p">,</span> <span class="n">left_response</span><span class="p">,</span> <span class="n">right_response</span></div>
 
@@ -323,7 +323,7 @@
                                   <span class="n">right_frequencies_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                   <span class="n">left_response</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                   <span class="n">right_response</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the Loewner and shifted-Loewner matrices for one scalar response.</span>
 
 <span class="sd">    :param left_frequencies_hz: Left frequency subset in Hz.</span>
@@ -331,7 +331,7 @@
 <span class="sd">    :param left_response: Complex response samples on the left subset.</span>
 <span class="sd">    :param right_response: Complex response samples on the right subset.</span>
 <span class="sd">    :return: Tuple ``(L, Ls)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Stage 1: lift the frequency samples onto the continuous-time imaginary axis.</span>
     <span class="n">left_s_plane</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">left_frequencies_hz</span>
     <span class="n">right_s_plane</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">right_frequencies_hz</span>
@@ -351,14 +351,14 @@
                                        <span class="n">right_frequencies_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                        <span class="n">left_response</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                        <span class="n">right_response</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Express conjugate-mirrored interpolation in real coordinates.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Express conjugate-mirrored interpolation in real coordinates.</span>
 
 <span class="sd">    :param left_frequencies_hz: Independent positive left samples.</span>
 <span class="sd">    :param right_frequencies_hz: Independent positive right samples.</span>
 <span class="sd">    :param left_response: Positive-frequency left responses.</span>
 <span class="sd">    :param right_response: Positive-frequency right responses.</span>
 <span class="sd">    :return: Real Loewner pair, unitarily equivalent to the mirrored pencil.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">direct</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">direct_shifted</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">crossed</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -391,7 +391,7 @@
                                   <span class="n">relative_tolerance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                   <span class="n">maximum_order</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                                   <span class="n">forced_model_order</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Estimate one reduced order from Loewner singular values.</span>
 
 <span class="sd">    :param singular_values: Singular-value vector in descending order.</span>
@@ -399,7 +399,7 @@
 <span class="sd">    :param maximum_order: Optional maximum order clamp.</span>
 <span class="sd">    :param forced_model_order: Fixed user order. ``0`` means automatic.</span>
 <span class="sd">    :return: Tuple ``(estimated_order, truncation_ratio)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">singular_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">singular_values</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
     <span class="n">leading_value</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">order_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
@@ -409,7 +409,7 @@
     <span class="k">if</span> <span class="n">singular_count</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Loewner order estimation requires at least one singular value"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Loewner order estimation requires at least one singular value&quot;</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">forced_model_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">estimated_order</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">forced_model_order</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">maximum_order</span><span class="p">),</span> <span class="n">singular_count</span><span class="p">)</span>
@@ -452,14 +452,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">extract_jmarti_loewner_initial_poles</span><span class="p">(</span><span class="n">loewner_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                          <span class="n">shifted_loewner_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                          <span class="n">estimated_order</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Extract one set of continuous-time poles from the reduced Loewner pencil.</span>
 
 <span class="sd">    :param loewner_matrix: Loewner matrix.</span>
 <span class="sd">    :param shifted_loewner_matrix: Shifted Loewner matrix.</span>
 <span class="sd">    :param estimated_order: Reduced order used for projection.</span>
 <span class="sd">    :return: Complex initial pole vector.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">u_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">singular_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">vh_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -492,7 +492,7 @@
                                    <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                    <span class="n">real_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                    <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiModeLoewnerSeed</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build one Loewner seed bundle for a scalar JMARTI modal target.</span>
 
 <span class="sd">    :param frequency_hz: Strictly increasing frequency grid in Hz.</span>
@@ -505,7 +505,7 @@
 <span class="sd">    :param logger: Optional caller-owned log for rank-deficient real-pencil initialization.</span>
 <span class="sd">    :return: Loewner seed bundle; generic complex seeding remains the default.</span>
 <span class="sd">    :raises ValueError: If real seeding receives negative frequencies or invalid eigenpairs.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
     <span class="n">frequency_array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="n">response_array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">response_values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
@@ -529,7 +529,7 @@
         <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">frequency_array</span> <span class="o">&gt;=</span> <span class="mf">0.0</span><span class="p">):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI real Loewner seed requires nonnegative frequency samples"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI real Loewner seed requires nonnegative frequency samples&quot;</span><span class="p">)</span>
         <span class="n">loewner_matrix</span><span class="p">,</span> <span class="n">shifted_loewner_matrix</span> <span class="o">=</span> <span class="n">_build_jmarti_real_loewner_matrices</span><span class="p">(</span>
             <span class="n">left_frequencies_hz</span><span class="p">,</span> <span class="n">right_frequencies_hz</span><span class="p">,</span> <span class="n">left_response</span><span class="p">,</span> <span class="n">right_response</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -570,9 +570,9 @@
             <span class="n">initial_poles_s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="o">-</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span>
                 <span class="nb">float</span><span class="p">(</span><span class="n">positive_frequency_hz</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">positive_frequency_hz</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="n">estimated_order</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="s2">"JMARTI real Loewner seed uses frequency-grid starting poles"</span><span class="p">,</span>
-                    <span class="n">device</span><span class="o">=</span><span class="n">target_name</span><span class="p">,</span> <span class="n">device_class</span><span class="o">=</span><span class="s2">"JMARTI fitting"</span><span class="p">,</span> <span class="n">device_property</span><span class="o">=</span><span class="s2">"loewner_seed"</span><span class="p">,</span>
-                    <span class="n">value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"mode=</span><span class="si">{</span><span class="n">mode_index</span><span class="si">}</span><span class="s2">; order=</span><span class="si">{</span><span class="n">estimated_order</span><span class="si">}</span><span class="s2">; numerical_rank=</span><span class="si">{</span><span class="n">numerical_rank</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="s2">&quot;JMARTI real Loewner seed uses frequency-grid starting poles&quot;</span><span class="p">,</span>
+                    <span class="n">device</span><span class="o">=</span><span class="n">target_name</span><span class="p">,</span> <span class="n">device_class</span><span class="o">=</span><span class="s2">&quot;JMARTI fitting&quot;</span><span class="p">,</span> <span class="n">device_property</span><span class="o">=</span><span class="s2">&quot;loewner_seed&quot;</span><span class="p">,</span>
+                    <span class="n">value</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;mode=</span><span class="si">{</span><span class="n">mode_index</span><span class="si">}</span><span class="s2">; order=</span><span class="si">{</span><span class="n">estimated_order</span><span class="si">}</span><span class="s2">; numerical_rank=</span><span class="si">{</span><span class="n">numerical_rank</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
@@ -590,7 +590,7 @@
                         <span class="n">initial_poles_s</span><span class="p">[</span><span class="n">pole_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">pair_value</span><span class="o">.</span><span class="n">conjugate</span><span class="p">()</span>
                         <span class="n">pole_index</span> <span class="o">+=</span> <span class="mi">2</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI real Loewner pencil did not return adjacent conjugate poles"</span><span class="p">)</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI real Loewner pencil did not return adjacent conjugate poles&quot;</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">pole_index</span> <span class="o">+=</span> <span class="mi">1</span>
     <span class="k">else</span><span class="p">:</span>

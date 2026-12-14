@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.converters.vsc_gfl_new &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.converters.vsc_gfl_new &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -390,7 +389,7 @@
     <span class="n">Kp_pll</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.001</span><span class="p">)</span>      <span class="c1"># proportional gain</span>
     <span class="n">Ki_pll</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>      <span class="c1"># integral gain</span>
 
-    <span class="n">park_block</span><span class="p">,</span> <span class="n">v_dq</span><span class="p">,</span> <span class="n">aux_vars</span> <span class="o">=</span> <span class="n">park_transform_block</span><span class="p">(</span><span class="n">vfactory</span><span class="p">,</span> <span class="n">v_abc</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">multilinear</span><span class="o">=</span><span class="n">multilinear</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">name</span><span class="p">)</span> 
+    <span class="n">park_block</span><span class="p">,</span> <span class="n">v_dq</span><span class="p">,</span> <span class="n">aux_vars</span> <span class="o">=</span> <span class="n">park_transform_block</span><span class="p">(</span><span class="n">vfactory</span><span class="p">,</span> <span class="n">v_abc</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">multilinear</span><span class="o">=</span><span class="n">multilinear</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">name</span><span class="p">)</span>
     <span class="n">v_d</span><span class="p">,</span> <span class="n">v_q</span> <span class="o">=</span> <span class="n">v_dq</span>
     <span class="n">res_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">()</span>
 
@@ -418,8 +417,8 @@
 
 <div class="viewcode-block" id="build_gfl_converter_model">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.converters.html#VeraGridEngine.Templates.Rms.converters.vsc_gfl_new.build_gfl_converter_model">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">build_gfl_converter_model</span><span class="p">(</span><span class="n">vfactory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> 
-                              <span class="n">control1</span><span class="p">:</span> <span class="n">ConverterControlType</span> <span class="o">=</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Pac</span><span class="p">,</span> 
+<span class="k">def</span><span class="w"> </span><span class="nf">build_gfl_converter_model</span><span class="p">(</span><span class="n">vfactory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span>
+                              <span class="n">control1</span><span class="p">:</span> <span class="n">ConverterControlType</span> <span class="o">=</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Pac</span><span class="p">,</span>
                               <span class="n">control2</span><span class="p">:</span> <span class="n">ConverterControlType</span> <span class="o">=</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Qac</span><span class="p">,</span>
                               <span class="n">multilinear</span><span class="p">:</span><span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
@@ -438,8 +437,8 @@
 <span class="sd">        P, Q: Active and reactive power measurements</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># to connect variables put the same shared_reference and then we can remove outputs</span>
-    <span class="n">Vm</span>     <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>  
-    <span class="n">Va</span>     <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>  
+    <span class="n">Vm</span>     <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">Va</span>     <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
     <span class="n">v_dc</span>   <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>  <span class="c1"># DC voltage for DC voltage control mode</span>
     <span class="n">Pt_vsc</span> <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>  <span class="c1"># DC voltage for DC voltage control mode</span>
     <span class="n">Qt_vsc</span> <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>  <span class="c1"># DC voltage for DC voltage control mode</span>
@@ -448,7 +447,7 @@
     <span class="n">algebraic_vars</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">gfl_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">()</span>
     <span class="n">control_blocks</span> <span class="o">=</span> <span class="p">[]</span>
-    
+
     <span class="c1"># ==============================</span>
     <span class="c1"># Inputs and variables</span>
     <span class="c1"># ==============================</span>
@@ -471,25 +470,25 @@
     <span class="n">Ki_vdc</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Ki_vdc&#39;</span><span class="p">)</span>     <span class="c1"># integral gain for DC voltage control</span>
     <span class="n">Kp_vac</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Kp_vac&#39;</span><span class="p">)</span>     <span class="c1"># proportional gain for AC voltage control</span>
     <span class="n">Ki_vac</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Ki_vac&#39;</span><span class="p">)</span>     <span class="c1"># integral gain for AC voltage control</span>
-    <span class="n">R</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;R&#39;</span><span class="p">)</span> 
-    <span class="n">L</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;L&#39;</span><span class="p">)</span> 
+    <span class="n">R</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;R&#39;</span><span class="p">)</span>
+    <span class="n">L</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;L&#39;</span><span class="p">)</span>
 
     <span class="c1"># VARS</span>
     <span class="n">i_d</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;i_d&#39;</span><span class="p">)</span>
     <span class="n">i_q</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;i_q&#39;</span><span class="p">)</span>
     <span class="n">i_d_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;i_d_ref&#39;</span><span class="p">)</span>
     <span class="n">i_q_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;i_q_ref&#39;</span><span class="p">)</span>
-    
-    <span class="c1"># POWER LOOP </span>
+
+    <span class="c1"># POWER LOOP</span>
     <span class="n">P</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;P&#39;</span><span class="p">)</span>
-    <span class="n">Q</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Q&#39;</span><span class="p">)</span> 
-    <span class="n">P_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;P_ref&#39;</span><span class="p">)</span> 
-    <span class="n">Q_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Q_ref&#39;</span><span class="p">)</span> 
-    
+    <span class="n">Q</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Q&#39;</span><span class="p">)</span>
+    <span class="n">P_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;P_ref&#39;</span><span class="p">)</span>
+    <span class="n">Q_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Q_ref&#39;</span><span class="p">)</span>
+
     <span class="c1"># Voltage references for control modes</span>
     <span class="n">Vdc_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Vdc_ref&#39;</span><span class="p">)</span>
     <span class="n">Vm_ac_ref</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Vm_ac_ref&#39;</span><span class="p">)</span>
-    
+
     <span class="n">v_d_c</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;v_d_c&#39;</span><span class="p">)</span>
     <span class="n">v_q_c</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;v_q_c&#39;</span><span class="p">)</span>
 
@@ -518,7 +517,7 @@
     <span class="c1"># CONTROL 1: Active Power Axis (i_q_ref)</span>
     <span class="c1"># ==============================</span>
     <span class="c1"># Control1 maps to i_q_ref (q-axis current controls active power)</span>
-    
+
     <span class="k">if</span> <span class="n">control1</span> <span class="o">==</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Pac</span><span class="p">:</span>
         <span class="c1"># Active power control at AC side</span>
         <span class="n">control_block_1</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">tf_to_block</span><span class="p">(</span><span class="n">vfactory</span><span class="p">,</span>
@@ -529,7 +528,7 @@
             <span class="n">name</span><span class="o">=</span><span class="s1">&#39;Pac_ctrl&#39;</span>
         <span class="p">)</span>
         <span class="n">control_blocks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">control_block_1</span><span class="p">)</span>
-        
+
     <span class="k">elif</span> <span class="n">control1</span> <span class="o">==</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Pdc</span><span class="p">:</span>
         <span class="c1"># Active power control at DC side (Pdc ~ Pac in steady state)</span>
         <span class="c1"># For simplicity, we control Pac which is approximately Pdc</span>
@@ -541,7 +540,7 @@
             <span class="n">name</span><span class="o">=</span><span class="s1">&#39;Pdc_ctrl&#39;</span>
         <span class="p">)</span>
         <span class="n">control_blocks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">control_block_1</span><span class="p">)</span>
-        
+
     <span class="k">elif</span> <span class="n">control1</span> <span class="o">==</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Vm_dc</span><span class="p">:</span>
         <span class="c1"># DC voltage control - regulates v_dc to Vdc_ref</span>
         <span class="c1"># With current sign convention, more negative i_q_ref increases</span>
@@ -562,7 +561,7 @@
     <span class="c1"># CONTROL 2: Reactive Power Axis (i_d_ref)</span>
     <span class="c1"># ==============================</span>
     <span class="c1"># Control2 maps to i_d_ref (d-axis current controls reactive power)</span>
-    
+
     <span class="k">if</span> <span class="n">control2</span> <span class="o">==</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Qac</span><span class="p">:</span>
         <span class="c1"># Reactive power control</span>
         <span class="n">control_block_2</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">tf_to_block</span><span class="p">(</span><span class="n">vfactory</span><span class="p">,</span>
@@ -573,7 +572,7 @@
             <span class="n">name</span><span class="o">=</span><span class="s1">&#39;Qac_ctrl&#39;</span>
         <span class="p">)</span>
         <span class="n">control_blocks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">control_block_2</span><span class="p">)</span>
-        
+
     <span class="k">elif</span> <span class="n">control2</span> <span class="o">==</span> <span class="n">ConverterControlType</span><span class="o">.</span><span class="n">Vm_ac</span><span class="p">:</span>
         <span class="c1"># AC voltage magnitude control</span>
         <span class="c1"># Use v_q_g as the measured voltage magnitude in dq frame (vd ~ 0)</span>
@@ -595,7 +594,7 @@
     <span class="n">I_max</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">1.2</span><span class="p">)</span>
     <span class="n">operation</span> <span class="o">=</span> <span class="s1">&#39;normal&#39;</span>
     <span class="k">if</span> <span class="n">operation</span> <span class="o">==</span> <span class="s1">&#39;normal&#39;</span><span class="p">:</span>
-        <span class="n">id_max</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">sym</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">I_max</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="n">sym</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">i_q</span><span class="p">,</span> <span class="n">i_q_ref</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">1e-5</span><span class="p">)))</span>     
+        <span class="n">id_max</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">sym</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">I_max</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="n">sym</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">i_q</span><span class="p">,</span> <span class="n">i_q_ref</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">1e-5</span><span class="p">)))</span>
         <span class="n">i_d_ref_sat</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">hard_sat</span><span class="p">(</span><span class="n">i_d_ref</span><span class="p">,</span> <span class="o">-</span><span class="n">id_max</span><span class="p">,</span> <span class="n">id_max</span><span class="p">)</span>
         <span class="n">i_q_ref_sat</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">hard_sat</span><span class="p">(</span><span class="n">i_q_ref</span><span class="p">,</span> <span class="o">-</span><span class="n">I_max</span><span class="p">,</span> <span class="n">I_max</span><span class="p">)</span>
 
@@ -760,12 +759,12 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    VSC GFL (Grid Following) model</span>
 <span class="sd">    with from side the DC bus and to side the AC bus</span>
-<span class="sd">    </span>
+
 <span class="sd">    Args:</span>
 <span class="sd">        name: Model name</span>
 <span class="sd">        control1: First control mode (Pac, Pdc, or Vm_dc)</span>
 <span class="sd">        control2: Second control mode (Qac or Vm_ac)</span>
-<span class="sd">    </span>
+
 <span class="sd">    Supported control combinations:</span>
 <span class="sd">        - Pac + Qac: Active and reactive power control</span>
 <span class="sd">        - Pac + Vm_ac: Active power and AC voltage control</span>
@@ -794,7 +793,7 @@
     <span class="n">a0</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;a0&#39;</span><span class="p">)</span>
     <span class="n">a1</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;a1&#39;</span><span class="p">)</span>
     <span class="n">a2</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;a2&#39;</span><span class="p">)</span>
-    
+
     <span class="c1"># Build the converter model with specified control modes</span>
     <span class="n">gfl_block</span><span class="p">,</span> <span class="n">i_d</span><span class="p">,</span> <span class="n">i_q</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Q</span><span class="p">,</span> <span class="n">internals</span> <span class="o">=</span> <span class="n">build_gfl_converter_model</span><span class="p">(</span>
         <span class="n">vfactory</span> <span class="o">=</span> <span class="n">vfactory</span><span class="p">,</span>
@@ -809,7 +808,7 @@
         <span class="n">gt</span><span class="p">:</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.1</span><span class="p">),</span>
     <span class="p">}</span>
     <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span><span class="n">a0</span><span class="p">:</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span> <span class="n">a1</span><span class="p">:</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span> <span class="n">a2</span><span class="p">:</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)}</span>
-    
+
     <span class="n">Im</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">i_d</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">i_q</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">1e-11</span><span class="p">))</span>
     <span class="n">P_conv</span> <span class="o">=</span> <span class="n">internals</span><span class="p">[</span><span class="s2">&quot;v_q_c&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">i_q</span> <span class="o">+</span> <span class="n">internals</span><span class="p">[</span><span class="s2">&quot;v_d_c&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">i_d</span>
     <span class="n">vsc_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.IO.raw.versioned.base.dyr_standard_schemas &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.IO.raw.versioned.base.dyr_standard_schemas &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -114,7 +113,7 @@
 <span class="c1"># file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
-<span class="sd">&quot;&quot;&quot;Reviewed numeric machine/controller CON orders, ModelLibrary 35.2 data sheets.</span>
+<span class="sd">&quot;&quot;&quot;Reviewed numeric machine/controller CON orders.</span>
 
 <span class="sd">These layouts use BUS, quoted MODEL, ID followed by CONs; models with ICON or</span>
 <span class="sd">remote-signal headers need their own grammar and must not be inferred here.</span>
@@ -130,6 +129,7 @@
 <span class="sd">    :return: Named CON layout, or None for a model needing another reviewed schema.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">layouts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">CSVGN1</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;K&#39;</span><span class="p">,</span> <span class="s1">&#39;T1&#39;</span><span class="p">,</span> <span class="s1">&#39;T2&#39;</span><span class="p">,</span> <span class="s1">&#39;T3&#39;</span><span class="p">,</span> <span class="s1">&#39;T4&#39;</span><span class="p">,</span> <span class="s1">&#39;T5&#39;</span><span class="p">,</span> <span class="s1">&#39;RMIN&#39;</span><span class="p">,</span> <span class="s1">&#39;VMAX&#39;</span><span class="p">,</span> <span class="s1">&#39;VMIN&#39;</span><span class="p">,</span> <span class="s1">&#39;CBASE&#39;</span><span class="p">),</span>
         <span class="n">GENTRA</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;Tdo1&#39;</span><span class="p">,</span> <span class="s1">&#39;H&#39;</span><span class="p">,</span> <span class="s1">&#39;D&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd&#39;</span><span class="p">,</span> <span class="s1">&#39;Xq&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd1&#39;</span><span class="p">,</span> <span class="s1">&#39;S10&#39;</span><span class="p">,</span> <span class="s1">&#39;S12&#39;</span><span class="p">,</span> <span class="s1">&#39;AF&#39;</span><span class="p">),</span>
         <span class="n">GENSAE</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;Tdo1&#39;</span><span class="p">,</span> <span class="s1">&#39;Tdo2&#39;</span><span class="p">,</span> <span class="s1">&#39;Tqo2&#39;</span><span class="p">,</span> <span class="s1">&#39;H&#39;</span><span class="p">,</span> <span class="s1">&#39;D&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd&#39;</span><span class="p">,</span> <span class="s1">&#39;Xq&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd1&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd2&#39;</span><span class="p">,</span> <span class="s1">&#39;Xl&#39;</span><span class="p">,</span> <span class="s1">&#39;S10&#39;</span><span class="p">,</span> <span class="s1">&#39;S12&#39;</span><span class="p">),</span>
         <span class="n">GENROE</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;Tdo1&#39;</span><span class="p">,</span> <span class="s1">&#39;Tdo2&#39;</span><span class="p">,</span> <span class="s1">&#39;Tqo1&#39;</span><span class="p">,</span> <span class="s1">&#39;Tqo2&#39;</span><span class="p">,</span> <span class="s1">&#39;H&#39;</span><span class="p">,</span> <span class="s1">&#39;D&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd&#39;</span><span class="p">,</span> <span class="s1">&#39;Xq&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd1&#39;</span><span class="p">,</span> <span class="s1">&#39;Xq1&#39;</span><span class="p">,</span> <span class="s1">&#39;Xd2&#39;</span><span class="p">,</span> <span class="s1">&#39;Xl&#39;</span><span class="p">,</span> <span class="s1">&#39;S10&#39;</span><span class="p">,</span> <span class="s1">&#39;S12&#39;</span><span class="p">),</span>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.load_characteristics.load_exponential_template &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.load_characteristics.load_exponential_template &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -149,21 +148,21 @@
                          <span class="n">Pl0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">Ql0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RmsModelTemplate</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Builds an RMS model template for an exponential load.</span>
-<span class="sd">    </span>
+
 <span class="sd">    Exponential load model represents load power consumption as an exponential function</span>
 <span class="sd">    of voltage magnitude. The power varies with voltage raised to an exponent.</span>
-<span class="sd">    </span>
+
 <span class="sd">    The power equations are:</span>
 <span class="sd">        P = P0 * (V/V0)^a</span>
 <span class="sd">        Q = Q0 * (V/V0)^b</span>
-<span class="sd">    </span>
+
 <span class="sd">    Where:</span>
 <span class="sd">        - a is the active power voltage exponent (default 5.0 for constant impedance-like behavior)</span>
 <span class="sd">        - b is the reactive power voltage exponent (default 5.0 for constant impedance-like behavior)</span>
-<span class="sd">    </span>
-<span class="sd">    This model is useful for representing loads where power consumption is highly </span>
+
+<span class="sd">    This model is useful for representing loads where power consumption is highly</span>
 <span class="sd">    sensitive to voltage changes, such as heating loads or certain electronic devices.</span>
-<span class="sd">    </span>
+
 <span class="sd">    :param vfactory: Factory that owns the model&#39;s symbolic variables.</span>
 <span class="sd">    :param name: Name assigned to the generated RMS model template.</span>
 <span class="sd">    :param Pl0: Initial active power at nominal voltage in per unit.</span>

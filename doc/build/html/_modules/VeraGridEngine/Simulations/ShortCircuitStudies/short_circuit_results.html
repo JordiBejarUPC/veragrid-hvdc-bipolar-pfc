@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -354,127 +354,115 @@
         <span class="n">ResultsTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                                  <span class="n">name</span><span class="o">=</span><span class="s1">&#39;Short circuit&#39;</span><span class="p">,</span>
                                  <span class="n">available_results</span><span class="o">=</span><span class="p">{</span>
-                                     <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusResults</span><span class="p">:</span> <span class="p">[</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModule0</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModule1</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModule2</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleABC</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleC</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngle0</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngle1</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngle2</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngleA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngleB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngleC</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePower</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePowerA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePowerB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePowerC</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePower</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePowerA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePowerB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePowerC</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrent</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrentA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrentB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrentC</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrent</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrentA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrentB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrentC</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModule</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModuleA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModuleB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModuleC</span><span class="p">,</span>
-
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngle</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngleA</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngleB</span><span class="p">,</span>
-                                                              <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngleC</span>
-                                                              <span class="p">],</span>
-
-                                     <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchResults</span><span class="p">:</span> <span class="p">[</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFrom0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFrom1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFrom2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFromA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFromB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFromC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFrom0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFrom1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFrom2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFromA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFromB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFromC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFrom0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFrom1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFrom2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFromA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFromB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFromC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFrom0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFrom1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFrom2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFromA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFromB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFromC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFrom0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFrom1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFrom2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFromA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFromB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFromC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFrom0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFrom1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFrom2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFromA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFromB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFromC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoading0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoading1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoading2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoadingA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoadingB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoadingC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLosses0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLosses1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLosses2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLossesA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLossesB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLossesC</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLosses0</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLosses1</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLosses2</span><span class="p">,</span>
-
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLossesA</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLossesB</span><span class="p">,</span>
-                                                                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLossesC</span><span class="p">],</span>
-
-                                     <span class="c1"># ResultTypes.InfoResults: [ResultTypes.ShortCircuitInfo],</span>
+                                     <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusResults</span><span class="p">:</span> <span class="p">{</span>
+                                         <span class="n">ResultTypes</span><span class="o">.</span><span class="n">SequenceResults</span><span class="p">:</span> <span class="p">[</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModule0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModule1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModule2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngle0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngle1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngle2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePower</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePower</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrent</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrent</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModule</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngle</span><span class="p">,</span>
+                                         <span class="p">],</span>
+                                         <span class="n">ResultTypes</span><span class="o">.</span><span class="n">PhaseResults</span><span class="p">:</span> <span class="p">[</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleABC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngleA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngleB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageAngleC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePowerA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePowerB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePowerC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePowerA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePowerB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePowerC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrentA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrentB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrentC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrentA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrentB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrentC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModuleA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModuleB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModuleC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngleA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngleB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngleC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActivePower</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactivePower</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitActiveCurrent</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitReactiveCurrent</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentModule</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusShortCircuitCurrentAngle</span><span class="p">,</span>
+                                         <span class="p">],</span>
+                                     <span class="p">},</span>
+                                     <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchResults</span><span class="p">:</span> <span class="p">{</span>
+                                         <span class="n">ResultTypes</span><span class="o">.</span><span class="n">SequenceResults</span><span class="p">:</span> <span class="p">[</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFrom0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFrom1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFrom2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFrom0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFrom1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFrom2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFrom0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFrom1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFrom2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFrom0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFrom1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFrom2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFrom0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFrom1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFrom2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFrom0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFrom1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFrom2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoading0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoading1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoading2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLosses0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLosses1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLosses2</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLosses0</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLosses1</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLosses2</span><span class="p">,</span>
+                                         <span class="p">],</span>
+                                         <span class="n">ResultTypes</span><span class="o">.</span><span class="n">PhaseResults</span><span class="p">:</span> <span class="p">[</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFromA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFromB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActivePowerFromC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFromA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFromB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactivePowerFromC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFromA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFromB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveCurrentFromC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFromA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFromB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveCurrentFromC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFromA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFromB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentModuleFromC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFromA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFromB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchCurrentAngleFromC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoadingA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoadingB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchLoadingC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLossesA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLossesB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchActiveLossesC</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLossesA</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLossesB</span><span class="p">,</span>
+                                             <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BranchReactiveLossesC</span><span class="p">,</span>
+                                         <span class="p">],</span>
+                                     <span class="p">},</span>
                                  <span class="p">},</span>
                                  <span class="n">time_array</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                                  <span class="n">clustering_results</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>

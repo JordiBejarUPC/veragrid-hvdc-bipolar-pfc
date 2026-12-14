@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -134,7 +134,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_jmarti_real_realization</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return the real state-space matrices ``(A, B, C)`` of a scalar real fit.</span>
 
 <span class="sd">    The shared real pole basis provides the block-diagonal state matrix and the</span>
@@ -142,7 +142,7 @@
 
 <span class="sd">    :param fit: Scalar fit with real poles and exact conjugate pairs.</span>
 <span class="sd">    :return: State matrix, input column and output row.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">realization</span><span class="p">:</span> <span class="n">JMartiRealPoleBasis</span> <span class="o">=</span> <span class="n">build_jmarti_real_pole_basis</span><span class="p">(</span>
         <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">),</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">())</span>
     <span class="n">state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">realization</span><span class="o">.</span><span class="n">get_state</span><span class="p">()</span>
@@ -153,7 +153,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_keep_imaginary_axis_crossings</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">,</span> <span class="n">hamiltonian</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                    <span class="n">target_real_part</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Turn purely imaginary Hamiltonian eigenvalues into confirmed crossing frequencies.</span>
 
 <span class="sd">    Near-axis rounding cannot invent a crossing: every candidate is confirmed on</span>
@@ -164,7 +164,7 @@
 <span class="sd">    :param target_real_part: True to confirm ``Re H = 0``, False for ``|H| = level``.</span>
 <span class="sd">    :param level: Gain level for the bounded-real confirmation; scale for the real part.</span>
 <span class="sd">    :return: Sorted positive crossing frequencies in Hz.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">eigenvalues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigvals</span><span class="p">(</span><span class="n">hamiltonian</span><span class="p">)</span>
     <span class="n">imaginary</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">eigenvalues</span><span class="p">[(</span><span class="n">eigenvalues</span><span class="o">.</span><span class="n">imag</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">&amp;</span>
                                         <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">eigenvalues</span><span class="o">.</span><span class="n">real</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1.0e-6</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">eigenvalues</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1.0e-9</span><span class="p">)]</span>
@@ -188,7 +188,7 @@
 <div class="viewcode-block" id="find_jmarti_unit_gain_crossings_hz">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity.find_jmarti_unit_gain_crossings_hz">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">find_jmarti_unit_gain_crossings_hz</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">,</span> <span class="n">gain</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Find every frequency where a proper scalar fit reaches ``|H(jw)| = gain``.</span>
 
 <span class="sd">    The real state-space realization (A, B, C, D) of the stored poles and</span>
@@ -205,12 +205,12 @@
 <span class="sd">    :param gain: Positive gain level whose crossings are requested.</span>
 <span class="sd">    :return: Sorted positive crossing frequencies in Hz, empty if none.</span>
 <span class="sd">    :raises ValueError: If the fit is improper or its feedthrough reaches ``gain``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">direct</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">get_constant_term</span><span class="p">()))</span> <span class="o">/</span> <span class="n">gain</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_proportional_term</span><span class="p">()</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">direct</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI passivity enforcement requires a proper fit with |D| &lt; 1"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI passivity enforcement requires a proper fit with |D| &lt; 1&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">()</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -232,7 +232,7 @@
 <div class="viewcode-block" id="find_jmarti_real_part_crossings_hz">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity.find_jmarti_real_part_crossings_hz">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">find_jmarti_real_part_crossings_hz</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Find every frequency where a proper scalar admittance has ``Re Y(jw) = 0``.</span>
 
 <span class="sd">    The zeros of ``Y(s) + Y(-s)`` are the eigenvalues of the positive-real</span>
@@ -243,12 +243,12 @@
 <span class="sd">    :param fit: Proper scalar fit with a positive feedthrough ``D``.</span>
 <span class="sd">    :return: Sorted positive crossing frequencies in Hz, empty if none.</span>
 <span class="sd">    :raises ValueError: If the fit is improper or ``D &lt;= 0``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">direct</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">get_constant_term</span><span class="p">()))</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_proportional_term</span><span class="p">()</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">direct</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI Yc passivity requires a proper fit with D &gt; 0"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI Yc passivity requires a proper fit with D &gt; 0&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">()</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -268,7 +268,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_copy_jmarti_fit_with_residues</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">,</span> <span class="n">residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                    <span class="n">fitted_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">response_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRationalModeFit</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Copy a fit with corrected residues and errors recomputed on the fitted samples.</span>
 
 <span class="sd">    :param fit: Original fit; poles, direct terms and VF metadata are kept.</span>
@@ -276,7 +276,7 @@
 <span class="sd">    :param fitted_values: Corrected response on the fitted samples.</span>
 <span class="sd">    :param response_values: Fitted target samples.</span>
 <span class="sd">    :return: Corrected copy; the original fit is not modified.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">target</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">response_values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">JMartiRationalModeFit</span><span class="p">(</span>
         <span class="n">mode_index</span><span class="o">=</span><span class="n">fit</span><span class="o">.</span><span class="n">get_mode_index</span><span class="p">(),</span> <span class="n">target_name</span><span class="o">=</span><span class="n">fit</span><span class="o">.</span><span class="n">get_target_name</span><span class="p">(),</span> <span class="n">poles_s</span><span class="o">=</span><span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">(),</span>
@@ -289,7 +289,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_jmarti_minimal_change_metric</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
                                         <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">JMartiRealPoleBasis</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the response basis over the fitted samples and its minimal-change metric.</span>
 
 <span class="sd">    The response change over the fitted samples is linear in the real residue</span>
@@ -298,7 +298,7 @@
 <span class="sd">    :param frequency_hz: Fitted sample frequencies in Hz.</span>
 <span class="sd">    :param poles_s: Fixed poles.</span>
 <span class="sd">    :return: Basis over the fitted samples, Gram matrix and its Cholesky factor.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">basis</span><span class="p">:</span> <span class="n">JMartiRealPoleBasis</span> <span class="o">=</span> <span class="n">build_jmarti_real_pole_basis</span><span class="p">(</span>
         <span class="n">build_jmarti_complex_frequency_points</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">),</span> <span class="n">poles_s</span><span class="p">)</span>
     <span class="n">stacked</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">basis</span><span class="o">.</span><span class="n">get_basis</span><span class="p">()</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">get_basis</span><span class="p">()</span><span class="o">.</span><span class="n">imag</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
@@ -309,7 +309,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_sample_jmarti_bands</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">,</span> <span class="n">crossings_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                          <span class="n">pole_scale_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Sample the response densely inside every band delimited by crossings.</span>
 
 <span class="sd">    Bands run from 0 Hz to the first crossing, between crossings, and from the</span>
@@ -319,7 +319,7 @@
 <span class="sd">    :param crossings_hz: Sorted crossing frequencies in Hz.</span>
 <span class="sd">    :param pole_scale_hz: Largest pole magnitude in Hz.</span>
 <span class="sd">    :return: One ``(frequency_hz, response)`` pair per band.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">edges</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">crossings_hz</span><span class="p">))</span>
     <span class="n">bands</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">band</span><span class="p">:</span> <span class="nb">int</span>
@@ -340,7 +340,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_solve_jmarti_minimal_residue_change</span><span class="p">(</span><span class="n">lower</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">gram</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                         <span class="n">gradients</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">bounds</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Solve ``min d^T Q d`` subject to ``G d &lt;= b`` exactly through its dual.</span>
 
 <span class="sd">    With ``P = G Q^-1 G^T = U^T U`` the nonnegative multipliers minimize</span>
@@ -353,7 +353,7 @@
 <span class="sd">    :param gradients: Constraint rows ``G``, one per constraint frequency.</span>
 <span class="sd">    :param bounds: Constraint right-hand sides ``b``.</span>
 <span class="sd">    :return: Real coordinate change ``d``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">whitened</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">lower</span><span class="p">,</span> <span class="n">gradients</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
     <span class="n">dual</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">whitened</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">whitened</span>
     <span class="n">dual</span> <span class="o">=</span> <span class="n">dual</span> <span class="o">+</span> <span class="mf">1.0e-12</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">dual</span><span class="p">))</span> <span class="o">/</span> <span class="n">dual</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mf">1.0e-300</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">dual</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
@@ -365,12 +365,12 @@
 <div class="viewcode-block" id="JMartiPassivityCriterion">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity.JMartiPassivityCriterion">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">JMartiPassivityCriterion</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Scalar passivity property enforced on one modal rational fit."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Scalar passivity property enforced on one modal rational fit.&quot;&quot;&quot;</span>
 
     <span class="c1"># |H(jw)| &lt;= 1 at every frequency, for propagation functions (Hres).</span>
-    <span class="n">BoundedGain</span> <span class="o">=</span> <span class="s2">"bounded_gain"</span>
+    <span class="n">BoundedGain</span> <span class="o">=</span> <span class="s2">&quot;bounded_gain&quot;</span>
     <span class="c1"># Re Y(jw) &gt;= 0 at every frequency, for admittances (Yc).</span>
-    <span class="n">PositiveRealPart</span> <span class="o">=</span> <span class="s2">"positive_real_part"</span></div>
+    <span class="n">PositiveRealPart</span> <span class="o">=</span> <span class="s2">&quot;positive_real_part&quot;</span></div>
 
 
 
@@ -380,7 +380,7 @@
                                      <span class="n">criterion</span><span class="p">:</span> <span class="n">JMartiPassivityCriterion</span><span class="p">,</span>
                                      <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                      <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRationalModeFit</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Shared residue-perturbation loop (Gustavsen and Semlyen 2001) for both criteria.</span>
 
 <span class="sd">    Poles and direct terms stay fixed. Each iteration locates the bands that</span>
@@ -400,7 +400,7 @@
 <span class="sd">    :param max_iterations: Maximum number of corrections.</span>
 <span class="sd">    :return: The same fit if it already satisfies the criterion, otherwise a corrected copy.</span>
 <span class="sd">    :raises ValueError: If the correction does not converge.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">poles</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">()</span>
     <span class="n">metric</span><span class="p">:</span> <span class="n">JMartiRealPoleBasis</span>
     <span class="n">gram</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -448,11 +448,11 @@
             <span class="k">return</span> <span class="n">candidate</span>
         <span class="k">elif</span> <span class="n">iteration</span> <span class="o">==</span> <span class="n">max_iterations</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">bounded</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI passivity enforcement did not converge; widen the fitting band "</span>
-                                 <span class="s2">"(for example 0.1 Hz to 100 MHz)"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI passivity enforcement did not converge; widen the fitting band &quot;</span>
+                                 <span class="s2">&quot;(for example 0.1 Hz to 100 MHz)&quot;</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI Yc passivity enforcement did not converge; widen the fitting band "</span>
-                                 <span class="s2">"(for example 0.1 Hz to 100 MHz)"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI Yc passivity enforcement did not converge; widen the fitting band &quot;</span>
+                                 <span class="s2">&quot;(for example 0.1 Hz to 100 MHz)&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
         <span class="n">peak_basis</span> <span class="o">=</span> <span class="n">build_jmarti_real_pole_basis</span><span class="p">(</span>
@@ -479,7 +479,7 @@
                                   <span class="n">response_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                   <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                   <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRationalModeFit</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Enforce ``|Hres(jw)| &lt;= 1`` for all frequencies by minimal residue changes.</span>
 
 <span class="sd">    The configured Hres gain tolerance is the slack of the sampled check and the</span>
@@ -492,13 +492,13 @@
 <span class="sd">    :param max_iterations: Maximum number of linearized corrections.</span>
 <span class="sd">    :return: The same fit if already bounded, otherwise a corrected copy.</span>
 <span class="sd">    :raises ValueError: If the fit is improper or the correction does not converge.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
     <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">resolved_options</span><span class="o">.</span><span class="n">get_passivity_maximum_hres_gain_tolerance</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_proportional_term</span><span class="p">()</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">get_constant_term</span><span class="p">())</span> <span class="o">&lt;</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">tolerance</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI passivity enforcement requires a proper fit with |D| &lt; 1"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI passivity enforcement requires a proper fit with |D| &lt; 1&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">()</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">fit</span>
     <span class="k">else</span><span class="p">:</span>
@@ -514,7 +514,7 @@
                                 <span class="n">response_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                 <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                 <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRationalModeFit</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Enforce ``Re Yc(jw) &gt;= 0`` for all frequencies by minimal residue changes.</span>
 
 <span class="sd">    The configured Yc tolerance is the negativity slack of the sampled check and</span>
@@ -527,12 +527,12 @@
 <span class="sd">    :param max_iterations: Maximum number of corrections.</span>
 <span class="sd">    :return: The same fit if already positive-real, otherwise a corrected copy.</span>
 <span class="sd">    :raises ValueError: If the fit is improper, ``D &lt;= 0`` or no convergence.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_proportional_term</span><span class="p">()</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">get_constant_term</span><span class="p">()))</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI Yc passivity requires a proper fit with D &gt; 0"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI Yc passivity requires a proper fit with D &gt; 0&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_poles_s</span><span class="p">()</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">fit</span>
     <span class="k">else</span><span class="p">:</span>
@@ -548,14 +548,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">build_jmarti_passivity_frequency_grid</span><span class="p">(</span><span class="n">low_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                           <span class="n">high_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                           <span class="n">sample_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build one dense frequency grid for passivity checks.</span>
 
 <span class="sd">    :param low_hz: Lower frequency in Hz.</span>
 <span class="sd">    :param high_hz: Upper frequency in Hz.</span>
 <span class="sd">    :param sample_count: Number of samples requested by the user.</span>
 <span class="sd">    :return: Dense logarithmic or affine frequency grid.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">low_hz</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">low_hz</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">high_hz</span><span class="p">),</span> <span class="n">sample_count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -568,7 +568,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_jmarti_mode_passivity</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="n">JMartiRationalModeFit</span><span class="p">,</span>
                                    <span class="n">frequency_hz</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
                                    <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiModePassivityReport</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Evaluate one scalar JMARTI mode on a dense frequency grid.</span>
 
 <span class="sd">    ``Yc`` is checked through its minimum real part, while propagation-like</span>
@@ -578,7 +578,7 @@
 <span class="sd">    :param frequency_hz: Dense frequency grid in Hz.</span>
 <span class="sd">    :param options: Optional user-configurable JMARTI fitting options.</span>
 <span class="sd">    :return: Scalar passivity/boundedness report.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
     <span class="n">response_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">evaluate_jmarti_rational_mode_fit</span><span class="p">(</span><span class="n">fit</span><span class="p">,</span> <span class="n">frequency_hz</span><span class="p">)</span>
     <span class="n">real_part</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">response_values</span><span class="p">)</span>
@@ -590,12 +590,12 @@
     <span class="n">passes_real_part_check</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">minimum_real_part</span> <span class="o">&gt;=</span> <span class="o">-</span><span class="n">resolved_options</span><span class="o">.</span><span class="n">get_passivity_minimum_real_yc_tolerance</span><span class="p">()</span>
     <span class="n">passes_gain_check</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">maximum_gain</span> <span class="o">&lt;=</span> <span class="mf">1.0</span> <span class="o">+</span> <span class="n">resolved_options</span><span class="o">.</span><span class="n">get_passivity_maximum_hres_gain_tolerance</span><span class="p">()</span>
 
-    <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_target_name</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'Yc'</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_target_name</span><span class="p">()</span> <span class="o">==</span> <span class="s1">&#39;Yc&#39;</span><span class="p">:</span>
         <span class="n">passes_gain_check</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
-    <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_target_name</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'Hres'</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">fit</span><span class="o">.</span><span class="n">get_target_name</span><span class="p">()</span> <span class="o">==</span> <span class="s1">&#39;Hres&#39;</span><span class="p">:</span>
         <span class="n">passes_real_part_check</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
@@ -619,7 +619,7 @@
                                      <span class="n">low_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                      <span class="n">high_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                      <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiPassivityReport</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Evaluate passivity-like metrics for a set of scalar JMARTI fits.</span>
 
 <span class="sd">    :param fits: Scalar rational fits to inspect.</span>
@@ -627,7 +627,7 @@
 <span class="sd">    :param high_hz: Upper frequency of the dense check grid.</span>
 <span class="sd">    :param options: Optional user-configurable JMARTI fitting options.</span>
 <span class="sd">    :return: Aggregate passivity report.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
     <span class="n">frequency_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">build_jmarti_passivity_frequency_grid</span><span class="p">(</span>
         <span class="n">low_hz</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">low_hz</span><span class="p">),</span>

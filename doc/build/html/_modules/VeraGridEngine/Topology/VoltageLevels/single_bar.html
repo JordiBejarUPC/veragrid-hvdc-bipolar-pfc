@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Topology.VoltageLevels.single_bar &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Topology.VoltageLevels.single_bar &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -122,17 +122,17 @@
 <div class="viewcode-block" id="connect_bar_segments">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Topology.VoltageLevels.html#VeraGridEngine.Topology.VoltageLevels.single_bar.connect_bar_segments">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_bar_segments</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">bar_buses</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param grid:</span>
 <span class="sd">    :param bar_buses:</span>
 <span class="sd">    :param name:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
-    <span class="c1"># connect the bar dots if that's the case</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># connect the bar dots if that&#39;s the case</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">bar_buses</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
         <span class="n">ln</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span>
-            <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_section_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_section_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
             <span class="n">bus_from</span><span class="o">=</span><span class="n">bar_buses</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
             <span class="n">bus_to</span><span class="o">=</span><span class="n">bar_buses</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span>
         <span class="p">)</span>
@@ -154,7 +154,7 @@
         <span class="n">offset_y</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="n">vl0</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Create a single-bar voltage level without disconnectors</span>
 <span class="sd">    :param name: Voltage level name</span>
 <span class="sd">    :param grid: MultiCircuit to do the mods</span>
@@ -167,7 +167,7 @@
 <span class="sd">    :param offset_y: y ofsset (px)</span>
 <span class="sd">    :param vl0: Voltage level to reuse (optional)</span>
 <span class="sd">    :return: Voltage level object, list of buses where connections are allowed, offset x, offset y</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">vl0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vl</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">)</span>
@@ -186,7 +186,7 @@
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">bar_by_segments</span><span class="p">:</span>
         <span class="n">width</span> <span class="o">=</span> <span class="n">n_bays</span> <span class="o">*</span> <span class="n">bus_width</span> <span class="o">+</span> <span class="n">bus_width</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">x_dist</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_bays</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar"</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span>
+        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar&quot;</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span>
                       <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="n">offset_y</span> <span class="o">+</span> <span class="n">y_dist</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                       <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">BusBar</span><span class="p">)</span>
         <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bar</span><span class="p">)</span>
@@ -200,7 +200,7 @@
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_bays</span><span class="p">):</span>
 
         <span class="k">if</span> <span class="n">bar_by_segments</span><span class="p">:</span>
-            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
                           <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                           <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                           <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -218,7 +218,7 @@
             <span class="c1"># bar was assigned before the loop</span>
             <span class="k">pass</span>
 
-        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -228,7 +228,7 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">bus2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"LineBus2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;LineBus2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -238,7 +238,7 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">bus3</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"LineBus3_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus3</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;LineBus3_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -248,17 +248,17 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">dis1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Dis1_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">dis1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Dis1_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                           <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
                           <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span>
                           <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
 
-        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                          <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span>
                          <span class="n">bus_to</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span>
                          <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
 
-        <span class="n">dis2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Dis2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">dis2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Dis2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                           <span class="n">bus_from</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span>
                           <span class="n">bus_to</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span>
                           <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
@@ -284,7 +284,7 @@
 
         <span class="n">conn_buses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
 
-    <span class="c1"># connect the bar dots if that's the case</span>
+    <span class="c1"># connect the bar dots if that&#39;s the case</span>
     <span class="k">if</span> <span class="n">bar_by_segments</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">bar_buses</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="n">connect_bar_segments</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">bar_buses</span><span class="o">=</span><span class="n">bar_buses</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
 
@@ -309,7 +309,7 @@
         <span class="n">offset_y</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="n">vl0</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Create a single-bar voltage level with disconnectors</span>
 <span class="sd">    :param name: Voltage level name</span>
 <span class="sd">    :param grid: MultiCircuit to do the mods</span>
@@ -322,7 +322,7 @@
 <span class="sd">    :param offset_y: y ofsset (px)</span>
 <span class="sd">    :param vl0: VoltageLevel to reuse (optional)</span>
 <span class="sd">    :return: Voltage level object, list of buses where connections are allowed, offset x, offset y</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">vl0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vl</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">)</span>
@@ -341,7 +341,7 @@
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">bar_by_segments</span><span class="p">:</span>
         <span class="n">width</span> <span class="o">=</span> <span class="n">n_bays</span> <span class="o">*</span> <span class="n">bus_width</span> <span class="o">+</span> <span class="n">bus_width</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">x_dist</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_bays</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar"</span><span class="p">,</span>
+        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar&quot;</span><span class="p">,</span>
                       <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                       <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                       <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -361,7 +361,7 @@
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_bays</span><span class="p">):</span>
 
         <span class="k">if</span> <span class="n">bar_by_segments</span><span class="p">:</span>
-            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
                           <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                           <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                           <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -379,7 +379,7 @@
             <span class="c1"># bar was assigned before the loop</span>
             <span class="k">pass</span>
 
-        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -389,7 +389,7 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                          <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
                          <span class="n">bus_to</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span>
                          <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
@@ -403,7 +403,7 @@
 
         <span class="n">conn_buses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
 
-    <span class="c1"># connect the bar dots if that's the case</span>
+    <span class="c1"># connect the bar dots if that&#39;s the case</span>
     <span class="k">if</span> <span class="n">bar_by_segments</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">bar_buses</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="n">connect_bar_segments</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">bar_buses</span><span class="o">=</span><span class="n">bar_buses</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
 
@@ -428,7 +428,7 @@
         <span class="n">offset_y</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="n">vl0</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Create a single-bar with by-pass voltage level</span>
 <span class="sd">    :param name: Voltage level name</span>
 <span class="sd">    :param grid: MultiCircuit to do the mods</span>
@@ -441,7 +441,7 @@
 <span class="sd">    :param offset_y: y offset (px)</span>
 <span class="sd">    :param vl0: VoltageLevel to reuse (optional)</span>
 <span class="sd">    :return: Voltage level object, list of buses where connections are allowed, offset x, offset y</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">vl0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vl</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">)</span>
@@ -460,7 +460,7 @@
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">bar_by_segments</span><span class="p">:</span>
         <span class="n">width</span> <span class="o">=</span> <span class="n">n_bays</span> <span class="o">*</span> <span class="n">bus_width</span> <span class="o">+</span> <span class="n">bus_width</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">x_dist</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_bays</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar"</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
+        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar&quot;</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                       <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span>
                       <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="n">offset_y</span> <span class="o">+</span> <span class="n">y_dist</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                       <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">BusBar</span><span class="p">)</span>
@@ -476,7 +476,7 @@
 
         <span class="k">if</span> <span class="n">bar_by_segments</span><span class="p">:</span>
             <span class="c1"># this is the dot in the bar</span>
-            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
                           <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                           <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                           <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -494,7 +494,7 @@
             <span class="c1"># bar was assigned before the loop</span>
             <span class="k">pass</span>
 
-        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -504,7 +504,7 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">bus2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"BayBus2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;BayBus2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -514,7 +514,7 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">bus3</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"BayBus3_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus3</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;BayBus3_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -524,22 +524,22 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">dis1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Dis1_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">dis1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Dis1_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                           <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
                           <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span>
                           <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
 
-        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                          <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span>
                          <span class="n">bus_to</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span>
                          <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
 
-        <span class="n">dis2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Dis2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">dis2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Dis2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                           <span class="n">bus_from</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span>
                           <span class="n">bus_to</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span>
                           <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
 
-        <span class="n">bypass_dis</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Bypass_Dis_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bypass_dis</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Bypass_Dis_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                                 <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
                                 <span class="n">bus_to</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span>
                                 <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
@@ -566,7 +566,7 @@
 
         <span class="n">conn_buses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
 
-    <span class="c1"># connect the bar dots if that's the case</span>
+    <span class="c1"># connect the bar dots if that&#39;s the case</span>
     <span class="k">if</span> <span class="n">bar_by_segments</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">bar_buses</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="n">connect_bar_segments</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">bar_buses</span><span class="o">=</span><span class="n">bar_buses</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
 
@@ -591,7 +591,7 @@
         <span class="n">offset_y</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="n">vl0</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Create a single-bar with by-pass voltage level</span>
 <span class="sd">    :param name: Voltage level name</span>
 <span class="sd">    :param grid: MultiCircuit to do the mods</span>
@@ -604,7 +604,7 @@
 <span class="sd">    :param offset_y: y offset (px)</span>
 <span class="sd">    :param vl0: VoltageLevel to reuse (optional)</span>
 <span class="sd">    :return: Voltage level object, list of buses where connections are allowed, offset x, offset y</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">vl0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vl</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">)</span>
@@ -623,7 +623,7 @@
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">bar_by_segments</span><span class="p">:</span>
         <span class="n">width</span> <span class="o">=</span> <span class="n">n_bays</span> <span class="o">*</span> <span class="n">bus_width</span> <span class="o">+</span> <span class="n">bus_width</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">x_dist</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_bays</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar"</span><span class="p">,</span>
+        <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar&quot;</span><span class="p">,</span>
                       <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                       <span class="n">width</span><span class="o">=</span><span class="n">width</span><span class="p">,</span>
                       <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">,</span>
@@ -640,7 +640,7 @@
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_bays</span><span class="p">):</span>
 
         <span class="k">if</span> <span class="n">bar_by_segments</span><span class="p">:</span>
-            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
                           <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                           <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                           <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -658,7 +658,7 @@
             <span class="c1"># bar was assigned before the loop</span>
             <span class="k">pass</span>
 
-        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -668,12 +668,12 @@
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
 
-        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                          <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
                          <span class="n">bus_to</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span>
                          <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
 
-        <span class="n">bypass_dis</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Bypass_Dis_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bypass_dis</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Bypass_Dis_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                                 <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
                                 <span class="n">bus_to</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span>
                                 <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
@@ -688,7 +688,7 @@
 
         <span class="n">conn_buses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
 
-    <span class="c1"># connect the bar dots if that's the case</span>
+    <span class="c1"># connect the bar dots if that&#39;s the case</span>
     <span class="k">if</span> <span class="n">bar_by_segments</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">bar_buses</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="n">connect_bar_segments</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">bar_buses</span><span class="o">=</span><span class="n">bar_buses</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
 
@@ -713,7 +713,7 @@
         <span class="n">offset_y</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">vl0</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Create a single-bar with splitter breaker voltage level</span>
 <span class="sd">    :param name: Voltage level name</span>
 <span class="sd">    :param grid: MultiCircuit to do the mods</span>
@@ -726,7 +726,7 @@
 <span class="sd">    :param offset_y: y ofsset (px)</span>
 <span class="sd">    :param vl0: VoltageLevel to reuse (Optional)</span>
 <span class="sd">    :return: Voltage level object, list of busses where connections are allowed, offset x, offset y</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">vl0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vl</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">)</span>
@@ -753,7 +753,7 @@
     <span class="n">width_bar_2</span> <span class="o">=</span> <span class="n">n_bays_bar_2</span> <span class="o">*</span> <span class="n">bus_width</span> <span class="o">+</span> <span class="n">bus_width</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">x_dist</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_bays_bar_2</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">bar_by_segments</span><span class="p">:</span>
-        <span class="n">bar1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 1"</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
+        <span class="n">bar1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 1&quot;</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                        <span class="n">width</span><span class="o">=</span><span class="n">width_bar_1</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="n">offset_y</span> <span class="o">+</span> <span class="n">y_dist</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">BusBar</span><span class="p">)</span>
         <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bar1</span><span class="p">)</span>
@@ -762,7 +762,7 @@
         <span class="n">l_y_pos</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bar1</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
         <span class="n">bar1_buses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bar1</span><span class="p">)</span>
 
-        <span class="n">bar2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 2"</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
+        <span class="n">bar2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 2&quot;</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                        <span class="n">width</span><span class="o">=</span><span class="n">width_bar_2</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">+</span> <span class="n">width_bar_1</span> <span class="o">+</span> <span class="n">bar_2_x_offset</span><span class="p">,</span>
                        <span class="n">ypos</span><span class="o">=</span><span class="n">offset_y</span> <span class="o">+</span> <span class="n">y_dist</span> <span class="o">*</span> <span class="mi">3</span> <span class="o">+</span> <span class="n">bar_2_y_offset</span><span class="p">,</span>
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">BusBar</span><span class="p">)</span>
@@ -784,7 +784,7 @@
             <span class="n">y_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
 
             <span class="k">if</span> <span class="n">bar_by_segments</span><span class="p">:</span>
-                <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar1 (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+                <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar1 (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
                               <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                               <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                               <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -806,7 +806,7 @@
             <span class="n">y_offset</span> <span class="o">=</span> <span class="n">bar_2_y_offset</span>
 
             <span class="k">if</span> <span class="n">bar_by_segments</span><span class="p">:</span>
-                <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar2 (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+                <span class="n">bar</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar2 (</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
                               <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                               <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                               <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -823,7 +823,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">bar</span> <span class="o">=</span> <span class="n">bar2</span>
 
-        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                        <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="n">x_dist</span> <span class="o">+</span> <span class="n">x_offset</span><span class="p">,</span>
@@ -831,7 +831,7 @@
                        <span class="n">width</span><span class="o">=</span><span class="n">bus_width</span><span class="p">,</span>
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
-        <span class="n">bus2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">"LineBus2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;LineBus2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -840,7 +840,7 @@
                        <span class="n">width</span><span class="o">=</span><span class="n">bus_width</span><span class="p">,</span>
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
-        <span class="n">bus3</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">"LineBus3_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">bus3</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;LineBus3_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
                        <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span>
                        <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span>
                        <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
@@ -849,9 +849,9 @@
                        <span class="n">width</span><span class="o">=</span><span class="n">bus_width</span><span class="p">,</span>
                        <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
-        <span class="n">dis1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Dis1_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
-        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
-        <span class="n">dis2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Dis2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
+        <span class="n">dis1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Dis1_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
+        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus2</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
+        <span class="n">dis2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Dis2_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus3</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">Disconnector</span><span class="p">)</span>
 
         <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
         <span class="n">all_buses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
@@ -881,7 +881,7 @@
             <span class="n">connect_bar_segments</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">bar_buses</span><span class="o">=</span><span class="n">bar2_buses</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># add the coupling switch</span>
-        <span class="n">cb_bars</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_bars"</span><span class="p">,</span>
+        <span class="n">cb_bars</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_bars&quot;</span><span class="p">,</span>
                              <span class="n">bus_from</span><span class="o">=</span><span class="n">bar1</span><span class="p">,</span>
                              <span class="n">bus_to</span><span class="o">=</span><span class="n">bar2</span><span class="p">,</span>
                              <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
@@ -908,7 +908,7 @@
         <span class="n">offset_y</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">vl0</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Create a single-bar with splitter breaker voltage level</span>
 <span class="sd">    :param name: Voltage level name</span>
 <span class="sd">    :param grid: MultiCircuit to do the mods</span>
@@ -921,7 +921,7 @@
 <span class="sd">    :param offset_y: y ofsset (px)</span>
 <span class="sd">    :param vl0: VoltageLevel to reuse (optional)</span>
 <span class="sd">    :return: Voltage level object, list of buses where connections are allowed, offset x, offset y</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">vl0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vl</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">VoltageLevel</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">)</span>
@@ -947,7 +947,7 @@
     <span class="n">width_bar_1</span> <span class="o">=</span> <span class="n">n_bays_bar_1</span> <span class="o">*</span> <span class="n">bus_width</span> <span class="o">+</span> <span class="n">bus_width</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">x_dist</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_bays_bar_1</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
     <span class="n">width_bar_2</span> <span class="o">=</span> <span class="n">n_bays_bar_2</span> <span class="o">*</span> <span class="n">bus_width</span> <span class="o">+</span> <span class="n">bus_width</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">x_dist</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_bays_bar_2</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
 
-    <span class="n">bar1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 1"</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
+    <span class="n">bar1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 1&quot;</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                    <span class="n">width</span><span class="o">=</span><span class="n">width_bar_1</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">-</span> <span class="n">bus_width</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="n">offset_y</span> <span class="o">+</span> <span class="n">y_dist</span> <span class="o">*</span> <span class="mi">1</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                    <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">BusBar</span><span class="p">)</span>
     <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bar1</span><span class="p">)</span>
@@ -955,7 +955,7 @@
     <span class="n">l_x_pos</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bar1</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
     <span class="n">l_y_pos</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bar1</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
 
-    <span class="n">bar2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 2"</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
+    <span class="n">bar2</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> bar 2&quot;</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                    <span class="n">width</span><span class="o">=</span><span class="n">width_bar_2</span><span class="p">,</span> <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">+</span> <span class="n">width_bar_1</span> <span class="o">+</span> <span class="n">bar_2_x_offset</span><span class="p">,</span>
                    <span class="n">ypos</span><span class="o">=</span><span class="n">offset_y</span> <span class="o">+</span> <span class="n">y_dist</span> <span class="o">*</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">bar_2_y_offset</span><span class="p">,</span>
                    <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">BusBar</span><span class="p">)</span>
@@ -973,11 +973,11 @@
             <span class="n">x_offset</span> <span class="o">=</span> <span class="n">bar_2_x_offset</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">bus_width</span>
             <span class="n">y_offset</span> <span class="o">=</span> <span class="n">bar_2_y_offset</span>
 
-        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
+        <span class="n">bus1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Bus</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bay_conn_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">substation</span><span class="o">=</span><span class="n">substation</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="n">v_nom</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">vl</span><span class="p">,</span>
                        <span class="n">xpos</span><span class="o">=</span><span class="n">offset_x</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="n">x_dist</span> <span class="o">+</span> <span class="n">x_offset</span><span class="p">,</span> <span class="n">ypos</span><span class="o">=</span><span class="n">offset_y</span> <span class="o">+</span> <span class="n">y_dist</span> <span class="o">*</span> <span class="mi">0</span> <span class="o">+</span> <span class="n">y_offset</span><span class="p">,</span>
                        <span class="n">width</span><span class="o">=</span><span class="n">bus_width</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="n">country</span><span class="p">,</span>
                        <span class="n">graphic_type</span><span class="o">=</span><span class="n">BusGraphicType</span><span class="o">.</span><span class="n">Connectivity</span><span class="p">)</span>
-        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
+        <span class="n">cb1</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bar</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>
 
         <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
         <span class="n">all_buses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
@@ -995,7 +995,7 @@
             <span class="n">connect_bar_segments</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">bar_buses</span><span class="o">=</span><span class="n">bar2_buses</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># add the coupling switch</span>
-        <span class="n">cb_bars</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"CB_bars"</span><span class="p">,</span>
+        <span class="n">cb_bars</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;CB_bars&quot;</span><span class="p">,</span>
                              <span class="n">bus_from</span><span class="o">=</span><span class="n">bar1</span><span class="p">,</span>
                              <span class="n">bus_to</span><span class="o">=</span><span class="n">bar2</span><span class="p">,</span>
                              <span class="n">graphic_type</span><span class="o">=</span><span class="n">SwitchGraphicType</span><span class="o">.</span><span class="n">CircuitBreaker</span><span class="p">)</span>

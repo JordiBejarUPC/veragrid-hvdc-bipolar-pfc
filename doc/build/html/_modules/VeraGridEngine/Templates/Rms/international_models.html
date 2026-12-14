@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.international_models &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.international_models &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -114,8 +114,9 @@
 <span class="c1"># file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 
-<span class="sd">"""Standalone equation blocks for CGMES dynamic models."""</span>
+<span class="sd">&quot;&quot;&quot;Standalone equation blocks for CGMES dynamic models.&quot;&quot;&quot;</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">InternationalStandardModel</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.induction_machines.asynchronous_machine_time_constant_reactance</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_asynchronous_machine_time_constant_reactance_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.excitation_limiters.disc_exc_cont_ieee_dec1_a</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_disc_exc_cont_i_e_e_e_d_e_c1_a_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.excitation_limiters.disc_exc_cont_ieee_dec2_a</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_disc_exc_cont_i_e_e_e_d_e_c2_a_template</span>
@@ -318,15 +319,26 @@
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wind_protection_iec</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wind_protection_i_e_c_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wind_ref_frame_rot_iec</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wind_ref_frame_rot_i_e_c_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt3g1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt3g1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt3e1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt3e1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt3p1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt3p1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt4g1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt4g1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.wind_generation.wt4e1</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_wt4e1_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.openipsl_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_model_builders</span>
 
 <div class="viewcode-block" id="get_international_model_builders">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.html#VeraGridEngine.Templates.Rms.international_models.get_international_model_builders">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_international_model_builders</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the canonical international RMS builder registry.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the canonical international RMS builder registry.</span>
 
 <span class="sd">    :return: Canonical model names mapped to their statically imported builders.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">builders</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">WT3G1</span><span class="o">=</span><span class="n">build_wt3g1_template</span><span class="p">,</span>
+        <span class="n">WT3E1</span><span class="o">=</span><span class="n">build_wt3e1_template</span><span class="p">,</span>
+        <span class="n">WT3P1</span><span class="o">=</span><span class="n">build_wt3p1_template</span><span class="p">,</span>
+        <span class="n">WT4G1</span><span class="o">=</span><span class="n">build_wt4g1_template</span><span class="p">,</span>
+        <span class="n">WT4E1</span><span class="o">=</span><span class="n">build_wt4e1_template</span><span class="p">,</span>
         <span class="n">AsynchronousMachineTimeConstantReactance</span><span class="o">=</span><span class="n">build_asynchronous_machine_time_constant_reactance_template</span><span class="p">,</span>
         <span class="n">DiscExcContIEEEDEC1A</span><span class="o">=</span><span class="n">build_disc_exc_cont_i_e_e_e_d_e_c1_a_template</span><span class="p">,</span>
         <span class="n">DiscExcContIEEEDEC2A</span><span class="o">=</span><span class="n">build_disc_exc_cont_i_e_e_e_d_e_c2_a_template</span><span class="p">,</span>
@@ -486,6 +498,11 @@
         <span class="n">WindProtectionIEC</span><span class="o">=</span><span class="n">build_wind_protection_i_e_c_template</span><span class="p">,</span>
         <span class="n">WindRefFrameRotIEC</span><span class="o">=</span><span class="n">build_wind_ref_frame_rot_i_e_c_template</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">openipsl_builders</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InternationalStandardModel</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_model_builders</span><span class="p">()</span>
+    <span class="n">model</span><span class="p">:</span> <span class="n">InternationalStandardModel</span>
+    <span class="n">builder</span><span class="p">:</span> <span class="nb">object</span>
+    <span class="k">for</span> <span class="n">model</span><span class="p">,</span> <span class="n">builder</span> <span class="ow">in</span> <span class="n">openipsl_builders</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">builders</span><span class="p">[</span><span class="n">model</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">builder</span>
     <span class="k">return</span> <span class="n">builders</span></div>
 
 </pre></div>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.injection_operating_point &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.injection_operating_point &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -113,7 +113,7 @@
 <span class="c1"># file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 
-<span class="sd">"""Build per-device operating points consumed by EMT initialization."""</span>
+<span class="sd">&quot;&quot;&quot;Build per-device operating points consumed by EMT initialization.&quot;&quot;&quot;</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span>
 
@@ -129,7 +129,7 @@
 <div class="viewcode-block" id="EmtInjectionOperatingPoint">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#VeraGridEngine.Simulations.EMT.injection_operating_point.EmtInjectionOperatingPoint">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">EmtInjectionOperatingPoint</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Store fixed-size power-flow operating points for EMT injections.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Store fixed-size power-flow operating points for EMT injections.</span>
 
 <span class="sd">    Rows follow the order of the injection-device list supplied to the builder.</span>
 <span class="sd">    AC powers use NABC conductor order and the system three-phase power</span>
@@ -137,20 +137,20 @@
 <span class="sd">    injection into the connected bus.</span>
 
 <span class="sd">    :param n_injections: Number of injection devices represented by the store.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s2">"_ac_power"</span><span class="p">,</span>
-        <span class="s2">"_dc_power"</span><span class="p">,</span>
-        <span class="s2">"_has_seed"</span><span class="p">,</span>
+        <span class="s2">&quot;_ac_power&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_dc_power&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_has_seed&quot;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_injections</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Allocate the numerical storage for every EMT injection.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Allocate the numerical storage for every EMT injection.</span>
 
 <span class="sd">        :param n_injections: Number of injection devices represented by the store.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="c1"># The injection count is known before initialization, so all numerical</span>
         <span class="c1"># memory is allocated once and remains fixed during the build.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_ac_power</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_injections</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
@@ -160,12 +160,12 @@
 <div class="viewcode-block" id="EmtInjectionOperatingPoint.set_ac_seed">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#VeraGridEngine.Simulations.EMT.injection_operating_point.EmtInjectionOperatingPoint.set_ac_seed">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_ac_seed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">injection_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">phase_power</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store one AC power operating point in NABC order.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store one AC power operating point in NABC order.</span>
 
 <span class="sd">        :param injection_index: Row of the injection device.</span>
 <span class="sd">        :param phase_power: Complex NABC power on the system power base.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_ac_power</span><span class="p">[</span><span class="n">injection_index</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">phase_power</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_has_seed</span><span class="p">[</span><span class="n">injection_index</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span></div>
 
@@ -173,12 +173,12 @@
 <div class="viewcode-block" id="EmtInjectionOperatingPoint.set_dc_seed">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#VeraGridEngine.Simulations.EMT.injection_operating_point.EmtInjectionOperatingPoint.set_dc_seed">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_dc_seed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">injection_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">power_value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store one DC active-power operating point.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store one DC active-power operating point.</span>
 
 <span class="sd">        :param injection_index: Row of the injection device.</span>
 <span class="sd">        :param power_value: Active power on the system power base.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_dc_power</span><span class="p">[</span><span class="n">injection_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">power_value</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_has_seed</span><span class="p">[</span><span class="n">injection_index</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span></div>
 
@@ -186,11 +186,11 @@
 <div class="viewcode-block" id="EmtInjectionOperatingPoint.has_seed">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#VeraGridEngine.Simulations.EMT.injection_operating_point.EmtInjectionOperatingPoint.has_seed">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">has_seed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">injection_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return whether one device has an operating-point seed.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return whether one device has an operating-point seed.</span>
 
 <span class="sd">        :param injection_index: Row of the injection device.</span>
 <span class="sd">        :return: ``True`` when the adapter produced a seed.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_has_seed</span><span class="p">[</span><span class="n">injection_index</span><span class="p">])</span></div>
 
 
@@ -198,22 +198,22 @@
 <div class="viewcode-block" id="EmtInjectionOperatingPoint.get_ac_seed">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#VeraGridEngine.Simulations.EMT.injection_operating_point.EmtInjectionOperatingPoint.get_ac_seed">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_ac_seed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">injection_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return a copy of one AC power seed.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return a copy of one AC power seed.</span>
 
 <span class="sd">        :param injection_index: Row of the injection device.</span>
 <span class="sd">        :return: Complex NABC power vector.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ac_power</span><span class="p">[</span><span class="n">injection_index</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="EmtInjectionOperatingPoint.get_dc_seed">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#VeraGridEngine.Simulations.EMT.injection_operating_point.EmtInjectionOperatingPoint.get_dc_seed">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_dc_seed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">injection_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return one DC active-power seed.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return one DC active-power seed.</span>
 
 <span class="sd">        :param injection_index: Row of the injection device.</span>
 <span class="sd">        :return: Active power on the system power base.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dc_power</span><span class="p">[</span><span class="n">injection_index</span><span class="p">])</span></div>
 </div>
 
@@ -231,7 +231,7 @@
         <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the RMS-compatible balanced operating point of one device.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the RMS-compatible balanced operating point of one device.</span>
 
 <span class="sd">    Generator and battery powers come from the existing per-device PF result</span>
 <span class="sd">    arrays. The remaining devices use the same voltage-dependent expressions</span>
@@ -246,7 +246,7 @@
 <span class="sd">    :param t_idx: Profile row matching the power-flow result, or None for the snapshot.</span>
 <span class="sd">    :param scn_idx: Scenario column matching the power-flow result.</span>
 <span class="sd">    :return: Complex injected power in per unit.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">device_power</span><span class="p">:</span> <span class="nb">complex</span>
 
     <span class="k">if</span> <span class="n">injection</span><span class="o">.</span><span class="n">get_active_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">):</span>

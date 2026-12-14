@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.underground_cable_type &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.underground_cable_type &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -124,104 +124,104 @@
 <div class="viewcode-block" id="UndergroundCableType">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">UndergroundCableType</span><span class="p">(</span><span class="n">EditableDevice</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Single-core cable construction with a core and a metallic sheath."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Single-core cable construction with a core and a metallic sheath.&quot;&quot;&quot;</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s1">'_nominal_voltage'</span><span class="p">,</span>
-        <span class="s1">'_resistance_input'</span><span class="p">,</span>
-        <span class="s1">'_core_dc_resistance'</span><span class="p">,</span>
-        <span class="s1">'_sheath_dc_resistance'</span><span class="p">,</span>
-        <span class="s1">'_core_diameter'</span><span class="p">,</span>
-        <span class="s1">'_core_internal_diameter'</span><span class="p">,</span>
-        <span class="s1">'_cable_diameter'</span><span class="p">,</span>
-        <span class="s1">'_sheath_thickness'</span><span class="p">,</span>
-        <span class="s1">'_main_insulation_thickness'</span><span class="p">,</span>
-        <span class="s1">'_core_resistivity'</span><span class="p">,</span>
-        <span class="s1">'_sheath_resistivity'</span><span class="p">,</span>
-        <span class="s1">'_core_filling_factor'</span><span class="p">,</span>
-        <span class="s1">'_sheath_filling_factor'</span><span class="p">,</span>
-        <span class="s1">'_main_insulation_permittivity'</span><span class="p">,</span>
-        <span class="s1">'_outer_insulation_permittivity'</span><span class="p">,</span>
-        <span class="s1">'_main_insulation_loss_tangent'</span><span class="p">,</span>
-        <span class="s1">'_outer_insulation_loss_tangent'</span><span class="p">,</span>
-        <span class="s1">'_core_relative_permeability'</span><span class="p">,</span>
-        <span class="s1">'_sheath_relative_permeability'</span><span class="p">,</span>
-        <span class="s1">'_skin_effect_factor'</span><span class="p">,</span>
-        <span class="s1">'_proximity_effect_factor'</span><span class="p">,</span>
+        <span class="s1">&#39;_nominal_voltage&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_resistance_input&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_core_dc_resistance&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_sheath_dc_resistance&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_core_diameter&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_core_internal_diameter&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_cable_diameter&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_sheath_thickness&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_main_insulation_thickness&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_core_resistivity&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_sheath_resistivity&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_core_filling_factor&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_sheath_filling_factor&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_main_insulation_permittivity&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_outer_insulation_permittivity&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_main_insulation_loss_tangent&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_outer_insulation_loss_tangent&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_core_relative_permeability&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_sheath_relative_permeability&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_skin_effect_factor&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;_proximity_effect_factor&#39;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="c1"># Descriptive property names also supply GUI headers, as for Wire.</span>
     <span class="c1"># Keep the previous names as file aliases so existing catalogues still load.</span>
     <span class="n">LOCAL_PROPERTY_DECLARATIONS</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">GCProp</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'nominal_voltage'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'Vnom'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'kV'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Rated cable voltage (PowerFactory uline)'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;nominal_voltage&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;Vnom&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;kV&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Rated cable voltage (PowerFactory uline)&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'resistance_input'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'core_resistance_input'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">CableResistanceInput</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Choose the resistance inputs for both core and sheath at 20 degrees Celsius: DC resistances, or resistivities and filling factors'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;resistance_input&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;core_resistance_input&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">CableResistanceInput</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Choose the resistance inputs for both core and sheath at 20 degrees Celsius: DC resistances, or resistivities and filling factors&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'core_dc_resistance'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'rpha'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'Ohm/km'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core DC resistance at 20 degrees Celsius: input in DC resistance mode, otherwise calculated from resistivity, filling factor and diameter'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;core_dc_resistance&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;rpha&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;Ohm/km&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core DC resistance at 20 degrees Celsius: input in DC resistance mode, otherwise calculated from resistivity, filling factor and diameter&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'sheath_dc_resistance'</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s1">'Ohm/km'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Sheath DC resistance at 20 degrees Celsius: input in DC resistance mode, otherwise calculated from resistivity, filling factor and annular area'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;sheath_dc_resistance&#39;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;Ohm/km&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Sheath DC resistance at 20 degrees Celsius: input in DC resistance mode, otherwise calculated from resistivity, filling factor and annular area&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'core_diameter'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'diaCon'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'mm'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core outer diameter'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;core_diameter&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;diaCon&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;mm&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core outer diameter&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'core_internal_diameter'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'diaTube'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'mm'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core inner diameter'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;core_internal_diameter&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;diaTube&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;mm&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core inner diameter&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'cable_diameter'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'diaCab'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'mm'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Overall cable diameter, including outer insulation'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;cable_diameter&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;diaCab&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;mm&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Overall cable diameter, including outer insulation&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'sheath_thickness'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'thSht'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'mm'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Metallic sheath thickness'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;sheath_thickness&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;thSht&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;mm&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Metallic sheath thickness&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'main_insulation_thickness'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'thIns'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'mm'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core-to-sheath insulation thickness (PowerFactory thIns[0]); outer insulation is derived from cable_diameter'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;main_insulation_thickness&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;thIns&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;mm&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core-to-sheath insulation thickness (PowerFactory thIns[0]); outer insulation is derived from cable_diameter&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'core_resistivity'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'crho_core'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'uOhm*cm'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core resistivity at 20 degrees Celsius (PowerFactory crho[0]); inactive in DC resistance mode'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;core_resistivity&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;crho_core&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;uOhm*cm&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core resistivity at 20 degrees Celsius (PowerFactory crho[0]); inactive in DC resistance mode&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'sheath_resistivity'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'crho_sheath'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'uOhm*cm'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Sheath resistivity at 20 degrees Celsius (PowerFactory crho[1]); inactive in DC resistance mode'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;sheath_resistivity&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;crho_sheath&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;uOhm*cm&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Sheath resistivity at 20 degrees Celsius (PowerFactory crho[1]); inactive in DC resistance mode&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'core_filling_factor'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'Cf_core'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'%'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core conducting filling factor (PowerFactory Cf[0]); inactive in DC resistance mode'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;core_filling_factor&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;Cf_core&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;%&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core conducting filling factor (PowerFactory Cf[0]); inactive in DC resistance mode&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'sheath_filling_factor'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'Cf_sheath'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">'%'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Sheath conducting filling factor (PowerFactory Cf[1]); inactive in DC resistance mode'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;sheath_filling_factor&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;Cf_sheath&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;%&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Sheath conducting filling factor (PowerFactory Cf[1]); inactive in DC resistance mode&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'main_insulation_permittivity'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'cepsr_core_sheath'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core-to-sheath insulation relative permittivity (PowerFactory cepsr[0])'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;main_insulation_permittivity&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;cepsr_core_sheath&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core-to-sheath insulation relative permittivity (PowerFactory cepsr[0])&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'outer_insulation_permittivity'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'cepsr_outer'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Outer insulation relative permittivity (PowerFactory cepsr[1])'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;outer_insulation_permittivity&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;cepsr_outer&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Outer insulation relative permittivity (PowerFactory cepsr[1])&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'main_insulation_loss_tangent'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'ctand_core_sheath'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core-to-sheath insulation dielectric loss factor (PowerFactory ctand[0])'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;main_insulation_loss_tangent&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;ctand_core_sheath&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core-to-sheath insulation dielectric loss factor (PowerFactory ctand[0])&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'outer_insulation_loss_tangent'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'ctand_outer'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Outer insulation dielectric loss factor (PowerFactory ctand[1])'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;outer_insulation_loss_tangent&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;ctand_outer&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Outer insulation dielectric loss factor (PowerFactory ctand[1])&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'core_relative_permeability'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'my_core'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core relative magnetic permeability (PowerFactory my[0])'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;core_relative_permeability&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;my_core&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core relative magnetic permeability (PowerFactory my[0])&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'sheath_relative_permeability'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'my_sheath'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Sheath relative magnetic permeability (PowerFactory my[1])'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;sheath_relative_permeability&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;my_sheath&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Sheath relative magnetic permeability (PowerFactory my[1])&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'skin_effect_factor'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'ks'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Core skin-effect factor'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;skin_effect_factor&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;ks&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Core skin-effect factor&#39;</span><span class="p">,</span>
                <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
-        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'proximity_effect_factor'</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">'kp'</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-               <span class="n">definition</span><span class="o">=</span><span class="s1">'Imported core proximity-effect factor; informational, not used by this calculation'</span><span class="p">,</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;proximity_effect_factor&#39;</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;kp&#39;</span><span class="p">,),</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Imported core proximity-effect factor; informational, not used by this calculation&#39;</span><span class="p">,</span>
                <span class="n">editable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">cat</span><span class="o">=</span><span class="p">(</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,)),</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-                 <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'Underground cable'</span><span class="p">,</span>
+                 <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;Underground cable&#39;</span><span class="p">,</span>
                  <span class="n">idtag</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
+                 <span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="p">,</span>
                  <span class="n">nominal_voltage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
                  <span class="n">core_dc_resistance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
                  <span class="n">core_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
@@ -244,7 +244,7 @@
                  <span class="n">core_resistance_input</span><span class="p">:</span> <span class="n">CableResistanceInput</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">resistance_input</span><span class="p">:</span> <span class="n">CableResistanceInput</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">sheath_dc_resistance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Create one physical cable using scalar inputs for its two conducting layers.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create one physical cable using scalar inputs for its two conducting layers.</span>
 
 <span class="sd">        :param name: Cable catalogue name.</span>
 <span class="sd">        :param idtag: Persistent VeraGrid identifier.</span>
@@ -272,7 +272,7 @@
 <span class="sd">        :param skin_effect_factor: Core skin-effect factor.</span>
 <span class="sd">        :param proximity_effect_factor: Imported core proximity-effect factor; informational, not used by this calculation.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">EditableDevice</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
@@ -285,7 +285,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">nominal_voltage</span> <span class="o">=</span> <span class="n">nominal_voltage</span>
         <span class="k">if</span> <span class="p">(</span><span class="n">core_resistance_input</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">resistance_input</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
                 <span class="ow">and</span> <span class="n">CableResistanceInput</span><span class="p">(</span><span class="n">core_resistance_input</span><span class="p">)</span> <span class="o">!=</span> <span class="n">CableResistanceInput</span><span class="p">(</span><span class="n">resistance_input</span><span class="p">)):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Specify one common resistance input method for core and sheath'</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Specify one common resistance input method for core and sheath&#39;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">=</span> <span class="p">(</span><span class="n">resistance_input</span> <span class="k">if</span> <span class="n">resistance_input</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span>
                                  <span class="n">core_resistance_input</span> <span class="k">if</span> <span class="n">core_resistance_input</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span>
                                  <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">Resistivity</span><span class="p">)</span>
@@ -310,39 +310,39 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">proximity_effect_factor</span> <span class="o">=</span> <span class="n">proximity_effect_factor</span>
         <span class="k">if</span> <span class="p">(</span><span class="n">core_resistance_input</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">resistance_input</span> <span class="ow">is</span> <span class="kc">None</span>
                 <span class="ow">and</span> <span class="n">sheath_dc_resistance</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
-            <span class="c1"># Preserve the former core-only constructor's sheath definition.</span>
+            <span class="c1"># Preserve the former core-only constructor&#39;s sheath definition.</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">sheath_dc_resistance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sheath_dc_resistance_from_material</span><span class="p">()</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">nominal_voltage</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the nominal_voltage input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the nominal_voltage input.</span>
 
 <span class="sd">        :return: Rated cable voltage (PowerFactory uline) in kV.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nominal_voltage</span>
 
     <span class="nd">@nominal_voltage</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">nominal_voltage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the nominal_voltage input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the nominal_voltage input.</span>
 
 <span class="sd">        :param value: Rated cable voltage (PowerFactory uline) in kV.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_nominal_voltage</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">resistance_input</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CableResistanceInput</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the common resistance input method for core and sheath."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the common resistance input method for core and sheath.&quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resistance_input</span>
 
     <span class="nd">@resistance_input</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">resistance_input</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">CableResistanceInput</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the selector without reinterpreting other inputs during file loading."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the selector without reinterpreting other inputs during file loading.&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_resistance_input</span> <span class="o">=</span> <span class="n">CableResistanceInput</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_resistance_input</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CableResistanceInput</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Compatibility alias; this selector now controls both conducting layers."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Compatibility alias; this selector now controls both conducting layers.&quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span>
 
     <span class="nd">@core_resistance_input</span><span class="o">.</span><span class="n">setter</span>
@@ -352,7 +352,7 @@
 <div class="viewcode-block" id="UndergroundCableType.get_sheath_area_m2">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType.get_sheath_area_m2">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_sheath_area_m2</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the tubular sheath area, excluding the core and insulation."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the tubular sheath area, excluding the core and insulation.&quot;&quot;&quot;</span>
         <span class="n">inner_radius_m</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">core_diameter</span> <span class="o">/</span> <span class="mf">2.0</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">main_insulation_thickness</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e-3</span>
         <span class="n">thickness_m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_thickness</span> <span class="o">*</span> <span class="mf">1e-3</span>
         <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">thickness_m</span> <span class="o">*</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">inner_radius_m</span> <span class="o">+</span> <span class="n">thickness_m</span><span class="p">)</span></div>
@@ -361,22 +361,22 @@
 <div class="viewcode-block" id="UndergroundCableType.get_sheath_dc_resistance_from_material">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType.get_sheath_dc_resistance_from_material">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_sheath_dc_resistance_from_material</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Derive sheath resistance from its material data, also for legacy migration."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Derive sheath resistance from its material data, also for legacy migration.&quot;&quot;&quot;</span>
         <span class="n">conducting_area_m2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sheath_area_m2</span><span class="p">()</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_filling_factor</span> <span class="o">/</span> <span class="mf">100.0</span>
         <span class="k">if</span> <span class="n">conducting_area_m2</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s1">'nan'</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s1">&#39;nan&#39;</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_resistivity</span> <span class="o">*</span> <span class="mf">1e-5</span> <span class="o">/</span> <span class="n">conducting_area_m2</span></div>
 
 
 <div class="viewcode-block" id="UndergroundCableType.get_core_material_properties">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType.get_core_material_properties">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_core_material_properties</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return effective calculation inputs in micro-ohm cm and percent.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return effective calculation inputs in micro-ohm cm and percent.</span>
 
 <span class="sd">        A directly specified resistance determines effective resistivity over</span>
 <span class="sd">        the solid core section; a 100 percent factor avoids applying it twice.</span>
 <span class="sd">        The material-input path is unchanged for legacy files and DGS imports.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">==</span> <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">DcResistance</span><span class="p">:</span>
             <span class="n">area_m2</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">core_diameter</span> <span class="o">*</span> <span class="mf">0.5e-3</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_dc_resistance</span> <span class="o">*</span> <span class="n">area_m2</span> <span class="o">*</span> <span class="mf">1.0e5</span><span class="p">,</span> <span class="mf">100.0</span>
@@ -386,7 +386,7 @@
 <div class="viewcode-block" id="UndergroundCableType.get_sheath_material_properties">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType.get_sheath_material_properties">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_sheath_material_properties</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the active sheath calculation inputs in micro-ohm cm and percent."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the active sheath calculation inputs in micro-ohm cm and percent.&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">==</span> <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">DcResistance</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_dc_resistance</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sheath_area_m2</span><span class="p">()</span> <span class="o">*</span> <span class="mf">1e5</span><span class="p">,</span> <span class="mf">100.0</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_resistivity</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_filling_factor</span></div>
@@ -395,34 +395,34 @@
 <div class="viewcode-block" id="UndergroundCableType.validate_resistance_inputs">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType.validate_resistance_inputs">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_resistance_inputs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Reject invalid active inputs before calculating an impedance matrix."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Reject invalid active inputs before calculating an impedance matrix.&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">core_diameter</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_diameter</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Core diameter must be finite and positive'</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Core diameter must be finite and positive&#39;</span><span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sheath_thickness</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_thickness</span> <span class="o">&lt;=</span> <span class="mf">0.0</span>
                 <span class="ow">or</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">main_insulation_thickness</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">main_insulation_thickness</span> <span class="o">&lt;=</span> <span class="mf">0.0</span>
                 <span class="ow">or</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_sheath_area_m2</span><span class="p">())</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sheath_area_m2</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Sheath annular area and its defining dimensions must be finite and positive'</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Sheath annular area and its defining dimensions must be finite and positive&#39;</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">layer</span><span class="p">,</span> <span class="n">resistance</span><span class="p">,</span> <span class="n">resistivity</span><span class="p">,</span> <span class="n">factor</span> <span class="ow">in</span> <span class="p">(</span>
-            <span class="p">(</span><span class="s1">'core'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_dc_resistance</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_resistivity</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_filling_factor</span><span class="p">),</span>
-            <span class="p">(</span><span class="s1">'sheath'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_dc_resistance</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_resistivity</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_filling_factor</span><span class="p">),</span>
+            <span class="p">(</span><span class="s1">&#39;core&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_dc_resistance</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_resistivity</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_filling_factor</span><span class="p">),</span>
+            <span class="p">(</span><span class="s1">&#39;sheath&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_dc_resistance</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_resistivity</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_filling_factor</span><span class="p">),</span>
         <span class="p">):</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">==</span> <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">DcResistance</span><span class="p">:</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">resistance</span><span class="p">)</span> <span class="ow">or</span> <span class="n">resistance</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">layer</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="s1"> DC resistance must be finite and positive'</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">layer</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="s1"> DC resistance must be finite and positive&#39;</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">resistivity</span><span class="p">)</span> <span class="ow">or</span> <span class="n">resistivity</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">layer</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="s1"> resistivity must be finite and positive'</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">layer</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="s1"> resistivity must be finite and positive&#39;</span><span class="p">)</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">factor</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">factor</span> <span class="o">&lt;=</span> <span class="mf">100.0</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">layer</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="s1"> filling factor must be greater than zero and at most 100 percent'</span><span class="p">)</span></div>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">layer</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="s1"> filling factor must be greater than zero and at most 100 percent&#39;</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="UndergroundCableType.is_property_editable">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType.is_property_editable">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_property_editable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Allow only the selected resistance representation to be edited."""</span>
-        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'core_dc_resistance'</span><span class="p">,</span> <span class="s1">'sheath_dc_resistance'</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Allow only the selected resistance representation to be edited.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;core_dc_resistance&#39;</span><span class="p">,</span> <span class="s1">&#39;sheath_dc_resistance&#39;</span><span class="p">):</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">==</span> <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">DcResistance</span>
-        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'core_resistivity'</span><span class="p">,</span> <span class="s1">'core_filling_factor'</span><span class="p">,</span> <span class="s1">'sheath_resistivity'</span><span class="p">,</span> <span class="s1">'sheath_filling_factor'</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;core_resistivity&#39;</span><span class="p">,</span> <span class="s1">&#39;core_filling_factor&#39;</span><span class="p">,</span> <span class="s1">&#39;sheath_resistivity&#39;</span><span class="p">,</span> <span class="s1">&#39;sheath_filling_factor&#39;</span><span class="p">):</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">==</span> <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">Resistivity</span>
         <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">is_property_editable</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span></div>
 
@@ -430,14 +430,14 @@
 <div class="viewcode-block" id="UndergroundCableType.set_value">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.underground_cable_type.UndergroundCableType.set_value">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Apply GUI edits, preserving resistance when switching input method.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply GUI edits, preserving resistance when switching input method.</span>
 
 <span class="sd">        Snapshot setters used by file loading deliberately bypass this UI</span>
 <span class="sd">        transition so saved inputs are restored independently of field order.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_property_editable</span><span class="p">(</span><span class="n">prop</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> is not an active input'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">'resistance_input'</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> is not an active input&#39;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">&#39;resistance_input&#39;</span><span class="p">:</span>
             <span class="n">mode</span> <span class="o">=</span> <span class="n">CableResistanceInput</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">mode</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">validate_resistance_inputs</span><span class="p">()</span>
@@ -445,7 +445,7 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">_core_dc_resistance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_dc_resistance</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_dc_resistance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheath_dc_resistance</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># Preserve each layer's R when returning to material inputs.</span>
+                    <span class="c1"># Preserve each layer&#39;s R when returning to material inputs.</span>
                     <span class="n">core_properties</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_core_material_properties</span><span class="p">()</span>
                     <span class="n">core_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_filling_factor</span>
                     <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">core_factor</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">core_factor</span> <span class="o">&lt;=</span> <span class="mf">100.0</span><span class="p">:</span>
@@ -461,336 +461,336 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">sheath_filling_factor</span> <span class="o">=</span> <span class="n">sheath_factor</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">=</span> <span class="n">mode</span>
             <span class="k">return</span>
-        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'core_dc_resistance'</span><span class="p">,</span> <span class="s1">'core_resistivity'</span><span class="p">,</span> <span class="s1">'core_filling_factor'</span><span class="p">,</span> <span class="s1">'core_diameter'</span><span class="p">,</span>
-                         <span class="s1">'sheath_dc_resistance'</span><span class="p">,</span> <span class="s1">'sheath_resistivity'</span><span class="p">,</span> <span class="s1">'sheath_filling_factor'</span><span class="p">,</span>
-                         <span class="s1">'sheath_thickness'</span><span class="p">,</span> <span class="s1">'main_insulation_thickness'</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;core_dc_resistance&#39;</span><span class="p">,</span> <span class="s1">&#39;core_resistivity&#39;</span><span class="p">,</span> <span class="s1">&#39;core_filling_factor&#39;</span><span class="p">,</span> <span class="s1">&#39;core_diameter&#39;</span><span class="p">,</span>
+                         <span class="s1">&#39;sheath_dc_resistance&#39;</span><span class="p">,</span> <span class="s1">&#39;sheath_resistivity&#39;</span><span class="p">,</span> <span class="s1">&#39;sheath_filling_factor&#39;</span><span class="p">,</span>
+                         <span class="s1">&#39;sheath_thickness&#39;</span><span class="p">,</span> <span class="s1">&#39;main_insulation_thickness&#39;</span><span class="p">):</span>
             <span class="n">number</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">number</span><span class="p">)</span> <span class="ow">or</span> <span class="n">number</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> must be finite and positive'</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'core_filling_factor'</span><span class="p">,</span> <span class="s1">'sheath_filling_factor'</span><span class="p">)</span> <span class="ow">and</span> <span class="n">number</span> <span class="o">&gt;</span> <span class="mf">100.0</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Filling factor cannot exceed 100 percent'</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> must be finite and positive&#39;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;core_filling_factor&#39;</span><span class="p">,</span> <span class="s1">&#39;sheath_filling_factor&#39;</span><span class="p">)</span> <span class="ow">and</span> <span class="n">number</span> <span class="o">&gt;</span> <span class="mf">100.0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Filling factor cannot exceed 100 percent&#39;</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">set_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_dc_resistance</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the active or derived core DC resistance at 20 C in Ohm/km."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the active or derived core DC resistance at 20 C in Ohm/km.&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">==</span> <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">DcResistance</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_dc_resistance</span>
         <span class="n">area_m2</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">core_diameter</span> <span class="o">*</span> <span class="mf">0.5e-3</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
         <span class="n">conducting_area_m2</span> <span class="o">=</span> <span class="n">area_m2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_filling_factor</span> <span class="o">/</span> <span class="mf">100.0</span>
         <span class="k">if</span> <span class="n">conducting_area_m2</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s1">'nan'</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s1">&#39;nan&#39;</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_resistivity</span> <span class="o">*</span> <span class="mf">1.0e-5</span> <span class="o">/</span> <span class="n">conducting_area_m2</span>
 
     <span class="nd">@core_dc_resistance</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_dc_resistance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the core_dc_resistance input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the core_dc_resistance input.</span>
 
 <span class="sd">        :param value: Core DC resistance at 20 degrees Celsius in Ohm/km; active only in DC resistance mode.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_core_dc_resistance</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_dc_resistance</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the active or derived sheath DC resistance at 20 C in Ohm/km."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the active or derived sheath DC resistance at 20 C in Ohm/km.&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_input</span> <span class="o">==</span> <span class="n">CableResistanceInput</span><span class="o">.</span><span class="n">DcResistance</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_dc_resistance</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sheath_dc_resistance_from_material</span><span class="p">()</span>
 
     <span class="nd">@sheath_dc_resistance</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_dc_resistance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the sheath resistance input; used only in DC resistance mode."""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the sheath resistance input; used only in DC resistance mode.&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_dc_resistance</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_diameter</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the core_diameter input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the core_diameter input.</span>
 
 <span class="sd">        :return: Core outer diameter in mm.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_diameter</span>
 
     <span class="nd">@core_diameter</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_diameter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the core_diameter input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the core_diameter input.</span>
 
 <span class="sd">        :param value: Core outer diameter in mm.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_core_diameter</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_internal_diameter</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the core_internal_diameter input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the core_internal_diameter input.</span>
 
 <span class="sd">        :return: Core inner diameter in mm.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_internal_diameter</span>
 
     <span class="nd">@core_internal_diameter</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_internal_diameter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the core_internal_diameter input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the core_internal_diameter input.</span>
 
 <span class="sd">        :param value: Core inner diameter in mm.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_core_internal_diameter</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">cable_diameter</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the cable_diameter input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the cable_diameter input.</span>
 
 <span class="sd">        :return: Overall cable diameter, including outer insulation in mm.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cable_diameter</span>
 
     <span class="nd">@cable_diameter</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">cable_diameter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the cable_diameter input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the cable_diameter input.</span>
 
 <span class="sd">        :param value: Overall cable diameter, including outer insulation in mm.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_cable_diameter</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_thickness</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the sheath_thickness input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the sheath_thickness input.</span>
 
 <span class="sd">        :return: Metallic sheath thickness in mm.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_thickness</span>
 
     <span class="nd">@sheath_thickness</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_thickness</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the sheath_thickness input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the sheath_thickness input.</span>
 
 <span class="sd">        :param value: Metallic sheath thickness in mm.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_thickness</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">main_insulation_thickness</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the main_insulation_thickness input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the main_insulation_thickness input.</span>
 
 <span class="sd">        :return: Core-to-sheath insulation thickness (PowerFactory thIns[0]); outer insulation is derived from cable_diameter in mm.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_main_insulation_thickness</span>
 
     <span class="nd">@main_insulation_thickness</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">main_insulation_thickness</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the main_insulation_thickness input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the main_insulation_thickness input.</span>
 
 <span class="sd">        :param value: Core-to-sheath insulation thickness (PowerFactory thIns[0]); outer insulation is derived from cable_diameter in mm.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_main_insulation_thickness</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_resistivity</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the core_resistivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the core_resistivity input.</span>
 
 <span class="sd">        :return: Core resistivity at 20 degrees Celsius (PowerFactory crho[0]) in uOhm*cm.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_resistivity</span>
 
     <span class="nd">@core_resistivity</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_resistivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the core_resistivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the core_resistivity input.</span>
 
 <span class="sd">        :param value: Core resistivity at 20 degrees Celsius (PowerFactory crho[0]) in uOhm*cm.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_core_resistivity</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_resistivity</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the sheath_resistivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the sheath_resistivity input.</span>
 
 <span class="sd">        :return: Sheath resistivity at 20 degrees Celsius (PowerFactory crho[1]) in uOhm*cm.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_resistivity</span>
 
     <span class="nd">@sheath_resistivity</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_resistivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the sheath_resistivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the sheath_resistivity input.</span>
 
 <span class="sd">        :param value: Sheath resistivity at 20 degrees Celsius (PowerFactory crho[1]) in uOhm*cm.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_resistivity</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_filling_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the core_filling_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the core_filling_factor input.</span>
 
 <span class="sd">        :return: Core conducting filling factor (PowerFactory Cf[0]) in %.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_filling_factor</span>
 
     <span class="nd">@core_filling_factor</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_filling_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the core_filling_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the core_filling_factor input.</span>
 
 <span class="sd">        :param value: Core conducting filling factor (PowerFactory Cf[0]) in %.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_core_filling_factor</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_filling_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the sheath_filling_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the sheath_filling_factor input.</span>
 
 <span class="sd">        :return: Sheath conducting filling factor (PowerFactory Cf[1]) in %.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_filling_factor</span>
 
     <span class="nd">@sheath_filling_factor</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_filling_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the sheath_filling_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the sheath_filling_factor input.</span>
 
 <span class="sd">        :param value: Sheath conducting filling factor (PowerFactory Cf[1]) in %.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_filling_factor</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">main_insulation_permittivity</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the main_insulation_permittivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the main_insulation_permittivity input.</span>
 
 <span class="sd">        :return: Core-to-sheath insulation relative permittivity (PowerFactory cepsr[0]).</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_main_insulation_permittivity</span>
 
     <span class="nd">@main_insulation_permittivity</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">main_insulation_permittivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the main_insulation_permittivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the main_insulation_permittivity input.</span>
 
 <span class="sd">        :param value: Core-to-sheath insulation relative permittivity (PowerFactory cepsr[0]).</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_main_insulation_permittivity</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">outer_insulation_permittivity</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the outer_insulation_permittivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the outer_insulation_permittivity input.</span>
 
 <span class="sd">        :return: Outer insulation relative permittivity (PowerFactory cepsr[1]).</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_outer_insulation_permittivity</span>
 
     <span class="nd">@outer_insulation_permittivity</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">outer_insulation_permittivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the outer_insulation_permittivity input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the outer_insulation_permittivity input.</span>
 
 <span class="sd">        :param value: Outer insulation relative permittivity (PowerFactory cepsr[1]).</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_outer_insulation_permittivity</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">main_insulation_loss_tangent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the main_insulation_loss_tangent input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the main_insulation_loss_tangent input.</span>
 
 <span class="sd">        :return: Core-to-sheath insulation dielectric loss factor (PowerFactory ctand[0]).</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_main_insulation_loss_tangent</span>
 
     <span class="nd">@main_insulation_loss_tangent</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">main_insulation_loss_tangent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the main_insulation_loss_tangent input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the main_insulation_loss_tangent input.</span>
 
 <span class="sd">        :param value: Core-to-sheath insulation dielectric loss factor (PowerFactory ctand[0]).</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_main_insulation_loss_tangent</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">outer_insulation_loss_tangent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the outer_insulation_loss_tangent input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the outer_insulation_loss_tangent input.</span>
 
 <span class="sd">        :return: Outer insulation dielectric loss factor (PowerFactory ctand[1]).</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_outer_insulation_loss_tangent</span>
 
     <span class="nd">@outer_insulation_loss_tangent</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">outer_insulation_loss_tangent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the outer_insulation_loss_tangent input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the outer_insulation_loss_tangent input.</span>
 
 <span class="sd">        :param value: Outer insulation dielectric loss factor (PowerFactory ctand[1]).</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_outer_insulation_loss_tangent</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_relative_permeability</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the core_relative_permeability input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the core_relative_permeability input.</span>
 
 <span class="sd">        :return: Core relative magnetic permeability (PowerFactory my[0]).</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_relative_permeability</span>
 
     <span class="nd">@core_relative_permeability</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">core_relative_permeability</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the core_relative_permeability input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the core_relative_permeability input.</span>
 
 <span class="sd">        :param value: Core relative magnetic permeability (PowerFactory my[0]).</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_core_relative_permeability</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_relative_permeability</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the sheath_relative_permeability input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the sheath_relative_permeability input.</span>
 
 <span class="sd">        :return: Sheath relative magnetic permeability (PowerFactory my[1]).</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_relative_permeability</span>
 
     <span class="nd">@sheath_relative_permeability</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sheath_relative_permeability</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the sheath_relative_permeability input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the sheath_relative_permeability input.</span>
 
 <span class="sd">        :param value: Sheath relative magnetic permeability (PowerFactory my[1]).</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sheath_relative_permeability</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">skin_effect_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the skin_effect_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the skin_effect_factor input.</span>
 
 <span class="sd">        :return: Core skin-effect factor.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_skin_effect_factor</span>
 
     <span class="nd">@skin_effect_factor</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">skin_effect_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the skin_effect_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the skin_effect_factor input.</span>
 
 <span class="sd">        :param value: Core skin-effect factor.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_skin_effect_factor</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">proximity_effect_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Read the proximity_effect_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the proximity_effect_factor input.</span>
 
 <span class="sd">        :return: Imported core proximity-effect factor; informational, not used by this calculation.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_proximity_effect_factor</span>
 
     <span class="nd">@proximity_effect_factor</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">proximity_effect_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the proximity_effect_factor input.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the proximity_effect_factor input.</span>
 
 <span class="sd">        :param value: Imported core proximity-effect factor; informational, not used by this calculation.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_proximity_effect_factor</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
 
 </pre></div>

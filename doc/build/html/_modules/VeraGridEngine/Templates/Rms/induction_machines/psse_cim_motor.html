@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.induction_machines.psse_cim_motor &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.induction_machines.psse_cim_motor &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -268,9 +267,9 @@
 
 
 
-<div class="viewcode-block" id="default_psse_cim_motor_parameters">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.default_psse_cim_motor_parameters">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">default_psse_cim_motor_parameters</span><span class="p">(</span>
+<div class="viewcode-block" id="default_cim_motor_parameters">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.default_cim_motor_parameters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">default_cim_motor_parameters</span><span class="p">(</span>
         <span class="n">model</span><span class="p">:</span> <span class="n">PsseCimMotorModel</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PsseCimMotorParameters</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Create neutral editor values for a PSS/E CIM model template.</span>
@@ -326,7 +325,7 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_validate_psse_cim_motor</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_validate_cim_motor</span><span class="p">(</span>
         <span class="n">model</span><span class="p">:</span> <span class="n">PsseCimMotorModel</span><span class="p">,</span>
         <span class="n">parameters</span><span class="p">:</span> <span class="n">PsseCimMotorParameters</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
@@ -470,7 +469,7 @@
     <span class="k">return</span> <span class="n">result</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_psse_cim_motor_equilibrium_residual</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_cim_motor_equilibrium_residual</span><span class="p">(</span>
         <span class="n">state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">parameters</span><span class="p">:</span> <span class="n">PsseCimMotorParameters</span><span class="p">,</span>
         <span class="n">model</span><span class="p">:</span> <span class="n">PsseCimMotorModel</span><span class="p">,</span>
@@ -583,9 +582,9 @@
     <span class="k">return</span> <span class="n">residual</span>
 
 
-<div class="viewcode-block" id="solve_psse_cim_motor_operating_point">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.solve_psse_cim_motor_operating_point">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">solve_psse_cim_motor_operating_point</span><span class="p">(</span>
+<div class="viewcode-block" id="solve_cim_motor_operating_point">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.solve_cim_motor_operating_point">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_cim_motor_operating_point</span><span class="p">(</span>
         <span class="n">model</span><span class="p">:</span> <span class="n">PsseCimMotorModel</span><span class="p">,</span>
         <span class="n">motor_type</span><span class="p">:</span> <span class="n">PsseCimMotorType</span><span class="p">,</span>
         <span class="n">parameters</span><span class="p">:</span> <span class="n">PsseCimMotorParameters</span><span class="p">,</span>
@@ -598,7 +597,7 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Solve PSS/E CIM motor steady fluxes, speed, torque and Q adjustment.</span>
 
 <span class="sd">    PSS/E selects the motor slip from the solved active load. The online shaft</span>
-<span class="sd">    torque is then the equilibrium electromagnetic torque, and the manual&#39;s</span>
+<span class="sd">    torque is then the equilibrium electromagnetic torque, and the</span>
 <span class="sd">    Mvar-difference admittance reconciles the motor reactive power to the</span>
 <span class="sd">    solved load flow.</span>
 
@@ -626,7 +625,7 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="n">single_cage</span><span class="p">:</span> <span class="nb">bool</span>
         <span class="n">motor_base_ratio</span><span class="p">:</span> <span class="nb">float</span>
-        <span class="n">single_cage</span><span class="p">,</span> <span class="n">motor_base_ratio</span> <span class="o">=</span> <span class="n">_validate_psse_cim_motor</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span>
+        <span class="n">single_cage</span><span class="p">,</span> <span class="n">motor_base_ratio</span> <span class="o">=</span> <span class="n">_validate_cim_motor</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span>
         <span class="n">ll</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">parameters</span><span class="o">.</span><span class="n">xa</span>
         <span class="n">lp</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">parameters</span><span class="o">.</span><span class="n">xa</span> <span class="o">+</span> <span class="n">parameters</span><span class="o">.</span><span class="n">x1</span> <span class="o">*</span> <span class="n">parameters</span><span class="o">.</span><span class="n">xm</span> <span class="o">/</span> <span class="p">(</span><span class="n">parameters</span><span class="o">.</span><span class="n">x1</span> <span class="o">+</span> <span class="n">parameters</span><span class="o">.</span><span class="n">xm</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">single_cage</span><span class="p">:</span>
@@ -680,7 +679,7 @@
                 <span class="n">initial_torque</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">speed_guess</span><span class="p">,</span> <span class="mf">1.0e-6</span><span class="p">),</span>
             <span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
             <span class="n">solution</span><span class="p">:</span> <span class="n">OptimizeResult</span> <span class="o">=</span> <span class="n">root</span><span class="p">(</span>
-                <span class="n">_psse_cim_motor_equilibrium_residual</span><span class="p">,</span>
+                <span class="n">_cim_motor_equilibrium_residual</span><span class="p">,</span>
                 <span class="n">initial_state</span><span class="p">,</span>
                 <span class="n">args</span><span class="o">=</span><span class="p">(</span>
                     <span class="n">parameters</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">voltage_d</span><span class="p">,</span> <span class="n">voltage_q</span><span class="p">,</span> <span class="n">active_power_target</span><span class="p">,</span>
@@ -690,7 +689,7 @@
                 <span class="n">tol</span><span class="o">=</span><span class="mf">1.0e-10</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">solution_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">solution</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-            <span class="n">residual_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">_psse_cim_motor_equilibrium_residual</span><span class="p">(</span>
+            <span class="n">residual_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">_cim_motor_equilibrium_residual</span><span class="p">(</span>
                 <span class="n">solution_values</span><span class="p">,</span>
                 <span class="n">parameters</span><span class="p">,</span>
                 <span class="n">model</span><span class="p">,</span>
@@ -750,9 +749,9 @@
 
 
 
-<div class="viewcode-block" id="build_psse_cim_motor_template">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.build_psse_cim_motor_template">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">build_psse_cim_motor_template</span><span class="p">(</span>
+<div class="viewcode-block" id="build_cim_motor_template">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.build_cim_motor_template">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_cim_motor_template</span><span class="p">(</span>
         <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
         <span class="n">model</span><span class="p">:</span> <span class="n">PsseCimMotorModel</span><span class="p">,</span>
         <span class="n">motor_type</span><span class="p">:</span> <span class="n">PsseCimMotorType</span><span class="p">,</span>
@@ -762,7 +761,7 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RmsModelTemplate</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Build PSS/E CIM5, CIM6 or CIMW induction-motor RMS equations.</span>
 
-<span class="sd">    The circuit reductions and electrical state equations follow the OpenIPSL</span>
+<span class="sd">    The circuit reductions and electrical state equations follow the source model</span>
 <span class="sd">    PSS/E CIM implementation archived with the research sources. P/Q are</span>
 <span class="sd">    converted from motor base to system base, and the undervoltage relay uses</span>
 <span class="sd">    PSS/E cycle-valued timing parameters.</span>
@@ -782,7 +781,7 @@
         <span class="k">pass</span>
     <span class="n">single_cage</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">motor_to_system_base</span><span class="p">:</span> <span class="nb">float</span>
-    <span class="n">single_cage</span><span class="p">,</span> <span class="n">motor_to_system_base</span> <span class="o">=</span> <span class="n">_validate_psse_cim_motor</span><span class="p">(</span>
+    <span class="n">single_cage</span><span class="p">,</span> <span class="n">motor_to_system_base</span> <span class="o">=</span> <span class="n">_validate_cim_motor</span><span class="p">(</span>
         <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
         <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">,</span>
     <span class="p">)</span>
@@ -1082,10 +1081,10 @@
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">selected_parameters</span><span class="p">:</span> <span class="n">PsseCimMotorParameters</span>
     <span class="k">if</span> <span class="n">parameters</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">default_psse_cim_motor_parameters</span><span class="p">(</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIM5</span><span class="p">)</span>
+        <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">default_cim_motor_parameters</span><span class="p">(</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIM5</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">parameters</span>
-    <span class="n">template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">=</span> <span class="n">build_psse_cim_motor_template</span><span class="p">(</span>
+    <span class="n">template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">=</span> <span class="n">build_cim_motor_template</span><span class="p">(</span>
         <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span>
         <span class="n">model</span><span class="o">=</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIM5</span><span class="p">,</span>
         <span class="n">motor_type</span><span class="o">=</span><span class="n">motor_type</span><span class="p">,</span>
@@ -1114,10 +1113,10 @@
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">selected_parameters</span><span class="p">:</span> <span class="n">PsseCimMotorParameters</span>
     <span class="k">if</span> <span class="n">parameters</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">default_psse_cim_motor_parameters</span><span class="p">(</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIM6</span><span class="p">)</span>
+        <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">default_cim_motor_parameters</span><span class="p">(</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIM6</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">parameters</span>
-    <span class="n">template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">=</span> <span class="n">build_psse_cim_motor_template</span><span class="p">(</span>
+    <span class="n">template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">=</span> <span class="n">build_cim_motor_template</span><span class="p">(</span>
         <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span>
         <span class="n">model</span><span class="o">=</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIM6</span><span class="p">,</span>
         <span class="n">motor_type</span><span class="o">=</span><span class="n">motor_type</span><span class="p">,</span>
@@ -1128,9 +1127,9 @@
 
 
 
-<div class="viewcode-block" id="build_cimw_psse_template">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.build_cimw_psse_template">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">build_cimw_psse_template</span><span class="p">(</span>
+<div class="viewcode-block" id="build_cimw_motor_template">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.induction_machines.html#VeraGridEngine.Templates.Rms.induction_machines.cim5.build_cimw_motor_template">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_cimw_motor_template</span><span class="p">(</span>
         <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
         <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">parameters</span><span class="p">:</span> <span class="n">PsseCimMotorParameters</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1146,10 +1145,10 @@
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">selected_parameters</span><span class="p">:</span> <span class="n">PsseCimMotorParameters</span>
     <span class="k">if</span> <span class="n">parameters</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">default_psse_cim_motor_parameters</span><span class="p">(</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIMW</span><span class="p">)</span>
+        <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">default_cim_motor_parameters</span><span class="p">(</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIMW</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">selected_parameters</span> <span class="o">=</span> <span class="n">parameters</span>
-    <span class="n">template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">=</span> <span class="n">build_psse_cim_motor_template</span><span class="p">(</span>
+    <span class="n">template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">=</span> <span class="n">build_cim_motor_template</span><span class="p">(</span>
         <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span>
         <span class="n">model</span><span class="o">=</span><span class="n">PsseCimMotorModel</span><span class="o">.</span><span class="n">CIMW</span><span class="p">,</span>
         <span class="n">motor_type</span><span class="o">=</span><span class="n">motor_type</span><span class="p">,</span>

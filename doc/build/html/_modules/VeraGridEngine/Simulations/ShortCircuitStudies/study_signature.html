@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.ShortCircuitStudies.study_signature &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.ShortCircuitStudies.study_signature &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -112,7 +112,7 @@
 <span class="c1"># License, v. 2.0. If a copy of the MPL was not distributed with this</span>
 <span class="c1"># file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
-<span class="sd">"""Detect edits to the electrical snapshot used by a short-circuit study."""</span>
+<span class="sd">&quot;&quot;&quot;Detect edits to the electrical snapshot used by a short-circuit study.&quot;&quot;&quot;</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span><span class="p">,</span> <span class="n">EnumType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hashlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">sha256</span>
@@ -130,7 +130,7 @@
 <div class="viewcode-block" id="short_circuit_snapshot_signature">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.ShortCircuitStudies.html#VeraGridEngine.Simulations.ShortCircuitStudies.study_signature.short_circuit_snapshot_signature">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">short_circuit_snapshot_signature</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span> <span class="n">include_faults</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Hash registered snapshot data for buses, branches, injections and faults.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Hash registered snapshot data for buses, branches, injections and faults.</span>
 
 <span class="sd">    Protection settings are excluded because they can be edited after the fault</span>
 <span class="sd">    calculation. Metadata such as names and comments is also excluded.</span>
@@ -138,7 +138,7 @@
 <span class="sd">    :param grid: Studied circuit.</span>
 <span class="sd">    :param include_faults: Include fault events; exclude them for prefault power flow.</span>
 <span class="sd">    :return: SHA-256 digest of the electrical snapshot.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Preserve device ordering because result arrays use the compiled ordering.</span>
     <span class="n">groups</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">EditableDevice</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span><span class="n">grid</span><span class="o">.</span><span class="n">buses</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">include_faults</span><span class="p">:</span>
@@ -156,7 +156,7 @@
             <span class="n">records</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">device</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">device</span><span class="o">.</span><span class="n">idtag</span><span class="p">))</span>
             <span class="n">prop</span><span class="p">:</span> <span class="n">GCProp</span>
             <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="n">device</span><span class="o">.</span><span class="n">property_list</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'code'</span><span class="p">,</span> <span class="s1">'comment'</span><span class="p">,</span> <span class="s1">'rdfid'</span><span class="p">,</span> <span class="s1">'idtag'</span><span class="p">,</span> <span class="s1">'device_name'</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">prop</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">,</span> <span class="s1">&#39;code&#39;</span><span class="p">,</span> <span class="s1">&#39;comment&#39;</span><span class="p">,</span> <span class="s1">&#39;rdfid&#39;</span><span class="p">,</span> <span class="s1">&#39;idtag&#39;</span><span class="p">,</span> <span class="s1">&#39;device_name&#39;</span><span class="p">):</span>
                     <span class="k">pass</span>
                 <span class="k">elif</span> <span class="n">prop</span><span class="o">.</span><span class="n">tpe</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="o">.</span><span class="n">tpe</span><span class="p">,</span> <span class="p">(</span><span class="n">EnumType</span><span class="p">,</span> <span class="n">DeviceType</span><span class="p">)):</span>
                     <span class="n">value</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">get_snapshot_value</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
@@ -205,13 +205,13 @@
                 <span class="n">tower</span><span class="o">.</span><span class="n">compute</span><span class="p">()</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
-            <span class="n">records</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">line</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="s1">'coupled tower'</span><span class="p">,</span>
+            <span class="n">records</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">line</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="s1">&#39;coupled tower&#39;</span><span class="p">,</span>
                             <span class="kc">None</span> <span class="k">if</span> <span class="n">tower</span><span class="o">.</span><span class="n">z_abc</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">tower</span><span class="o">.</span><span class="n">z_abc</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
                             <span class="kc">None</span> <span class="k">if</span> <span class="n">tower</span><span class="o">.</span><span class="n">y_abc</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">tower</span><span class="o">.</span><span class="n">y_abc</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
                             <span class="kc">None</span> <span class="k">if</span> <span class="n">tower</span><span class="o">.</span><span class="n">z_phases_abc</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">tower</span><span class="o">.</span><span class="n">z_phases_abc</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
-    <span class="k">return</span> <span class="n">sha256</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">records</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
+    <span class="k">return</span> <span class="n">sha256</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">records</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
 
 </pre></div>
 

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Sddp.sddp_driver &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.Sddp.sddp_driver &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -140,12 +139,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_vars</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_time_increment_seconds</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Sddp.sddp_cut</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">SddpCut</span><span class="p">,</span> <span class="n">compute_cvar_weights</span><span class="p">,</span> <span class="n">create_terminal_salvage_cut</span><span class="p">,</span> <span class="n">evaluate_fcf_cuts</span><span class="p">,</span> <span class="n">prune_dominated_cuts</span><span class="p">,</span>
+    <span class="n">select_level1_cuts</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Sddp.sddp_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">SddpOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Sddp.sddp_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">SddpResults</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.MIP.pulp_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">PulpLpModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.MIP.pulp_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">PulpLpModel</span><span class="p">,</span> <span class="n">get_model_constraint_items</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">get_time_groups</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">MIPFramework</span><span class="p">,</span> <span class="n">MIPSolvers</span><span class="p">,</span> <span class="n">OpfDispatchMode</span><span class="p">,</span> <span class="n">SimulationTypes</span><span class="p">,</span> <span class="n">TimeGrouping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">MIPFramework</span><span class="p">,</span> <span class="n">MIPSolvers</span><span class="p">,</span> <span class="n">OpfDispatchMode</span><span class="p">,</span> <span class="n">SddpCutSelection</span><span class="p">,</span> <span class="n">SimulationTypes</span><span class="p">,</span> <span class="n">TimeGrouping</span>
 
 
 <div class="viewcode-block" id="build_stage_slices">
@@ -460,6 +460,37 @@
 
 
 
+<div class="viewcode-block" id="SddpStageValues">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Sddp.html#VeraGridEngine.Simulations.Sddp.sddp_driver.SddpStageValues">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SddpStageValues</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Storage states and duals needed by the SDDP training passes.&quot;&quot;&quot;</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;acceptable_solution&quot;</span><span class="p">,</span> <span class="s2">&quot;fobj_value&quot;</span><span class="p">,</span> <span class="s2">&quot;expected_future_cost&quot;</span><span class="p">,</span> <span class="s2">&quot;battery_energy&quot;</span><span class="p">,</span>
+                 <span class="s2">&quot;fluid_level&quot;</span><span class="p">,</span> <span class="s2">&quot;battery_dual&quot;</span><span class="p">,</span> <span class="s2">&quot;fluid_dual&quot;</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acceptable_solution</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">fobj_value</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">expected_future_cost</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                 <span class="n">battery_energy</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">fluid_level</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">battery_dual</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">fluid_dual</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store the values used to propagate states and construct cuts.</span>
+
+<span class="sd">        :param acceptable_solution: Whether the LP is optimal.</span>
+<span class="sd">        :param fobj_value: LP objective value.</span>
+<span class="sd">        :param expected_future_cost: Future cost variable value.</span>
+<span class="sd">        :param battery_energy: Terminal battery energy in MWh.</span>
+<span class="sd">        :param fluid_level: Terminal reservoir volumes in m3.</span>
+<span class="sd">        :param battery_dual: Incoming battery balance duals.</span>
+<span class="sd">        :param fluid_dual: Incoming water balance duals in currency/m3.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">acceptable_solution</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">acceptable_solution</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fobj_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">fobj_value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">expected_future_cost</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">expected_future_cost</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">battery_energy</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">battery_energy</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fluid_level</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">fluid_level</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">battery_dual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">battery_dual</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fluid_dual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">fluid_dual</span></div>
+
+
+
 <div class="viewcode-block" id="CachedHighsStage">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Sddp.html#VeraGridEngine.Simulations.Sddp.sddp_driver.CachedHighsStage">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CachedHighsStage</span><span class="p">:</span>
@@ -482,7 +513,10 @@
         <span class="s2">&quot;_battery_terminal_columns&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_fluid_terminal_columns&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_theta_column&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_column_indices&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_applied_cuts&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_cut_rows&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_inactive_cut_rows&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_applied_feasibility_cuts&quot;</span><span class="p">,</span>
     <span class="p">)</span>
 
@@ -518,6 +552,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_result_reader</span><span class="p">:</span> <span class="n">pulp</span><span class="o">.</span><span class="n">HiGHS</span> <span class="o">=</span> <span class="n">pulp</span><span class="o">.</span><span class="n">HiGHS</span><span class="p">(</span><span class="n">mip</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">msg</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_initial_reference</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">fluid_reference</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_volume_scale_m3</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">fluid_volume_scale_m3</span>
+        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">pulp</span><span class="o">.</span><span class="n">__version__</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span> <span class="o">&gt;=</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="n">exported_variables</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">pulp</span><span class="o">.</span><span class="n">LpVariable</span><span class="p">]</span> <span class="o">=</span> <span class="n">pulp_model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">exported_variables</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">exported_variables</span> <span class="o">=</span> <span class="n">pulp_model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">variables</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_column_indices</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">variable</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="n">index</span> <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">variable</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">exported_variables</span><span class="p">)}</span>
 
         <span class="n">first_global_time</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stage_time_indices</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_remaining_factors</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">get_stage_initial_remaining_factors</span><span class="p">(</span>
@@ -536,6 +575,10 @@
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_theta_column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_theta_column</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_applied_cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">applied_cuts</span><span class="p">)</span>
+        <span class="n">constraints</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">pulp</span><span class="o">.</span><span class="n">LpConstraint</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">get_model_constraint_items</span><span class="p">(</span><span class="n">pulp_model</span><span class="o">.</span><span class="n">model</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cut_rows</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">constraints</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;sddp_benders_cut_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+                                     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">applied_cuts</span><span class="p">))]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_inactive_cut_rows</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_applied_feasibility_cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_battery_row_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
@@ -598,7 +641,7 @@
         <span class="k">for</span> <span class="n">storage_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
             <span class="n">variable_object</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">terminal_time</span><span class="p">,</span> <span class="n">storage_index</span><span class="p">]</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">variable_object</span><span class="p">,</span> <span class="n">pulp</span><span class="o">.</span><span class="n">LpVariable</span><span class="p">):</span>
-                <span class="n">col_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">variable_object</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+                <span class="n">col_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_column_indices</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">variable_object</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
                 <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">col_idx</span> <span class="o">&lt;</span> <span class="n">num_cols</span><span class="p">:</span>
                     <span class="n">columns</span><span class="p">[</span><span class="n">storage_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">col_idx</span>
                 <span class="k">else</span><span class="p">:</span>
@@ -615,7 +658,7 @@
         <span class="n">theta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_symbolic_vars</span><span class="o">.</span><span class="n">future_cost_var</span>
         <span class="n">theta_column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="n">pulp</span><span class="o">.</span><span class="n">LpVariable</span><span class="p">):</span>
-            <span class="n">col_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">theta</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="n">col_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_column_indices</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">theta</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
             <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">col_idx</span> <span class="o">&lt;</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getNumCol</span><span class="p">()):</span>
                 <span class="n">theta_column</span> <span class="o">=</span> <span class="n">col_idx</span>
             <span class="k">else</span><span class="p">:</span>
@@ -646,6 +689,37 @@
         <span class="k">return</span> <span class="n">same_prefix</span></div>
 
 
+<div class="viewcode-block" id="CachedHighsStage.remove_pruned_cuts">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Sddp.html#VeraGridEngine.Simulations.Sddp.sddp_driver.CachedHighsStage.remove_pruned_cuts">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_pruned_cuts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">],</span> <span class="n">keep_inactive</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Deactivate removed cut rows when the remaining cuts retain their order.</span>
+
+<span class="sd">        :param cuts: Requested active cuts, possibly followed by new cuts.</span>
+<span class="sd">        :param keep_inactive: Keep row indices for cuts that may be reactivated.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">requested_ids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="nb">id</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span> <span class="k">for</span> <span class="n">cut</span> <span class="ow">in</span> <span class="n">cuts</span><span class="p">}</span>
+        <span class="n">retained</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">cut</span> <span class="k">for</span> <span class="n">cut</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_applied_cuts</span> <span class="k">if</span> <span class="nb">id</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span> <span class="ow">in</span> <span class="n">requested_ids</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">cuts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">retained</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">cuts</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">cuts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">is</span> <span class="n">cut</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">cut</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">retained</span><span class="p">)):</span>
+            <span class="n">rows</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">cut</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_applied_cuts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cut_rows</span><span class="p">):</span>
+                <span class="k">if</span> <span class="nb">id</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span> <span class="ow">in</span> <span class="n">requested_ids</span><span class="p">:</span>
+                    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">status</span><span class="p">:</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsStatus</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">changeRowBounds</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="o">-</span><span class="n">highspy</span><span class="o">.</span><span class="n">kHighsInf</span><span class="p">,</span> <span class="n">highspy</span><span class="o">.</span><span class="n">kHighsInf</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">status</span> <span class="o">!=</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsStatus</span><span class="o">.</span><span class="n">kOk</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;HiGHS could not deactivate a pruned SDDP cut.&quot;</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">keep_inactive</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_inactive_cut_rows</span><span class="p">[</span><span class="n">cut</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_applied_cuts</span> <span class="o">=</span> <span class="n">retained</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cut_rows</span> <span class="o">=</span> <span class="n">rows</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span></div>
+
+
 <div class="viewcode-block" id="CachedHighsStage.has_theta_variable">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Sddp.html#VeraGridEngine.Simulations.Sddp.sddp_driver.CachedHighsStage.has_theta_variable">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">has_theta_variable</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -654,6 +728,48 @@
 <span class="sd">        :return: True when the native model can accept appended FCF cut rows.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_theta_column</span> <span class="o">&gt;=</span> <span class="mi">0</span></div>
+
+
+<div class="viewcode-block" id="CachedHighsStage.training_values">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Sddp.html#VeraGridEngine.Simulations.Sddp.sddp_driver.CachedHighsStage.training_values">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">training_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SddpStageValues</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read only the native primal and dual values needed for training.</span>
+
+<span class="sd">        :return: Storage states, balance duals and objective values.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">solution</span><span class="p">:</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsSolution</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getSolution</span><span class="p">()</span>
+        <span class="n">battery_energy</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">fluid_level</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">battery_dual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_row_indices</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">fluid_dual</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_row_indices</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getModelStatus</span><span class="p">()</span> <span class="o">==</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsModelStatus</span><span class="o">.</span><span class="n">kOptimal</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">column</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">battery_energy</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">col_value</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">battery_energy</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_symbolic_vars</span><span class="o">.</span><span class="n">batt_vars</span><span class="o">.</span><span class="n">e</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">i</span><span class="p">])</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">column</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">fluid_level</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">col_value</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_volume_scale_m3</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">fluid_level</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_symbolic_vars</span><span class="o">.</span><span class="n">fluid_node_vars</span><span class="o">.</span><span class="n">current_level</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">i</span><span class="p">])</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_volume_scale_m3</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_row_indices</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">row</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">battery_dual</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">row_dual</span><span class="p">[</span><span class="n">row</span><span class="p">]</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_row_indices</span><span class="p">):</span>
+                <span class="n">fluid_dual</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">row_dual</span><span class="p">[</span><span class="n">row</span><span class="p">]</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_volume_scale_m3</span>
+            <span class="n">future_cost</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">col_value</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_theta_column</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_theta_column</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">future_cost</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">return</span> <span class="n">SddpStageValues</span><span class="p">(</span>
+            <span class="n">acceptable_solution</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getModelStatus</span><span class="p">()</span> <span class="o">==</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsModelStatus</span><span class="o">.</span><span class="n">kOptimal</span>
+                                 <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pulp_model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">isMIP</span><span class="p">()),</span>
+            <span class="n">fobj_value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getObjectiveValue</span><span class="p">()),</span> <span class="n">expected_future_cost</span><span class="o">=</span><span class="n">future_cost</span><span class="p">,</span>
+            <span class="n">battery_energy</span><span class="o">=</span><span class="n">battery_energy</span><span class="p">,</span> <span class="n">fluid_level</span><span class="o">=</span><span class="n">fluid_level</span><span class="p">,</span>
+            <span class="n">battery_dual</span><span class="o">=</span><span class="n">battery_dual</span><span class="p">,</span> <span class="n">fluid_dual</span><span class="o">=</span><span class="n">fluid_dual</span><span class="p">,</span>
+        <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="CachedHighsStage.update_state">
@@ -706,43 +822,50 @@
         <span class="n">cut_index</span><span class="p">:</span> <span class="nb">int</span>
         <span class="k">for</span> <span class="n">cut_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_applied_cuts</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">cuts</span><span class="p">)):</span>
             <span class="n">cut</span><span class="p">:</span> <span class="n">SddpCut</span> <span class="o">=</span> <span class="n">cuts</span><span class="p">[</span><span class="n">cut_index</span><span class="p">]</span>
-            <span class="n">indices</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_theta_column</span><span class="p">]</span>
-            <span class="n">coefficients</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_battery_pu</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
-                <span class="n">battery_index</span><span class="p">:</span> <span class="nb">int</span>
-                <span class="k">for</span> <span class="n">battery_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
-                    <span class="n">column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="p">[</span><span class="n">battery_index</span><span class="p">])</span>
-                    <span class="n">slope</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_battery_pu</span><span class="p">[</span><span class="n">battery_index</span><span class="p">])</span>
-                    <span class="k">if</span> <span class="n">column</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">slope</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
-                        <span class="n">indices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">column</span><span class="p">)</span>
-                        <span class="n">coefficients</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="o">-</span><span class="n">slope</span><span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
+            <span class="n">old_row</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inactive_cut_rows</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cut</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">old_row</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">status</span><span class="p">:</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsStatus</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">changeRowBounds</span><span class="p">(</span>
+                    <span class="n">old_row</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_intercept</span><span class="p">),</span> <span class="n">highspy</span><span class="o">.</span><span class="n">kHighsInf</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">status</span> <span class="o">!=</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsStatus</span><span class="o">.</span><span class="n">kOk</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;HiGHS could not reactivate an archived SDDP cut.&quot;</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inactive_cut_rows</span><span class="p">[</span><span class="n">cut</span><span class="p">]</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_cut_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">old_row</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
+                <span class="n">indices</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_theta_column</span><span class="p">]</span>
+                <span class="n">coefficients</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_battery_pu</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+                    <span class="n">battery_index</span><span class="p">:</span> <span class="nb">int</span>
+                    <span class="k">for</span> <span class="n">battery_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+                        <span class="n">column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_battery_terminal_columns</span><span class="p">[</span><span class="n">battery_index</span><span class="p">])</span>
+                        <span class="n">slope</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_battery_pu</span><span class="p">[</span><span class="n">battery_index</span><span class="p">])</span>
+                        <span class="k">if</span> <span class="n">column</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">slope</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
+                            <span class="n">indices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">column</span><span class="p">)</span>
+                            <span class="n">coefficients</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="o">-</span><span class="n">slope</span><span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
 
-            <span class="k">if</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_fluid</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
-                <span class="n">fluid_index</span><span class="p">:</span> <span class="nb">int</span>
-                <span class="k">for</span> <span class="n">fluid_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
-                    <span class="n">column</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="p">[</span><span class="n">fluid_index</span><span class="p">])</span>
-                    <span class="c1"># Stored cuts use public currency/m3; this native column uses</span>
-                    <span class="c1"># the canonical formulation state unit (hm3 when scaled).</span>
-                    <span class="n">slope</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_fluid</span><span class="p">[</span><span class="n">fluid_index</span><span class="p">])</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_volume_scale_m3</span>
-                    <span class="k">if</span> <span class="n">column</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">slope</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
-                        <span class="n">indices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">column</span><span class="p">)</span>
-                        <span class="n">coefficients</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="o">-</span><span class="n">slope</span><span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">pass</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
+                <span class="k">if</span> <span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_fluid</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+                    <span class="n">fluid_index</span><span class="p">:</span> <span class="nb">int</span>
+                    <span class="k">for</span> <span class="n">fluid_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+                        <span class="n">column</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fluid_terminal_columns</span><span class="p">[</span><span class="n">fluid_index</span><span class="p">])</span>
+                        <span class="n">slope</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_pi_fluid</span><span class="p">[</span><span class="n">fluid_index</span><span class="p">])</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fluid_volume_scale_m3</span>
+                        <span class="k">if</span> <span class="n">column</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">slope</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
+                            <span class="n">indices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">column</span><span class="p">)</span>
+                            <span class="n">coefficients</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="o">-</span><span class="n">slope</span><span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">addRow</span><span class="p">(</span>
-                <span class="nb">float</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_intercept</span><span class="p">),</span>
-                <span class="n">highspy</span><span class="o">.</span><span class="n">kHighsInf</span><span class="p">,</span>
-                <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">),</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
-            <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">addRow</span><span class="p">(</span>
+                    <span class="nb">float</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">lp_intercept</span><span class="p">),</span> <span class="n">highspy</span><span class="o">.</span><span class="n">kHighsInf</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">),</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_cut_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getNumRow</span><span class="p">())</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_applied_cuts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span></div>
 
 
@@ -854,10 +977,11 @@
 
 <div class="viewcode-block" id="CachedHighsStage.solve">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Sddp.html#VeraGridEngine.Simulations.Sddp.sddp_driver.CachedHighsStage.solve">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OpfVars</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Solve the persistent model and convert its native values into OPF results.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">training</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OpfVars</span> <span class="o">|</span> <span class="n">SddpStageValues</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Solve the persistent model and read the values needed by the caller.</span>
 
-<span class="sd">        :return: Fully populated OPF variables for compatibility with the SDDP driver.</span>
+<span class="sd">        :param training: Read only storage states, duals and objective values.</span>
+<span class="sd">        :return: Training values or fully populated OPF variables.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
         <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getModelStatus</span><span class="p">()</span>
@@ -866,6 +990,10 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">clearSolver</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
             <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_model</span><span class="o">.</span><span class="n">getModelStatus</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">training</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">training_values</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_symbolic_vars</span><span class="o">.</span><span class="n">acceptable_solution</span> <span class="o">=</span> <span class="n">status</span> <span class="o">==</span> <span class="n">highspy</span><span class="o">.</span><span class="n">HighsModelStatus</span><span class="o">.</span><span class="n">kOptimal</span>
@@ -1388,6 +1516,8 @@
             <span class="k">pass</span>
 
         <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">random_seed</span><span class="p">)</span>
+        <span class="n">stage_archives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_stages</span><span class="p">)]</span>
+        <span class="n">scenario_archives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">[[</span><span class="nb">list</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_scn</span><span class="p">)]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_stages</span><span class="p">)]</span>
 
         <span class="c1"># Determine number of forward sample paths per iteration</span>
         <span class="n">n_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">n_forward_samples</span>
@@ -1451,12 +1581,13 @@
                         <span class="k">else</span><span class="p">:</span>
                             <span class="n">active_forward_cuts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">stage_i</span><span class="p">]</span>
 
-                        <span class="n">f_vars</span><span class="p">:</span> <span class="n">OpfVars</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_stage_subproblem</span><span class="p">(</span>
+                        <span class="n">f_vars</span><span class="p">:</span> <span class="n">SddpStageValues</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_stage_subproblem</span><span class="p">(</span>
                             <span class="n">stage_time_indices</span><span class="o">=</span><span class="n">stage_global_list</span><span class="p">[</span><span class="n">stage_i</span><span class="p">],</span>
                             <span class="n">scn_idx</span><span class="o">=</span><span class="n">sampled_scn</span><span class="p">,</span>
                             <span class="n">energy_0</span><span class="o">=</span><span class="n">curr_e</span><span class="p">,</span>
                             <span class="n">fluid_level_0</span><span class="o">=</span><span class="n">curr_v</span><span class="p">,</span>
                             <span class="n">fcf_cuts</span><span class="o">=</span><span class="n">active_forward_cuts</span><span class="p">,</span>
+                            <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                         <span class="p">)</span>
                         <span class="k">if</span> <span class="ow">not</span> <span class="n">f_vars</span><span class="o">.</span><span class="n">acceptable_solution</span><span class="p">:</span>
                             <span class="k">if</span> <span class="n">stage_i</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -1495,13 +1626,12 @@
                         <span class="n">forward_path_costs</span><span class="p">[</span><span class="n">sample_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">discount_acc</span> <span class="o">*</span> <span class="n">stage_immediate_lp_cost</span>
                         <span class="n">discount_acc</span> <span class="o">*=</span> <span class="n">stage_discount</span>
 
-                        <span class="n">t_end_local</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">f_vars</span><span class="o">.</span><span class="n">nt</span> <span class="o">-</span> <span class="mi">1</span>
                         <span class="k">if</span> <span class="n">n_batt</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                            <span class="n">curr_e</span> <span class="o">=</span> <span class="n">f_vars</span><span class="o">.</span><span class="n">batt_vars</span><span class="o">.</span><span class="n">e</span><span class="p">[</span><span class="n">t_end_local</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+                            <span class="n">curr_e</span> <span class="o">=</span> <span class="n">f_vars</span><span class="o">.</span><span class="n">battery_energy</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
                         <span class="k">else</span><span class="p">:</span>
                             <span class="k">pass</span>
                         <span class="k">if</span> <span class="n">n_fluid</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                            <span class="n">curr_v</span> <span class="o">=</span> <span class="n">f_vars</span><span class="o">.</span><span class="n">fluid_node_vars</span><span class="o">.</span><span class="n">current_level</span><span class="p">[</span><span class="n">t_end_local</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+                            <span class="n">curr_v</span> <span class="o">=</span> <span class="n">f_vars</span><span class="o">.</span><span class="n">fluid_level</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
                         <span class="k">else</span><span class="p">:</span>
                             <span class="k">pass</span>
 
@@ -1553,15 +1683,16 @@
 
                                 <span class="n">backward_cuts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">active_back_cuts</span><span class="p">)</span>
 
-                            <span class="n">backward_results</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">OpfVars</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_backward_scenarios</span><span class="p">(</span>
+                            <span class="n">backward_results</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpStageValues</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_backward_scenarios</span><span class="p">(</span>
                                 <span class="n">stage_time_indices</span><span class="o">=</span><span class="n">stage_global_list</span><span class="p">[</span><span class="n">back_stage</span><span class="p">],</span>
                                 <span class="n">energy_0</span><span class="o">=</span><span class="n">trial_e</span><span class="p">,</span>
                                 <span class="n">fluid_level_0</span><span class="o">=</span><span class="n">trial_v</span><span class="p">,</span>
                                 <span class="n">scenario_cuts</span><span class="o">=</span><span class="n">backward_cuts</span><span class="p">,</span>
                                 <span class="n">scenario_indices</span><span class="o">=</span><span class="n">backward_indices</span><span class="p">,</span>
+                                <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                             <span class="p">)</span>
                             <span class="k">for</span> <span class="n">result_index</span><span class="p">,</span> <span class="n">omega</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">backward_indices</span><span class="p">):</span>
-                                <span class="n">b_vars</span><span class="p">:</span> <span class="n">OpfVars</span> <span class="o">=</span> <span class="n">backward_results</span><span class="p">[</span><span class="n">result_index</span><span class="p">]</span>
+                                <span class="n">b_vars</span><span class="p">:</span> <span class="n">SddpStageValues</span> <span class="o">=</span> <span class="n">backward_results</span><span class="p">[</span><span class="n">result_index</span><span class="p">]</span>
                                 <span class="k">if</span> <span class="ow">not</span> <span class="n">b_vars</span><span class="o">.</span><span class="n">acceptable_solution</span><span class="p">:</span>
                                     <span class="n">recovery_needed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_register_feasibility_cut</span><span class="p">(</span>
                                         <span class="n">parent_stage</span><span class="o">=</span><span class="n">parent_stage</span><span class="p">,</span>
@@ -1583,7 +1714,7 @@
                                     <span class="n">scn_objectives</span><span class="p">[</span><span class="n">omega</span><span class="p">]</span> <span class="o">=</span> <span class="n">b_vars</span><span class="o">.</span><span class="n">fobj_value</span>
                                     <span class="k">if</span> <span class="n">n_batt</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                                         <span class="c1"># Dual of batt_energy[0, k] is -energy_value[0, k]</span>
-                                        <span class="n">scn_pi_batt</span><span class="p">[</span><span class="n">omega</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="o">-</span><span class="n">b_vars</span><span class="o">.</span><span class="n">batt_vars</span><span class="o">.</span><span class="n">energy_value</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
+                                        <span class="n">scn_pi_batt</span><span class="p">[</span><span class="n">omega</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">b_vars</span><span class="o">.</span><span class="n">battery_dual</span>
                                     <span class="k">else</span><span class="p">:</span>
                                         <span class="k">pass</span>
                                     <span class="k">if</span> <span class="n">n_fluid</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -1593,7 +1724,7 @@
                                             <span class="n">scn_idx</span><span class="o">=</span><span class="n">omega</span><span class="p">,</span>
                                         <span class="p">)</span>
                                         <span class="n">scn_pi_fluid</span><span class="p">[</span><span class="n">omega</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="p">(</span>
-                                            <span class="o">-</span><span class="n">rem_factors</span> <span class="o">*</span> <span class="n">b_vars</span><span class="o">.</span><span class="n">fluid_node_vars</span><span class="o">.</span><span class="n">fluid_value</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
+                                            <span class="n">rem_factors</span> <span class="o">*</span> <span class="n">b_vars</span><span class="o">.</span><span class="n">fluid_dual</span>
                                         <span class="p">)</span>
                                     <span class="k">else</span><span class="p">:</span>
                                         <span class="k">pass</span>
@@ -1663,7 +1794,24 @@
                         <span class="k">else</span><span class="p">:</span>
                             <span class="k">pass</span>
 
-                        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prune_cuts</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prune_cuts</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cut_selection</span> <span class="o">==</span> <span class="n">SddpCutSelection</span><span class="o">.</span><span class="n">Level1</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">],</span> <span class="n">stage_archives</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">]</span> <span class="o">=</span> <span class="n">select_level1_cuts</span><span class="p">(</span>
+                                <span class="n">cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">],</span> <span class="n">archived</span><span class="o">=</span><span class="n">stage_archives</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">],</span>
+                                <span class="n">max_cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_cuts_per_stage</span><span class="p">,</span>
+                            <span class="p">)</span>
+                            <span class="k">for</span> <span class="n">w_prune</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_scn</span><span class="p">):</span>
+                                <span class="k">if</span> <span class="n">use_markov</span><span class="p">:</span>
+                                    <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">scenario_stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">][</span><span class="n">w_prune</span><span class="p">],</span>
+                                     <span class="n">scenario_archives</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">][</span><span class="n">w_prune</span><span class="p">])</span> <span class="o">=</span> <span class="n">select_level1_cuts</span><span class="p">(</span>
+                                        <span class="n">cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">scenario_stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">][</span><span class="n">w_prune</span><span class="p">],</span>
+                                        <span class="n">archived</span><span class="o">=</span><span class="n">scenario_archives</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">][</span><span class="n">w_prune</span><span class="p">],</span>
+                                        <span class="n">max_cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_cuts_per_stage</span><span class="p">,</span>
+                                    <span class="p">)</span>
+                                <span class="k">else</span><span class="p">:</span>
+                                    <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">scenario_stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">][</span><span class="n">w_prune</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+                                        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">]</span>
+                                    <span class="p">)</span>
+                        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prune_cuts</span><span class="p">:</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">]</span> <span class="o">=</span> <span class="n">prune_dominated_cuts</span><span class="p">(</span>
                                 <span class="n">cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">parent_stage</span><span class="p">],</span>
                                 <span class="n">max_cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_cuts_per_stage</span><span class="p">,</span>
@@ -1691,12 +1839,13 @@
 
                                 <span class="n">w_c</span><span class="p">:</span> <span class="nb">int</span>
                                 <span class="k">for</span> <span class="n">w_c</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">base_probs</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">):</span>
-                                    <span class="n">c_vars</span><span class="p">:</span> <span class="n">OpfVars</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_stage_subproblem</span><span class="p">(</span>
+                                    <span class="n">c_vars</span><span class="p">:</span> <span class="n">SddpStageValues</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_stage_subproblem</span><span class="p">(</span>
                                         <span class="n">stage_time_indices</span><span class="o">=</span><span class="n">stage_global_list</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
                                         <span class="n">scn_idx</span><span class="o">=</span><span class="n">w_c</span><span class="p">,</span>
                                         <span class="n">energy_0</span><span class="o">=</span><span class="n">term_trial_e</span><span class="p">,</span>
                                         <span class="n">fluid_level_0</span><span class="o">=</span><span class="n">term_trial_v</span><span class="p">,</span>
                                         <span class="n">fcf_cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                                        <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                                     <span class="p">)</span>
                                     <span class="k">if</span> <span class="ow">not</span> <span class="n">c_vars</span><span class="o">.</span><span class="n">acceptable_solution</span><span class="p">:</span>
                                         <span class="n">recovery_needed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_register_feasibility_cut</span><span class="p">(</span>
@@ -1718,7 +1867,7 @@
                                         <span class="k">pass</span>
                                     <span class="n">s0_objs</span><span class="p">[</span><span class="n">w_c</span><span class="p">]</span> <span class="o">=</span> <span class="n">c_vars</span><span class="o">.</span><span class="n">fobj_value</span>
                                     <span class="k">if</span> <span class="n">n_batt</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                                        <span class="n">s0_pi_b</span><span class="p">[</span><span class="n">w_c</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="o">-</span><span class="n">c_vars</span><span class="o">.</span><span class="n">batt_vars</span><span class="o">.</span><span class="n">energy_value</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
+                                        <span class="n">s0_pi_b</span><span class="p">[</span><span class="n">w_c</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">c_vars</span><span class="o">.</span><span class="n">battery_dual</span>
                                     <span class="k">else</span><span class="p">:</span>
                                         <span class="k">pass</span>
                                     <span class="k">if</span> <span class="n">n_fluid</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -1727,7 +1876,7 @@
                                             <span class="n">first_global_t_idx</span><span class="o">=</span><span class="n">first_t_s0</span><span class="p">,</span>
                                             <span class="n">scn_idx</span><span class="o">=</span><span class="n">w_c</span><span class="p">,</span>
                                         <span class="p">)</span>
-                                        <span class="n">s0_pi_f</span><span class="p">[</span><span class="n">w_c</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="o">-</span><span class="n">rem_c</span> <span class="o">*</span> <span class="n">c_vars</span><span class="o">.</span><span class="n">fluid_node_vars</span><span class="o">.</span><span class="n">fluid_value</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
+                                        <span class="n">s0_pi_f</span><span class="p">[</span><span class="n">w_c</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">rem_c</span> <span class="o">*</span> <span class="n">c_vars</span><span class="o">.</span><span class="n">fluid_dual</span>
                                     <span class="k">else</span><span class="p">:</span>
                                         <span class="k">pass</span>
 
@@ -1774,6 +1923,17 @@
                                 <span class="n">w_cyc</span><span class="p">:</span> <span class="nb">int</span>
                                 <span class="k">for</span> <span class="n">w_cyc</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_scn</span><span class="p">):</span>
                                     <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">scenario_stage_cuts</span><span class="p">[</span><span class="n">n_stages</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="n">w_cyc</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cyc_cut</span><span class="p">)</span>
+                            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prune_cuts</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cut_selection</span> <span class="o">==</span> <span class="n">SddpCutSelection</span><span class="o">.</span><span class="n">Level1</span><span class="p">:</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">n_stages</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">stage_archives</span><span class="p">[</span><span class="n">n_stages</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">select_level1_cuts</span><span class="p">(</span>
+                                    <span class="n">cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">n_stages</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">archived</span><span class="o">=</span><span class="n">stage_archives</span><span class="p">[</span><span class="n">n_stages</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span>
+                                    <span class="n">max_cuts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">max_cuts_per_stage</span><span class="p">,</span>
+                                <span class="p">)</span>
+                                <span class="k">for</span> <span class="n">w_cyc</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_scn</span><span class="p">):</span>
+                                    <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">scenario_stage_cuts</span><span class="p">[</span><span class="n">n_stages</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="n">w_cyc</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+                                        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="n">n_stages</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+                                    <span class="p">)</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="k">pass</span>
                         <span class="k">else</span><span class="p">:</span>
                             <span class="k">pass</span>
 
@@ -1793,12 +1953,13 @@
                                 <span class="k">else</span><span class="p">:</span>
                                     <span class="n">s0_cuts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">stage_cuts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
-                                <span class="n">s0_vars</span><span class="p">:</span> <span class="n">OpfVars</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_stage_subproblem</span><span class="p">(</span>
+                                <span class="n">s0_vars</span><span class="p">:</span> <span class="n">SddpStageValues</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solve_stage_subproblem</span><span class="p">(</span>
                                     <span class="n">stage_time_indices</span><span class="o">=</span><span class="n">stage_global_list</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
                                     <span class="n">scn_idx</span><span class="o">=</span><span class="n">omega_0</span><span class="p">,</span>
                                     <span class="n">energy_0</span><span class="o">=</span><span class="n">energy_0_init</span><span class="p">,</span>
                                     <span class="n">fluid_level_0</span><span class="o">=</span><span class="n">fluid_0_init</span><span class="p">,</span>
                                     <span class="n">fcf_cuts</span><span class="o">=</span><span class="n">s0_cuts</span><span class="p">,</span>
+                                    <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                                 <span class="p">)</span>
                                 <span class="k">if</span> <span class="ow">not</span> <span class="n">s0_vars</span><span class="o">.</span><span class="n">acceptable_solution</span><span class="p">:</span>
                                     <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">converged</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
@@ -2134,7 +2295,8 @@
         <span class="n">energy_0</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">fluid_level_0</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">fcf_cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">],</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OpfVars</span><span class="p">:</span>
+        <span class="n">training</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OpfVars</span> <span class="o">|</span> <span class="n">SddpStageValues</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Solve one stage by reusing a compatible native HiGHS session.</span>
 
 <span class="sd">        :param stage_time_indices: Global time indices belonging to this stage.</span>
@@ -2142,6 +2304,7 @@
 <span class="sd">        :param energy_0: Incoming battery energy in MWh.</span>
 <span class="sd">        :param fluid_level_0: Incoming reservoir volume in m3.</span>
 <span class="sd">        :param fcf_cuts: Active Benders-cut family for this stage and scenario.</span>
+<span class="sd">        :param training: Read only values needed by the training passes.</span>
 <span class="sd">        :return: Solved OPF variables compatible with the production SDDP loop.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">key</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">stage_time_indices</span><span class="p">),</span> <span class="n">scn_idx</span><span class="p">)</span>
@@ -2149,8 +2312,14 @@
         <span class="n">feasibility_cuts</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_feasibility_cuts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="n">needs_rebuild</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">session</span> <span class="ow">is</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">session</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">session</span><span class="o">.</span><span class="n">has_same_cut_prefix</span><span class="p">(</span><span class="n">fcf_cuts</span><span class="p">):</span>
+                <span class="n">session</span><span class="o">.</span><span class="n">remove_pruned_cuts</span><span class="p">(</span>
+                    <span class="n">fcf_cuts</span><span class="p">,</span> <span class="n">keep_inactive</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prune_cuts</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cut_selection</span> <span class="o">==</span> <span class="n">SddpCutSelection</span><span class="o">.</span><span class="n">Level1</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
             <span class="k">if</span> <span class="n">session</span><span class="o">.</span><span class="n">has_same_cut_prefix</span><span class="p">(</span><span class="n">fcf_cuts</span><span class="p">):</span>
-                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fcf_cuts</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">session</span><span class="o">.</span><span class="n">has_theta_variable</span><span class="p">():</span>
+                <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">fcf_cuts</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">session</span><span class="o">.</span><span class="n">has_theta_variable</span><span class="p">())</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">fcf_cuts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">session</span><span class="o">.</span><span class="n">has_theta_variable</span><span class="p">()):</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">needs_rebuild</span> <span class="o">=</span> <span class="kc">True</span>
@@ -2172,9 +2341,12 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_cached_stages</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">rebuilt_session</span>
             <span class="k">if</span> <span class="n">feasibility_cuts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">feasibility_cuts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="n">rebuilt_session</span><span class="o">.</span><span class="n">append_feasibility_cuts</span><span class="p">(</span><span class="n">feasibility_cuts</span><span class="p">)</span>
-                <span class="n">values</span> <span class="o">=</span> <span class="n">rebuilt_session</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="n">rebuilt_session</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">training</span><span class="o">=</span><span class="n">training</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
+                <span class="k">if</span> <span class="n">training</span><span class="p">:</span>
+                    <span class="n">values</span> <span class="o">=</span> <span class="n">rebuilt_session</span><span class="o">.</span><span class="n">training_values</span><span class="p">()</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">session</span><span class="o">.</span><span class="n">update_state</span><span class="p">(</span><span class="n">energy_0</span><span class="o">=</span><span class="n">energy_0</span><span class="p">,</span> <span class="n">fluid_level_0</span><span class="o">=</span><span class="n">fluid_level_0</span><span class="p">)</span>
             <span class="n">session</span><span class="o">.</span><span class="n">append_cuts</span><span class="p">(</span><span class="n">cuts</span><span class="o">=</span><span class="n">fcf_cuts</span><span class="p">)</span>
@@ -2182,7 +2354,7 @@
                 <span class="n">session</span><span class="o">.</span><span class="n">append_feasibility_cuts</span><span class="p">(</span><span class="n">feasibility_cuts</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
-            <span class="n">values</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">training</span><span class="o">=</span><span class="n">training</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">values</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_solve_backward_scenarios</span><span class="p">(</span>
@@ -2192,7 +2364,8 @@
         <span class="n">fluid_level_0</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">scenario_cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]],</span>
         <span class="n">scenario_indices</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">IntVec</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">OpfVars</span><span class="p">]:</span>
+        <span class="n">training</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">OpfVars</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpStageValues</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Solve independent backward scenarios, reusing one native model per worker.</span>
 
 <span class="sd">        :param stage_time_indices: Global indices for this stage.</span>
@@ -2200,6 +2373,7 @@
 <span class="sd">        :param fluid_level_0: Incoming reservoir levels in m3.</span>
 <span class="sd">        :param scenario_cuts: Active future-cost cuts for each scenario.</span>
 <span class="sd">        :param scenario_indices: Circuit scenario index for each cut family, or all scenarios.</span>
+<span class="sd">        :param training: Read only values needed by the training passes.</span>
 <span class="sd">        :return: Solved stage results in scenario order.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">sessions</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">CachedHighsStage</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
@@ -2215,8 +2389,15 @@
         <span class="n">compatible</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">n_backward_workers</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">scenario_cuts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span>
         <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">scn_idx</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">scenario_indices</span><span class="p">):</span>
             <span class="n">session</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">CachedHighsStage</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cached_stages</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">stage_key</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">session</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">session</span><span class="o">.</span><span class="n">has_same_cut_prefix</span><span class="p">(</span><span class="n">scenario_cuts</span><span class="p">[</span><span class="n">position</span><span class="p">]):</span>
+                <span class="n">session</span><span class="o">.</span><span class="n">remove_pruned_cuts</span><span class="p">(</span>
+                    <span class="n">scenario_cuts</span><span class="p">[</span><span class="n">position</span><span class="p">],</span>
+                    <span class="n">keep_inactive</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">prune_cuts</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cut_selection</span> <span class="o">==</span> <span class="n">SddpCutSelection</span><span class="o">.</span><span class="n">Level1</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
             <span class="k">if</span> <span class="n">session</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">session</span><span class="o">.</span><span class="n">has_same_cut_prefix</span><span class="p">(</span><span class="n">scenario_cuts</span><span class="p">[</span><span class="n">position</span><span class="p">]):</span>
-                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">scenario_cuts</span><span class="p">[</span><span class="n">position</span><span class="p">])</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">session</span><span class="o">.</span><span class="n">has_theta_variable</span><span class="p">():</span>
+                <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scenario_cuts</span><span class="p">[</span><span class="n">position</span><span class="p">])</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">session</span><span class="o">.</span><span class="n">has_theta_variable</span><span class="p">())</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scenario_cuts</span><span class="p">[</span><span class="n">position</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">session</span><span class="o">.</span><span class="n">has_theta_variable</span><span class="p">()):</span>
                     <span class="n">sessions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">compatible</span> <span class="o">=</span> <span class="kc">False</span>
@@ -2234,8 +2415,8 @@
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
             <span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">n_backward_workers</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">sessions</span><span class="p">)))</span> <span class="k">as</span> <span class="n">executor</span><span class="p">:</span>
-                <span class="n">futures</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Future</span><span class="p">[</span><span class="n">OpfVars</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span><span class="n">executor</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">solve</span><span class="p">)</span> <span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">sessions</span><span class="p">]</span>
-                <span class="n">values</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">OpfVars</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">future</span><span class="o">.</span><span class="n">result</span><span class="p">()</span> <span class="k">for</span> <span class="n">future</span> <span class="ow">in</span> <span class="n">futures</span><span class="p">]</span>
+                <span class="n">futures</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Future</span><span class="p">[</span><span class="n">OpfVars</span> <span class="o">|</span> <span class="n">SddpStageValues</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span><span class="n">executor</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">solve</span><span class="p">,</span> <span class="n">training</span><span class="p">)</span> <span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">sessions</span><span class="p">]</span>
+                <span class="n">values</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">OpfVars</span> <span class="o">|</span> <span class="n">SddpStageValues</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">future</span><span class="o">.</span><span class="n">result</span><span class="p">()</span> <span class="k">for</span> <span class="n">future</span> <span class="ow">in</span> <span class="n">futures</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># PuLP template construction and model rebuilds remain sequential.</span>
             <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
@@ -2246,6 +2427,7 @@
                     <span class="n">energy_0</span><span class="o">=</span><span class="n">energy_0</span><span class="p">,</span>
                     <span class="n">fluid_level_0</span><span class="o">=</span><span class="n">fluid_level_0</span><span class="p">,</span>
                     <span class="n">fcf_cuts</span><span class="o">=</span><span class="n">scenario_cuts</span><span class="p">[</span><span class="n">position</span><span class="p">],</span>
+                    <span class="n">training</span><span class="o">=</span><span class="n">training</span><span class="p">,</span>
                 <span class="p">))</span>
         <span class="k">return</span> <span class="n">values</span>
 

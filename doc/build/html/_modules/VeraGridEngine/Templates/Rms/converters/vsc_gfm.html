@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.converters.vsc_gfm &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.converters.vsc_gfm &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -233,11 +232,11 @@
     <span class="n">Rf</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Rf&#39;</span><span class="p">)</span>  <span class="c1"># Resistance filter</span>
     <span class="n">Lf</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Lf&#39;</span><span class="p">)</span>  <span class="c1"># Inductance filter</span>
     <span class="n">Cf</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Cf&#39;</span><span class="p">)</span>  <span class="c1"># Capacitance filter</span>
-    
+
     <span class="n">Rc</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Rc&#39;</span><span class="p">)</span>  <span class="c1"># Grid Filter</span>
     <span class="n">Lc</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Lc&#39;</span><span class="p">)</span>  <span class="c1"># Grid Filter</span>
     <span class="n">Rcap</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Rcap&#39;</span><span class="p">)</span>  <span class="c1"># Grid Filter</span>
-    
+
     <span class="c1"># Droop gains and references</span>
     <span class="n">Kdp</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Kdp&#39;</span><span class="p">)</span>
     <span class="n">Kdq</span> <span class="o">=</span> <span class="n">vfactory</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="s1">&#39;Kdq&#39;</span><span class="p">)</span>
@@ -574,7 +573,7 @@
             <span class="c1"># Capacitor currents (Rcap is large, so damping terms are negligible)</span>
             <span class="n">id_c</span><span class="p">:</span> <span class="n">id_c_init</span><span class="p">,</span>
             <span class="n">iq_c</span><span class="p">:</span> <span class="n">iq_c_init</span><span class="p">,</span>
-            
+
             <span class="c1"># Current references match currents (PI input = 0)</span>
             <span class="n">id_c_ref</span><span class="p">:</span> <span class="n">id_c</span><span class="p">,</span>
             <span class="n">iq_c_ref</span><span class="p">:</span> <span class="n">iq_c</span><span class="p">,</span>

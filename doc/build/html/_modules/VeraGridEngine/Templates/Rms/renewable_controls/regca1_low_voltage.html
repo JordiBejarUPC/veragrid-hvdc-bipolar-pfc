@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.renewable_controls.regca1_low_voltage &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.renewable_controls.regca1_low_voltage &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -220,7 +219,7 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Zero converter time with finite rate limits is unsupported&#39;</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">selected</span><span class="o">.</span><span class="n">brkpt</span> <span class="o">&lt;=</span> <span class="n">selected</span><span class="o">.</span><span class="n">zerox</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">lvpnt1</span> <span class="o">&lt;=</span> <span class="n">selected</span><span class="o">.</span><span class="n">lvpnt0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Converter voltage breakpoints must be ordered&#39;</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="n">selected</span><span class="o">.</span><span class="n">lvpl1</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">iqrmax</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">iqrmin</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">selected</span><span class="o">.</span><span class="n">lvpl1</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">iqrmax</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">iqrmin</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Converter current capabilities are invalid&#39;</span><span class="p">)</span>
     <span class="k">elif</span> <span class="p">(</span><span class="n">selected</span><span class="o">.</span><span class="n">volim</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">iolim</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">khv</span> <span class="o">&lt;</span> <span class="mi">0</span>
           <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">accel</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">selected</span><span class="o">.</span><span class="n">accel</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">):</span>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -135,76 +135,76 @@
 <div class="viewcode-block" id="JMartiHistoryRuntime">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">JMartiHistoryRuntime</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Runtime companion for a JMARTI line in reduced active-phase space.</span>
 
 <span class="sd">    The first implementation uses a constant modal basis and one scalar fit per</span>
 <span class="sd">    mode. The runtime keeps all convolution-like states internally and exposes</span>
 <span class="sd">    only phase-domain Norton history current injections back to the EMT solver.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s1">'line'</span><span class="p">,</span>
-        <span class="s1">'block'</span><span class="p">,</span>
-        <span class="s1">'h'</span><span class="p">,</span>
-        <span class="s1">'runtime_data'</span><span class="p">,</span>
-        <span class="s1">'ph_labels'</span><span class="p">,</span>
-        <span class="s1">'ph_mask'</span><span class="p">,</span>
-        <span class="s1">'phase_idx'</span><span class="p">,</span>
-        <span class="s1">'active_ph'</span><span class="p">,</span>
-        <span class="s1">'m'</span><span class="p">,</span>
-        <span class="s1">'Ih_f'</span><span class="p">,</span>
-        <span class="s1">'Ih_t'</span><span class="p">,</span>
-        <span class="s1">'direct_yc_modal'</span><span class="p">,</span>
-        <span class="s1">'direct_yc_phase'</span><span class="p">,</span>
-        <span class="s1">'max_delay_steps'</span><span class="p">,</span>
-        <span class="s1">'buffer_size'</span><span class="p">,</span>
-        <span class="s1">'buf_a_f'</span><span class="p">,</span>
-        <span class="s1">'buf_a_t'</span><span class="p">,</span>
-        <span class="s1">'yc_state_from'</span><span class="p">,</span>
-        <span class="s1">'yc_state_to'</span><span class="p">,</span>
-        <span class="s1">'hres_state_from'</span><span class="p">,</span>
-        <span class="s1">'hres_state_to'</span><span class="p">,</span>
-        <span class="s1">'yc_order_counts'</span><span class="p">,</span>
-        <span class="s1">'hres_order_counts'</span><span class="p">,</span>
-        <span class="s1">'v_f_vars'</span><span class="p">,</span>
-        <span class="s1">'v_t_vars'</span><span class="p">,</span>
-        <span class="s1">'idx_vf'</span><span class="p">,</span>
-        <span class="s1">'idx_vt'</span><span class="p">,</span>
-        <span class="s1">'idx_p_hf'</span><span class="p">,</span>
-        <span class="s1">'idx_p_ht'</span><span class="p">,</span>
-        <span class="s1">'coupling_block'</span><span class="p">,</span>
-        <span class="s1">'coupling_var_factory'</span><span class="p">,</span>
-        <span class="s1">'instantaneous_h_modal'</span><span class="p">,</span>
-        <span class="s1">'phase_coupling'</span><span class="p">,</span>
-        <span class="s1">'phase_current_coupling'</span><span class="p">,</span>
-        <span class="s1">'outgoing_wave_f_re'</span><span class="p">,</span>
-        <span class="s1">'outgoing_wave_t_re'</span><span class="p">,</span>
-        <span class="s1">'incoming_voltage_f_re'</span><span class="p">,</span>
-        <span class="s1">'incoming_voltage_t_re'</span><span class="p">,</span>
-        <span class="s1">'idx_wave_f_re'</span><span class="p">,</span>
-        <span class="s1">'idx_wave_t_re'</span><span class="p">,</span>
-        <span class="s1">'idx_q_f_re'</span><span class="p">,</span>
-        <span class="s1">'idx_q_t_re'</span><span class="p">,</span>
-        <span class="s1">'initial_source_phasors'</span><span class="p">,</span>
-        <span class="s1">'initial_source_frequency_hz'</span><span class="p">,</span>
-        <span class="s1">'initial_source_available'</span><span class="p">,</span>
-        <span class="s1">'initial_phase_waves'</span><span class="p">,</span>
-        <span class="s1">'initial_voltage_offsets'</span><span class="p">,</span>
-        <span class="s1">'phase_real_kernel'</span><span class="p">,</span>
-        <span class="s1">'outgoing_wave_f_im'</span><span class="p">,</span>
-        <span class="s1">'outgoing_wave_t_im'</span><span class="p">,</span>
-        <span class="s1">'incoming_voltage_f_im'</span><span class="p">,</span>
-        <span class="s1">'incoming_voltage_t_im'</span><span class="p">,</span>
-        <span class="s1">'idx_wave_f_im'</span><span class="p">,</span>
-        <span class="s1">'idx_wave_t_im'</span><span class="p">,</span>
-        <span class="s1">'idx_q_f_im'</span><span class="p">,</span>
-        <span class="s1">'idx_q_t_im'</span><span class="p">,</span>
+        <span class="s1">&#39;line&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;block&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;h&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;runtime_data&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;ph_labels&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;ph_mask&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;phase_idx&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;active_ph&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;m&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;Ih_f&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;Ih_t&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;direct_yc_modal&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;direct_yc_phase&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;max_delay_steps&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;buffer_size&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;buf_a_f&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;buf_a_t&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;yc_state_from&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;yc_state_to&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;hres_state_from&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;hres_state_to&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;yc_order_counts&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;hres_order_counts&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;v_f_vars&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;v_t_vars&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_vf&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_vt&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_p_hf&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_p_ht&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;coupling_block&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;coupling_var_factory&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;instantaneous_h_modal&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;phase_coupling&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;phase_current_coupling&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;outgoing_wave_f_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;outgoing_wave_t_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;incoming_voltage_f_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;incoming_voltage_t_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_wave_f_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_wave_t_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_q_f_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_q_t_re&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;initial_source_phasors&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;initial_source_frequency_hz&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;initial_source_available&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;initial_phase_waves&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;initial_voltage_offsets&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;phase_real_kernel&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;outgoing_wave_f_im&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;outgoing_wave_t_im&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;incoming_voltage_f_im&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;incoming_voltage_t_im&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_wave_f_im&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_wave_t_im&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_q_f_im&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;idx_q_t_im&#39;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line</span><span class="p">:</span> <span class="n">Line</span><span class="p">,</span> <span class="n">line_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                  <span class="n">model</span><span class="p">:</span> <span class="n">JMartiFitBundle</span> <span class="o">|</span> <span class="n">JMartiRuntimeData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Build one JMARTI runtime companion.</span>
 
 <span class="sd">        :param line: Physical line providing terminal and phase information.</span>
@@ -212,7 +212,7 @@
 <span class="sd">        :param h: EMT time step in seconds.</span>
 <span class="sd">        :param model: Explicit EMT input: continuous fit or discrete coefficients.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">line</span> <span class="o">=</span> <span class="n">line</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">block</span> <span class="o">=</span> <span class="n">line_block</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">h</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
@@ -223,9 +223,9 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">runtime_data</span><span class="p">:</span> <span class="n">JMartiRuntimeData</span> <span class="o">=</span> <span class="n">build_jmarti_runtime_data</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI runtime expects a Line-compatible object"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI runtime expects a Line-compatible object&quot;</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">ph_labels</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="s2">"N"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ph_labels</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="s2">&quot;N&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;B&quot;</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">])</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ph_mask</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span>
             <span class="nb">bool</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">ys</span><span class="o">.</span><span class="n">phN</span><span class="p">),</span>
             <span class="nb">bool</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">ys</span><span class="o">.</span><span class="n">phA</span><span class="p">),</span>
@@ -236,8 +236,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">phase_idx</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">idx_global</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">active_ph</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ph_labels</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_idx</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">active_ph</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Ih_f</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">_extract_jmarti_history_vars</span><span class="p">(</span><span class="n">line_block</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"Ih_f_"</span><span class="p">,</span> <span class="n">active_ph</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_ph</span><span class="p">,</span> <span class="n">line_name</span><span class="o">=</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Ih_t</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">_extract_jmarti_history_vars</span><span class="p">(</span><span class="n">line_block</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"Ih_t_"</span><span class="p">,</span> <span class="n">active_ph</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_ph</span><span class="p">,</span> <span class="n">line_name</span><span class="o">=</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Ih_f</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">_extract_jmarti_history_vars</span><span class="p">(</span><span class="n">line_block</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">&quot;Ih_f_&quot;</span><span class="p">,</span> <span class="n">active_ph</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_ph</span><span class="p">,</span> <span class="n">line_name</span><span class="o">=</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Ih_t</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">_extract_jmarti_history_vars</span><span class="p">(</span><span class="n">line_block</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">block</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">&quot;Ih_t_&quot;</span><span class="p">,</span> <span class="n">active_ph</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_ph</span><span class="p">,</span> <span class="n">line_name</span><span class="o">=</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">direct_yc_modal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">direct_yc_phase</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">max_delay_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
@@ -291,13 +291,13 @@
 <div class="viewcode-block" id="JMartiHistoryRuntime.bind_terminals">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.bind_terminals">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">bind_terminals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">v_f_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">v_t_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Bind the bus terminal voltage variables for the active phases only.</span>
 
 <span class="sd">        :param v_f_vars: Full from-side bus voltage variable list in NABC order.</span>
 <span class="sd">        :param v_t_vars: Full to-side bus voltage variable list in NABC order.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">v_f_vars</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">v_t_vars</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="n">phase_list_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
@@ -324,16 +324,16 @@
 
             <span class="k">if</span> <span class="n">vf_var</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"JMARTI line '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' has active phase '</span><span class="si">{</span><span class="n">phase_name</span><span class="si">}</span><span class="s2">' "</span>
-                    <span class="sa">f</span><span class="s2">"but from-bus '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' does not provide the corresponding EMT voltage variable."</span>
+                    <span class="sa">f</span><span class="s2">&quot;JMARTI line &#39;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; has active phase &#39;</span><span class="si">{</span><span class="n">phase_name</span><span class="si">}</span><span class="s2">&#39; &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;but from-bus &#39;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; does not provide the corresponding EMT voltage variable.&quot;</span>
                 <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
 
             <span class="k">if</span> <span class="n">vt_var</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"JMARTI line '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' has active phase '</span><span class="si">{</span><span class="n">phase_name</span><span class="si">}</span><span class="s2">' "</span>
-                    <span class="sa">f</span><span class="s2">"but to-bus '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' does not provide the corresponding EMT voltage variable."</span>
+                    <span class="sa">f</span><span class="s2">&quot;JMARTI line &#39;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; has active phase &#39;</span><span class="si">{</span><span class="n">phase_name</span><span class="si">}</span><span class="s2">&#39; &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;but to-bus &#39;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; does not provide the corresponding EMT voltage variable.&quot;</span>
                 <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
@@ -377,13 +377,13 @@
 <div class="viewcode-block" id="JMartiHistoryRuntime.get_nodal_injections">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.get_nodal_injections">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_nodal_injections</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the phase-domain Norton injections seen by the EMT nodal solver.</span>
 
 <span class="sd">        :return: Tuple ``(i_from_full, i_to_full)`` in fixed NABC order.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_f_vars</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_t_vars</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"bind_terminals(...) must be called before get_nodal_injections()."</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;bind_terminals(...) must be called before get_nodal_injections().&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -434,14 +434,14 @@
 <div class="viewcode-block" id="JMartiHistoryRuntime.setup_indices">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.setup_indices">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">setup_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uid2idx_vars</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">uid2idx_event_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">params_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Bind solver indices used during the history update.</span>
 
 <span class="sd">        :param uid2idx_vars: Variable index map.</span>
 <span class="sd">        :param uid2idx_event_params: Event-parameter index map.</span>
 <span class="sd">        :param params_offset: Runtime-parameter offset.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_vf</span> <span class="o">=</span> <span class="p">[</span><span class="n">uid2idx_vars</span><span class="p">[</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_f_vars</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_vt</span> <span class="o">=</span> <span class="p">[</span><span class="n">uid2idx_vars</span><span class="p">[</span><span class="n">v</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_t_vars</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_p_hf</span> <span class="o">=</span> <span class="p">[</span><span class="n">uid2idx_event_params</span><span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">+</span> <span class="n">params_offset</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ih_f</span><span class="p">]</span>
@@ -467,11 +467,11 @@
 <div class="viewcode-block" id="JMartiHistoryRuntime.get_mode_count">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.get_mode_count">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_mode_count</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the number of modal channels carried by the runtime.</span>
 
 <span class="sd">        :return: Number of modal channels.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span></div>
 
 
@@ -482,14 +482,14 @@
                                       <span class="n">v_t0_red</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                       <span class="n">i_f0_red</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                       <span class="n">i_t0_red</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Initialize a constant point through the full discrete Yc/H owner.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize a constant point through the full discrete Yc/H owner.</span>
 
 <span class="sd">        :param v_f0_red: From-side constant active-phase voltages.</span>
 <span class="sd">        :param v_t0_red: To-side constant active-phase voltages.</span>
 <span class="sd">        :param i_f0_red: From-side constant active-phase currents.</span>
 <span class="sd">        :param i_t0_red: To-side constant active-phase currents.</span>
 <span class="sd">        :return: Real Norton offsets including instantaneous wave feedback.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">initialize_from_fundamental_phasors</span><span class="p">(</span>
             <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_f0_red</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">),</span>
             <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_t0_red</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">),</span>
@@ -506,7 +506,7 @@
                                             <span class="n">i_f0_phasor_red</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                             <span class="n">i_t0_phasor_red</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                             <span class="n">system_frequency_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Initialize real periodic excitation without losing conjugate pole states.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize real periodic excitation without losing conjugate pole states.</span>
 
 <span class="sd">        The regular boundary determines outgoing waves from terminal voltages and</span>
 <span class="sd">        the full delayed propagation response. A numerically singular compatible</span>
@@ -521,7 +521,7 @@
 <span class="sd">        :param system_frequency_hz: Excitation frequency in Hz, including DC.</span>
 <span class="sd">        :return: Norton histories preserving supplied physical currents at t0.</span>
 <span class="sd">        :raises ValueError: If a singular boundary cannot be resolved compatibly.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">omega</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">system_frequency_hz</span><span class="p">)</span>
         <span class="n">inverse</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_modal_transform_inv</span><span class="p">()</span>
         <span class="n">analytic_vf</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_f0_phasor_red</span><span class="p">)</span>
@@ -537,7 +537,7 @@
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">inverse</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">transform</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI periodic terminal data, frequency or modal transform is not finite"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI periodic terminal data, frequency or modal transform is not finite&quot;</span><span class="p">)</span>
         <span class="n">advances</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">omega</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">)))</span>
         <span class="n">voltages_f</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
         <span class="n">voltages_t</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
@@ -573,7 +573,7 @@
                 <span class="n">h_denominator</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">advance</span> <span class="o">-</span> <span class="n">mode</span><span class="o">.</span><span class="n">get_hres_alpha</span><span class="p">()</span>
                 <span class="n">yc_denominator</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">advance</span> <span class="o">-</span> <span class="n">mode</span><span class="o">.</span><span class="n">get_yc_alpha</span><span class="p">()</span>
                 <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">h_denominator</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1.0e-14</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">yc_denominator</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1.0e-14</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI periodic filter has an unresolved excitation-frequency pole"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI periodic filter has an unresolved excitation-frequency pole&quot;</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
                 <span class="n">h_response</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">mode</span><span class="o">.</span><span class="n">get_hres_constant_term</span><span class="p">()</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span>
@@ -585,7 +585,7 @@
                 <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">yc_response</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">h_response</span><span class="p">):</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI periodic full Yc or propagation response is not finite"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI periodic full Yc or propagation response is not finite&quot;</span><span class="p">)</span>
                 <span class="n">propagation</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">h_response</span> <span class="o">*</span> <span class="n">delay</span>
                 <span class="n">voltage_f</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">voltages_f</span><span class="p">[</span><span class="n">sign_index</span><span class="p">,</span> <span class="n">mode_index</span><span class="p">])</span>
                 <span class="n">voltage_t</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">voltages_t</span><span class="p">[</span><span class="n">sign_index</span><span class="p">,</span> <span class="n">mode_index</span><span class="p">])</span>
@@ -593,14 +593,14 @@
                 <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">boundary</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">voltage_f</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">voltage_t</span><span class="p">):</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI periodic voltage boundary is not finite"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI periodic voltage boundary is not finite&quot;</span><span class="p">)</span>
                 <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">propagation</span> <span class="o">*</span> <span class="n">propagation</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mf">1.0e-14</span><span class="p">:</span>
                     <span class="c1"># Only this degenerate voltage boundary may use the current</span>
                     <span class="c1"># quadrature. Direct Yc would discard the fitted dynamics.</span>
                     <span class="n">current_f</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">currents_f</span><span class="p">[</span><span class="n">mode_index</span><span class="p">])</span>
                     <span class="n">current_t</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">currents_t</span><span class="p">[</span><span class="n">mode_index</span><span class="p">])</span>
                     <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">yc_response</span><span class="p">)</span> <span class="ow">or</span> <span class="n">yc_response</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
-                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI singular boundary cannot be resolved with zero or nonfinite full Yc"</span><span class="p">)</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI singular boundary cannot be resolved with zero or nonfinite full Yc&quot;</span><span class="p">)</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="k">pass</span>
                     <span class="n">wave_f</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">voltage_f</span> <span class="o">+</span> <span class="n">current_f</span> <span class="o">/</span> <span class="n">yc_response</span><span class="p">)</span>
@@ -613,7 +613,7 @@
                     <span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
                     <span class="c1"># Bound each equation separately by its term magnitudes and</span>
                     <span class="c1"># a conservative count of scalar transform/filter/residual</span>
-                    <span class="c1"># operations; do not use the test's physical error tolerance.</span>
+                    <span class="c1"># operations; do not use the test&#39;s physical error tolerance.</span>
                     <span class="n">scales</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span>
                         <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">voltage_f</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">wave_f</span><span class="p">)</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">propagation</span> <span class="o">*</span> <span class="n">wave_t</span><span class="p">)),</span>
                         <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">voltage_t</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">wave_t</span><span class="p">)</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">propagation</span> <span class="o">*</span> <span class="n">wave_f</span><span class="p">)),</span>
@@ -625,7 +625,7 @@
                     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">residuals</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">bounds</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">residuals</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">bounds</span><span class="p">):</span>
                         <span class="k">pass</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI singular boundary has incompatible terminal voltages or currents"</span><span class="p">)</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI singular boundary has incompatible terminal voltages or currents&quot;</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">waves</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">boundary</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span><span class="n">voltage_f</span><span class="p">,</span> <span class="n">voltage_t</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">))</span>
                     <span class="n">wave_f</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">waves</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
@@ -633,7 +633,7 @@
                 <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">wave_f</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">wave_t</span><span class="p">):</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI periodic outgoing waves are not finite"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI periodic outgoing waves are not finite&quot;</span><span class="p">)</span>
                 <span class="n">outgoing_f</span><span class="p">[</span><span class="n">sign_index</span><span class="p">,</span> <span class="n">mode_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">wave_f</span>
                 <span class="n">outgoing_t</span><span class="p">[</span><span class="n">sign_index</span><span class="p">,</span> <span class="n">mode_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">wave_t</span>
                 <span class="n">delays</span><span class="p">[</span><span class="n">sign_index</span><span class="p">,</span> <span class="n">mode_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">delay</span>
@@ -703,10 +703,10 @@
 <div class="viewcode-block" id="JMartiHistoryRuntime.restore_initial_history">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.restore_initial_history">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">restore_initial_history</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Restore private coupled history before a new fixed-h run starts.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Restore private coupled history before a new fixed-h run starts.</span>
 
 <span class="sd">        :return: None; the existing problem owner republishes retained seeds.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">coupling_block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">initial_source_available</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">initialize_from_fundamental_phasors</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">initial_source_phasors</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">initial_source_phasors</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
@@ -731,14 +731,14 @@
 <div class="viewcode-block" id="JMartiHistoryRuntime.update_history">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime.JMartiHistoryRuntime.update_history">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">update_history</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_counter</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">x_prev</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">full_params</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Prepare the target-step history from the previous accepted EMT state.</span>
 
 <span class="sd">        :param step_counter: Current accepted step counter.</span>
 <span class="sd">        :param x_prev: Previous accepted state vector.</span>
 <span class="sd">        :param full_params: Flat runtime parameter vector.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="c1"># The solver first calls at t=0, then at target t=(k+1)*h with</span>
         <span class="c1"># the accepted state at k*h. The startup call must not advance filters.</span>
         <span class="k">if</span> <span class="n">step_counter</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -758,7 +758,7 @@
         <span class="n">index</span><span class="p">:</span> <span class="nb">int</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">coupling_block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_wave_f_re</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_wave_t_re</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"JMARTI coupled accepted waves are not indexed"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;JMARTI coupled accepted waves are not indexed&quot;</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
             <span class="n">phase_from</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_prev</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">idx_wave_f_re</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
@@ -767,7 +767,7 @@
                 <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_wave_f_im</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_wave_t_im</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"JMARTI coupled imaginary accepted waves are not indexed"</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;JMARTI coupled imaginary accepted waves are not indexed&quot;</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
                 <span class="n">phase_from</span> <span class="o">+=</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">x_prev</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">idx_wave_f_im</span><span class="p">]</span>
@@ -847,7 +847,7 @@
                                  <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
                                  <span class="n">active_ph</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
                                  <span class="n">line_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Extract one ordered list of history-current event variables.</span>
 
 <span class="sd">    :param line_block: JMARTI symbolic line block.</span>
@@ -855,7 +855,7 @@
 <span class="sd">    :param active_ph: Active phase labels.</span>
 <span class="sd">    :param line_name: Line name used in diagnostics.</span>
 <span class="sd">    :return: Ordered history-variable list.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">vars_by_name</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">((</span><span class="n">var</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">var</span><span class="p">)</span> <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">line_block</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
     <span class="n">out</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">phase_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
@@ -864,12 +864,12 @@
 
     <span class="k">while</span> <span class="n">phase_index</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">active_ph</span><span class="p">):</span>
         <span class="n">phase_label</span> <span class="o">=</span> <span class="n">active_ph</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span>
-        <span class="n">key_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}{</span><span class="n">phase_label</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">key_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">prefix</span><span class="si">}{</span><span class="n">phase_label</span><span class="si">}</span><span class="s2">&quot;</span>
 
         <span class="k">if</span> <span class="n">key_name</span> <span class="ow">in</span> <span class="n">vars_by_name</span><span class="p">:</span>
             <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vars_by_name</span><span class="p">[</span><span class="n">key_name</span><span class="p">])</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Missing JMARTI history var '</span><span class="si">{</span><span class="n">key_name</span><span class="si">}</span><span class="s2">' for line '</span><span class="si">{</span><span class="n">line_name</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Missing JMARTI history var &#39;</span><span class="si">{</span><span class="n">key_name</span><span class="si">}</span><span class="s2">&#39; for line &#39;</span><span class="si">{</span><span class="n">line_name</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
 
         <span class="n">phase_index</span> <span class="o">+=</span> <span class="mi">1</span>
 
@@ -877,12 +877,12 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_initialize_jmarti_runtime_storage</span><span class="p">(</span><span class="n">runtime</span><span class="p">:</span> <span class="n">JMartiHistoryRuntime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Allocate the numerical storage used by one JMARTI runtime.</span>
 
 <span class="sd">    :param runtime: Target JMARTI runtime.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">h</span><span class="p">)</span> <span class="ow">and</span> <span class="n">runtime</span><span class="o">.</span><span class="n">h</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
             <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_time_step_s</span><span class="p">())</span>
             <span class="ow">and</span> <span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_time_step_s</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
@@ -890,7 +890,7 @@
             <span class="ow">and</span> <span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_phase_labels</span><span class="p">()</span> <span class="o">==</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">active_ph</span><span class="p">)):</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI runtime phases/timestep do not match the declared data"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI runtime phases/timestep do not match the declared data&quot;</span><span class="p">)</span>
     <span class="c1"># Matching-h Data remains authoritative, but every discrete quantity used</span>
     <span class="c1"># by interpolation or a filter must be valid before allocation/declaration.</span>
     <span class="c1"># Continuous poles/residues/tau are not consumed on this path; their full</span>
@@ -905,14 +905,14 @@
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">consumed_mode</span><span class="o">.</span><span class="n">get_hres_constant_term</span><span class="p">())):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI consumed runtime delay/direct coefficients are invalid"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI consumed runtime delay/direct coefficients are invalid&quot;</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">beta</span> <span class="ow">in</span> <span class="p">((</span><span class="n">consumed_mode</span><span class="o">.</span><span class="n">get_yc_alpha</span><span class="p">(),</span> <span class="n">consumed_mode</span><span class="o">.</span><span class="n">get_yc_beta</span><span class="p">()),</span>
                             <span class="p">(</span><span class="n">consumed_mode</span><span class="o">.</span><span class="n">get_hres_alpha</span><span class="p">(),</span> <span class="n">consumed_mode</span><span class="o">.</span><span class="n">get_hres_beta</span><span class="p">())):</span>
             <span class="k">if</span> <span class="p">(</span><span class="n">alpha</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">beta</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">alpha</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">beta</span><span class="o">.</span><span class="n">shape</span>
                     <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">alpha</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">beta</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
                 <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI consumed runtime filter arrays are invalid"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI consumed runtime filter arrays are invalid&quot;</span><span class="p">)</span>
     <span class="n">mode_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">max_yc_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">max_hres_order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
@@ -934,7 +934,7 @@
     <span class="n">voltage_transform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_modal_transform</span><span class="p">()</span>
     <span class="n">voltage_inverse</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_modal_transform_inv</span><span class="p">()</span>
     <span class="n">expected_shape</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
-    <span class="n">admittance_error</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"JMARTI computed phase admittance is not representable"</span>
+    <span class="n">admittance_error</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;JMARTI computed phase admittance is not representable&quot;</span>
     <span class="k">if</span> <span class="p">(</span><span class="n">voltage_transform</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">expected_shape</span> <span class="ow">and</span> <span class="n">voltage_inverse</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">expected_shape</span>
             <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">voltage_transform</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">voltage_inverse</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
         <span class="k">pass</span>
@@ -944,7 +944,7 @@
     <span class="c1"># Suppress only their expected arithmetic warnings, then reject immediately</span>
     <span class="c1"># before any final storage or private symbolic declarations are allocated.</span>
     <span class="n">phase_admittance</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">over</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">over</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">):</span>
         <span class="c1"># Admittance maps voltage to current; wave propagation maps voltage to voltage.</span>
         <span class="n">phase_admittance</span> <span class="o">=</span> <span class="n">voltage_inverse</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">direct_yc_modal</span><span class="p">)</span> <span class="o">@</span> <span class="n">voltage_inverse</span>
     <span class="k">if</span> <span class="n">phase_admittance</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">expected_shape</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">phase_admittance</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
@@ -966,7 +966,7 @@
     <span class="n">has_coupling</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">instantaneous_h_modal</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">has_coupling</span><span class="p">:</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">phase_real_kernel</span> <span class="o">=</span> <span class="n">is_jmarti_phase_real_runtime_data</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="p">)</span>
-        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">over</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">over</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">):</span>
             <span class="n">runtime</span><span class="o">.</span><span class="n">phase_coupling</span> <span class="o">=</span> <span class="n">voltage_transform</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">instantaneous_h_modal</span><span class="p">)</span> <span class="o">@</span> <span class="n">voltage_inverse</span>
             <span class="n">runtime</span><span class="o">.</span><span class="n">phase_current_coupling</span> <span class="o">=</span> <span class="p">(</span><span class="n">voltage_inverse</span><span class="o">.</span><span class="n">T</span>
                 <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">direct_yc_modal</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">instantaneous_h_modal</span><span class="p">)</span> <span class="o">@</span> <span class="n">voltage_inverse</span><span class="p">)</span>
@@ -974,7 +974,7 @@
                 <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">phase_current_coupling</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI computed phase coupling/current coupling is not representable"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;JMARTI computed phase coupling/current coupling is not representable&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="n">runtime</span><span class="o">.</span><span class="n">max_delay_steps</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">mode_data</span><span class="o">.</span><span class="n">get_delay_step_count</span><span class="p">())</span> <span class="k">for</span> <span class="n">mode_data</span> <span class="ow">in</span> <span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_mode_data</span><span class="p">())</span>
@@ -986,23 +986,23 @@
     <span class="n">runtime</span><span class="o">.</span><span class="n">hres_state_from</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_hres_order</span><span class="p">)),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
     <span class="n">runtime</span><span class="o">.</span><span class="n">hres_state_to</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_hres_order</span><span class="p">)),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">has_coupling</span><span class="p">:</span>
-        <span class="n">runtime</span><span class="o">.</span><span class="n">coupling_var_factory</span> <span class="o">=</span> <span class="n">VarFactory</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">runtime</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> JMARTI private waves"</span><span class="p">)</span>
+        <span class="n">runtime</span><span class="o">.</span><span class="n">coupling_var_factory</span> <span class="o">=</span> <span class="n">VarFactory</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">runtime</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> JMARTI private waves&quot;</span><span class="p">)</span>
         <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">coupling_var_factory</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">initial_source_phasors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">initial_phase_waves</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">initial_voltage_offsets</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
         <span class="n">phase</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">active_ph</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
-        <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
-        <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
-        <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+        <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+        <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+        <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+        <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
         <span class="n">phase_index</span><span class="p">:</span> <span class="nb">int</span>
         <span class="k">for</span> <span class="n">phase_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">):</span>
             <span class="n">phase</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">active_ph</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_f_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_re</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_t_re_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">idx_wave_f_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">idx_wave_t_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">idx_q_f_re</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
@@ -1012,16 +1012,16 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">coordinate_count</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
             <span class="n">phase</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">active_ph</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
-            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
+            <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">),))</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span>
             <span class="k">for</span> <span class="n">phase_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">):</span>
                 <span class="n">phase</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">active_ph</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span>
-                <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">"q_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_f_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">runtime</span><span class="o">.</span><span class="n">outgoing_wave_t_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_f_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_f_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">runtime</span><span class="o">.</span><span class="n">incoming_voltage_t_im</span><span class="p">[</span><span class="n">phase_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;q_t_im_</span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="n">runtime</span><span class="o">.</span><span class="n">idx_wave_f_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
             <span class="n">runtime</span><span class="o">.</span><span class="n">idx_wave_t_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
             <span class="n">runtime</span><span class="o">.</span><span class="n">idx_q_f_im</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">runtime</span><span class="o">.</span><span class="n">m</span><span class="p">)</span>
@@ -1044,7 +1044,7 @@
         <span class="n">rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">placeholder</span><span class="p">,))</span> <span class="o">*</span> <span class="n">coordinate_count</span>
         <span class="n">runtime</span><span class="o">.</span><span class="n">coupling_block</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span><span class="n">algebraic_vars</span><span class="o">=</span><span class="n">wave_vars</span><span class="p">,</span>
             <span class="n">algebraic_eqs</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span>
-            <span class="n">event_dict</span><span class="o">=</span><span class="n">events</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">runtime</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> JMARTI wave companion"</span><span class="p">)</span>
+            <span class="n">event_dict</span><span class="o">=</span><span class="n">events</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">runtime</span><span class="o">.</span><span class="n">line</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> JMARTI wave companion&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
@@ -1054,7 +1054,7 @@
                                <span class="n">step_counter</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                                <span class="n">remote_incident_buffer</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                <span class="n">next_step</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return one delayed outgoing wave sample for the requested mode.</span>
 
 <span class="sd">    :param runtime: Owning JMARTI runtime.</span>
@@ -1063,7 +1063,7 @@
 <span class="sd">    :param remote_incident_buffer: Ring buffer of remote outgoing waves.</span>
 <span class="sd">    :param next_step: Whether to sample the delay for the next step.</span>
 <span class="sd">    :return: Delayed outgoing wave.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">mode_data</span><span class="p">:</span> <span class="n">JMartiModeRuntimeData</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_mode_data</span><span class="p">()[</span><span class="n">mode_index</span><span class="p">]</span>
     <span class="n">delay_step_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">mode_data</span><span class="o">.</span><span class="n">get_delay_step_count</span><span class="p">()</span>
     <span class="n">residual_delay_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">mode_data</span><span class="o">.</span><span class="n">get_residual_delay_s</span><span class="p">()</span>
@@ -1098,14 +1098,14 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_sum_state_row</span><span class="p">(</span><span class="n">state_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">mode_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">order_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return the sum of one active row segment in a padded state matrix.</span>
 
 <span class="sd">    :param state_matrix: Padded state matrix.</span>
 <span class="sd">    :param mode_index: Modal row index.</span>
 <span class="sd">    :param order_count: Active order in that row.</span>
 <span class="sd">    :return: Sum of the active row entries.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">order_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">state_matrix</span><span class="p">[</span><span class="n">mode_index</span><span class="p">,</span> <span class="p">:</span><span class="n">order_count</span><span class="p">]))</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1118,7 +1118,7 @@
                              <span class="n">alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                              <span class="n">beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                              <span class="n">input_value</span><span class="p">:</span> <span class="nb">complex</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Update one padded row of first-order discrete states.</span>
 
 <span class="sd">    :param state_matrix: Padded state matrix.</span>
@@ -1128,7 +1128,7 @@
 <span class="sd">    :param beta: Active input gains.</span>
 <span class="sd">    :param input_value: Current scalar input.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">order_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">state_matrix</span><span class="p">[</span><span class="n">mode_index</span><span class="p">,</span> <span class="p">:</span><span class="n">order_count</span><span class="p">]</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">state_matrix</span><span class="p">[</span><span class="n">mode_index</span><span class="p">,</span> <span class="p">:</span><span class="n">order_count</span><span class="p">]</span> <span class="o">+</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">input_value</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1141,7 +1141,7 @@
                                      <span class="n">beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                      <span class="n">input_value</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span>
                                      <span class="n">lambda_step</span><span class="p">:</span> <span class="nb">complex</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return the discrete periodic state of one first-order JMARTI state row.</span>
 
 <span class="sd">    :param alpha: Exact state-transition multipliers.</span>
@@ -1149,7 +1149,7 @@
 <span class="sd">    :param input_value: Fundamental-frequency analytic input sample at ``n=0``.</span>
 <span class="sd">    :param lambda_step: One-step complex phase advance ``exp(j*w*h)``.</span>
 <span class="sd">    :return: Periodic steady-state row values.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">denominator</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">lambda_step</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">alpha</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
     <span class="n">periodic_state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">beta</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">))</span>
     <span class="n">non_zero_mask</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">denominator</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1.0e-14</span>
@@ -1164,7 +1164,7 @@
                                 <span class="n">remote_incident_buffer</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                 <span class="n">yc_state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                 <span class="n">hres_state</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Advance one modal channel and return the next-step history current.</span>
 
 <span class="sd">    :param runtime: Owning JMARTI runtime.</span>
@@ -1175,7 +1175,7 @@
 <span class="sd">    :param yc_state: Padded local Yc state matrix.</span>
 <span class="sd">    :param hres_state: Padded propagation-filter state matrix.</span>
 <span class="sd">    :return: Next-step history current and known incoming voltage offset.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">mode_data</span><span class="p">:</span> <span class="n">JMartiModeRuntimeData</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">runtime_data</span><span class="o">.</span><span class="n">get_mode_data</span><span class="p">()[</span><span class="n">mode_index</span><span class="p">]</span>
     <span class="n">yc_order_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">yc_order_counts</span><span class="p">[</span><span class="n">mode_index</span><span class="p">])</span>
     <span class="n">hres_order_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">runtime</span><span class="o">.</span><span class="n">hres_order_counts</span><span class="p">[</span><span class="n">mode_index</span><span class="p">])</span>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Rms.excitation_systems.st8c &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Templates.Rms.excitation_systems.st8c &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -314,7 +313,7 @@
         <span class="k">pass</span>
 
     <span class="n">feedback0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">selected</span><span class="o">.</span><span class="n">kf</span> <span class="o">*</span> <span class="n">field_current0</span>
-    <span class="n">ifd_reference0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field_current0</span> <span class="o">+</span> <span class="n">feedback0</span>
+    <span class="n">ifd_reference0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">feedback0</span>
     <span class="n">bridge0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
     <span class="n">bridge_command0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">bridge0</span> <span class="o">/</span> <span class="n">selected</span><span class="o">.</span><span class="n">ka</span>
     <span class="n">transducer</span><span class="p">:</span> <span class="n">RmsModelTemplate</span> <span class="o">=</span> <span class="n">build_ac9c_voltage_transducer_template</span><span class="p">(</span>
@@ -391,7 +390,7 @@
 
     <span class="n">ifd_reference</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">regulator_block</span><span class="o">.</span><span class="n">out_vars</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">filtered_feedback</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">feedback_block</span><span class="o">.</span><span class="n">out_vars</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="n">current_error</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">ifd_reference</span> <span class="o">-</span> <span class="n">field_current</span> <span class="o">-</span> <span class="n">filtered_feedback</span>
+    <span class="n">current_error</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">ifd_reference</span> <span class="o">-</span> <span class="n">filtered_feedback</span>
     <span class="k">if</span> <span class="n">uel_location</span> <span class="ow">is</span> <span class="n">St8cLimiterLocation</span><span class="o">.</span><span class="n">TAKEOVER_GATE</span><span class="p">:</span>
         <span class="n">current_error</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">current_error</span><span class="p">,</span> <span class="n">underexcitation</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>

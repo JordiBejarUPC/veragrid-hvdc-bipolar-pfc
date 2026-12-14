@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Utils.procedural_logic &mdash; VeraGrid 7.0.0 documentation</title>
+  <title>VeraGridEngine.Utils.procedural_logic &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -117,6 +116,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_right</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Tuple</span>
@@ -1753,6 +1753,7 @@
         <span class="s2">&quot;output_idx&quot;</span><span class="p">,</span>
         <span class="s2">&quot;_source_eval&quot;</span><span class="p">,</span>
         <span class="s2">&quot;retain_until_accepted&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;trial_dependent&quot;</span><span class="p">,</span>
     <span class="p">]</span>
     <span class="n">logic_tpe</span> <span class="o">=</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">SampledValue</span>
 
@@ -1763,6 +1764,7 @@
             <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
             <span class="n">output_var_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">retain_until_accepted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="n">trial_dependent</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Create one accepted-state projection into a runtime parameter.</span>
 
@@ -1771,8 +1773,13 @@
 <span class="sd">        :param name: Optional logic name.</span>
 <span class="sd">        :param output_var_uid: Exact canonical output UID when available.</span>
 <span class="sd">        :param retain_until_accepted: Read only the retained sample until the solver accepts a boundary.</span>
+<span class="sd">        :param trial_dependent: Recompute for each internal solver trial using its own preceding state.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">retain_until_accepted</span> <span class="ow">and</span> <span class="n">trial_dependent</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;A trial-dependent sample cannot be held until acceptance&#39;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">output_var_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">output_var_name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">output_var_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">output_var_uid</span>
@@ -1780,6 +1787,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">output_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_source_eval</span><span class="p">:</span> <span class="n">ProceduralNumericEvaluator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">retain_until_accepted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">retain_until_accepted</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">trial_dependent</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">trial_dependent</span>
 
 <div class="viewcode-block" id="SampledValueLogic.bind">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.SampledValueLogic.bind">[docs]</a>
@@ -1857,11 +1865,52 @@
             <span class="n">source_expr</span><span class="o">=</span><span class="n">_subs_expr_like</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source_expr</span><span class="p">,</span> <span class="n">var_mapping</span><span class="p">),</span>
             <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
             <span class="n">retain_until_accepted</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">retain_until_accepted</span><span class="p">,</span>
+            <span class="n">trial_dependent</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">trial_dependent</span><span class="p">,</span>
             <span class="n">output_var_uid</span><span class="o">=</span><span class="n">_remap_var_uid</span><span class="p">(</span>
                 <span class="n">var_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">output_var_uid</span><span class="p">,</span>
                 <span class="n">var_mapping</span><span class="o">=</span><span class="n">var_mapping</span><span class="p">,</span>
             <span class="p">),</span>
         <span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="ScheduledBoundaryLogic">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.ScheduledBoundaryLogic">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScheduledBoundaryLogic</span><span class="p">(</span><span class="n">ProceduralLogicBase</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Request exact solver boundaries at a finite set of known times.&quot;&quot;&quot;</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;times&#39;</span><span class="p">,)</span>
+    <span class="n">logic_tpe</span> <span class="o">=</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">ScheduledBoundary</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">times</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Store strictly increasing event times.</span>
+
+<span class="sd">        :param times: Finite, strictly increasing simulation times.</span>
+<span class="sd">        :param name: Diagnostic declaration name.</span>
+<span class="sd">        :raises ValueError: Nonfinite or unordered event times.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">times</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">times</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">times</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Scheduled boundaries must be finite and strictly increasing&#39;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">times</span>
+
+<div class="viewcode-block" id="ScheduledBoundaryLogic.get_next_forced_event_time">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.ScheduledBoundaryLogic.get_next_forced_event_time">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_next_forced_event_time</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_prev</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">t_target</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the earliest scheduled time within the proposed solver step.</span>
+
+<span class="sd">        :param t_prev: Previous accepted time.</span>
+<span class="sd">        :param t_target: Proposed end time.</span>
+<span class="sd">        :return: Next boundary or None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">bisect_right</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="p">,</span> <span class="n">t_prev</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">t_target</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span></div>
 </div>
 
 
@@ -2043,13 +2092,13 @@
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;output_var_name&#39;</span><span class="p">,</span> <span class="s1">&#39;output_var_uid&#39;</span><span class="p">,</span> <span class="s1">&#39;direction_expr&#39;</span><span class="p">,</span> <span class="s1">&#39;step_delay&#39;</span><span class="p">,</span>
                  <span class="s1">&#39;maximum_step&#39;</span><span class="p">,</span> <span class="s1">&#39;output_idx&#39;</span><span class="p">,</span> <span class="s1">&#39;direction_eval&#39;</span><span class="p">,</span> <span class="s1">&#39;direction&#39;</span><span class="p">,</span> <span class="s1">&#39;pickup_time&#39;</span><span class="p">,</span>
                  <span class="s1">&#39;pickup_margin_expr&#39;</span><span class="p">,</span> <span class="s1">&#39;pickup_margin_eval&#39;</span><span class="p">,</span> <span class="s1">&#39;last_sample_time&#39;</span><span class="p">,</span> <span class="s1">&#39;last_margin&#39;</span><span class="p">,</span>
-                 <span class="s1">&#39;last_step_time&#39;</span><span class="p">)</span>
+                 <span class="s1">&#39;last_step_time&#39;</span><span class="p">,</span> <span class="s1">&#39;pause_timer&#39;</span><span class="p">,</span> <span class="s1">&#39;paused_elapsed&#39;</span><span class="p">)</span>
     <span class="n">logic_tpe</span> <span class="o">=</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">DelayedStepControl</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_var_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">direction_expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
                  <span class="n">step_delay</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">maximum_step</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="p">,</span>
                  <span class="n">output_var_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">pickup_margin_expr</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                 <span class="n">pickup_margin_expr</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">pause_timer</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Declare the controller without allocating runtime history.</span>
 
 <span class="sd">        :param output_var_name: Held event parameter containing the connected step count.</span>
@@ -2059,6 +2108,7 @@
 <span class="sd">        :param name: Diagnostic declaration name.</span>
 <span class="sd">        :param output_var_uid: Stable symbolic output identity.</span>
 <span class="sd">        :param pickup_margin_expr: Signed deadband violation for interpolating pickup time.</span>
+<span class="sd">        :param pause_timer: Preserve elapsed delay while no directional request is active.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
@@ -2080,6 +2130,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">last_sample_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_margin</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_step_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pause_timer</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">pause_timer</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">paused_elapsed</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
 
 <div class="viewcode-block" id="DelayedStepControlLogic.bind">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.DelayedStepControlLogic.bind">[docs]</a>
@@ -2105,7 +2157,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">pickup_time</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_sample_time</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_margin</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">last_step_time</span> <span class="o">=</span> <span class="kc">None</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">last_step_time</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">paused_elapsed</span> <span class="o">=</span> <span class="mf">0.0</span></div>
 
 
 <div class="viewcode-block" id="DelayedStepControlLogic.commit_boundary">
@@ -2133,7 +2186,22 @@
                 <span class="n">requested_direction</span> <span class="o">=</span> <span class="mi">0</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
-            <span class="k">if</span> <span class="n">requested_direction</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pause_timer</span> <span class="ow">and</span> <span class="n">requested_direction</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="p">:</span>
+                <span class="n">boundary</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">sample_time</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">margin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_margin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_sample_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                        <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_sample_time</span> <span class="o">&lt;</span> <span class="n">sample_time</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_margin</span> <span class="o">*</span> <span class="n">margin</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">):</span>
+                    <span class="n">boundary</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_sample_time</span> <span class="o">+</span> <span class="p">(</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">last_margin</span> <span class="o">/</span> <span class="p">(</span><span class="n">margin</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_margin</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span>
+                        <span class="n">sample_time</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_sample_time</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="k">if</span> <span class="n">requested_direction</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">pickup_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">paused_elapsed</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">boundary</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">pickup_time</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">pickup_time</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">elif</span> <span class="n">requested_direction</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">pickup_time</span> <span class="o">=</span> <span class="n">boundary</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">paused_elapsed</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+            <span class="k">elif</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">pause_timer</span> <span class="ow">and</span> <span class="n">requested_direction</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">pickup_time</span> <span class="o">=</span> <span class="kc">None</span>
                 <span class="k">if</span> <span class="p">(</span><span class="n">requested_direction</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span> <span class="o">!=</span> <span class="mi">0</span>
                         <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_step_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
@@ -2162,6 +2230,7 @@
                 <span class="c1"># The next whole step requires a new uninterrupted delay interval.</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">pickup_time</span> <span class="o">=</span> <span class="n">sample_time</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">last_step_time</span> <span class="o">=</span> <span class="n">sample_time</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">paused_elapsed</span> <span class="o">=</span> <span class="mf">0.0</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">last_sample_time</span> <span class="o">=</span> <span class="n">sample_time</span>
@@ -2204,7 +2273,8 @@
             <span class="n">step_delay</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">step_delay</span><span class="p">,</span> <span class="n">maximum_step</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">maximum_step</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
             <span class="n">output_var_uid</span><span class="o">=</span><span class="n">_remap_var_uid</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_var_uid</span><span class="p">,</span> <span class="n">var_mapping</span><span class="p">),</span>
             <span class="n">pickup_margin_expr</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pickup_margin_expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
-                                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pickup_margin_expr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">))</span></div>
+                                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pickup_margin_expr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">),</span>
+            <span class="n">pause_timer</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pause_timer</span><span class="p">)</span></div>
 </div>
 
 
@@ -4175,13 +4245,15 @@
 
 <div class="viewcode-block" id="sampled_value">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.sampled_value">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">sampled_value</span><span class="p">(</span><span class="n">output</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SampledValueLogic</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sampled_value</span><span class="p">(</span><span class="n">output</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+                  <span class="n">trial_dependent</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SampledValueLogic</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build a sampled runtime value updated outside the Newton residual.</span>
 
 <span class="sd">    :param output: Runtime mode variable receiving the sampled value.</span>
 <span class="sd">    :param source: Source expression to be evaluated at the accepted sample time.</span>
 <span class="sd">    :param name: Optional logic name.</span>
+<span class="sd">    :param trial_dependent: Recompute for internal solver trials.</span>
 <span class="sd">    :return: Sampled-value procedural logic entry.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">output_name</span> <span class="o">=</span> <span class="n">_coerce_var_name</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
@@ -4191,6 +4263,7 @@
         <span class="n">source_expr</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
         <span class="n">name</span><span class="o">=</span><span class="n">output_name</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;&quot;</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
         <span class="n">output_var_uid</span><span class="o">=</span><span class="n">output_uid</span><span class="p">,</span>
+        <span class="n">trial_dependent</span><span class="o">=</span><span class="n">trial_dependent</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 
@@ -7273,6 +7346,36 @@
             <span class="k">pass</span></div>
 
 
+<div class="viewcode-block" id="BlockProceduralLogicUpdater.prepare_internal_trial">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.BlockProceduralLogicUpdater.prepare_internal_trial">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prepare_internal_trial</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_prev</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">t_target</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Refresh trial-dependent samples without advancing other procedural logic.</span>
+
+<span class="sd">        :param t_prev: Preceding trial boundary.</span>
+<span class="sd">        :param t_target: Endpoint of the internal trial.</span>
+<span class="sd">        :param x: State at the preceding trial boundary.</span>
+<span class="sd">        :param params: Mutable runtime parameters.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">logic</span><span class="p">:</span> <span class="n">ProceduralLogicBase</span>
+        <span class="k">for</span> <span class="n">logic</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">logic_entries</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">logic</span><span class="p">,</span> <span class="n">SampledValueLogic</span><span class="p">)</span> <span class="ow">and</span> <span class="n">logic</span><span class="o">.</span><span class="n">trial_dependent</span><span class="p">:</span>
+                <span class="n">logic</span><span class="o">.</span><span class="n">get_next_forced_event_time</span><span class="p">(</span><span class="n">t_prev</span><span class="p">,</span> <span class="n">t_target</span><span class="p">)</span>
+                <span class="n">logic</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">t_target</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="BlockProceduralLogicUpdater.has_trial_dependent_samples">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.BlockProceduralLogicUpdater.has_trial_dependent_samples">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">has_trial_dependent_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return whether any sampled value changes with the numerical trial interval.</span>
+
+<span class="sd">        :return: True when at least one trial-dependent sample exists.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">logic</span><span class="p">,</span> <span class="n">SampledValueLogic</span><span class="p">)</span> <span class="ow">and</span> <span class="n">logic</span><span class="o">.</span><span class="n">trial_dependent</span> <span class="k">for</span> <span class="n">logic</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">logic_entries</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="BlockProceduralLogicUpdater.initialize_modes">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.procedural_logic.BlockProceduralLogicUpdater.initialize_modes">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">initialize_modes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -7550,6 +7653,13 @@
             <span class="n">data</span><span class="p">[</span><span class="s2">&quot;retain_until_accepted&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">trial_dependent</span><span class="p">:</span>
+            <span class="n">data</span><span class="p">[</span><span class="s2">&quot;trial_dependent&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">return</span> <span class="n">data</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">ScheduledBoundaryLogic</span><span class="p">):</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;times&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">times</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">data</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">PeriodicSampleLogic</span><span class="p">):</span>
         <span class="n">data</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
@@ -7564,7 +7674,8 @@
                          <span class="n">direction_expr</span><span class="o">=</span><span class="n">_expr_like_to_dict</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">direction_expr</span><span class="p">),</span>
                          <span class="n">step_delay</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">step_delay</span><span class="p">,</span> <span class="n">maximum_step</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">maximum_step</span><span class="p">,</span>
                          <span class="n">pickup_margin_expr</span><span class="o">=</span><span class="p">(</span><span class="n">_expr_like_to_dict</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">pickup_margin_expr</span><span class="p">)</span>
-                                             <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">pickup_margin_expr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)))</span>
+                                             <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">pickup_margin_expr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">),</span>
+                         <span class="n">pause_timer</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">pause_timer</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">data</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">SampledPiLimiterLogic</span><span class="p">):</span>
         <span class="n">data</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
@@ -7851,6 +7962,7 @@
         <span class="n">name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)),</span>
         <span class="n">output_var_uid</span><span class="o">=</span><span class="n">output_var_uid</span><span class="p">,</span>
         <span class="n">retain_until_accepted</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;retain_until_accepted&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">trial_dependent</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;trial_dependent&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
 
 
@@ -8382,11 +8494,23 @@
         <span class="k">return</span> <span class="n">_fixed_sample_logic_from_dict</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">logic_tpe</span> <span class="o">==</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">SampledValue</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">_sampled_value_logic_from_dict</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">logic_tpe</span> <span class="o">==</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">ScheduledBoundary</span><span class="p">:</span>
+        <span class="n">boundary_data</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;times&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">boundary_data</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">boundary_data</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;Scheduled boundaries must be a list of numbers&#39;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">ScheduledBoundaryLogic</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">boundary_data</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)))</span>
     <span class="k">elif</span> <span class="n">logic_tpe</span> <span class="o">==</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">PeriodicSample</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">_periodic_sample_logic_from_dict</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">logic_tpe</span> <span class="o">==</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">DelayedStepControl</span><span class="p">:</span>
         <span class="n">margin_data</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;pickup_margin_expr&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="n">margin_expr</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">pause_timer_data</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;pause_timer&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pause_timer_data</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;Delayed step pause_timer must be a boolean&#39;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">margin_data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
             <span class="n">decoded_margin</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span> <span class="o">=</span> <span class="n">_expr_like_from_dict</span><span class="p">(</span><span class="n">margin_data</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">decoded_margin</span><span class="p">,</span> <span class="n">Expr</span><span class="p">):</span>
@@ -8404,7 +8528,7 @@
             <span class="n">maximum_step</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">_read_finite_procedural_float</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s1">&#39;maximum_step&#39;</span><span class="p">)),</span>
             <span class="n">name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)),</span>
             <span class="n">output_var_uid</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;output_var_uid&#39;</span><span class="p">])</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;output_var_uid&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-            <span class="n">pickup_margin_expr</span><span class="o">=</span><span class="n">margin_expr</span><span class="p">)</span>
+            <span class="n">pickup_margin_expr</span><span class="o">=</span><span class="n">margin_expr</span><span class="p">,</span> <span class="n">pause_timer</span><span class="o">=</span><span class="n">pause_timer_data</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">logic_tpe</span> <span class="o">==</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">SampledPiLimiter</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">_sampled_pi_limiter_logic_from_dict</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">logic_tpe</span> <span class="o">==</span> <span class="n">ProceduralLogicType</span><span class="o">.</span><span class="n">PssPTIST3SampledOutput</span><span class="p">:</span>
