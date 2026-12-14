@@ -1844,6 +1844,20 @@ class SolutionState(Enum):
             return SolutionState.NotOptimal
 
 
+class SddpCutSelection(Enum):
+    """Select the SDDP cut-pruning rule."""
+
+    Dominance = "Dominance"
+    Level1 = "Level 1"
+
+    def __str__(self) -> str:
+        """Return the displayed selection name.
+
+        :return: Selection name.
+        """
+        return str(self.value)
+
+
 class TimeGrouping(Enum):
     """
     Time groupings enumeration

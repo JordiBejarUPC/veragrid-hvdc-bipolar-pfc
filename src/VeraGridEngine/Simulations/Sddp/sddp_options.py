@@ -12,6 +12,7 @@ from VeraGridEngine.enumerations import (
     MIPFramework,
     MIPSolvers,
     OpfDispatchMode,
+    SddpCutSelection,
     TimeGrouping,
     ZonalGrouping,
 )
@@ -48,6 +49,7 @@ class SddpOptions(OptionsTemplate):
         "cyclic_horizon",
         "prune_cuts",
         "max_cuts_per_stage",
+        "cut_selection",
         "initial_cuts",
         "path_delay_steps",
         "random_seed",
@@ -75,6 +77,7 @@ class SddpOptions(OptionsTemplate):
         GCProp(key="cyclic_horizon", tpe=bool),
         GCProp(key="prune_cuts", tpe=bool),
         GCProp(key="max_cuts_per_stage", tpe=int),
+        GCProp(key="cut_selection", tpe=SddpCutSelection),
         GCProp(key="random_seed", tpe=int),
         GCProp(key="verbose", tpe=int),
         GCProp(key="opf_options", tpe=DeviceType.SimulationOptionsDevice),
@@ -108,6 +111,7 @@ class SddpOptions(OptionsTemplate):
         n_policy_samples: int = 30,
         stage_lengths: Union[List[int], None] = None,
         stage_discount_factors: Union[List[float], None] = None,
+        cut_selection: SddpCutSelection = SddpCutSelection.Dominance,
     ) -> None:
         """
         Initialize SDDP simulation options.
@@ -133,6 +137,8 @@ class SddpOptions(OptionsTemplate):
         :param cyclic_horizon: If True, wraps Stage-0 Benders cuts around as terminal cuts at Stage S-1.
         :param prune_cuts: If True, prunes dominated Benders cuts when a stage exceeds max_cuts_per_stage.
         :param max_cuts_per_stage: Pruning threshold; non-dominated and boundary cuts may exceed it.
+        :param cut_selection: Global parallel-cut dominance or Level-1 selection at recorded trial states.
+            Level-1 can change the approximation away from those states and archives cuts only during the run.
         :param random_seed: Seed for reproducible Monte Carlo scenario sampling in forward passes.
         :param verbose: Verbosity level.
         :param opf_options: Optional embedded OptimalPowerFlowOptions instance.
@@ -163,6 +169,7 @@ class SddpOptions(OptionsTemplate):
         self.cyclic_horizon: bool = bool(cyclic_horizon)
         self.prune_cuts: bool = bool(prune_cuts)
         self.max_cuts_per_stage: int = int(max(1, max_cuts_per_stage))
+        self.cut_selection: SddpCutSelection = cut_selection
         if initial_cuts is not None:
             self.initial_cuts: Union[List[List[SddpCut]], None] = [list(stage_c) for stage_c in initial_cuts]
         else:

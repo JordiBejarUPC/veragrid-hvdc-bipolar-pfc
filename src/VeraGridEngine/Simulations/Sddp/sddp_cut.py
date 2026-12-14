@@ -268,6 +268,76 @@ def prune_dominated_cuts(
         return retained
 
 
+def select_level1_cuts(
+    cuts: List[SddpCut],
+    archived: List[SddpCut],
+    max_cuts: int,
+) -> Tuple[List[SddpCut], List[SddpCut]]:
+    """Keep the best cut at each recorded anchor and archive the others.
+
+    The archive retains both cuts and their anchors, allowing a previously
+    inactive cut to return when it is best at a newly visited state. Active
+    cuts precede archived cuts to avoid unnecessary native LP row changes.
+
+    :param cuts: Currently active cuts, including newly generated cuts.
+    :param archived: Previously inactive cuts for the same stage and scenario.
+    :param max_cuts: Cut count above which selection is applied, not a hard cap.
+    :return: Active cuts and the remaining archived cuts.
+    """
+    candidates: List[SddpCut] = list(cuts)
+    candidates.extend(archived)
+    count: int = len(candidates)
+    if max_cuts <= 0 or count <= max_cuts:
+        return candidates, list()
+    else:
+        n_battery: int = candidates[0].lp_pi_battery_pu.size
+        n_fluid: int = candidates[0].lp_pi_fluid.size
+        slopes: np.ndarray = np.zeros((count, n_battery + n_fluid), dtype=float)
+        points: np.ndarray = np.zeros((count, n_battery + n_fluid), dtype=float)
+        intercepts: Vec = np.zeros(count, dtype=float)
+        valid: bool = True
+        for i, cut in enumerate(candidates):
+            if (cut.lp_pi_battery_pu.size != n_battery or cut.trial_battery_energy_mwh.size != n_battery
+                    or cut.lp_pi_fluid.size != n_fluid or cut.trial_fluid_level_m3.size != n_fluid
+                    or not np.isfinite(cut.sbase)):
+                valid = False
+                break
+            else:
+                if cut.sbase > 0.0:
+                    slopes[i, :n_battery] = cut.lp_pi_battery_pu / cut.sbase
+                else:
+                    pass
+                slopes[i, n_battery:] = cut.lp_pi_fluid
+                points[i, :n_battery] = cut.trial_battery_energy_mwh
+                points[i, n_battery:] = cut.trial_fluid_level_m3
+                intercepts[i] = cut.lp_intercept
+
+        if valid and np.all(np.isfinite(slopes)) and np.all(np.isfinite(points)) and np.all(np.isfinite(intercepts)):
+            selected: np.ndarray = np.array([cut.iteration < 0 for cut in candidates], dtype=bool)
+            # Bound temporary memory while evaluating all historical anchors.
+            for start in range(0, count, 256):
+                values: np.ndarray = points[start:start + 256] @ slopes.T + intercepts
+                if np.all(np.isfinite(values)):
+                    selected[np.argmax(values, axis=1)] = True
+                else:
+                    valid = False
+                    break
+        else:
+            valid = False
+
+        if valid:
+            active: List[SddpCut] = list()
+            inactive: List[SddpCut] = list()
+            for i, cut in enumerate(candidates):
+                if selected[i]:
+                    active.append(cut)
+                else:
+                    inactive.append(cut)
+            return active, inactive
+        else:
+            return candidates, list()
+
+
 def evaluate_fcf_cuts(
     cuts: List[SddpCut],
     battery_energy_mwh: Vec,

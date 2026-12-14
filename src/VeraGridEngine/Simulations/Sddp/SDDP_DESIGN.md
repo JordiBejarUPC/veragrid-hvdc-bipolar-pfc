@@ -225,6 +225,7 @@ If HiGHS still cannot provide a usable certificate, the run stops.
    - Implemented: Supports explicit terminal salvage values and cyclic wrap-around of Stage-0 marginal storage subgradients to Stage $S-1$.
 3. **Dominated Benders Cut Pruning (`prune_cuts`, `max_cuts_per_stage`):**
    - Implemented: Removes only globally dominated parallel cuts and retains boundary cuts. The threshold may be exceeded when dominance cannot be proved.
+   - Optional `cut_selection=SddpCutSelection.Level1` retains a maximizing cut at every stored cut anchor and all boundary cuts. Other cuts are archived and reconsidered at new anchors; the threshold starts selection and is not a hard cap. The selected envelope can be lower between anchors, so bounds and the resulting policy can differ from dominance pruning. Archives exist only during a run: exported and warm-start cuts contain the active cuts, not the archive. Full historical selection has quadratic evaluation cost and retains archived cuts in memory.
 4. **Coupling Learned SDDP Cuts into Short-Term OPF (`opf_options.sddp_cuts`):**
    - Implemented: `OptimalPowerFlowOptions.sddp_cuts` and `sddp_discount_factor` allow any short-term `OptimalPowerFlowTimeSeriesDriver` run to attach exported SDDP Benders cuts at its terminal step.
 5. **Opportunity-Cost Bid Curve Export (`SddpResults.to_bid_curves`, `ResultTypes.SddpBidCurves`):**

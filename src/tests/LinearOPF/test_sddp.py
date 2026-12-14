@@ -18,7 +18,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.Sddp.sddp_driver import (
     SddpDriver, build_scenario_transition_matrix, get_initial_storage_states,
 )
-from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut, evaluate_fcf_cuts, prune_dominated_cuts
+from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut, evaluate_fcf_cuts, prune_dominated_cuts, select_level1_cuts
 from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import run_linear_opf_ts
 from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_vars import get_model_step_hours
 from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_hydro import get_hydro_power_to_flow_coeff
@@ -135,13 +135,15 @@ def _build_hydrothermal_reference_grid() -> tuple[gce.MultiCircuit, gce.FluidNod
 
 
 @pytest.mark.parametrize("n_backward_workers", [1, 4])
-def test_sddp_published_hydrothermal_reference(n_backward_workers: int) -> None:
+@pytest.mark.parametrize("cut_selection", [gce.SddpCutSelection.Dominance, gce.SddpCutSelection.Level1])
+def test_sddp_published_hydrothermal_reference(n_backward_workers: int, cut_selection: gce.SddpCutSelection) -> None:
     """Match the three-stage first-steps benchmark also used by gtopt.
 
     The scenario-tree optimum is 8333.333 currency units. Reservoir volumes
     use m3, with 3600 m3 representing one MWh of hydro generation.
 
     :param n_backward_workers: Number of workers used in the backward pass.
+    :param cut_selection: Cut selection rule.
     :return: None.
     """
     grid: gce.MultiCircuit
@@ -154,16 +156,19 @@ def test_sddp_published_hydrothermal_reference(n_backward_workers: int) -> None:
     thermal.Cost_prof.set(np.tile(np.array([50.0, 100.0, 150.0])[:, np.newaxis], (1, 3)))
     options: gce.SddpOptions = gce.SddpOptions(stage_length=1, max_iterations=50,
                                                 n_forward_samples=10, convergence_tol=1e-6,
-                                                n_backward_workers=n_backward_workers, max_cuts_per_stage=1)
+                                                n_backward_workers=n_backward_workers, max_cuts_per_stage=1,
+                                                cut_selection=cut_selection)
     driver: SddpDriver = SddpDriver(grid=grid, options=options)
     driver.run()
     assert driver.results.converged
     assert np.isclose(driver.results.lower_bounds[-1] * grid.Sbase, 8333.3333333333, rtol=1e-5)
 
 
-def test_sddp_published_markov_hydrothermal_reference() -> None:
+@pytest.mark.parametrize("cut_selection", [gce.SddpCutSelection.Dominance, gce.SddpCutSelection.Level1])
+def test_sddp_published_markov_hydrothermal_reference(cut_selection: gce.SddpCutSelection) -> None:
     """Match the published Markov policy graph with scenario-dependent fuel costs.
 
+    :param cut_selection: Cut selection rule.
     :return: None.
     """
     grid: gce.MultiCircuit
@@ -185,7 +190,8 @@ def test_sddp_published_markov_hydrothermal_reference() -> None:
     thermal.Cost_prof.set(np.array([50.0, 100.0, 150.0])[:, np.newaxis]
                           * np.array([1.5, 1.0, 0.75, 1.5, 1.0, 0.75])[np.newaxis, :])
     options: gce.SddpOptions = gce.SddpOptions(stage_length=1, max_iterations=60,
-                                                n_forward_samples=10, convergence_tol=1e-6)
+                                                n_forward_samples=10, convergence_tol=1e-6,
+                                                max_cuts_per_stage=1, cut_selection=cut_selection)
     driver: SddpDriver = SddpDriver(grid=grid, options=options)
     driver.run()
     assert driver.results.converged
@@ -344,6 +350,31 @@ def test_sddp_pruning_keeps_boundary_cuts() -> None:
 
     assert prune_dominated_cuts(cuts, 1) == cuts[:2]
     assert prune_dominated_cuts(cuts, 3) == cuts[:2]
+
+
+def test_sddp_level1_reactivates_archived_cut() -> None:
+    """Restore an archived plane when it becomes best at a new trial state.
+
+    :return: None.
+    """
+    empty: np.ndarray = np.zeros(0)
+    flat: SddpCut = SddpCut(0, 0, 0, 100.0, 0.0, np.array([0.0]), empty, np.array([0.0]), empty)
+    rising: SddpCut = SddpCut(0, 1, 0, 100.0, -2.0, np.array([1.0]), empty, np.array([0.0]), empty)
+    boundary: SddpCut = SddpCut(0, -1, 0, 100.0, -10.0, np.array([0.0]), empty, np.array([0.0]), empty)
+    active: List[SddpCut]
+    archived: List[SddpCut]
+    active, archived = select_level1_cuts([flat, rising, boundary], list(), 1)
+    assert active == [flat, boundary]
+    assert archived == [rising]
+    trial: SddpCut = SddpCut(0, 2, 0, 100.0, -100.0, np.array([0.0]), empty, np.array([500.0]), empty)
+    active.append(trial)
+    active, archived = select_level1_cuts(active, archived, 1)
+    assert rising in active and boundary in active
+    all_cuts: List[SddpCut] = [flat, rising, boundary, trial]
+    for cut in all_cuts:
+        state: np.ndarray = cut.trial_battery_energy_mwh
+        assert np.isclose(max(item.evaluate_lp_cost(state, empty) for item in active),
+                          max(item.evaluate_lp_cost(state, empty) for item in all_cuts))
 
 
 def test_sddp_pruning_preserves_visited_envelope() -> None:
@@ -675,6 +706,48 @@ def test_sddp_recovers_from_infeasible_forward_state() -> None:
     assert driver.results.converged
     assert sum(len(cuts) for cuts in driver._feasibility_cuts.values()) > 0
     assert np.isclose(driver.results.lower_bounds[-1], driver.results.upper_bounds[-1], rtol=1e-5)
+
+
+def test_sddp_native_training_values_and_cut_removal() -> None:
+    """Match full OPF results and a rebuilt model after removing an active cut.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(
+        stage_length=6, max_iterations=2, cut_selection=gce.SddpCutSelection.Level1,
+    ))
+    driver.run()
+    energy: np.ndarray
+    fluid: np.ndarray
+    energy, fluid = get_initial_storage_states(grid)
+    indices: np.ndarray = np.arange(6, dtype=int)
+    cut1: SddpCut = SddpCut(0, 0, 0, grid.Sbase, 0.0, np.zeros(energy.size),
+                            np.zeros(fluid.size), energy, fluid)
+    cut2: SddpCut = SddpCut(0, 1, 0, grid.Sbase, 1.0, np.zeros(energy.size),
+                            np.zeros(fluid.size), energy, fluid)
+    driver._solve_stage_subproblem(indices, 0, energy, fluid, [cut1, cut2])
+    cached = driver._cached_stages[(tuple(indices), 0)]
+    lean = driver._solve_stage_subproblem(indices, 0, energy, fluid, [cut2], training=True)
+    assert driver._cached_stages[(tuple(indices), 0)] is cached
+    full = driver._solve_stage_subproblem(indices, 0, energy, fluid, [cut2])
+    rebuilt, fresh_session = driver._build_stage(indices, 0, energy, fluid, [cut1, cut2])
+    assert lean.acceptable_solution and full.acceptable_solution and rebuilt.acceptable_solution
+    assert np.isclose(lean.fobj_value, full.fobj_value)
+    fresh_session.remove_pruned_cuts([cut2])
+    rebuilt = fresh_session.solve()
+    assert np.isclose(full.fobj_value, rebuilt.fobj_value)
+    assert np.isclose(lean.expected_future_cost, full.expected_future_cost)
+    assert np.allclose(lean.battery_energy, full.batt_vars.e[-1, :])
+    assert np.allclose(lean.fluid_level, full.fluid_node_vars.current_level[-1, :])
+    assert np.allclose(lean.battery_dual, -full.batt_vars.energy_value[0, :])
+    assert np.allclose(lean.fluid_dual, -full.fluid_node_vars.fluid_value[0, :])
+    row_count: int = cached._native_model.getNumRow()
+    restored = driver._solve_stage_subproblem(indices, 0, energy, fluid, [cut2, cut1])
+    restored_fresh, _ = driver._build_stage(indices, 0, energy, fluid, [cut2, cut1])
+    assert driver._cached_stages[(tuple(indices), 0)] is cached
+    assert cached._native_model.getNumRow() == row_count
+    assert np.isclose(restored.fobj_value, restored_fresh.fobj_value)
 
 
 def test_sddp_reports_unrecoverable_initial_stage() -> None:
@@ -1086,10 +1159,14 @@ def test_sddp_risk_averse_cvar_and_bid_curves() -> None:
     assert np.allclose(first_cut.lp_pi_battery_pu, reconstructed_cut.lp_pi_battery_pu)
 
 
-def test_sddp_markov_terminal_salvage_and_cyclic() -> None:
+@pytest.mark.parametrize("cut_selection", [gce.SddpCutSelection.Dominance, gce.SddpCutSelection.Level1])
+def test_sddp_markov_terminal_salvage_and_cyclic(cut_selection: gce.SddpCutSelection) -> None:
     """
     Verify Markov transition matrix support, terminal salvage values, cyclic horizon
-    wrap-around cuts, dominated cut pruning, and driver_handler registration.
+    wrap-around cuts, cut pruning, and driver_handler registration.
+
+    :param cut_selection: Cut selection rule.
+    :return: None.
     """
     grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
 
@@ -1118,6 +1195,7 @@ def test_sddp_markov_terminal_salvage_and_cyclic() -> None:
         cyclic_horizon=True,
         prune_cuts=True,
         max_cuts_per_stage=6,
+        cut_selection=cut_selection,
         random_seed=7,
     )
     res: gce.SddpResults = gce.sddp(grid=grid, options=opts)
