@@ -7,7 +7,7 @@
 from pathlib import Path
 
 import pytest
-from PySide6 import QtCore, QtTest, QtWidgets
+from PySide6 import QtCore, QtGui, QtTest, QtWidgets
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.mercator import MercatorTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
@@ -138,9 +138,20 @@ def test_map_merge_selected_sequence_lines(qt_app: QtWidgets.QApplication, tmp_p
         first_graphic.polyline.setSelected(True)
         second_graphic.polyline.setSelected(True)
         assert len(widget.get_selected_line_segments_tuple()) == 2
+        widget.show()
+        qt_app.processEvents()
+        click_position: QtCore.QPoint = widget.map.view.mapFromScene(
+            first_graphic.polyline.path().pointAtPercent(0.5))
+        assert isinstance(widget.map.view.itemAt(click_position), MapLineSegment)
+        QtTest.QTest.mouseClick(widget.map.view.viewport(), QtCore.Qt.MouseButton.RightButton,
+                                pos=click_position)
+        assert len(widget.get_selected_line_segments_tuple()) == 2
         QtCore.QTimer.singleShot(0, activate_map_merge_menu)
         QtCore.QTimer.singleShot(100, decline_substation_deletion)
-        first_graphic.show_context_menu(QtCore.QPointF(), QtCore.QPoint(100, 100))
+        context_event: QtGui.QContextMenuEvent = QtGui.QContextMenuEvent(
+            QtGui.QContextMenuEvent.Reason.Mouse, click_position,
+            widget.map.view.viewport().mapToGlobal(click_position))
+        QtWidgets.QApplication.sendEvent(widget.map.view.viewport(), context_event)
         assert len(widget.circuit.lines) == 1
         merged: Line = widget.circuit.lines[0]
         assert merged.template is template

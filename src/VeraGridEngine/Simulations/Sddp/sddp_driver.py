@@ -29,12 +29,13 @@ from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import Opf
 from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_vars import get_time_increment_seconds
 from VeraGridEngine.Simulations.Sddp.sddp_cut import (
     SddpCut, compute_cvar_weights, create_terminal_salvage_cut, evaluate_fcf_cuts, prune_dominated_cuts,
+    select_level1_cuts,
 )
 from VeraGridEngine.Simulations.Sddp.sddp_options import SddpOptions
 from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
-from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel
+from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel, get_model_constraint_items
 from VeraGridEngine.basic_structures import IntVec, Vec, Mat, get_time_groups
-from VeraGridEngine.enumerations import EngineType, MIPFramework, MIPSolvers, OpfDispatchMode, SimulationTypes, TimeGrouping
+from VeraGridEngine.enumerations import EngineType, MIPFramework, MIPSolvers, OpfDispatchMode, SddpCutSelection, SimulationTypes, TimeGrouping
 
 
 def build_stage_slices(
@@ -325,6 +326,34 @@ def get_stage_initial_remaining_factors(
         return factors
 
 
+class SddpStageValues:
+    """Storage states and duals needed by the SDDP training passes."""
+
+    __slots__ = ("acceptable_solution", "fobj_value", "expected_future_cost", "battery_energy",
+                 "fluid_level", "battery_dual", "fluid_dual")
+
+    def __init__(self, acceptable_solution: bool, fobj_value: float, expected_future_cost: float,
+                 battery_energy: Vec, fluid_level: Vec, battery_dual: Vec, fluid_dual: Vec) -> None:
+        """Store the values used to propagate states and construct cuts.
+
+        :param acceptable_solution: Whether the LP is optimal.
+        :param fobj_value: LP objective value.
+        :param expected_future_cost: Future cost variable value.
+        :param battery_energy: Terminal battery energy in MWh.
+        :param fluid_level: Terminal reservoir volumes in m3.
+        :param battery_dual: Incoming battery balance duals.
+        :param fluid_dual: Incoming water balance duals in currency/m3.
+        :return: None.
+        """
+        self.acceptable_solution: bool = acceptable_solution
+        self.fobj_value: float = fobj_value
+        self.expected_future_cost: float = expected_future_cost
+        self.battery_energy: Vec = battery_energy
+        self.fluid_level: Vec = fluid_level
+        self.battery_dual: Vec = battery_dual
+        self.fluid_dual: Vec = fluid_dual
+
+
 class CachedHighsStage:
     """Own one stage/scenario native HiGHS model and its mutable SDDP rows."""
 
@@ -345,7 +374,10 @@ class CachedHighsStage:
         "_battery_terminal_columns",
         "_fluid_terminal_columns",
         "_theta_column",
+        "_column_indices",
         "_applied_cuts",
+        "_cut_rows",
+        "_inactive_cut_rows",
         "_applied_feasibility_cuts",
     )
 
@@ -381,6 +413,11 @@ class CachedHighsStage:
         self._result_reader: pulp.HiGHS = pulp.HiGHS(mip=False, msg=False)
         self._fluid_initial_reference: Vec = np.array(fluid_reference, dtype=float, copy=True)
         self._fluid_volume_scale_m3: float = fluid_volume_scale_m3
+        if int(pulp.__version__.split(".")[0]) >= 4:
+            exported_variables: List[pulp.LpVariable] = pulp_model.model.exported_variables()
+        else:
+            exported_variables = pulp_model.model.variables()
+        self._column_indices: Dict[int, int] = {variable.id: index for index, variable in enumerate(exported_variables)}
 
         first_global_time: int = int(self._stage_time_indices[0])
         self._fluid_remaining_factors: Vec = get_stage_initial_remaining_factors(
@@ -399,6 +436,10 @@ class CachedHighsStage:
         )
         self._theta_column: int = self._get_theta_column()
         self._applied_cuts: List[SddpCut] = list(applied_cuts)
+        constraints: Dict[str, pulp.LpConstraint] = dict(get_model_constraint_items(pulp_model.model))
+        self._cut_rows: List[int] = [int(constraints[f"sddp_benders_cut_{i}"].id)
+                                     for i in range(len(applied_cuts))]
+        self._inactive_cut_rows: Dict[SddpCut, int] = dict()
         self._applied_feasibility_cuts: List[SddpCut] = list()
 
     def _get_battery_row_indices(self) -> IntVec:
@@ -461,7 +502,7 @@ class CachedHighsStage:
         for storage_index in range(count):
             variable_object = values[terminal_time, storage_index]
             if isinstance(variable_object, pulp.LpVariable):
-                col_idx: int = int(variable_object.id)
+                col_idx: int = self._column_indices.get(variable_object.id, -1)
                 if 0 <= col_idx < num_cols:
                     columns[storage_index] = col_idx
                 else:
@@ -478,7 +519,7 @@ class CachedHighsStage:
         theta = self._symbolic_vars.future_cost_var
         theta_column: int = -1
         if isinstance(theta, pulp.LpVariable):
-            col_idx: int = int(theta.id)
+            col_idx: int = self._column_indices.get(theta.id, -1)
             if 0 <= col_idx < int(self._native_model.getNumCol()):
                 theta_column = col_idx
             else:
@@ -506,12 +547,79 @@ class CachedHighsStage:
             pass
         return same_prefix
 
+    def remove_pruned_cuts(self, cuts: List[SddpCut], keep_inactive: bool = False) -> None:
+        """Deactivate removed cut rows when the remaining cuts retain their order.
+
+        :param cuts: Requested active cuts, possibly followed by new cuts.
+        :param keep_inactive: Keep row indices for cuts that may be reactivated.
+        :return: None.
+        """
+        requested_ids: set[int] = {id(cut) for cut in cuts}
+        retained: List[SddpCut] = [cut for cut in self._applied_cuts if id(cut) in requested_ids]
+        if len(cuts) > 0 and len(retained) <= len(cuts) and all(cuts[i] is cut for i, cut in enumerate(retained)):
+            rows: List[int] = list()
+            for cut, row in zip(self._applied_cuts, self._cut_rows):
+                if id(cut) in requested_ids:
+                    rows.append(row)
+                else:
+                    status: highspy.HighsStatus = self._native_model.changeRowBounds(row, -highspy.kHighsInf, highspy.kHighsInf)
+                    if status != highspy.HighsStatus.kOk:
+                        raise RuntimeError("HiGHS could not deactivate a pruned SDDP cut.")
+                    else:
+                        if keep_inactive:
+                            self._inactive_cut_rows[cut] = row
+                        else:
+                            pass
+            self._applied_cuts = retained
+            self._cut_rows = rows
+        else:
+            pass
+
     def has_theta_variable(self) -> bool:
         """Report whether this template contains the FCF epigraph variable.
 
         :return: True when the native model can accept appended FCF cut rows.
         """
         return self._theta_column >= 0
+
+    def training_values(self) -> SddpStageValues:
+        """Read only the native primal and dual values needed for training.
+
+        :return: Storage states, balance duals and objective values.
+        """
+        solution: highspy.HighsSolution = self._native_model.getSolution()
+        battery_energy: Vec = np.zeros(self._battery_terminal_columns.size, dtype=float)
+        fluid_level: Vec = np.zeros(self._fluid_terminal_columns.size, dtype=float)
+        battery_dual: Vec = np.zeros(self._battery_row_indices.size, dtype=float)
+        fluid_dual: Vec = np.zeros(self._fluid_row_indices.size, dtype=float)
+        if self._native_model.getModelStatus() == highspy.HighsModelStatus.kOptimal:
+            for i, column in enumerate(self._battery_terminal_columns):
+                if column >= 0:
+                    battery_energy[i] = solution.col_value[column] * float(self._grid.Sbase)
+                else:
+                    battery_energy[i] = float(self._symbolic_vars.batt_vars.e[-1, i]) * float(self._grid.Sbase)
+            for i, column in enumerate(self._fluid_terminal_columns):
+                if column >= 0:
+                    fluid_level[i] = solution.col_value[column] * self._fluid_volume_scale_m3
+                else:
+                    fluid_level[i] = float(self._symbolic_vars.fluid_node_vars.current_level[-1, i]) * self._fluid_volume_scale_m3
+            for i, row in enumerate(self._battery_row_indices):
+                if row >= 0:
+                    battery_dual[i] = solution.row_dual[row]
+                else:
+                    pass
+            for i, row in enumerate(self._fluid_row_indices):
+                fluid_dual[i] = solution.row_dual[row] / self._fluid_volume_scale_m3
+            future_cost: float = solution.col_value[self._theta_column] if self._theta_column >= 0 else 0.0
+        else:
+            future_cost = 0.0
+        return SddpStageValues(
+            acceptable_solution=(self._native_model.getModelStatus() == highspy.HighsModelStatus.kOptimal
+                                 and not self._pulp_model.model.isMIP()),
+            fobj_value=float(self._native_model.getObjectiveValue()), expected_future_cost=future_cost,
+            battery_energy=battery_energy, fluid_level=fluid_level,
+            battery_dual=battery_dual, fluid_dual=fluid_dual,
+        )
 
     def update_state(self, energy_0: Vec, fluid_level_0: Vec) -> None:
         """Update the incoming-storage equality rows without rebuilding the LP.
@@ -558,43 +666,50 @@ class CachedHighsStage:
         cut_index: int
         for cut_index in range(len(self._applied_cuts), len(cuts)):
             cut: SddpCut = cuts[cut_index]
-            indices: List[int] = [self._theta_column]
-            coefficients: List[float] = [1.0]
-            if cut.lp_pi_battery_pu.size == self._battery_terminal_columns.size:
-                battery_index: int
-                for battery_index in range(self._battery_terminal_columns.size):
-                    column: int = int(self._battery_terminal_columns[battery_index])
-                    slope: float = float(cut.lp_pi_battery_pu[battery_index])
-                    if column >= 0 and slope != 0.0:
-                        indices.append(column)
-                        coefficients.append(-slope)
-                    else:
-                        pass
+            old_row: int | None = self._inactive_cut_rows.get(cut, None)
+            if old_row is not None:
+                status: highspy.HighsStatus = self._native_model.changeRowBounds(
+                    old_row, float(cut.lp_intercept), highspy.kHighsInf,
+                )
+                if status != highspy.HighsStatus.kOk:
+                    raise RuntimeError("HiGHS could not reactivate an archived SDDP cut.")
+                else:
+                    del self._inactive_cut_rows[cut]
+                self._cut_rows.append(old_row)
             else:
-                pass
+                indices: List[int] = [self._theta_column]
+                coefficients: List[float] = [1.0]
+                if cut.lp_pi_battery_pu.size == self._battery_terminal_columns.size:
+                    battery_index: int
+                    for battery_index in range(self._battery_terminal_columns.size):
+                        column: int = int(self._battery_terminal_columns[battery_index])
+                        slope: float = float(cut.lp_pi_battery_pu[battery_index])
+                        if column >= 0 and slope != 0.0:
+                            indices.append(column)
+                            coefficients.append(-slope)
+                        else:
+                            pass
+                else:
+                    pass
 
-            if cut.lp_pi_fluid.size == self._fluid_terminal_columns.size:
-                fluid_index: int
-                for fluid_index in range(self._fluid_terminal_columns.size):
-                    column = int(self._fluid_terminal_columns[fluid_index])
-                    # Stored cuts use public currency/m3; this native column uses
-                    # the canonical formulation state unit (hm3 when scaled).
-                    slope = float(cut.lp_pi_fluid[fluid_index]) * self._fluid_volume_scale_m3
-                    if column >= 0 and slope != 0.0:
-                        indices.append(column)
-                        coefficients.append(-slope)
-                    else:
-                        pass
-            else:
-                pass
+                if cut.lp_pi_fluid.size == self._fluid_terminal_columns.size:
+                    fluid_index: int
+                    for fluid_index in range(self._fluid_terminal_columns.size):
+                        column = int(self._fluid_terminal_columns[fluid_index])
+                        slope = float(cut.lp_pi_fluid[fluid_index]) * self._fluid_volume_scale_m3
+                        if column >= 0 and slope != 0.0:
+                            indices.append(column)
+                            coefficients.append(-slope)
+                        else:
+                            pass
+                else:
+                    pass
 
-            self._native_model.addRow(
-                float(cut.lp_intercept),
-                highspy.kHighsInf,
-                len(indices),
-                np.asarray(indices, dtype=np.int32),
-                np.asarray(coefficients, dtype=np.float64),
-            )
+                self._native_model.addRow(
+                    float(cut.lp_intercept), highspy.kHighsInf, len(indices),
+                    np.asarray(indices, dtype=np.int32), np.asarray(coefficients, dtype=np.float64),
+                )
+                self._cut_rows.append(int(self._native_model.getNumRow()) - 1)
             self._applied_cuts.append(cut)
 
     def make_feasibility_cut(
@@ -697,10 +812,11 @@ class CachedHighsStage:
             )
             self._applied_feasibility_cuts.append(cut)
 
-    def solve(self) -> OpfVars:
-        """Solve the persistent model and convert its native values into OPF results.
+    def solve(self, training: bool = False) -> OpfVars | SddpStageValues:
+        """Solve the persistent model and read the values needed by the caller.
 
-        :return: Fully populated OPF variables for compatibility with the SDDP driver.
+        :param training: Read only storage states, duals and objective values.
+        :return: Training values or fully populated OPF variables.
         """
         self._native_model.run()
         status = self._native_model.getModelStatus()
@@ -709,6 +825,10 @@ class CachedHighsStage:
             self._native_model.clearSolver()
             self._native_model.run()
             status = self._native_model.getModelStatus()
+        else:
+            pass
+        if training:
+            return self.training_values()
         else:
             pass
         self._symbolic_vars.acceptable_solution = status == highspy.HighsModelStatus.kOptimal
@@ -1227,6 +1347,8 @@ class SddpDriver(TimeSeriesDriverTemplate):
             pass
 
         rng: np.random.Generator = np.random.default_rng(self.options.random_seed)
+        stage_archives: List[List[SddpCut]] = [list() for _ in range(n_stages)]
+        scenario_archives: List[List[List[SddpCut]]] = [[list() for _ in range(n_scn)] for _ in range(n_stages)]
 
         # Determine number of forward sample paths per iteration
         n_samples: int = self.options.n_forward_samples
@@ -1290,12 +1412,13 @@ class SddpDriver(TimeSeriesDriverTemplate):
                         else:
                             active_forward_cuts = self.results.stage_cuts[stage_i]
 
-                        f_vars: OpfVars = self._solve_stage_subproblem(
+                        f_vars: SddpStageValues = self._solve_stage_subproblem(
                             stage_time_indices=stage_global_list[stage_i],
                             scn_idx=sampled_scn,
                             energy_0=curr_e,
                             fluid_level_0=curr_v,
                             fcf_cuts=active_forward_cuts,
+                            training=True,
                         )
                         if not f_vars.acceptable_solution:
                             if stage_i > 0:
@@ -1334,13 +1457,12 @@ class SddpDriver(TimeSeriesDriverTemplate):
                         forward_path_costs[sample_idx] += discount_acc * stage_immediate_lp_cost
                         discount_acc *= stage_discount
 
-                        t_end_local: int = f_vars.nt - 1
                         if n_batt > 0:
-                            curr_e = f_vars.batt_vars.e[t_end_local, :].copy()
+                            curr_e = f_vars.battery_energy.copy()
                         else:
                             pass
                         if n_fluid > 0:
-                            curr_v = f_vars.fluid_node_vars.current_level[t_end_local, :].copy()
+                            curr_v = f_vars.fluid_level.copy()
                         else:
                             pass
 
@@ -1392,15 +1514,16 @@ class SddpDriver(TimeSeriesDriverTemplate):
 
                                 backward_cuts.append(active_back_cuts)
 
-                            backward_results: List[OpfVars] = self._solve_backward_scenarios(
+                            backward_results: List[SddpStageValues] = self._solve_backward_scenarios(
                                 stage_time_indices=stage_global_list[back_stage],
                                 energy_0=trial_e,
                                 fluid_level_0=trial_v,
                                 scenario_cuts=backward_cuts,
                                 scenario_indices=backward_indices,
+                                training=True,
                             )
                             for result_index, omega in enumerate(backward_indices):
-                                b_vars: OpfVars = backward_results[result_index]
+                                b_vars: SddpStageValues = backward_results[result_index]
                                 if not b_vars.acceptable_solution:
                                     recovery_needed = self._register_feasibility_cut(
                                         parent_stage=parent_stage,
@@ -1422,7 +1545,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                     scn_objectives[omega] = b_vars.fobj_value
                                     if n_batt > 0:
                                         # Dual of batt_energy[0, k] is -energy_value[0, k]
-                                        scn_pi_batt[omega, :] = -b_vars.batt_vars.energy_value[0, :]
+                                        scn_pi_batt[omega, :] = b_vars.battery_dual
                                     else:
                                         pass
                                     if n_fluid > 0:
@@ -1432,7 +1555,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                             scn_idx=omega,
                                         )
                                         scn_pi_fluid[omega, :] = (
-                                            -rem_factors * b_vars.fluid_node_vars.fluid_value[0, :]
+                                            rem_factors * b_vars.fluid_dual
                                         )
                                     else:
                                         pass
@@ -1502,7 +1625,24 @@ class SddpDriver(TimeSeriesDriverTemplate):
                         else:
                             pass
 
-                        if self.options.prune_cuts:
+                        if self.options.prune_cuts and self.options.cut_selection == SddpCutSelection.Level1:
+                            self.results.stage_cuts[parent_stage], stage_archives[parent_stage] = select_level1_cuts(
+                                cuts=self.results.stage_cuts[parent_stage], archived=stage_archives[parent_stage],
+                                max_cuts=self.options.max_cuts_per_stage,
+                            )
+                            for w_prune in range(n_scn):
+                                if use_markov:
+                                    (self.results.scenario_stage_cuts[parent_stage][w_prune],
+                                     scenario_archives[parent_stage][w_prune]) = select_level1_cuts(
+                                        cuts=self.results.scenario_stage_cuts[parent_stage][w_prune],
+                                        archived=scenario_archives[parent_stage][w_prune],
+                                        max_cuts=self.options.max_cuts_per_stage,
+                                    )
+                                else:
+                                    self.results.scenario_stage_cuts[parent_stage][w_prune] = list(
+                                        self.results.stage_cuts[parent_stage]
+                                    )
+                        elif self.options.prune_cuts:
                             self.results.stage_cuts[parent_stage] = prune_dominated_cuts(
                                 cuts=self.results.stage_cuts[parent_stage],
                                 max_cuts=self.options.max_cuts_per_stage,
@@ -1530,12 +1670,13 @@ class SddpDriver(TimeSeriesDriverTemplate):
 
                                 w_c: int
                                 for w_c in np.flatnonzero(base_probs > 0.0):
-                                    c_vars: OpfVars = self._solve_stage_subproblem(
+                                    c_vars: SddpStageValues = self._solve_stage_subproblem(
                                         stage_time_indices=stage_global_list[0],
                                         scn_idx=w_c,
                                         energy_0=term_trial_e,
                                         fluid_level_0=term_trial_v,
                                         fcf_cuts=self.results.stage_cuts[0],
+                                        training=True,
                                     )
                                     if not c_vars.acceptable_solution:
                                         recovery_needed = self._register_feasibility_cut(
@@ -1557,7 +1698,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                         pass
                                     s0_objs[w_c] = c_vars.fobj_value
                                     if n_batt > 0:
-                                        s0_pi_b[w_c, :] = -c_vars.batt_vars.energy_value[0, :]
+                                        s0_pi_b[w_c, :] = c_vars.battery_dual
                                     else:
                                         pass
                                     if n_fluid > 0:
@@ -1566,7 +1707,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                             first_global_t_idx=first_t_s0,
                                             scn_idx=w_c,
                                         )
-                                        s0_pi_f[w_c, :] = -rem_c * c_vars.fluid_node_vars.fluid_value[0, :]
+                                        s0_pi_f[w_c, :] = rem_c * c_vars.fluid_dual
                                     else:
                                         pass
 
@@ -1613,6 +1754,17 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                 w_cyc: int
                                 for w_cyc in range(n_scn):
                                     self.results.scenario_stage_cuts[n_stages - 1][w_cyc].append(cyc_cut)
+                            if self.options.prune_cuts and self.options.cut_selection == SddpCutSelection.Level1:
+                                self.results.stage_cuts[n_stages - 1], stage_archives[n_stages - 1] = select_level1_cuts(
+                                    cuts=self.results.stage_cuts[n_stages - 1], archived=stage_archives[n_stages - 1],
+                                    max_cuts=self.options.max_cuts_per_stage,
+                                )
+                                for w_cyc in range(n_scn):
+                                    self.results.scenario_stage_cuts[n_stages - 1][w_cyc] = list(
+                                        self.results.stage_cuts[n_stages - 1]
+                                    )
+                            else:
+                                pass
                         else:
                             pass
 
@@ -1632,12 +1784,13 @@ class SddpDriver(TimeSeriesDriverTemplate):
                                 else:
                                     s0_cuts = self.results.stage_cuts[0]
 
-                                s0_vars: OpfVars = self._solve_stage_subproblem(
+                                s0_vars: SddpStageValues = self._solve_stage_subproblem(
                                     stage_time_indices=stage_global_list[0],
                                     scn_idx=omega_0,
                                     energy_0=energy_0_init,
                                     fluid_level_0=fluid_0_init,
                                     fcf_cuts=s0_cuts,
+                                    training=True,
                                 )
                                 if not s0_vars.acceptable_solution:
                                     self.results.converged = np.zeros(len(self.time_indices), dtype=bool)
@@ -1973,7 +2126,8 @@ class SddpDriver(TimeSeriesDriverTemplate):
         energy_0: Vec,
         fluid_level_0: Vec,
         fcf_cuts: List[SddpCut],
-    ) -> OpfVars:
+        training: bool = False,
+    ) -> OpfVars | SddpStageValues:
         """Solve one stage by reusing a compatible native HiGHS session.
 
         :param stage_time_indices: Global time indices belonging to this stage.
@@ -1981,6 +2135,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
         :param energy_0: Incoming battery energy in MWh.
         :param fluid_level_0: Incoming reservoir volume in m3.
         :param fcf_cuts: Active Benders-cut family for this stage and scenario.
+        :param training: Read only values needed by the training passes.
         :return: Solved OPF variables compatible with the production SDDP loop.
         """
         key: Tuple[Tuple[int, ...], int] = (tuple(int(index) for index in stage_time_indices), scn_idx)
@@ -1988,8 +2143,14 @@ class SddpDriver(TimeSeriesDriverTemplate):
         feasibility_cuts: Union[List[SddpCut], None] = self._feasibility_cuts.get(key, None)
         needs_rebuild: bool = session is None
         if session is not None:
+            if not session.has_same_cut_prefix(fcf_cuts):
+                session.remove_pruned_cuts(
+                    fcf_cuts, keep_inactive=self.options.prune_cuts and self.options.cut_selection == SddpCutSelection.Level1,
+                )
+            else:
+                pass
             if session.has_same_cut_prefix(fcf_cuts):
-                if len(fcf_cuts) == 0 or session.has_theta_variable():
+                if (len(fcf_cuts) == 0 and not session.has_theta_variable()) or (len(fcf_cuts) > 0 and session.has_theta_variable()):
                     pass
                 else:
                     needs_rebuild = True
@@ -2011,9 +2172,12 @@ class SddpDriver(TimeSeriesDriverTemplate):
             self._cached_stages[key] = rebuilt_session
             if feasibility_cuts is not None and len(feasibility_cuts) > 0:
                 rebuilt_session.append_feasibility_cuts(feasibility_cuts)
-                values = rebuilt_session.solve()
+                values = rebuilt_session.solve(training=training)
             else:
-                pass
+                if training:
+                    values = rebuilt_session.training_values()
+                else:
+                    pass
         else:
             session.update_state(energy_0=energy_0, fluid_level_0=fluid_level_0)
             session.append_cuts(cuts=fcf_cuts)
@@ -2021,7 +2185,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
                 session.append_feasibility_cuts(feasibility_cuts)
             else:
                 pass
-            values = session.solve()
+            values = session.solve(training=training)
         return values
 
     def _solve_backward_scenarios(
@@ -2031,7 +2195,8 @@ class SddpDriver(TimeSeriesDriverTemplate):
         fluid_level_0: Vec,
         scenario_cuts: List[List[SddpCut]],
         scenario_indices: Union[IntVec, None] = None,
-    ) -> List[OpfVars]:
+        training: bool = False,
+    ) -> List[OpfVars] | List[SddpStageValues]:
         """Solve independent backward scenarios, reusing one native model per worker.
 
         :param stage_time_indices: Global indices for this stage.
@@ -2039,6 +2204,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
         :param fluid_level_0: Incoming reservoir levels in m3.
         :param scenario_cuts: Active future-cost cuts for each scenario.
         :param scenario_indices: Circuit scenario index for each cut family, or all scenarios.
+        :param training: Read only values needed by the training passes.
         :return: Solved stage results in scenario order.
         """
         sessions: List[CachedHighsStage] = list()
@@ -2054,8 +2220,15 @@ class SddpDriver(TimeSeriesDriverTemplate):
         compatible: bool = self.options.n_backward_workers > 1 and len(scenario_cuts) > 1
         for position, scn_idx in enumerate(scenario_indices):
             session: Union[CachedHighsStage, None] = self._cached_stages.get((stage_key, scn_idx), None)
+            if session is not None and not session.has_same_cut_prefix(scenario_cuts[position]):
+                session.remove_pruned_cuts(
+                    scenario_cuts[position],
+                    keep_inactive=self.options.prune_cuts and self.options.cut_selection == SddpCutSelection.Level1,
+                )
+            else:
+                pass
             if session is not None and session.has_same_cut_prefix(scenario_cuts[position]):
-                if len(scenario_cuts[position]) == 0 or session.has_theta_variable():
+                if (len(scenario_cuts[position]) == 0 and not session.has_theta_variable()) or (len(scenario_cuts[position]) > 0 and session.has_theta_variable()):
                     sessions.append(session)
                 else:
                     compatible = False
@@ -2073,8 +2246,8 @@ class SddpDriver(TimeSeriesDriverTemplate):
                 else:
                     pass
             with ThreadPoolExecutor(max_workers=min(self.options.n_backward_workers, len(sessions))) as executor:
-                futures: List[Future[OpfVars]] = [executor.submit(session.solve) for session in sessions]
-                values: List[OpfVars] = [future.result() for future in futures]
+                futures: List[Future[OpfVars | SddpStageValues]] = [executor.submit(session.solve, training) for session in sessions]
+                values: List[OpfVars | SddpStageValues] = [future.result() for future in futures]
         else:
             # PuLP template construction and model rebuilds remain sequential.
             values = list()
@@ -2085,6 +2258,7 @@ class SddpDriver(TimeSeriesDriverTemplate):
                     energy_0=energy_0,
                     fluid_level_0=fluid_level_0,
                     fcf_cuts=scenario_cuts[position],
+                    training=training,
                 ))
         return values
 
