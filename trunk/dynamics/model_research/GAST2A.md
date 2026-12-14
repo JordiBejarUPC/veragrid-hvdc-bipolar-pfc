@@ -58,11 +58,14 @@ construction point passes zero state/algebraic residual checks and its speed
 reference has the expected opening sign. GAST2A is registered in the RMS
 template factory and dynamic editor.
 
-Each documented delay is currently approximated by two equal cascaded lags. The
-state count matches the PSS/E table, but the published PSS/E table does not
-specify the realization. This is a disclosed approximation, not evidence of
-trajectory equivalence. The temperature-control crossing/handover rule from the
-diagram footnote also needs source-event validation.
+The catalogue default approximates each delay with two cascaded lags. The DYR
+binding instead selects the transport delays shown in the independent diagrams:
+fuel-controller, combustor and exhaust signal history, with exhaust delayed
+after the temperature function. Runtime uses the most recent accepted sample at
+or before the requested delayed time without interpolation, so accuracy depends
+on integration step size. Negative delays are rejected. Connected tests exercise
+all three paths, but their network has pre-event drift. The temperature-control
+crossing/handover rule also needs source-event validation.
 
 1. Derive the solved reference and initial temperature/fuel states from machine
    shaft power, TRATE, and source turbine equations; verify zero residuals over
@@ -71,8 +74,8 @@ diagram footnote also needs source-event validation.
    to system-base conversion. Reject nonpositive TRATE and unsupported Z values.
 3. Validate the delay and temperature-handover behavior against PSS/E or a
    source-equivalent reference; add machine-host integration tests.
-   Keep 33.10/35.2 schemas visible, but do not mark either binding reviewed
-   until initialization and all 31 fields are exercised.
+   Revisions 33.10 and 35.2 are bound only for the restricted temperature
+   equilibrium described in the import coverage report.
 
 No PSS/E trajectory equivalence is claimed. See `SOURCES.md` for archived
 primary manuals and the independent PowerWorld diagram.

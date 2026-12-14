@@ -752,6 +752,22 @@ def _coerce_procedural_initial_expression(
         result = expression
     else:
         result = Const(float(expression))
+    # At startup the accepted and target clocks both denote the initial instant.
+    variables: list[Var] = result.get_vars()
+    target_time: Var | None = next((var for var in variables if var.name == 'glob_time'), None)
+    if target_time is not None:
+        substitutions: dict[Expr | str, Expr] = dict()
+        for variable in variables:
+            if variable.name == 'time':
+                substitutions[variable] = target_time
+            else:
+                pass
+        if substitutions:
+            result = result.subs(substitutions).simplify()
+        else:
+            pass
+    else:
+        pass
     return result
 
 

@@ -187,7 +187,7 @@ def build_electromechanical_exciter(vf: VarFactory, name: str, kind: Electromech
     control.differential(memory, reset_derivative, initial_regulator, minimum, maximum)
     rapid_error: Expr = initial_voltage-measured if kind == ElectromechanicalExciterKind.LAG_OR_INTEGRAL else error
     if kind == ElectromechanicalExciterKind.NORMALIZED_RESET:
-        # This mechanism's sheet includes the threshold in its rapid-action branch.
+        # This mechanism includes the threshold in its rapid-action branch.
         high_gate: Expr = Const(1.0)-sym.heaviside(fast_band-rapid_error)
         low_gate: Expr = Const(1.0)-sym.heaviside(fast_band+rapid_error)
     else:

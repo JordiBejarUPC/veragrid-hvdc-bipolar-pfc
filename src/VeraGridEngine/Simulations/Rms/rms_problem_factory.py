@@ -14,6 +14,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor  import RmsProbl
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear import RmsProblemMultilinear
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions, RmsProblemTypes
+from VeraGridEngine.Simulations.Rms.deferred_branch_signals import resolve_deferred_branch_signals
 
 
 RMS_PROBLEM_CLASS_MAP = {
@@ -50,6 +51,7 @@ def build_rms_problem(grid: MultiCircuit,
     :param scn_idx: Scenario column matching the power-flow result.
     :return: Configured RMS problem ready for numerical integration.
     """
+    resolve_deferred_branch_signals(grid)
     if options.problem_type in RMS_PROBLEM_CLASS_MAP:
         problem_cls: type[RmsProblemTemplate] = RMS_PROBLEM_CLASS_MAP[options.problem_type]
     else:

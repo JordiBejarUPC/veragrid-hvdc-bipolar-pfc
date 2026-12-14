@@ -87,6 +87,8 @@ class FileOpenOptions:
         "psse_adjust_taps_to_discrete_positions",
         "psse_use_short_names",
         "psse_flatten_virtual_taps",
+        "psse_con_file",
+        "psse_dyr_file",
         "dgs_use_vsc_for_injections",
         "dgs_use_complete_models_for_injections",
         "dgs_use_dynamic_information",
@@ -118,6 +120,8 @@ class FileOpenOptions:
                  pgm_frequency_hz: float = 50.0,
                  pgm_profile_start: str = "2000-01-01 00:00:00",
                  pgm_profile_interval_minutes: int = 60,
+                 psse_con_file: str = "",
+                 psse_dyr_file: str = "",
                  ):
         """
         :param file_type: FileType to load, none is unsure
@@ -143,6 +147,8 @@ class FileOpenOptions:
         :param cgmes_create_busbar_section_for_every_connectivity_node: If true, create a BusBar for each
                                                                          ConnectivityNode similarly to powsybl.
         :param psse_adjust_taps_to_discrete_positions: Modify the tap angle and module to the discrete positions
+        :param psse_con_file: Optional PSS/E contingency file.
+        :param psse_dyr_file: Optional PSS/E dynamic model file.
         """
 
         # General
@@ -168,6 +174,8 @@ class FileOpenOptions:
         self.psse_adjust_taps_to_discrete_positions = psse_adjust_taps_to_discrete_positions
         self.psse_use_short_names = psse_use_short_names
         self.psse_flatten_virtual_taps = psse_flatten_virtual_taps
+        self.psse_con_file: str = psse_con_file
+        self.psse_dyr_file: str = psse_dyr_file
 
         # DGS
         self.dgs_use_vsc_for_injections: bool = dgs_use_vsc_for_injections
@@ -822,6 +830,12 @@ class FileOpen:
                                 text_func=text_func,
                                 progress_func=progress_func,
                                 logger=self.logger)
+            for auxiliary_file in (self.options.psse_con_file, self.options.psse_dyr_file):
+                if auxiliary_file:
+                    pss_grid.read_auxiliary_file(auxiliary_file)
+                else:
+                    pass
+            self.logger += pss_grid.auxiliary_logger
             self.circuit = psse_to_veragrid(
                 psse_circuit=pss_grid,
                 logger=self.logger,
@@ -833,6 +847,12 @@ class FileOpen:
         elif self.file_type == FileType.PSSE_rawx:
             if isinstance(self.file_name, str):
                 pss_grid = parse_rawx(self.file_name, logger=self.logger)
+                for auxiliary_file in (self.options.psse_con_file, self.options.psse_dyr_file):
+                    if auxiliary_file:
+                        pss_grid.read_auxiliary_file(auxiliary_file)
+                    else:
+                        pass
+                self.logger += pss_grid.auxiliary_logger
                 self.circuit = psse_to_veragrid(
                     psse_circuit=pss_grid,
                     logger=self.logger,

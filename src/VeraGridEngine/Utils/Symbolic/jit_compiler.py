@@ -243,7 +243,7 @@ class EmptyVecSparseJacobianEvaluator:
         self._n_rows: int = n_rows
         self._n_cols: int = n_cols
 
-    def __call__(self, vrs: Vec, diff: Vec, vprms: Vec, cprms: Vec, h: float) -> np.ndarray:
+    def __call__(self, vrs: Vec, diff: Vec, vprms: Vec, cprms: Vec, h: float, glob_time: float = 0.0) -> np.ndarray:
         n_inst: int = vrs.shape[1]
         return np.zeros((0, n_inst), dtype=np.float64)
 
@@ -280,10 +280,10 @@ class SparseJacobianEvaluatorVecWrapper:
         self._indices: np.ndarray = indices
         self._indptr: np.ndarray = indptr
 
-    def __call__(self, vrs: Vec, diff: Vec, vprms: Vec, cprms: Vec, h: float) -> np.ndarray:
+    def __call__(self, vrs: Vec, diff: Vec, vprms: Vec, cprms: Vec, h: float, glob_time: float = 0.0) -> np.ndarray:
         n_inst: int = vrs.shape[1]
         data_out: np.ndarray = np.zeros((self._nnz, n_inst), dtype=np.float64)
-        self._filler_fn(vrs, diff, vprms, cprms, h, data_out)
+        self._filler_fn(vrs, diff, vprms, cprms, h, glob_time, data_out)
         return data_out
 
     def get_sparsity(self) -> Tuple[np.ndarray, np.ndarray, int, int]:
@@ -3857,7 +3857,7 @@ class RMSCompilerVec(RMSCompiler):
         # Keep legacy signature (`vrs`) while also exposing `vars` alias,
         # so equations compiled with either naming convention work.
         lines: List[str] = list()
-        lines.append(f"def {func_name}(vrs, diff, vprms, cprms):")
+        lines.append(f"def {func_name}(vrs, diff, vprms, cprms, glob_time=0.0):")
         lines.append("    vars = vrs")
         lines.append("    n_models = vars.shape[1]")
         lines.append(f"    out = np.zeros(({len(equations)}, n_models), dtype=np.float64)")
@@ -3904,7 +3904,7 @@ class RMSCompilerVec(RMSCompiler):
 
         # The generated code fills a 2D data_out array (nnz, n_models) using
         # numpy broadcasting over the instance dimension.
-        lines = [f"def {func_name}_filler(vrs, diff, vprms, cprms, h, data_out):"]
+        lines = [f"def {func_name}_filler(vrs, diff, vprms, cprms, h, glob_time, data_out):"]
         lines.append("    vars = vrs")
         for i, (_, _, derivative_lines) in enumerate(triplets):
             lines.extend(derivative_lines[:-1])

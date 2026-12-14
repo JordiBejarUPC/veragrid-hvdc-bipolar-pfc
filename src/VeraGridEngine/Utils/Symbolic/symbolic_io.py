@@ -769,6 +769,21 @@ class BlockSaver:
             composite_expression_ids=composite_expression_ids
         )
 
+        state_limit_entries: List[Dict[str, Any]] = []
+        limited_var: Var
+        limit_parts: Tuple[Expr, Expr, Expr]
+        for limited_var, limit_parts in blk.state_limits.items():
+            self._ensure_var_registered(limited_var)
+            state_limit_entries.append({
+                "var": limited_var.non_mutable_uid,
+                "expressions": expr_list_to_list(
+                    lst=list(limit_parts),
+                    const_dict=self.var_factory.get_const_dict(),
+                    var_dict=self.var_factory.get_vars_dict(),
+                    diff_var_dict=self.var_factory.get_diff_var_dict(),
+                    composite_expression_ids=composite_expression_ids),
+            })
+
         init_eq_list: List[Dict[str, Any]] = list()
         diff_init_eq_list: List[Dict[str, Any]] = list()
         for var, expr in blk.init_eqs.items():
@@ -976,6 +991,8 @@ class BlockSaver:
             "state_vars": [v.non_mutable_uid for v in blk.state_vars],
 
             "state_eqs": state_expressions,
+
+            "state_limits": state_limit_entries,
 
             "inequalities": inequality_expressions,
 
@@ -2547,6 +2564,25 @@ class BlockParser:
                                     diff_var_dict=self._diff_var_identity_lookup,
                                     composite_expressions=composite_expressions)
 
+        state_limits: Dict[Var, Tuple[Expr, Expr, Expr]] = {}
+        limit_entry: Dict[str, Any]
+        limited_var: Var | None
+        parts: List[Expr]
+        for limit_entry in data.get("state_limits", []):
+            limited_var = self._resolve_var_or_warn(limit_entry.get("var", None), block_name, block_uid_value, "state_limits")
+            if limited_var is None:
+                raise ValueError("State limit references a missing state")
+            else:
+                parts = parse_expression_list(lst=limit_entry["expressions"],
+                                              const_dict=self.var_factory.get_const_dict(),
+                                              var_dict=self._var_identity_lookup,
+                                              diff_var_dict=self._diff_var_identity_lookup,
+                                              composite_expressions=composite_expressions)
+                if len(parts) != 3:
+                    raise ValueError("State limit requires derivative and two bounds")
+                else:
+                    state_limits[limited_var] = (parts[0], parts[1], parts[2])
+
         algebraic_vars: List[Var] = list()
         for v_uid in data.get("algebraic_vars", list()):
             algebraic_var: Var | None = self._resolve_var_or_warn(v_uid,
@@ -2889,6 +2925,7 @@ class BlockParser:
         block = Block(
             state_vars=state_vars,
             state_eqs=state_eqs,
+            state_limits=state_limits,
             algebraic_vars=algebraic_vars,
             algebraic_eqs=algebraic_eqs,
             inequalities=inequalities,
@@ -3766,6 +3803,15 @@ def _duplicate_block(block: Block,
         duplicate_expr_with_memory(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, e)
         for e in block.state_eqs
     ]
+    new_state_limits: Dict[Var, Tuple[Expr, Expr, Expr]] = {}
+    limited_var: Var
+    limit_parts: Tuple[Expr, Expr, Expr]
+    for limited_var, limit_parts in block.state_limits.items():
+        new_state_limits[duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, limited_var)] = (
+            duplicate_expr_with_memory(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, limit_parts[0]),
+            duplicate_expr_with_memory(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, limit_parts[1]),
+            duplicate_expr_with_memory(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, limit_parts[2]),
+        )
     new_algebraic_eqs: List[Expr] = [
         duplicate_expr_with_memory(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, e)
         for e in block.algebraic_eqs
@@ -3906,6 +3952,7 @@ def _duplicate_block(block: Block,
     new_block: Block = Block(
         state_vars=new_state_vars,
         state_eqs=new_state_eqs,
+        state_limits=new_state_limits,
         algebraic_vars=new_algebraic_vars,
         algebraic_eqs=new_algebraic_eqs,
         inequalities=new_inequalities,

@@ -1454,12 +1454,16 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
     international_builders: dict[str, object] = get_international_model_builders()
     family_labels: dict[str, str] = dict()
     family_labels["common"] = "Common"
+    family_labels["converters"] = "Converter controls"
     family_labels["excitation_limiters"] = "Excitation limiters"
     family_labels["excitation_systems"] = "Excitation systems"
     family_labels["governors"] = "Governors"
     family_labels["induction_machines"] = "Induction machines"
     family_labels["load_characteristics"] = "Load characteristics"
     family_labels["power_system_stabilizers"] = "Power system stabilizers"
+    family_labels["protection_relays"] = "Protection relays"
+    family_labels["renewable_controls"] = "Renewable controls"
+    family_labels["solar_pv_generation"] = "Solar PV generation"
     family_labels["synchronous_machines"] = "Synchronous machines"
     family_labels["voltage_compensators"] = "Voltage compensators"
     family_labels["wind_generation"] = "Wind generation"
@@ -1477,6 +1481,13 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
                 category_path=(family_label,),
                 module_folder=module_parts[-2],
                 module_name=module_parts[-1],
+                device_type=DeviceType.GeneratorDevice if model_key in (
+                    'WT3G1', 'WT4G1', 'OpenIPSL_SOLAR_PV_GENERATION_ELM_GENSTAT',
+                    'OpenIPSL_SOLAR_PV_GENERATION_DIGSILENT_PV_PLANT',
+                    'OpenIPSL_CONVERTERS_REGFMA1_LIGHT', 'OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS',
+                    'OpenIPSL_CONVERTERS_REGFMA1',
+                    'OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_VR',
+                    'OpenIPSL_CONVERTERS_REGFMA1_PQ_LIMS_AND_FCL') else None,
             ))
     return tuple(descriptors)
 
@@ -1604,10 +1615,12 @@ def build_rms_control_library_branch() -> Dict[str, object]:
         ("Renewable controls", "Renewable controls"),
         ("Protection relays", "Protection"),
         ("Common", "Auxiliary signals"),
+        ("Converter controls", "Current control"),
         ("Induction machines", "Machines and loads"),
         ("Load characteristics", "Machines and loads"),
         ("Synchronous machines", "Machines and loads"),
         ("Wind generation", "Renewable controls"),
+        ("Solar PV generation", "Renewable controls"),
     )
     descriptor: InternationalStandardTemplateDescriptor
     for descriptor in get_dynamic_library_international_standard_descriptors():

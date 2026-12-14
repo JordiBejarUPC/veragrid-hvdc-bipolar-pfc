@@ -127,6 +127,7 @@ class ControlRealization:
         if (lower is None) != (upper is None):
             raise ValueError('Both differential-state bounds must be supplied together')
         elif lower is not None and upper is not None:
+            self.block.state_limits[state] = (derivative, lower, upper)
             # Suppress outward motion at a stop while allowing immediate recovery.
             derivative = anti_windup_state_derivative(state,derivative,lower,upper)
         else:

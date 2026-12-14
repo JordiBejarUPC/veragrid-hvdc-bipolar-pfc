@@ -66,8 +66,7 @@ def build_ac9c_rotating_exciter_template(
 ) -> RmsModelTemplate:
     """Build the AC9C ``VE`` state, field feedback and rectifier function.
 
-    The Model Library state/parameter list and the archived independent AC9C
-    diagram give ``dVE/dt=(EFE-VFE)/TE``,
+    The archived independent AC9C diagram gives ``dVE/dt=(EFE-VFE)/TE``,
     ``VFE=(KE+SE(VE))*VE+KD*IFD``, the dynamic upper field limit
     ``(VFEMAX-KD*IFD)/(KE+SE(VE))``, and ``EFD=VE*FEX(KC*IFD/VE)``.
     ``EFE`` and ``IFD`` remain explicit host inputs for source gate and machine

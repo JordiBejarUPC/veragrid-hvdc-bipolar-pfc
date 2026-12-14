@@ -173,6 +173,8 @@ class RmsOptions(OptionsTemplate):
         :param bdf_max_steps: Total accepted-step work limit.
         :param bdf_max_failures: Consecutive failures of each kind before stopping.
         :param bdf_suppress_algebraic: Exclude algebraic coordinates from the step error norm.
+            This is also applied when a model uses trial-dependent samples, whose algebraic
+            jumps change with the numerical interval. Algebraic residuals are still solved.
         :param bdf_linear_solver: Sparse LU, dense LU or GMRES for BDF1--5.
         :param integration_method: Integration method (default Backward Euler)
         :param fmi_state_event_time_tolerance: Absolute FMI ME event-time tolerance in seconds.

@@ -130,6 +130,7 @@ def test_bdf12_projects_first_derivative_column():
     solver._yp_work = np.empty(2)
     solver._dx_empty = np.empty(1)
     solver._jacobian_assembler = JacobianAssembler()
+    solver._state_limit_residual = None
     # This DAE uses its first derivative in both equation rows.
     problem.evaluate_equations = lambda x, dx: np.array(
         [-2 * x[0] + 3 * x[1] + 4 * dx[0], x[0] + x[1] + 7 * dx[0]])

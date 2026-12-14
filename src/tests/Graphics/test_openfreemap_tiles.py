@@ -21,7 +21,8 @@ from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import Open
 from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_infrastructure import (
     PowerFeature, PowerLayer, extract_power_area, extract_power_tile,
 )
-from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer, MapStyle, VectorTileRenderer
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer, MapStyle, VectorTileRenderer, voltage_colour
+from VeraGridEngine.enumerations import Colormaps
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_worker import VectorTileWorker
 from tests.Graphics.test_map_tiles_cache import ensure_qapplication
 
@@ -441,3 +442,39 @@ def test_palette_switch_preserves_source_zoom_and_exact_map_center(tmp_path: Pat
         widget.close()
         for source in sources:
             source.shutdown()
+
+
+@pytest.mark.parametrize('palette', tuple(Colormaps))
+def test_infrastructure_voltage_palette_range(palette: Colormaps, tmp_path: Path) -> None:
+    """The selected palette colours the voltage range and has a separate cache.
+
+    :param palette: Selected diagram palette.
+    :param tmp_path: Temporary cache root.
+    :return: None.
+    """
+    assert voltage_colour(-1.0, palette) == voltage_colour(0.0, palette)
+    assert voltage_colour(2000.0, palette) == voltage_colour(1500.0, palette)
+    assert voltage_colour(0.0, palette).isValid()
+    assert voltage_colour(1500.0, palette).isValid()
+    source: OpenFreeMapTiles = OpenFreeMapTiles(str(tmp_path), MapStyle.Light, False, MapLayer.PowerLines, palette)
+    assert palette.name in source.tiles_dir
+
+
+def test_power_line_voltage_changes_rendered_colour() -> None:
+    """The decoded kV property controls the painted line colour.
+
+    :return: None.
+    """
+    app: object = ensure_qapplication()
+    # A horizontal line at y=10 with a 400 kV vector-tile property.
+    feature: bytes = bytes.fromhex('12020000180222070914140ac80100')
+    layer: bytes = (b'\x0a\x0apower_line' + bytes((0x12, len(feature))) + feature
+                    + b'\x1a\x07voltage\x22\x03\x20\x90\x03\x28\x80\x02\x78\x02')
+    payload: bytes = bytes((0x1a, len(layer))) + layer
+    renderer: VectorTileRenderer = VectorTileRenderer(MapStyle.Light, MapLayer.PowerLines, Colormaps.Heatmap)
+    image: QImage = QImage.fromData(renderer.render(b'', 0, 0, 0, 0, [(payload, 0)]))
+    assert app is not None
+    other: VectorTileRenderer = VectorTileRenderer(MapStyle.Light, MapLayer.PowerLines, Colormaps.Blues)
+    other_image: QImage = QImage.fromData(other.render(b'', 0, 0, 0, 0, [(payload, 0)]))
+    assert image.pixelColor(50, 10) != renderer.colours.land
+    assert image.pixelColor(50, 10) != other_image.pixelColor(50, 10)

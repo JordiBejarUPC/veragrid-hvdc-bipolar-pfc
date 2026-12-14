@@ -128,6 +128,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         - Store residual equations
         - Store sparsity patterns
     """
+    supports_state_limit_projection: bool = True
+
     VARS_NAME = "vrs"
     VARS_BUS_VM_NAME = "varsbusvm"
     VARS_BUS_VA_NAME = "varsbusva"
@@ -239,6 +241,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_alias_names_dict_vect",
         "_vars_info",
         "_glob_time",
+        "_current_time",
         "_state_algeb_vars",
         "_x_gather_idx",
         "_dx_gather_idx",
@@ -454,6 +457,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
 
         # create time global time variable and add it to the compilation dict
+        self._current_time: float = 0.0
         self._glob_time: Var = Var(self.TIME_NAME)
         self._compiler_names_dict[self._glob_time.uid] = self.TIME_NAME
         self._uid2idx_t[self._glob_time.uid] = 0
@@ -1206,6 +1210,40 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         t0 = _tic()
         # here we iterate throurgh equivalence_dict and fill the self._rhs_by_types
+        # A controller can measure variables owned by another device. Register
+        # those dependencies as class inputs and Jacobian columns after all
+        # global state/algebraic indices have been assigned.
+        for model_type, peer_models in self.equivalence_dict.items():
+            aligned: Dict[int, List[int]] = {
+                peers[0]: peers for peers in self.variables_equivalence_dict.get(model_type, []) if peers}
+            equations: List[Expr] = (self._state_eqs_equiv_class_dict.get(model_type, [])
+                                     + self._algebraic_eqs_equiv_class_dict.get(model_type, []))
+            for equation in equations:
+                for external_var in get_expression_vars(equation):
+                    if external_var.name == self.TIME_NAME:
+                        self._compiler_names_dict_vect[model_type][external_var.uid] = self.TIME_NAME
+                        self._alias_names_dict_vect[model_type][external_var.uid] = self.TIME_NAME
+                    else:
+                        pass
+                    if (external_var.uid not in self._compiler_names_dict_vect[model_type]
+                            and external_var.uid in self._uid2idx_vars):
+                        peers: List[int] = aligned.get(external_var.uid, [external_var.uid])
+                        if len(peers) != len(peer_models) + 1:
+                            raise ValueError('Cross-device RMS variable has no complete vectorized instance alignment: '
+                                             + external_var.name)
+                        else:
+                            pass
+                        class_idx: int = self._class_n_vars.get(model_type, 0)
+                        self._compiler_names_dict_vect[model_type][external_var.uid] = f"{self.VARS_NAME}[{class_idx}]"
+                        self._alias_names_dict_vect[model_type][external_var.uid] = f"{self.VARS_NAME}_{class_idx}"
+                        self._uid2idx_vars_vec[model_type][external_var.uid] = class_idx
+                        if self._uid2idx_vars[external_var.uid] < self._n_state:
+                            self._state_vars_equiv_class_dict[model_type].append(external_var)
+                        else:
+                            self._algebraic_vars_equiv_class_dict[model_type].append(external_var)
+                        self._class_n_vars[model_type] = class_idx + 1
+                    else:
+                        pass
         raw_names = ("j11_raw", "j12_raw", "j13_raw",
                      "j21_raw", "j22_raw", "j23_raw")
         self._raw_partial_fns_by_type = {name: {} for name in raw_names}
@@ -1799,6 +1837,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         :param params: Mutable full parameter vector.
         :return: None.
         """
+        self._current_time = t
         self._update_dynamic_mode_defaults(t=t, x=x, params=params)
         if self._block_boundary_updater is not None:
             self._block_boundary_updater.update(t=t, x=x, params=params)
@@ -2634,7 +2673,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 rhs_state = rhs_state_fn(self._input_matrices_by_model[model_type][0],
                                          self._input_matrices_by_model[model_type][1],
                                          self._input_matrices_by_model[model_type][2],
-                                         self._input_matrices_by_model[model_type][3])
+                                         self._input_matrices_by_model[model_type][3],
+                                         self._current_time)
                 _t1 = time.time()
                 if rhs_state.ndim == 1:
                     rhs_state = rhs_state.reshape(-1, 1)
@@ -2657,7 +2697,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             rhs_algeb = rhs_algeb_fn(self._input_matrices_by_model[model_type][0],
                                      self._input_matrices_by_model[model_type][1],
                                      self._input_matrices_by_model[model_type][2],
-                                     self._input_matrices_by_model[model_type][3])
+                                     self._input_matrices_by_model[model_type][3],
+                                         self._current_time)
             _t1 = time.time()
             if rhs_algeb.ndim == 1:
                 rhs_algeb = rhs_algeb.reshape(-1, 1)
@@ -2707,6 +2748,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 self._input_matrices_by_model[model_type][2],
                 self._input_matrices_by_model[model_type][3],
                 h,
+                self._current_time,
             )
             if data_out.ndim == 1:
                 data_out = data_out.reshape(-1, 1)

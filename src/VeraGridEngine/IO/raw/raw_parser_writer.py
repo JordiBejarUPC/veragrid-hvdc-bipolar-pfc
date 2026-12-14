@@ -640,9 +640,6 @@ def read_raw(filename: str | Path,
     """
     """
     Parser implemented according to:
-        - POM section 4.1.1 Power Flow Raw Data File Contents (v.29)
-        - POM section 5.2.1                                   (v.33)
-        - POM section 5.2.1                                   (v.32)
 
     Returns: MultiCircuit, List[str]
     """

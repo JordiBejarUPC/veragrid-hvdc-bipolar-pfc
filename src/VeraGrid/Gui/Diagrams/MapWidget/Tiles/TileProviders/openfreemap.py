@@ -10,6 +10,7 @@ from PySide6.QtCore import Qt
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.mercator import MercatorTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import TileCallbackBridge, Tiles
+from VeraGridEngine.enumerations import Colormaps
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapStyle, MapLayer
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_worker import VectorTileWorker
 
@@ -17,10 +18,11 @@ from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_worker import VectorTileW
 class OpenFreeMapTiles(MercatorTiles):
     """Use Mercator coordinates and cached Qt-rendered PNGs from vector data."""
 
-    __slots__ = ('style', 'layers', 'base_tiles_dir')
+    __slots__ = ('style', 'layers', 'base_tiles_dir', 'palette')
 
     def __init__(self, tiles_dir: str, style: MapStyle,
-                 start_workers: bool = True, layers: MapLayer = MapLayer(63)) -> None:
+                 start_workers: bool = True, layers: MapLayer = MapLayer(63),
+                 palette: Colormaps = Colormaps.VeraGrid) -> None:
         """
         Configure a palette-specific PNG cache and background vector workers.
 
@@ -30,9 +32,10 @@ class OpenFreeMapTiles(MercatorTiles):
         """
         self.style: MapStyle = style
         self.layers: MapLayer = layers
+        self.palette: Colormaps = palette
         self.base_tiles_dir: str = tiles_dir
         # Keep vector-rendered PNGs separate from obsolete CARTO watermark tiles.
-        super().__init__(tiles_dir=tiles_dir + f'_layers_{int(layers):x}',
+        super().__init__(tiles_dir=tiles_dir + f'_layers_{int(layers):x}_voltage_{palette.name}',
                          name='OpenFreeMap ' + style.name,
                          tile_set_short_name='OpenFreeMap ' + style.name,
                          tile_servers=list(('https://tiles.openfreemap.org',)),
@@ -44,7 +47,7 @@ class OpenFreeMapTiles(MercatorTiles):
             for index in range(2):
                 worker: VectorTileWorker = VectorTileWorker(
                     id_num=index, requests_cue=self.request_queue,
-                    cache_dir=os.path.join(os.path.dirname(tiles_dir), 'openfreemap_vectors'), style=style, layers=layers)
+                    cache_dir=os.path.join(os.path.dirname(tiles_dir), 'openfreemap_vectors'), style=style, layers=layers, palette=palette)
                 worker.tile_available.connect(bridge.tile_is_available, Qt.ConnectionType.QueuedConnection)
                 self.workers.append(worker)
                 worker.start()
@@ -57,7 +60,7 @@ class OpenFreeMapTiles(MercatorTiles):
 
         :return: New source with the same palette and cache location.
         """
-        source: OpenFreeMapTiles = OpenFreeMapTiles(tiles_dir=self.base_tiles_dir, style=self.style, layers=self.layers)
+        source: OpenFreeMapTiles = OpenFreeMapTiles(tiles_dir=self.base_tiles_dir, style=self.style, layers=self.layers, palette=self.palette)
         source.set_level(self.level)
         return source
 

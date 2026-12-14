@@ -1249,6 +1249,7 @@ class Block:
         'vars_glob_name2uid',
         'state_vars',
         'state_eqs',
+        'state_limits',
         'algebraic_vars',
         'algebraic_eqs',
         'inequalities',
@@ -1296,7 +1297,7 @@ class Block:
         dict_field_names: tuple[str, ...] = (
             "parameters", "init_values", "init_eqs", "diff_init_eqs", "discrete_eqs",
             "post_init_seed_eqs", "external_mapping", "api_obj_mapping", "var_mapping",
-            "event_dict", "mode_dict", "boolean_guards",
+            "event_dict", "mode_dict", "boolean_guards", "state_limits",
         )
 
         # Wrapping at assignment covers both constructor inputs and later replacement.
@@ -1369,7 +1370,7 @@ class Block:
             if slot_name in lifecycle_slots:
                 pass
             else:
-                value: Any = state.get(slot_name, None)
+                value: Any = state.get(slot_name, {} if slot_name == "state_limits" else None)
                 self.__setattr__(slot_name, value)
 
         stored_hash: Any | None = state.get("_content_hash", None)
@@ -1407,12 +1408,14 @@ class Block:
                  is_decomposable: bool = True,
                  name: str = "",
                  uid: int | None = None,
-                 model_family_name: str = ""):
+                 model_family_name: str = "",
+                 state_limits: Dict[Var, Tuple[Expr, Expr, Expr]] | None = None):
         """
         This represents a group of equations or a group of blocks
 
         :param state_vars: Differential state variables solved by the block.
         :param state_eqs: Right-hand-side equations associated with ``state_vars``.
+        :param state_limits: State to unconstrained derivative, lower bound and upper bound.
         :param algebraic_vars: Non-differential variables solved by the block.
         :param algebraic_eqs: Residual equations associated with ``algebraic_vars``.
         :param inequalities: Inequality constraints enforced by the block.
@@ -1462,6 +1465,7 @@ class Block:
 
         self.state_vars: List[Var] = list() if state_vars is None else state_vars
         self.state_eqs: List[Expr] = list() if state_eqs is None else state_eqs
+        self.state_limits: Dict[Var, Tuple[Expr, Expr, Expr]] = {} if state_limits is None else state_limits
 
         self.algebraic_vars: List[Var] = list() if algebraic_vars is None else algebraic_vars
         self.algebraic_eqs: List[Expr] = list() if algebraic_eqs is None else algebraic_eqs
@@ -1697,6 +1701,14 @@ class Block:
             for equation in equations:
                 digest.update(structural_hash(equation).encode())
 
+        limited_state: Var
+        limit_parts: Tuple[Expr, Expr, Expr]
+        limit_part: Expr
+        for limited_state, limit_parts in self.state_limits.items():
+            digest.update(structural_hash(limited_state).encode())
+            for limit_part in limit_parts:
+                digest.update(structural_hash(limit_part).encode())
+
         # Child fingerprints make a dynamic-model root change whenever a nested block changes.
         child: Block
         for child in self.children:
@@ -1863,6 +1875,9 @@ class Block:
             "out_vars": [expr_to_dict(v) for v in self.out_vars],
 
             "state_eqs": [expr_to_dict(e) for e in self.state_eqs],
+            "state_limits": [{"state": expr_to_dict(state),
+                              "expressions": [expr_to_dict(part) for part in parts]}
+                             for state, parts in self.state_limits.items()],
             "algebraic_eqs": [expr_to_dict(e) for e in self.algebraic_eqs],
             "inequalities": [expr_to_dict(e) for e in self.inequalities],
             "differential_eqs": [expr_to_dict(e) for e in self.differential_eqs],
@@ -2002,6 +2017,7 @@ class Block:
             result.vars_glob_name2uid = copy.deepcopy(self.vars_glob_name2uid, memo)
             result.state_vars = copy.deepcopy(self.state_vars, memo)
             result.state_eqs = copy.deepcopy(self.state_eqs, memo)
+            result.state_limits = copy.deepcopy(self.state_limits, memo)
             result.algebraic_vars = copy.deepcopy(self.algebraic_vars, memo)
             result.algebraic_eqs = copy.deepcopy(self.algebraic_eqs, memo)
             result.inequalities = copy.deepcopy(self.inequalities, memo)
@@ -2238,6 +2254,7 @@ class Block:
         self.inequalities.extend(block.inequalities)
         self.state_vars.extend(block.state_vars)
         self.state_eqs.extend(block.state_eqs)
+        self.state_limits.update(block.state_limits)
         self.diff_vars.extend(block.diff_vars)
         self.reformulated_vars.extend(block.reformulated_vars)
         self.external_mapping.update(block.external_mapping)
@@ -2276,6 +2293,7 @@ class Block:
             mdl_placeholder.inequalities.extend(b.inequalities)
             mdl_placeholder.state_vars.extend(b.state_vars)
             mdl_placeholder.state_eqs.extend(b.state_eqs)
+            mdl_placeholder.state_limits.update(b.state_limits)
             mdl_placeholder.diff_vars.extend(b.diff_vars)
             mdl_placeholder.differential_eqs.extend(b.differential_eqs)
             mdl_placeholder.reformulated_vars.extend(b.reformulated_vars)
@@ -2312,6 +2330,7 @@ class Block:
         self.inequalities = mdl_placeholder.inequalities
         self.state_vars = mdl_placeholder.state_vars
         self.state_eqs = mdl_placeholder.state_eqs
+        self.state_limits = mdl_placeholder.state_limits
         self.diff_vars = mdl_placeholder.diff_vars
         self.differential_eqs = mdl_placeholder.differential_eqs
         self.event_dict = mdl_placeholder.event_dict
@@ -2414,6 +2433,8 @@ class Block:
         for i, eq in enumerate(self.state_eqs):
             new_equ = eq.subs({old: new})
             self.state_eqs[i] = new_equ
+        self.state_limits = {new if state is old else state: tuple(part.subs({old: new}) for part in parts)
+                             for state, parts in self.state_limits.items()}
         for i, eq in enumerate(self.differential_eqs):
             new_equ = eq.subs({old: new})
             self.differential_eqs[i] = new_equ
@@ -2581,6 +2602,8 @@ class Block:
         for i, eq in enumerate(self.state_eqs):
             self.state_eqs[i] = eq.subs(substitutions)
 
+        self.state_limits = {var_mapping.get(state, state): tuple(part.subs(substitutions) for part in parts)
+                             for state, parts in self.state_limits.items()}
         for i, eq in enumerate(self.differential_eqs):
             self.differential_eqs[i] = eq.subs(substitutions)
 
@@ -3295,6 +3318,7 @@ def flatten_block(block: Block) -> Block:
     for current_block in block.get_all_blocks():
         flat_block.state_vars.extend(current_block.state_vars)
         flat_block.state_eqs.extend(current_block.state_eqs)
+        flat_block.state_limits.update(current_block.state_limits)
         flat_block.algebraic_vars.extend(current_block.algebraic_vars)
         flat_block.algebraic_eqs.extend(current_block.algebraic_eqs)
         flat_block.inequalities.extend(current_block.inequalities)

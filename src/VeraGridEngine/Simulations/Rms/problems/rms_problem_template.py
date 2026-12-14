@@ -595,6 +595,8 @@ class RmsProblemTemplate(ABC):
     parameter vector or None), and _fmu_me_adapters / _fmu_cs_adapters (lists of active
     FMI adapters; non-empty lists keep the backward-Euler integrator on fresh Jacobians).
     """
+    supports_state_limit_projection: bool = False
+
     __slots__ = (
         "t_idx",
         "scn_idx",
@@ -732,6 +734,30 @@ class RmsProblemTemplate(ABC):
                 return None
         else:
             return None
+
+    def prepare_internal_trial_samples(self, t_prev: float, t_target: float, x: Vec) -> None:
+        """Prepare only trial-dependent procedural values for an internal solver step.
+
+        :param t_prev: Previous internal trial boundary.
+        :param t_target: Internal trial endpoint.
+        :param x: Continuous state at the previous boundary.
+        :return: None.
+        """
+        if self._procedural_logic_updater is not None:
+            self._procedural_logic_updater.prepare_internal_trial(
+                t_prev, t_target, x, self._variable_parameters_values)
+        else:
+            pass
+
+    def has_trial_dependent_samples(self) -> bool:
+        """Report whether the model has numerical-trial-dependent controls.
+
+        :return: True when the runtime owns at least one such sample.
+        """
+        if self._procedural_logic_updater is None:
+            return False
+        else:
+            return self._procedural_logic_updater.has_trial_dependent_samples()
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
         t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)

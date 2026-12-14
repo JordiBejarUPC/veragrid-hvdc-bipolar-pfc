@@ -469,7 +469,7 @@ def solve_psse_cim_motor_operating_point(
     """Solve PSS/E CIM motor steady fluxes, speed, torque and Q adjustment.
 
     PSS/E selects the motor slip from the solved active load. The online shaft
-    torque is then the equilibrium electromagnetic torque, and the manual's
+    torque is then the equilibrium electromagnetic torque, and the
     Mvar-difference admittance reconciles the motor reactive power to the
     solved load flow.
 

@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tile_worker import TileWorker
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_decoder import decode
+from VeraGridEngine.enumerations import Colormaps
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapStyle, MapLayer, VectorTileRenderer
 
 
@@ -71,7 +72,8 @@ class VectorTileWorker(TileWorker):
     __slots__ = ('_cache_dir', '_renderer', '_template', '_source_max_zoom', '_revision')
 
     def __init__(self, id_num: int, requests_cue: queue.Queue,
-                 cache_dir: str, style: MapStyle, layers: MapLayer = MapLayer(63)) -> None:
+                 cache_dir: str, style: MapStyle, layers: MapLayer = MapLayer(63),
+                 palette: Colormaps = Colormaps.VeraGrid) -> None:
         """
         Prepare a renderer without making network requests on the GUI thread.
 
@@ -84,7 +86,7 @@ class VectorTileWorker(TileWorker):
                          tile_path='', requests_cue=requests_cue,
                          content_type='application/x-protobuf', re_request_age=0.0)
         self._cache_dir: Path = Path(cache_dir)
-        self._renderer: VectorTileRenderer = VectorTileRenderer(style, layers)
+        self._renderer: VectorTileRenderer = VectorTileRenderer(style, layers, palette)
         self._template: str | None = None
         self._source_max_zoom: int = 14
         self._revision: str = ''

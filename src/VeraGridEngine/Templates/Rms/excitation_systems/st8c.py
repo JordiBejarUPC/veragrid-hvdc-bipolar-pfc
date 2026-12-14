@@ -194,7 +194,7 @@ def build_st8c_template(
         pass
 
     feedback0: float = selected.kf * field_current0
-    ifd_reference0: float = field_current0 + feedback0
+    ifd_reference0: float = feedback0
     bridge0: float = 1.0
     bridge_command0: float = bridge0 / selected.ka
     transducer: RmsModelTemplate = build_ac9c_voltage_transducer_template(
@@ -271,7 +271,7 @@ def build_st8c_template(
 
     ifd_reference: Var = regulator_block.out_vars[0]
     filtered_feedback: Var = feedback_block.out_vars[0]
-    current_error: Expr = ifd_reference - field_current - filtered_feedback
+    current_error: Expr = ifd_reference - filtered_feedback
     if uel_location is St8cLimiterLocation.TAKEOVER_GATE:
         current_error = sym.max(current_error, underexcitation)
     else:

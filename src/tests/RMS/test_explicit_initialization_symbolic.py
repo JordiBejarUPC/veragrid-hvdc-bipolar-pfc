@@ -185,6 +185,22 @@ def test_direct_algebraic_dependency_precedes_explicit_initialization() -> None:
     assert len(init_events) == 0
 
 
+def test_sampled_trial_interval_initializes_to_zero() -> None:
+    """The accepted and target clocks denote the same startup instant.
+
+    :return: None.
+    """
+    target: Var = Var('glob_time')
+    accepted: Var = Var('time')
+    interval: Var = Var('trial_interval')
+    block: Block = Block(mode_dict=dict(((interval, Const(0.0)),)),
+                         procedural_logic=list((sampled_value(interval, target - accepted),)))
+    init_vars, dependencies, topological_order, init_events = build_explicit_init_graph(mdl=block)
+    assert isinstance(init_vars[interval], Const)
+    assert init_vars[interval].value == 0.0
+    assert dependencies[interval] == []
+
+
 def test_sampled_mode_source_selects_explicit_initialization_branch() -> None:
     """Evaluate a sampled mode source before a dependent state initializer.
 

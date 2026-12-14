@@ -1,0 +1,17 @@
+metric,value
+raw_sha256,ac1e591c974483c412d1231a83dcf02a4d9bcd145792f49e3521f3d9dcb2a855
+dyr_sha256,6394dd7b766b39ec36c5f7a14f81f4541aae56fde815e37fb255818a84673789
+power_flow_mismatch,2.0634164377142383e-09
+step_seconds,0.005
+duration_seconds,2.0
+integration_method,bdf15
+bdf_absolute_tolerance,1e-08
+bdf_relative_tolerance,1e-06
+load_step_time_seconds,0.2
+load_step_mw,2.0
+load_before_mw,20.0
+load_after_mw,22.0
+baseline_max_selected_drift,1.098981572411617e-09
+max_voltage_response_pu,0.004515701732262345
+min_rotor_speed_deviation_hz,-0.0324268759483215
+bus14_voltage_final_pu,1.0102955892453316

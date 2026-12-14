@@ -27,8 +27,11 @@ class PsseImportDialogue(QtWidgets.QDialog):
         self.ui = Ui_PsseImportDialog()
         self.ui.setupUi(self)
         self.setWindowTitle(self.tr('PSS/e import'))
-        self.ui.selectionFrame.setVisible(select_files)
+        self.ui.fileLineEdit.setVisible(select_files)
+        self.ui.selectFileButton.setVisible(select_files)
         self.ui.selectFileButton.clicked.connect(self._select_file)
+        self.ui.selectConButton.clicked.connect(self._select_con_file)
+        self.ui.selectDyrButton.clicked.connect(self._select_dyr_file)
         self.select_files: bool = select_files
         self.setModal(True)
 
@@ -37,6 +40,8 @@ class PsseImportDialogue(QtWidgets.QDialog):
         self.logger = Logger()
 
         self.options = options
+        self.ui.conFileLineEdit.setText(options.psse_con_file)
+        self.ui.dyrFileLineEdit.setText(options.psse_dyr_file)
         self.ui.adjust_taps_to_discrete_positions_checkBox.setChecked(options.psse_adjust_taps_to_discrete_positions)
         self.ui.use_short_names_checkBox.setChecked(options.psse_use_short_names)
         self.ui.flatten_virtual_taps_checkBox.setChecked(options.psse_flatten_virtual_taps)
@@ -59,6 +64,36 @@ class PsseImportDialogue(QtWidgets.QDialog):
         else:
             pass
 
+    def _select_con_file(self) -> None:
+        """Select an optional PSS/E contingency file.
+
+        :return: None.
+        """
+        filename: str
+        selected_filter: str
+        filename, selected_filter = QtWidgets.QFileDialog.getOpenFileName(
+            self, self.tr("Select contingency file"), self.app.project_directory or "",
+            self.tr("PSS/e contingency files (*.con *.CON)"))
+        if filename:
+            self.ui.conFileLineEdit.setText(filename)
+        else:
+            pass
+
+    def _select_dyr_file(self) -> None:
+        """Select an optional PSS/E dynamics file.
+
+        :return: None.
+        """
+        filename: str
+        selected_filter: str
+        filename, selected_filter = QtWidgets.QFileDialog.getOpenFileName(
+            self, self.tr("Select dynamics file"), self.app.project_directory or "",
+            self.tr("PSS/e dynamics files (*.dyr *.DYR)"))
+        if filename:
+            self.ui.dyrFileLineEdit.setText(filename)
+        else:
+            pass
+
     def do_it(self) -> None:
         """
 
@@ -67,6 +102,8 @@ class PsseImportDialogue(QtWidgets.QDialog):
         self.options.psse_adjust_taps_to_discrete_positions = self.ui.adjust_taps_to_discrete_positions_checkBox.isChecked()
         self.options.psse_use_short_names = self.ui.use_short_names_checkBox.isChecked()
         self.options.psse_flatten_virtual_taps = self.ui.flatten_virtual_taps_checkBox.isChecked()
+        self.options.psse_con_file = self.ui.conFileLineEdit.text().strip()
+        self.options.psse_dyr_file = self.ui.dyrFileLineEdit.text().strip()
         if self.select_files:
             filename: str = self.ui.fileLineEdit.text()
             if filename:

@@ -15,6 +15,7 @@ from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_from_coo
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
+from VeraGridEngine.Simulations.Rms.numerical.state_limit_residual import StateLimitResidual
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import CluNumbaSparseBackendProvider, SparseFactorizationManager
 
@@ -86,6 +87,15 @@ class AdaptiveBdf12Integration:
         self._history_work = np.empty(problem.get_all_vars_number(), dtype=float)
         self._jacobian_assembler = JacobianAssembler()
         self._reuse_jacobian = problem.get_all_vars_number() >= 512
+        self._state_limit_residual: StateLimitResidual | None = None
+        if (isinstance(problem, RmsProblemTemplate) and problem.supports_state_limit_projection
+                and any(block.state_limits for block in problem.sys_block.get_all_blocks())):
+            self._state_limit_residual = StateLimitResidual(problem)
+            self._reuse_jacobian = False
+        else:
+            pass
+        self._limit_time: float = t0
+        self._limit_history: np.ndarray = np.zeros(problem.get_all_vars_number())
         self._cached_alpha = None
         self._cached_factorization = None
         # A direct constructor inherits the problem's resolved LU selection; SuperLU otherwise.
@@ -119,6 +129,11 @@ class AdaptiveBdf12Integration:
         if self.state_count:
             residual[:self.state_count] = yp[:self.state_count] - equations[:self.state_count]
         residual[self.state_count:] = equations[self.state_count:]
+        if self._state_limit_residual is not None and alpha > 0.:
+            self._state_limit_residual.apply_residual(residual, y, -beta / alpha,
+                                                       1. / alpha, self._limit_time, alpha)
+        else:
+            pass
         return residual
 
     def _jacobian(self, y: np.ndarray, alpha: float) -> Csc:
@@ -126,15 +141,21 @@ class AdaptiveBdf12Integration:
         dx = self._dx_empty
         if self._uses_derivative_partials:
             j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(y, dx)
-            return as_csc(self._jacobian_assembler.assemble_jacobian_bdf_partials(
+            matrix: Csc = as_csc(self._jacobian_assembler.assemble_jacobian_bdf_partials(
                 self.state_count, alpha, j11, j12, j13, j21, j22, j23,
                 self._derivative_to_variable))
-        j11, j12, j21, j22 = problem.evaluate_jacobian_blocks(y, dx, 1.0)
-        if self.state_count == 0:
-            return as_csc(j22)
-        return as_csc(self._jacobian_assembler.assemble_jacobian_bdf(
-            self.state_count, alpha, j11, j12, j21, j22,
-        ))
+        else:
+            j11, j12, j21, j22 = problem.evaluate_jacobian_blocks(y, dx, 1.0)
+            if self.state_count == 0:
+                matrix = as_csc(j22)
+            else:
+                matrix = as_csc(self._jacobian_assembler.assemble_jacobian_bdf(
+                    self.state_count, alpha, j11, j12, j21, j22))
+        if self._state_limit_residual is not None and alpha > 0.:
+            return self._state_limit_residual.apply_jacobian(matrix, y, -self._limit_history / alpha,
+                                                              1. / alpha, self._limit_time, alpha)
+        else:
+            return matrix
 
     def _residual_converged(self, residual: np.ndarray, alpha: float) -> bool:
         if not np.all(np.isfinite(residual)):
@@ -164,7 +185,12 @@ class AdaptiveBdf12Integration:
         return self._factor_manager
 
     def _solve(self, alpha: float, beta: np.ndarray,
-               guess: np.ndarray) -> np.ndarray | None:
+               guess: np.ndarray, target_time: float = 0.) -> np.ndarray | None:
+        if self._state_limit_residual is not None:
+            self._limit_time = target_time
+            self._limit_history = beta.copy()
+        else:
+            pass
         ratio = alpha / self._cached_alpha if self._cached_alpha is not None else np.inf
         can_reuse = (self._reuse_jacobian and self._cached_factorization is not None
                      and self._factor_manager is not None and self._factor_manager.has_factorization()
@@ -191,6 +217,14 @@ class AdaptiveBdf12Integration:
                             return None
                         self._cached_alpha = alpha
                         self.jacobian_refreshes += 1
+                elif self._state_limit_residual is not None:
+                    try:
+                        self._cached_factorization = self._factorize(self._jacobian(y, alpha))
+                    except (RuntimeError, ValueError):
+                        return None
+                    self.jacobian_refreshes += 1
+                else:
+                    pass
                 try:
                     correction = self._factor_manager.solve(-residual).copy()
                 except (RuntimeError, ValueError):
@@ -203,7 +237,8 @@ class AdaptiveBdf12Integration:
                 correction_norm = float(np.sqrt(np.mean((correction / scale) ** 2)))
                 y += correction
                 if correction_norm < 0.33e-4:
-                    if not using_cached or self._residual_converged(self._residual(y, alpha, beta), alpha):
+                    if ((not using_cached and self._state_limit_residual is None)
+                            or self._residual_converged(self._residual(y, alpha, beta), alpha)):
                         return y
                 if previous_correction_norm is None:
                     convergence_factor = 20.0
@@ -213,7 +248,8 @@ class AdaptiveBdf12Integration:
                         break
                     convergence_factor = max(1.0, rate / (1.0 - rate))
                 if convergence_factor * correction_norm < 0.33:
-                    if not using_cached or self._residual_converged(self._residual(y, alpha, beta), alpha):
+                    if ((not using_cached and self._state_limit_residual is None)
+                            or self._residual_converged(self._residual(y, alpha, beta), alpha)):
                         return y
                 previous_correction_norm = correction_norm
         return None
@@ -230,7 +266,7 @@ class AdaptiveBdf12Integration:
                                        b[:self.state_count]) / scale) ** 2)))
 
     def _bdf2_step(self, current: np.ndarray, previous: np.ndarray,
-                   previous_h: float, step: float) -> np.ndarray | None:
+                   previous_h: float, step: float, target_time: float = 0.) -> np.ndarray | None:
         """Solve one variable-step BDF2 equation using the two accepted values."""
         ratio = step / previous_h
         alpha = (1.0 + 2.0 * ratio) / (step * (1.0 + ratio))
@@ -238,14 +274,14 @@ class AdaptiveBdf12Integration:
                             ratio * ratio / (step * (1.0 + ratio)),
                             self._history_work)
         predictor = current + ratio * (current - previous)
-        return self._solve(alpha, self._history_work, predictor)
+        return self._solve(alpha, self._history_work, predictor, target_time)
 
     def _candidate(self, current: np.ndarray, previous: np.ndarray | None,
                    previous_h: float | None, step: float,
                    now: float, target_time: float) -> tuple[np.ndarray | None, float, int]:
         target_params = self.problem.variable_parameters_values.copy()
         if previous is not None and previous_h is not None and 0.5 <= step / previous_h <= 2.0:
-            full = self._bdf2_step(current, previous, previous_h, step)
+            full = self._bdf2_step(current, previous, previous_h, step, target_time)
             if full is None:
                 return None, np.inf, 2
             try:
@@ -254,14 +290,22 @@ class AdaptiveBdf12Integration:
                                                     scheduled_t=now)
                 self.problem.update(midpoint, current,
                                     self.problem.variable_parameters_values)
-                middle = self._bdf2_step(current, previous, previous_h, step / 2.0)
+                middle = self._bdf2_step(current, previous, previous_h, step / 2.0, midpoint)
             finally:
                 self.problem.set_variable_parameters_values(target_params)
                 self.problem.update(target_time, current,
                                     self.problem.variable_parameters_values)
             if middle is None:
                 return None, np.inf, 2
-            half = self._bdf2_step(middle, current, step / 2.0, step / 2.0)
+            if isinstance(self.problem, RmsProblemTemplate):
+                self.problem.prepare_internal_trial_samples(midpoint, target_time, middle)
+            else:
+                pass
+            try:
+                half = self._bdf2_step(middle, current, step / 2.0, step / 2.0, target_time)
+            finally:
+                # The full BDF2 result is the candidate; estimator samples must not escape.
+                self.problem.set_variable_parameters_values(target_params)
             if half is None:
                 return None, np.inf, 2
             # For a smooth cubic with exact incoming history, the full-step
@@ -270,7 +314,7 @@ class AdaptiveBdf12Integration:
             return full, 2.0 * self._error_norm(full, half), 2
 
         prepare_bdf_history(current, current, -1.0 / step, 0.0, self._history_work)
-        first = self._solve(1.0 / step, self._history_work, current)
+        first = self._solve(1.0 / step, self._history_work, current, target_time)
         if first is None:
             return None, np.inf, 1
         try:
@@ -281,16 +325,20 @@ class AdaptiveBdf12Integration:
                                 self.problem.variable_parameters_values)
             prepare_bdf_history(current, current, -2.0 / step, 0.0,
                                 self._history_work)
-            middle = self._solve(2.0 / step, self._history_work, current)
+            middle = self._solve(2.0 / step, self._history_work, current, midpoint)
         finally:
             self.problem.set_variable_parameters_values(target_params)
             self.problem.update(target_time, current,
                                 self.problem.variable_parameters_values)
         if middle is None:
             return None, np.inf, 1
+        if isinstance(self.problem, RmsProblemTemplate):
+            self.problem.prepare_internal_trial_samples(midpoint, target_time, middle)
+        else:
+            pass
         prepare_bdf_history(middle, middle, -2.0 / step, 0.0,
                             self._history_work)
-        half = self._solve(2.0 / step, self._history_work, middle)
+        half = self._solve(2.0 / step, self._history_work, middle, target_time)
         if half is None:
             return None, np.inf, 1
         return half, self._error_norm(half, first), 1
@@ -338,6 +386,10 @@ class AdaptiveBdf12Integration:
                 at_event = forced is not None and abs(trial_time - forced) < 1e-12
                 evaluation_time = np.nextafter(trial_time, now) if at_event else trial_time
                 params_before = problem.variable_parameters_values.copy()
+                if self._state_limit_residual is not None:
+                    active_before: tuple[int, ...] = self._state_limit_residual.active_bounds(current, now)
+                else:
+                    active_before = ()
                 # A rejected trial must not consume a latched mode event either.
                 is_rms_template: bool = isinstance(problem, RmsProblemTemplate)
                 cursor_before: dict = problem.snapshot_mode_event_cursor() if is_rms_template else dict()
@@ -358,6 +410,13 @@ class AdaptiveBdf12Integration:
                         return self.t[:index + 1].copy(), self.y[:index + 1].copy(), True, False
                     continue
                 self.accepted_steps += 1
+                if self._state_limit_residual is not None:
+                    if self._state_limit_residual.active_bounds(candidate, evaluation_time) != active_before:
+                        at_event = True
+                    else:
+                        pass
+                else:
+                    pass
                 previous, current = current, candidate
                 previous_h = step
                 now = trial_time
@@ -380,6 +439,10 @@ class AdaptiveBdf12Integration:
                     problem.update_variable_params(now, x_snapshot=current,
                                                    scheduled_t=now)
                     problem.update(now, current, problem._variable_parameters_values)
+                    if is_rms_template:
+                        problem.prepare_internal_trial_samples(now, now, current)
+                    else:
+                        pass
                 factor = 2.0 if error == 0.0 else min(2.0, max(0.5, 0.9 / error ** (1.0 / (order + 1))))
                 next_h = min(self.h, step * factor)
                 if clipped_by_boundary:

@@ -61,7 +61,7 @@ def build_ac9c_rectifier_supply_template(
 ) -> RmsModelTemplate:
     """Build one PSS/E AC9C loaded source channel with its voltage ceiling.
 
-    PSS/E 35.2 Model Library §6.14 defines ``IN=KC*VFE/VE`` and
+    The AC9C model defines ``IN=KC*VFE/VE`` and
     ``VB=min(VBMAX, VFE*FEX(IN))`` for each of its two source channels.
 
     :param vf: Factory owning the block symbols.

@@ -41,6 +41,7 @@ from VeraGridEngine.enumerations import ImplicitDiscretization
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
 from VeraGridEngine.Simulations.Rms.numerical.fmu_step_coordinator import FmuStepCoordinator
+from VeraGridEngine.Simulations.Rms.numerical.state_limit_residual import StateLimitResidual
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
@@ -353,6 +354,7 @@ class BackEulerImplicitIntegration:
         "_previous_slope",
         "_discrete_event_time_tolerance",
         "_limit_newton_correction",
+        "_state_limit_residual",
     )
 
     def __init__(self,
@@ -443,6 +445,13 @@ class BackEulerImplicitIntegration:
         self._previous_slope: Vec = np.zeros(problem.get_states_number(), dtype=float)
         self._discrete_event_time_tolerance: float | None = discrete_event_time_tolerance
         self._limit_newton_correction: bool = limit_newton_correction
+        self._state_limit_residual: StateLimitResidual | None = None
+        if (discretization == ImplicitDiscretization.BackwardEuler
+                and problem.supports_state_limit_projection
+                and any(block.state_limits for block in problem.sys_block.get_all_blocks())):
+            self._state_limit_residual = StateLimitResidual(problem)
+        else:
+            pass
         self._fixed_jacobian_pattern = problem.has_fixed_equation_jacobian_pattern()
         self._derivative_base_indices = None
         self._derivative_orders = None
@@ -584,7 +593,12 @@ class BackEulerImplicitIntegration:
                 and not self.problem.supports_derivative_jacobian_partials()):
             return self._jacobian_finite_difference(step)
         else:
-            return self._jacobian_implicit(self._evaluation_point(step), run.dx, step.h)
+            matrix: Csc = self._jacobian_implicit(self._evaluation_point(step), run.dx, step.h)
+            if self._state_limit_residual is not None:
+                return self._state_limit_residual.apply_jacobian(matrix, step.x_new, step.x_prev,
+                                                                  step.h, step.t_curr)
+            else:
+                return matrix
 
     def _jacobian_finite_difference(self, step: BackEulerLocalStep) -> Csc:
         """
@@ -1140,6 +1154,11 @@ class BackEulerImplicitIntegration:
 
         rhs_start: float = time.time()
         attempt.rhs = self._rhs_implicit(step.x_new, run.dx, step.x_prev, step.h)
+        if self._state_limit_residual is not None:
+            self._state_limit_residual.apply_residual(attempt.rhs, step.x_new, step.x_prev,
+                                                       step.h, step.t_curr)
+        else:
+            pass
         self._timings["rhs_time"] += time.time() - rhs_start
 
         # A full finite residual is required before either
@@ -1222,7 +1241,7 @@ class BackEulerImplicitIntegration:
 
         jacobian: Csc
         refresh_factors: bool = (
-                attempt.index > 0 or not run.reuse_enabled or factors.get_jacobian() is None
+                self._state_limit_residual is not None or attempt.index > 0 or not run.reuse_enabled or factors.get_jacobian() is None
                 or needs_factor_refresh(attempt.iterations, attempt.residual, attempt.last_residual,
                                         get_adaptive_recompute_threshold(run.last_macro_iterations),
                                         self.tol, self.max_iter_0 - attempt.iterations)

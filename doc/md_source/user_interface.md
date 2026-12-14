@@ -426,6 +426,19 @@ The base settings are:
 - Time index of snapshot: Time-series index used to populate the snapshot values of the grid. Changing this index updates the snapshot to the values stored at the selected time step.
 - Language: Language used by the graphical user interface. VeraGrid can automatically detect the system language, and the language can also be selected manually from the available translations.
 
+### AI connection
+
+Connect a coding agent to the open VeraGrid window through a local bridge. The agent can inspect and modify the circuit, run studies, and work with results using Python.
+
+![AI connection page in the VeraGrid settings](figures/ai_connection_settings.png)
+
+1. Open **Settings → AI connection**. Select the play button (**Enable AI agent connection**).
+2. Read the access prompt and confirm to enable the connection.
+3. Select the copy button (**Copy connection instructions**) and paste the instructions into your coding agent. The agent can use the indicated local command; no MCP server configuration is required.
+4. To end access, select the stop button (**Disconnect AI agent**) or close VeraGrid.
+
+Each VeraGrid window has its own session. The agent runs Python with your user permissions and can change the open project and files, so only share the instructions with an agent you trust. Long-running agent code can make the interface unresponsive until it finishes.
+
 ### Saving results with the model
 
 VeraGrid can save simulation results together with the grid model. When this option is enabled, the results remain available after closing and reopening the file. This is also useful when sharing a model with another user who needs to inspect the results.

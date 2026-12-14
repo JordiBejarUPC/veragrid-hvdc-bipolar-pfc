@@ -34,6 +34,7 @@ from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
+from VeraGridEngine.Simulations.Rms.numerical.state_limit_residual import StateLimitResidual
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import (
     CluNumbaSparseBackendProvider,
@@ -211,6 +212,19 @@ class AdaptiveBdf15Integration:
         self.state_count = problem.get_states_number()
         self.network_count = problem.get_all_vars_number()
         self._fmu_adapters = list(problem._fmu_me_adapters)
+        self._state_limit_residual: StateLimitResidual | None = None
+        if (isinstance(problem, RmsProblemTemplate) and problem.supports_state_limit_projection
+                and any(block.state_limits for block in problem.sys_block.get_all_blocks())):
+            if self._fmu_adapters:
+                raise NotImplementedError('BDF state-limit projection with FMU state coupling is not supported')
+            elif jacobian_vector_product is not None:
+                raise NotImplementedError('BDF state limits do not support a custom Jacobian-vector product')
+            else:
+                self._state_limit_residual = StateLimitResidual(problem)
+        else:
+            pass
+        self._limit_trial: bool = False
+        self._limit_previous: np.ndarray = np.zeros(problem.get_all_vars_number())
         self._fmu_slices: list[slice] = []
         self._fmu_budget = None
         self._trial_time = t0
@@ -288,6 +302,8 @@ class AdaptiveBdf15Integration:
             raise ValueError("Initial step exceeds the maximum BDF step")
         self.max_newton_iterations = max_iter
         self.suppress_algebraic, self.weight_function = suppress_algebraic, weight_function
+        self.trial_dependent_samples: bool = (isinstance(problem, RmsProblemTemplate)
+                                              and problem.has_trial_dependent_samples())
         self.constraints = None if constraints is None else np.asarray(constraints)
         self.roots, self.root_directions, self.root_terminal = roots, root_directions, root_terminal
         self.root_time_tolerance, self.maximum_root_iterations = root_time_tolerance, maximum_root_iterations
@@ -334,6 +350,11 @@ class AdaptiveBdf15Integration:
             discretize_bdf_residual(yp, self.state_count, residual)
         else:
             residual[:self.state_count] = yp[:self.state_count] - residual[:self.state_count]
+        if self._limit_trial and self._state_limit_residual is not None:
+            self._state_limit_residual.apply_residual(residual, y, self._limit_previous,
+                                                       1. / self.cj, self._trial_time, self.cj)
+        else:
+            pass
         return residual
 
     def _jacobian(self, y: np.ndarray, alpha: float) -> Csc:
@@ -360,17 +381,24 @@ class AdaptiveBdf15Integration:
         if self._uses_derivative_partials:
             j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(
                 y[:self.network_count], dx, self._derivative_base_indices)
-            return as_csc(self._jacobian_assembler.assemble_jacobian_bdf_partials(
+            matrix: Csc = as_csc(self._jacobian_assembler.assemble_jacobian_bdf_partials(
                 self.state_count, alpha, j11, j12, j13, j21, j22, j23,
                 self._derivative_to_variable))
         else:
             j11, j12, j21, j22 = problem.evaluate_jacobian_blocks(
                 y[:self.network_count], dx, 1.0)
-        if self.state_count == 0:
-            return as_csc(j22)
-        return as_csc(self._jacobian_assembler.assemble_jacobian_bdf(
-            self.state_count, alpha, j11, j12, j21, j22,
-        ))
+            if self.state_count == 0:
+                matrix = as_csc(j22)
+            else:
+                matrix = as_csc(self._jacobian_assembler.assemble_jacobian_bdf(
+                    self.state_count, alpha, j11, j12, j21, j22,
+                ))
+        if self._limit_trial and self._state_limit_residual is not None:
+            matrix = self._state_limit_residual.apply_jacobian(matrix, y, self._limit_previous,
+                                                                1. / alpha, self._trial_time, alpha)
+        else:
+            pass
+        return matrix
 
     def _store_output(self, index: int, value: np.ndarray) -> None:
         self.y[index] = value[:self.network_count]
@@ -488,7 +516,9 @@ class AdaptiveBdf15Integration:
 
     def norm(self, vector, mask=False):
         scaled = vector * self.weights
-        if mask and self.suppress_algebraic:
+        # Trial-dependent algebraics jump when h changes; their residuals are still solved,
+        # but their jumps are not differential-state truncation errors.
+        if mask and (self.suppress_algebraic or self.trial_dependent_samples):
             scaled = scaled * self._differential_mask
         return float(np.sqrt(np.dot(scaled, scaled) / self._size))
 
@@ -654,7 +684,7 @@ class AdaptiveBdf15Integration:
         """Modified Newton with IDA's correction-rate test and cj rescaling."""
         reuse = (self.factorization is not None and self.cached_cj is not None
                  and .6 <= self.cj / self.cached_cj <= 5.0 / 3.0
-                 and self.linear_solver != "gmres")
+                 and self.linear_solver != "gmres" and self._state_limit_residual is None)
         for attempt in range(2 if reuse else 1):
             cached = reuse and attempt == 0
             if cached:
@@ -902,14 +932,33 @@ class AdaptiveBdf15Integration:
             self._begin_fmu_step(now, current)
             problem.update_variable_params(evaluation_time, x_snapshot=current[:self.network_count], scheduled_t=now)
             problem.update(evaluation_time, current[:self.network_count], problem.variable_parameters_values)
+            active_before: tuple[int, ...] = (self._state_limit_residual.active_bounds(current, now)
+                                               if self._state_limit_residual is not None else ())
             ck = self._coefficients()
             prediction, derivative = predict(self._phi, self._gamma, self.order)
+            self._limit_previous = prediction[:self.network_count] - derivative[:self.network_count] / self.cj
+            self._limit_trial = self._state_limit_residual is not None
             correction = self._newton(evaluation_time, prediction, derivative)
+            self._limit_trial = False
             kind, error, lower_error, proposed = "nonlinear", np.inf, np.inf, self.order
+            limit_changed: bool = False
             if correction is not None:
                 candidate = prediction + correction
+                active_after: tuple[int, ...] = (self._state_limit_residual.active_bounds(candidate, evaluation_time)
+                                                  if self._state_limit_residual is not None else ())
+                if self._state_limit_residual is not None:
+                    self._state_limit_residual.snap_active_bounds(candidate, evaluation_time, active_after)
+                    correction = candidate - prediction
+                else:
+                    pass
+                limit_changed = active_before != active_after
+                entering_limit: bool = any(before == 0 and after != 0
+                                           for before, after in zip(active_before, active_after))
+                limit_tolerance: float = max(self.root_time_tolerance, 1e-8 * max(1., abs(now)))
                 if not self._constraints_satisfied(candidate):
                     kind = "constraint"
+                elif entering_limit and step > limit_tolerance:
+                    kind = "limit"
                 else:
                     tested, error, lower_error, proposed = self._test_error(correction, ck)
                     kind = "accepted" if np.isfinite(tested) and tested <= 1. else "error"
@@ -918,8 +967,15 @@ class AdaptiveBdf15Integration:
                 problem.set_variable_parameters_values(parameters)
                 if is_rms_template:
                     problem.restore_mode_event_cursor(mode_cursor)
-                if not self._reject_step(kind, attempted_order, error, lower_error, proposed, failures):
+                if kind == "limit":
+                    self._restore()
+                    self.rejected_steps += 1
+                    self._resize_step(step * .5)
+                    self.factorization = self.cached_cj = None
+                elif not self._reject_step(kind, attempted_order, error, lower_error, proposed, failures):
                     return self._failure_result(output_index, f"Too many BDF {kind} failures at t={now:g}")
+                else:
+                    pass
                 continue
             crossings = self._stage_fmu_candidate(now, trial_time, candidate)
             events, new_root_values = self._locate_roots(trial_time, correction)
@@ -958,7 +1014,7 @@ class AdaptiveBdf15Integration:
                 problem.resolve_manufacturer_native_boundary(t=float(trial_time), x=candidate[:self.network_count])
             boundary_changed: bool = (not np.array_equal(committed_params, problem.variable_parameters_values)
                                       or not np.array_equal(committed_state, candidate[:self.network_count]))
-            at_event = at_event or any(crossings) or runtime_changed or boundary_changed
+            at_event = at_event or any(crossings) or runtime_changed or boundary_changed or limit_changed
             self._time = trial_time
             self.last_error = tested
             self._complete(correction, error, lower_error, proposed)
@@ -969,6 +1025,10 @@ class AdaptiveBdf15Integration:
                 right_time = trial_time + 32*np.finfo(float).eps*max(1., abs(trial_time))
                 problem.update_variable_params(right_time, x_snapshot=candidate[:self.network_count], scheduled_t=right_time)
                 problem.update(right_time, candidate[:self.network_count], problem._variable_parameters_values)
+                if is_rms_template:
+                    problem.prepare_internal_trial_samples(trial_time, trial_time, candidate[:self.network_count])
+                else:
+                    pass
                 if self._fmu_adapters:
                     candidate = self._synchronize_fmu_point(trial_time, candidate)
                 else:

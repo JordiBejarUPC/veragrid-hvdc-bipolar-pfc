@@ -1333,7 +1333,7 @@ def test_induction_machine_raw_import(tmp_path: Path) -> None:
 
 
 def test_psse35_induction_machine_uses_stat_field_name() -> None:
-    """Induction machine classes should expose STAT per the manual while keeping compatibility aliasing."""
+    """Induction machine classes should expose STAT while keeping compatibility aliasing."""
 
     machine = RawInductionMachineV35()
     machine.I = 3010

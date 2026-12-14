@@ -3,13 +3,16 @@
 
 from pathlib import Path
 from zipfile import ZipFile
+import json
 
 import pytest
 from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import import CgmesImportDialogue
 from VeraGrid.Gui.FileDialogues.CimDialogue.cim_import import CimImportDialogue
-from VeraGridEngine.IO.file_open import FileOpenOptions
+from VeraGrid.Gui.FileDialogues.PsseDialogue.psse_import import PsseImportDialogue
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 
 
 class ImportController(QtWidgets.QWidget):
@@ -23,6 +26,7 @@ class ImportController(QtWidgets.QWidget):
         QtWidgets.QWidget.__init__(self)
         self.project_directory: str = ""
         self.warning: str = ""
+        self.circuit: MultiCircuit | None = None
 
     def show_warning_toast(self, message: str) -> None:
         """Record an import warning.
@@ -31,6 +35,84 @@ class ImportController(QtWidgets.QWidget):
         :return: None.
         """
         self.warning = message
+
+    def open_file_now(self, filenames: str, options: FileOpenOptions) -> bool:
+        """Import the selected network using the real file reader.
+
+        :param filenames: Network file.
+        :param options: Import options from the dialog.
+        :return: Whether a circuit was loaded.
+        """
+        self.circuit = FileOpen(file_name=filenames, options=options).open()
+        return self.circuit is not None
+
+
+@pytest.mark.parametrize('extension', ('raw', 'rawx'))
+def test_psse_import_with_contingency_and_dynamics(
+        qt_app: QtWidgets.QApplication, tmp_path: Path, extension: str) -> None:
+    """Apply both optional files to the network selected in the import dialog.
+
+    :param qt_app: Qt application.
+    :param tmp_path: Auxiliary file directory.
+    :param extension: Network file format.
+    :return: None.
+    """
+    controller: ImportController = ImportController()
+    options: FileOpenOptions = FileOpenOptions()
+    dialogue: PsseImportDialogue = PsseImportDialogue(app=controller, options=options, select_files=True)
+    network: Path = Path(__file__).resolve().parents[1] / 'data' / 'grids' / 'RAW' / f'IEEE 14 bus.{extension}'
+    if extension == 'rawx':
+        # This fixture has zero machine reactance, which cannot support GENCLS.
+        rawx: dict = json.loads(network.read_text(encoding='utf-8'))
+        rawx['network']['generator']['data'][0][rawx['network']['generator']['fields'].index('zx')] = 1.0
+        network = tmp_path / 'case.rawx'
+        network.write_text(json.dumps(rawx), encoding='utf-8')
+    else:
+        pass
+    con: Path = tmp_path / 'case.con'
+    dyr: Path = tmp_path / 'case.dyr'
+    con.write_text('CONTINGENCY outage\nOPEN BRANCH FROM BUS 1 TO BUS 2 CIRCUIT 1\nEND\n', encoding='utf-8')
+    dyr.write_text("1 'GENCLS' '1' 3.5 0 /\n", encoding='utf-8')
+    dialogue.ui.fileLineEdit.setText(str(network))
+    dialogue.ui.conFileLineEdit.setText(str(con))
+    dialogue.ui.dyrFileLineEdit.setText(str(dyr))
+    dialogue.ui.importButton.click()
+    assert dialogue.result() == QtWidgets.QDialog.DialogCode.Accepted
+    assert controller.circuit is not None
+    assert len(controller.circuit.contingencies) == 1
+    assert controller.circuit.generators[0].rms_template is not None
+    assert options.psse_con_file == str(con)
+    assert options.psse_dyr_file == str(dyr)
+
+
+def test_psse_direct_open_preserves_auxiliary_options(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Select auxiliary files when the network was already chosen for direct opening.
+
+    :param qt_app: Qt application delivering file-picker events.
+    :param tmp_path: Directory containing the optional files.
+    :return: None.
+    """
+    controller: ImportController = ImportController()
+    controller.project_directory = str(tmp_path)
+    options: FileOpenOptions = FileOpenOptions()
+    dialogue: PsseImportDialogue = PsseImportDialogue(app=controller, options=options)
+    dialogue.show()
+    assert dialogue.ui.selectionFrame.isVisible()
+    assert not dialogue.ui.fileLineEdit.isVisible()
+    con: Path = tmp_path / 'case.con'
+    dyr: Path = tmp_path / 'case.dyr'
+    con.touch()
+    dyr.touch()
+    selection: PickerSelection = PickerSelection(qt_app, con.name)
+    QtCore.QTimer.singleShot(100, selection.select)
+    dialogue.ui.selectConButton.click()
+    selection = PickerSelection(qt_app, dyr.name)
+    QtCore.QTimer.singleShot(100, selection.select)
+    dialogue.ui.selectDyrButton.click()
+    dialogue.ui.importButton.click()
+    assert dialogue.result() == QtWidgets.QDialog.DialogCode.Accepted
+    assert options.psse_con_file == str(con)
+    assert options.psse_dyr_file == str(dyr)
 
 
 class PickerSelection(QtCore.QObject):

@@ -5,6 +5,10 @@
 """Draw OpenMapTiles vector data using Qt, without a browser or native bridge."""
 
 from enum import Enum, IntFlag
+from math import isfinite
+
+import VeraGridEngine.Devices.Diagrams.palettes as palettes
+from VeraGridEngine.enumerations import Colormaps
 from typing import Any
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_decoder import decode
@@ -148,12 +152,46 @@ def geometry_path(geometry: dict[str, Any], scale: float,
     return path
 
 
+def voltage_colour(voltage: float, palette: Colormaps) -> QColor:
+    """Map a voltage in kV to the selected palette over 0–1500 kV.
+
+    :param voltage: Nominal voltage in kV.
+    :param palette: Selected diagram palette.
+    :return: Line colour.
+    """
+    value: float = min(max(voltage / 1500.0, 0.0), 1.0)
+    if palette == Colormaps.Heatmap:
+        rgb: tuple[int, int, int] = palettes.heatmap_palette_rgb(value)
+    elif palette == Colormaps.Blues:
+        rgb = palettes.blues_palette_rgb(value)
+    elif palette == Colormaps.Greens:
+        rgb = palettes.greens_palette_rgb(value)
+    elif palette == Colormaps.Blue2Gray:
+        rgb = palettes.blues_to_gray_rgb(value)
+    elif palette == Colormaps.Green2Red:
+        rgb = palettes.green_to_red_rgb(2.0 * value - 1.0)
+    elif palette == Colormaps.Red2Blue:
+        rgb = palettes.red_to_blue_rgb(2.0 * value - 1.0)
+    elif palette == Colormaps.TSO:
+        rgb = palettes.tso_line_palette_rgb(value)
+    elif palette == Colormaps.TSO2:
+        b, g, r = palettes.tso2_line_palette_bgr(value)
+        rgb = (r, g, b)
+    else:
+        colours: tuple[str, ...] = (('#00bcd4', '#4caf50', '#ffeb3b', '#f44336')
+                                    if palette == Colormaps.SCADA else
+                                    ('#2ca02c', '#ffd700', '#ff7f0e', '#d62728'))
+        return QColor(colours[min(int(value * 4), 3)])
+    return QColor(int(rgb[0]), int(rgb[1]), int(rgb[2]))
+
+
 class VectorTileRenderer:
     """Render keyless OpenFreeMap data to the existing Qt tile cache format."""
 
-    __slots__ = ('colours', 'style', 'layers')
+    __slots__ = ('colours', 'style', 'layers', 'palette')
 
-    def __init__(self, style: MapStyle, layers: MapLayer = MapLayer(63)) -> None:
+    def __init__(self, style: MapStyle, layers: MapLayer = MapLayer(63),
+                 palette: Colormaps = Colormaps.VeraGrid) -> None:
         """
         Prepare the fixed Qt palette.
 
@@ -162,6 +200,7 @@ class VectorTileRenderer:
         self.colours: MapColours = MapColours(style)
         self.style: MapStyle = style
         self.layers: MapLayer = layers
+        self.palette: Colormaps = palette
 
     def render(self, payload: bytes, level: int, source_level: int,
                x: int, y: int, infrastructure: list[tuple[bytes, int]] | None = None) -> bytes:
@@ -356,6 +395,14 @@ class VectorTileRenderer:
                 painter.setBrush(colour)
                 for feature in layer.get('features', list()):
                     geometry: dict[str, Any] = feature.get('geometry', dict())
+                    if name == 'power_line':
+                        voltage: Any = feature.get('properties', dict()).get('voltage', None)
+                        if isinstance(voltage, (int, float)) and isfinite(voltage) and voltage >= 0:
+                            colour = voltage_colour(float(voltage), self.palette)
+                        else:
+                            colour = QColor('#d04b39')
+                    else:
+                        pass
                     if geometry.get('type', '') == 'Point':
                         coordinates: list[Any] = geometry.get('coordinates', list())
                         if len(coordinates) == 2:

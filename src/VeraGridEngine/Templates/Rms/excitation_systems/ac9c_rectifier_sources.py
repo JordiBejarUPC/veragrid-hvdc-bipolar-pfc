@@ -60,7 +60,7 @@ def build_ac9c_rectifier_sources_template(
 ) -> RmsModelTemplate:
     """Build both source channels and multiply their limited outputs into VCT.
 
-    PSS/E 35.2 Model Library §6.14 selects ``y`` or ``KP`` through SW1, forms
+    The AC9C model selects ``y`` or ``KP`` through SW1, forms
     the independent current source from ``KI2*|IT|`` with a 0.001 pu floor,
     applies each channel's own ``KC*``/``VB*MAX`` characteristic, and defines
     ``VCT=VB1*VB2``.

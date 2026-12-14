@@ -484,7 +484,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # Configure the provider before its map-owned workers are started.
         if isinstance(tile_src, OpenFreeMapTiles):
-            tile_src = OpenFreeMapTiles(tile_src.base_tiles_dir, tile_src.style, False, MapLayer(self.diagram.map_layers))
+            tile_src = OpenFreeMapTiles(tile_src.base_tiles_dir, tile_src.style, False, MapLayer(self.diagram.map_layers), self.diagram.palette)
         else:
             pass
         self._device_sizes_ready: bool = False
@@ -526,6 +526,7 @@ class GridMapWidget(BaseDiagramWidget):
                              zoom_callback=self.zoom_callback,
                              position_callback=self.position_callback,
                              scale_callback=self.update_automatic_device_sizes)
+        self.palette_comboBox.currentIndexChanged.connect(self._map_palette_changed)
         self.register_video_time_label_canvas(view=self.map.view)
         # Scope navigation and selection to the map canvas.
         center_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+E"), self.map.view)
@@ -1308,7 +1309,7 @@ class GridMapWidget(BaseDiagramWidget):
         if tile_source is not None:
             if isinstance(tile_source, OpenFreeMapTiles):
                 tile_source = OpenFreeMapTiles(tile_source.base_tiles_dir, tile_source.style, False,
-                                              MapLayer(self.diagram.map_layers))
+                                              MapLayer(self.diagram.map_layers), self.diagram.palette)
             else:
                 pass
             self.map.tile_src = tile_source
@@ -1317,6 +1318,19 @@ class GridMapWidget(BaseDiagramWidget):
                 self._settings_window.update_layer_controls()
             else:
                 pass
+        else:
+            pass
+
+    def _map_palette_changed(self, index: int) -> None:
+        """Refresh voltage colours when the diagram palette changes.
+
+        :param index: Selected palette index.
+        :return: None.
+        """
+        palette: Colormaps | None = self.palette_comboBox.itemData(index)
+        source: Tiles = self.map.tile_src
+        if palette is not None and isinstance(source, OpenFreeMapTiles):
+            self.map.tile_src = OpenFreeMapTiles(source.base_tiles_dir, source.style, False, source.layers, palette)
         else:
             pass
 
@@ -1329,7 +1343,7 @@ class GridMapWidget(BaseDiagramWidget):
         self.diagram.map_layers = int(layers)
         source: Tiles = self.map.tile_src
         if isinstance(source, OpenFreeMapTiles):
-            self.map.tile_src = OpenFreeMapTiles(source.base_tiles_dir, source.style, False, layers)
+            self.map.tile_src = OpenFreeMapTiles(source.base_tiles_dir, source.style, False, layers, self.diagram.palette)
         else:
             pass
 

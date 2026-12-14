@@ -171,3 +171,4 @@ class Ui_PsseExportDialog(object):
         self.time_slot_label.setText(QCoreApplication.translate("PsseExportDialog", u"Snapshot", None))
         self.exportButton.setText(QCoreApplication.translate("PsseExportDialog", u"Export", None))
     # retranslateUi
+

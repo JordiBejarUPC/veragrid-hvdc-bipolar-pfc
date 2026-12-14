@@ -26,7 +26,7 @@ from VeraGridEngine.IO.raw.versioned.v35.bus import RawBusV35
 
 
 def write_auxiliary_inputs(directory: Path, version: int) -> tuple[Path, ...]:
-    """Create one nonempty manual-derived input per auxiliary format.
+    """Create one nonempty format-specific input per auxiliary format.
 
     :param directory: Temporary fixture directory.
     :param version: Explicit PSS/E major revision.
