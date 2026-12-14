@@ -7,13 +7,14 @@
 from pathlib import Path
 
 import pytest
-from PySide6 import QtTest, QtWidgets
+from PySide6 import QtCore, QtTest, QtWidgets
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.mercator import MercatorTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_segment import MapLineSegment
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
 from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
 from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
 from VeraGridEngine.Devices.Substation.bus import Bus
@@ -66,6 +67,91 @@ class MapZoomOwner:
         self.circuit.add_bus(first_bus)
         self.circuit.add_bus(second_bus)
         self.circuit.add_line(Line(bus_from=first_bus, bus_to=second_bus, name='North-South'))
+
+    def call_delete_db_element(self, caller: GridMapWidget, api_obj: Line) -> None:
+        """Accept deletion propagation from the map.
+
+        :param caller: Originating map.
+        :param api_obj: Deleted line.
+        :return: None.
+        """
+        pass
+
+    def show_info_toast(self, message: str) -> None:
+        """Accept the map's completion notification.
+
+        :param message: Notification text.
+        :return: None.
+        """
+        pass
+
+
+def activate_map_merge_menu() -> None:
+    """Activate the merge action from the open line context menu.
+
+    :return: None.
+    """
+    menu: QtWidgets.QWidget = QtWidgets.QApplication.activePopupWidget()
+    assert isinstance(menu, QtWidgets.QMenu)
+    actions: list = [action for action in menu.actions() if 'Merge selected lines' in action.text()]
+    assert len(actions) == 1
+    menu.setActiveAction(actions[0])
+    QtTest.QTest.keyClick(menu, QtCore.Qt.Key.Key_Return)
+
+
+def decline_substation_deletion() -> None:
+    """Keep the joint substation after the merge.
+
+    :return: None.
+    """
+    dialog: QtWidgets.QWidget = QtWidgets.QApplication.activeModalWidget()
+    assert isinstance(dialog, QtWidgets.QMessageBox)
+    dialog.button(QtWidgets.QMessageBox.StandardButton.No).click()
+
+
+def test_map_merge_selected_sequence_lines(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Merge two selected map lines through the context menu with their sequence template.
+
+    :param qt_app: Application used to deliver menu and dialog events.
+    :param tmp_path: Isolated tile cache directory.
+    :return: None.
+    """
+    widget: GridMapWidget = build_map(tmp_path=tmp_path)
+    try:
+        first: Line = widget.circuit.lines[0]
+        joint: Bus = first.bus_to
+        station: Substation = Substation(name='Third', latitude=39.0, longitude=-3.0)
+        widget.circuit.add_substation(station)
+        last: Bus = widget.circuit.add_bus(Bus(name='Third 220', substation=station, Vnom=220.0))
+        widget.diagram.set_point(station, MapLocation(latitude=station.latitude, longitude=station.longitude,
+                                                       api_object=station))
+        widget.add_api_substation(station, lat=station.latitude, lon=station.longitude)
+        template: SequenceLineType = SequenceLineType(name='cable', Vnom=220.0, R=0.1, X=0.2)
+        first.length = 10.0
+        first.apply_template(obj=template, Sbase=widget.circuit.Sbase, freq=widget.circuit.fBase)
+        second: Line = Line(name='South-Third', bus_from=joint, bus_to=last, length=20.0)
+        second.apply_template(obj=template, Sbase=widget.circuit.Sbase, freq=widget.circuit.fBase)
+        widget.circuit.add_line(second)
+        widget.diagram.set_point(second, MapLocation(api_object=second))
+        second_graphic: MapLineContainer = widget.add_api_line(second)
+        first_graphic: MapLineContainer = widget.graphics_manager.query(first)
+        first_graphic.polyline.setSelected(True)
+        second_graphic.polyline.setSelected(True)
+        assert len(widget.get_selected_line_segments_tuple()) == 2
+        QtCore.QTimer.singleShot(0, activate_map_merge_menu)
+        QtCore.QTimer.singleShot(100, decline_substation_deletion)
+        first_graphic.show_context_menu(QtCore.QPointF(), QtCore.QPoint(100, 100))
+        assert len(widget.circuit.lines) == 1
+        merged: Line = widget.circuit.lines[0]
+        assert merged.template is template
+        assert merged.length == pytest.approx(30.0)
+        assert merged.R == pytest.approx(0.1 * 30.0 * widget.circuit.Sbase / 220.0 ** 2, abs=1e-6)
+        assert {merged.bus_from, merged.bus_to} == {first.bus_from, last}
+        assert any(location.lat == joint.substation.latitude and location.long == joint.substation.longitude
+                   for location in merged.locations.data)
+    finally:
+        widget.prepare_to_delete()
+        widget.close()
 
 
 def build_map(tmp_path: Path) -> GridMapWidget:

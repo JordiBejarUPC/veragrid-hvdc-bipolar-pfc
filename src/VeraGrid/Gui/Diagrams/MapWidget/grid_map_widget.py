@@ -3808,7 +3808,14 @@ class GridMapWidget(BaseDiagramWidget):
             loc1.seq = jll
             jll += 1
 
-        list_locations.append(LineLocation(lat=joint_bus.latitude, lon=joint_bus.longitude, seq=jll, z=0))
+        # Map lines connect to the displayed substation, which may have moved independently of the bus.
+        joint_graphic: SubstationGraphicItem | None = self.graphics_manager.query(elm=joint_bus.substation)
+        if isinstance(joint_graphic, SubstationGraphicItem):
+            joint_lat: float = joint_graphic.lat
+            joint_lon: float = joint_graphic.lon
+        else:
+            joint_lon, joint_lat = joint_bus.try_to_find_coordinates()
+        list_locations.append(LineLocation(lat=joint_lat, lon=joint_lon, seq=jll, z=0))
 
         jll += 1
 
@@ -3825,7 +3832,7 @@ class GridMapWidget(BaseDiagramWidget):
         if line1.template is not None:
             new_line.apply_template(obj=line1.template, Sbase=self.circuit.Sbase, freq=self.circuit.fBase)
 
-        previous_coordinates = [0, 0]
+        previous_coordinates = None
 
         for loc in list_locations:
             if [loc.lat, loc.long] != previous_coordinates:
