@@ -62,6 +62,35 @@ from VeraGridEngine.Devices.Aggregation.zone import Zone
 from VeraGridEngine.Devices.Substation.substation import Substation
 
 
+def test_center_selected_bus_includes_attached_load(qt_app: QtWidgets.QApplication) -> None:
+    """Fit a selected bus and its displaced load within the schematic viewport.
+
+    :param qt_app: Application used to initialize Qt graphics.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = grid.add_bus(Bus(name='bus'))
+    load: Load = grid.add_load(bus=bus)
+    diagram: SchematicDiagram = SchematicDiagram(name='selected bus')
+    diagram.update_graphic_location(api_object=bus, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=load, x=100, y=300)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    qt_app.processEvents()
+    bus_graphic: BusGraphicItem = widget.graphics_manager.query(bus)
+    load_graphic: QtWidgets.QGraphicsItem = widget.graphics_manager.query(load)
+    load_graphic.setPos(-300, -250)
+    bus_graphic.setSelected(True)
+    widget.center_view()
+    qt_app.processEvents()
+    visible: QtCore.QRectF = widget.editor_graphics_view.mapToScene(
+        widget.editor_graphics_view.viewport().rect()).boundingRect()
+    assert visible.contains(load_graphic.sceneBoundingRect())
+    assert visible.contains(bus_graphic.sceneBoundingRect())
+    widget.close()
+
+
 def test_diagram_keyboard_shortcuts(qt_app: QtWidgets.QApplication) -> None:
     """Check selection and zoom shortcuts on a visible schematic.
 

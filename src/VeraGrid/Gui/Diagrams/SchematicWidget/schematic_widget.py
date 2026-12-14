@@ -4918,8 +4918,6 @@ class SchematicWidget(BaseDiagramWidget):
         min_y: float = sys.maxsize
         max_x: float = -sys.maxsize
         max_y: float = -sys.maxsize
-        max_w: float = 100.0
-        max_h: float = 60.0
         found_any: bool = False
 
         elements_s: set = set(elements)
@@ -4946,15 +4944,14 @@ class SchematicWidget(BaseDiagramWidget):
                                  TransformerNWGraphicItem)):
 
                 if item.isVisible() and item.api_object in elements_s:
-                    x: float = item.pos().x()
-                    y: float = item.pos().y()
-
-                    max_x = max(max_x, x)
-                    min_x = min(min_x, x)
-                    max_y = max(max_y, y)
-                    min_y = min(min_y, y)
-                    max_w = max(max_w, item.rect().width())
-                    max_h = max(max_h, item.rect().height())
+                    # Include attached equipment and account for item rotation.
+                    item_bounds: QRectF = item.sceneBoundingRect().united(
+                        item.mapRectToScene(item.childrenBoundingRect())
+                    )
+                    max_x = max(max_x, item_bounds.right())
+                    min_x = min(min_x, item_bounds.left())
+                    max_y = max(max_y, item_bounds.bottom())
+                    min_y = min(min_y, item_bounds.top())
                     found_any = True
                 else:
                     pass
@@ -4983,8 +4980,8 @@ class SchematicWidget(BaseDiagramWidget):
         mx: float = margin_factor * dx
         my: float = margin_factor * dy
 
-        h: float = dy + 2 * my + max_h
-        w: float = dx + 2 * mx + max_w
+        h: float = dy + 2 * my
+        w: float = dx + 2 * mx
         boundaries: QRectF = QRectF(min_x - mx, min_y - my, w, h)
 
         self.diagram_scene.setSceneRect(boundaries)
