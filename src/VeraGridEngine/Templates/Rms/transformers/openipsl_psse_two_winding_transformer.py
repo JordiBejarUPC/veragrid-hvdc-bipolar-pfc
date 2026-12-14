@@ -17,7 +17,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, cos, sin
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
-def build_psse_two_winding_transformer_template(
+def build_two_winding_transformer_pi_template(
     vf: VarFactory,
     name: str | None = None,
     S_b: float = 100e6,

@@ -13,7 +13,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.load_characteristics.load import (
     PsseLoadCharacteristic,
-    build_psse_base_load_block,
+    build_base_load_block,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -86,7 +86,7 @@ def build_load_variation_template(
         s_y_im_var,
         p0_pu,
         q0_pu,
-    ) = build_psse_base_load_block(
+    ) = build_base_load_block(
         vf=vf,
         instance_name=instance_name,
         S_b=S_b,

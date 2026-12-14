@@ -5,8 +5,8 @@
 """Statically registered -derived RMS control components."""
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.Templates.Rms.load_characteristics.catalogue_loads import (
-    build_catalogue_psse_load_template, build_catalogue_psse_load_switch_template,
-    build_catalogue_psse_load_variation_template, build_catalogue_psat_voltage_dependent_template,
+    build_catalogue_load_template, build_catalogue_load_switch_template,
+    build_catalogue_load_variation_template, build_catalogue_psat_voltage_dependent_template,
     build_catalogue_psat_pq_limited_template, build_catalogue_psat_mixed_template,
     build_catalogue_psat_frequency_dependent_template, build_catalogue_psat_zip_template,
 )
@@ -60,8 +60,8 @@ from VeraGridEngine.Templates.Rms.excitation_systems.select_logic import build_s
 from VeraGridEngine.Templates.Rms.excitation_systems.constant_excitation import build_constant_excitation_template
 from VeraGridEngine.Templates.Rms.excitation_systems.esurry import build_esurry_template
 from VeraGridEngine.Templates.Rms.excitation_systems.urst5t import build_urst5t_template
-from VeraGridEngine.Templates.Rms.excitation_limiters.psse_if_comparisor import build_psse_if_comparisor_template
-from VeraGridEngine.Templates.Rms.excitation_limiters.psse_oel import build_psse_oel_template
+from VeraGridEngine.Templates.Rms.excitation_limiters.psse_if_comparisor import build_if_comparisor_template
+from VeraGridEngine.Templates.Rms.excitation_limiters.psse_oel import build_oel_template
 from VeraGridEngine.Templates.Rms.power_system_stabilizers.disabled_pss import build_disabled_pss_template
 from VeraGridEngine.Templates.Rms.protection_relays.bus_frequency import build_bus_frequency_template
 from VeraGridEngine.Templates.Rms.protection_relays.step_detector import build_step_detector_template
@@ -148,9 +148,9 @@ def get_model_builders() -> dict[InternationalStandardModel, object]:
         (InternationalStandardModel.OpenIPSL_PSAT_MIXED_LOAD, build_catalogue_psat_mixed_template),
         (InternationalStandardModel.OpenIPSL_PSAT_PQ_LIMITED_LOAD, build_catalogue_psat_pq_limited_template),
         (InternationalStandardModel.OpenIPSL_PSAT_VOLTAGE_DEPENDENT_LOAD, build_catalogue_psat_voltage_dependent_template),
-        (InternationalStandardModel.OpenIPSL_PSSE_LOAD, build_catalogue_psse_load_template),
-        (InternationalStandardModel.OpenIPSL_PSSE_LOAD_SWITCH, build_catalogue_psse_load_switch_template),
-        (InternationalStandardModel.OpenIPSL_PSSE_LOAD_VARIATION, build_catalogue_psse_load_variation_template),
+        (InternationalStandardModel.OpenIPSL_PSSE_LOAD, build_catalogue_load_template),
+        (InternationalStandardModel.OpenIPSL_PSSE_LOAD_SWITCH, build_catalogue_load_switch_template),
+        (InternationalStandardModel.OpenIPSL_PSSE_LOAD_VARIATION, build_catalogue_load_variation_template),
         (InternationalStandardModel.OpenIPSL_GOVERNORS_WEHGOV, build_wehgov_template),
         (InternationalStandardModel.OpenIPSL_GOVERNORS_WPIDHY, build_wpidhy_template),
         (InternationalStandardModel.OpenIPSL_GOVERNORS_WSIEG1, build_wsieg1_template),
@@ -201,8 +201,8 @@ def get_model_builders() -> dict[InternationalStandardModel, object]:
         (InternationalStandardModel.OpenIPSL_EXCITATION_SYSTEMS_CONSTANT_EXCITATION, build_constant_excitation_template),
         (InternationalStandardModel.OpenIPSL_EXCITATION_SYSTEMS_ESURRY, build_esurry_template),
         (InternationalStandardModel.OpenIPSL_EXCITATION_SYSTEMS_URST5T, build_urst5t_template),
-        (InternationalStandardModel.OpenIPSL_EXCITATION_LIMITERS_PSSE_IF_COMPARISOR, build_psse_if_comparisor_template),
-        (InternationalStandardModel.OpenIPSL_EXCITATION_LIMITERS_PSSE_OEL, build_psse_oel_template),
+        (InternationalStandardModel.OpenIPSL_EXCITATION_LIMITERS_PSSE_IF_COMPARISOR, build_if_comparisor_template),
+        (InternationalStandardModel.OpenIPSL_EXCITATION_LIMITERS_PSSE_OEL, build_oel_template),
         (InternationalStandardModel.OpenIPSL_POWER_SYSTEM_STABILIZERS_DISABLED_PSS, build_disabled_pss_template),
         (InternationalStandardModel.OpenIPSL_PROTECTION_RELAYS_BUS_FREQUENCY, build_bus_frequency_template),
         (InternationalStandardModel.OpenIPSL_PROTECTION_RELAYS_STEP_DETECTOR, build_step_detector_template),

@@ -35,7 +35,7 @@ class Ac9cPotentialSourceSelection(Enum):
     INDEPENDENT = 2
 
 
-def ac9c_potential_source_selection_from_psse(sw1: int) -> Ac9cPotentialSourceSelection:
+def ac9c_potential_source_selection_from_code(sw1: int) -> Ac9cPotentialSourceSelection:
     """Translate the documented PSS/E SW1 positions to the native selector.
 
     :param sw1: PSS/E ICON value, where 1 is position A and 2 is position B.

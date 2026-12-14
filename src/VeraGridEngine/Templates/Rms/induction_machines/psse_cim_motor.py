@@ -147,7 +147,7 @@ class PsseCimMotorParameters:
         self.operating_point: tuple[float, ...] | None = operating_point
 
 
-def default_psse_cim_motor_parameters(
+def default_cim_motor_parameters(
         model: PsseCimMotorModel,
 ) -> PsseCimMotorParameters:
     """Create neutral editor values for a PSS/E CIM model template.
@@ -202,7 +202,7 @@ def default_psse_cim_motor_parameters(
     return parameters
 
 
-def _validate_psse_cim_motor(
+def _validate_cim_motor(
         model: PsseCimMotorModel,
         parameters: PsseCimMotorParameters,
 ) -> tuple[bool, float]:
@@ -343,7 +343,7 @@ def _saturation_coefficients(
     return result
 
 
-def _psse_cim_motor_equilibrium_residual(
+def _cim_motor_equilibrium_residual(
         state: np.ndarray,
         parameters: PsseCimMotorParameters,
         model: PsseCimMotorModel,
@@ -456,7 +456,7 @@ def _psse_cim_motor_equilibrium_residual(
     return residual
 
 
-def solve_psse_cim_motor_operating_point(
+def solve_cim_motor_operating_point(
         model: PsseCimMotorModel,
         motor_type: PsseCimMotorType,
         parameters: PsseCimMotorParameters,
@@ -497,7 +497,7 @@ def solve_psse_cim_motor_operating_point(
     else:
         single_cage: bool
         motor_base_ratio: float
-        single_cage, motor_base_ratio = _validate_psse_cim_motor(model, parameters)
+        single_cage, motor_base_ratio = _validate_cim_motor(model, parameters)
         ll: float = parameters.xa
         lp: float = parameters.xa + parameters.x1 * parameters.xm / (parameters.x1 + parameters.xm)
         if single_cage:
@@ -551,7 +551,7 @@ def solve_psse_cim_motor_operating_point(
                 initial_torque / max(speed_guess, 1.0e-6),
             ), dtype=np.float64)
             solution: OptimizeResult = root(
-                _psse_cim_motor_equilibrium_residual,
+                _cim_motor_equilibrium_residual,
                 initial_state,
                 args=(
                     parameters, model, voltage_d, voltage_q, active_power_target,
@@ -561,7 +561,7 @@ def solve_psse_cim_motor_operating_point(
                 tol=1.0e-10,
             )
             solution_values: np.ndarray = np.asarray(solution.x, dtype=np.float64)
-            residual_values: np.ndarray = _psse_cim_motor_equilibrium_residual(
+            residual_values: np.ndarray = _cim_motor_equilibrium_residual(
                 solution_values,
                 parameters,
                 model,
@@ -620,7 +620,7 @@ def solve_psse_cim_motor_operating_point(
     return result
 
 
-def build_psse_cim_motor_template(
+def build_cim_motor_template(
         vf: VarFactory,
         model: PsseCimMotorModel,
         motor_type: PsseCimMotorType,
@@ -650,7 +650,7 @@ def build_psse_cim_motor_template(
         pass
     single_cage: bool
     motor_to_system_base: float
-    single_cage, motor_to_system_base = _validate_psse_cim_motor(
+    single_cage, motor_to_system_base = _validate_cim_motor(
         model=model,
         parameters=parameters,
     )
@@ -947,10 +947,10 @@ def build_cim5_template(
     """
     selected_parameters: PsseCimMotorParameters
     if parameters is None:
-        selected_parameters = default_psse_cim_motor_parameters(PsseCimMotorModel.CIM5)
+        selected_parameters = default_cim_motor_parameters(PsseCimMotorModel.CIM5)
     else:
         selected_parameters = parameters
-    template: RmsModelTemplate = build_psse_cim_motor_template(
+    template: RmsModelTemplate = build_cim_motor_template(
         vf=vf,
         model=PsseCimMotorModel.CIM5,
         motor_type=motor_type,
@@ -976,10 +976,10 @@ def build_cim6_template(
     """
     selected_parameters: PsseCimMotorParameters
     if parameters is None:
-        selected_parameters = default_psse_cim_motor_parameters(PsseCimMotorModel.CIM6)
+        selected_parameters = default_cim_motor_parameters(PsseCimMotorModel.CIM6)
     else:
         selected_parameters = parameters
-    template: RmsModelTemplate = build_psse_cim_motor_template(
+    template: RmsModelTemplate = build_cim_motor_template(
         vf=vf,
         model=PsseCimMotorModel.CIM6,
         motor_type=motor_type,
@@ -989,7 +989,7 @@ def build_cim6_template(
     return template
 
 
-def build_cimw_psse_template(
+def build_cimw_motor_template(
         vf: VarFactory,
         name: str | None = None,
         parameters: PsseCimMotorParameters | None = None,
@@ -1005,10 +1005,10 @@ def build_cimw_psse_template(
     """
     selected_parameters: PsseCimMotorParameters
     if parameters is None:
-        selected_parameters = default_psse_cim_motor_parameters(PsseCimMotorModel.CIMW)
+        selected_parameters = default_cim_motor_parameters(PsseCimMotorModel.CIMW)
     else:
         selected_parameters = parameters
-    template: RmsModelTemplate = build_psse_cim_motor_template(
+    template: RmsModelTemplate = build_cim_motor_template(
         vf=vf,
         model=PsseCimMotorModel.CIMW,
         motor_type=motor_type,

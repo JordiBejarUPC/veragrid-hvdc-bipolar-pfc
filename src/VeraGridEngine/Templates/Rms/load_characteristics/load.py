@@ -25,7 +25,7 @@ class PsseLoadCharacteristic(Enum):
     CHARACTERISTIC_2 = 2
 
 
-def parse_psse_load_characteristic(characteristic: PsseLoadCharacteristic | int) -> PsseLoadCharacteristic:
+def parse_load_characteristic(characteristic: PsseLoadCharacteristic | int) -> PsseLoadCharacteristic:
     """Normalize an integer or enum characteristic selector.
 
     :param characteristic: Characteristic enum or integer code (1 or 2).
@@ -42,7 +42,7 @@ def parse_psse_load_characteristic(characteristic: PsseLoadCharacteristic | int)
         raise ValueError("PSS/E load characteristic must be 1 or 2")
 
 
-def validate_psse_base_load_params(
+def validate_base_load_params(
     S_b: float,
     P_0: float,
     Q_0: float,
@@ -88,7 +88,7 @@ def validate_psse_base_load_params(
         return resolved_sp
 
 
-def build_psse_characteristic_exprs(
+def build_characteristic_exprs(
     voltage_magnitude: Var,
     pqbrak_var: Var,
     characteristic: PsseLoadCharacteristic,
@@ -136,7 +136,7 @@ def build_psse_characteristic_exprs(
         return kp_expr_2, ki_expr_2
 
 
-def build_psse_base_load_block(
+def build_base_load_block(
     vf: VarFactory,
     instance_name: str,
     S_b: float,
@@ -187,7 +187,7 @@ def build_psse_base_load_block(
     :return: Tuple containing the partially populated block, port/internal vars,
         parameter vars, and initial per-unit active/reactive power ``(p0, q0)``.
     """
-    resolved_sp: complex = validate_psse_base_load_params(
+    resolved_sp: complex = validate_base_load_params(
         S_b=S_b,
         P_0=P_0,
         Q_0=Q_0,
@@ -200,7 +200,7 @@ def build_psse_base_load_block(
         b=b,
         PQBRAK=PQBRAK,
     )
-    selected_char: PsseLoadCharacteristic = parse_psse_load_characteristic(characteristic)
+    selected_char: PsseLoadCharacteristic = parse_load_characteristic(characteristic)
 
     # Convert complex load components to system-base per-unit parameters.
     s_p_re_pu: float = (1.0 - a.real - b.real) * resolved_sp.real / S_b
@@ -239,7 +239,7 @@ def build_psse_base_load_block(
     event_dict[s_y_im_var] = vf.add_const(s_y_im_pu)
     event_dict[pqbrak_var] = vf.add_const(PQBRAK)
 
-    kp_expr, ki_expr = build_psse_characteristic_exprs(
+    kp_expr, ki_expr = build_characteristic_exprs(
         voltage_magnitude=voltage_magnitude,
         pqbrak_var=pqbrak_var,
         characteristic=selected_char,
@@ -344,7 +344,7 @@ def build_load_template(
         s_y_im_var,
         _p0_pu,
         _q0_pu,
-    ) = build_psse_base_load_block(
+    ) = build_base_load_block(
         vf=vf,
         instance_name=instance_name,
         S_b=S_b,

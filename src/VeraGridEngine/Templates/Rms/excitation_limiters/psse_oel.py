@@ -16,7 +16,7 @@ from VeraGridEngine.Templates.Rms.excitation_limiters.psse_if_comparisor import 
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 
 
-def build_psse_oel_template(
+def build_oel_template(
     vf: VarFactory,
     name: str | None = None,
     ifd1: float = 1.1,

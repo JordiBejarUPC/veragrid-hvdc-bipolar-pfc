@@ -11,7 +11,7 @@ import pytest
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.transformers.openipsl_psse_two_winding_transformer import (
-    build_psse_two_winding_transformer_template,
+    build_two_winding_transformer_pi_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -34,7 +34,7 @@ def _parameter_bindings(block: Block) -> dict[int, float]:
 def test_default_build_and_ideal_equilibrium() -> None:
     """Default parameters build the zero-impedance transformer at equilibrium."""
     vf: VarFactory = VarFactory()
-    template: RmsModelTemplate = build_psse_two_winding_transformer_template(vf)
+    template: RmsModelTemplate = build_two_winding_transformer_pi_template(vf)
     assert template.tpe == DeviceType.Transformer2WDevice
 
     block: Block = template.block
@@ -95,7 +95,7 @@ def test_matches_openipsl_complex_equations(
     b_mag: float = -0.015
 
     vf: VarFactory = VarFactory()
-    block: Block = build_psse_two_winding_transformer_template(
+    block: Block = build_two_winding_transformer_pi_template(
         vf=vf,
         S_b=s_b,
         CZ=cz,

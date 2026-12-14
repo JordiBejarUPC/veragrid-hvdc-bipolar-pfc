@@ -43,7 +43,7 @@ def _initialize_from_solved_load(template: RmsModelTemplate) -> RmsModelTemplate
     return template
 
 
-def build_catalogue_psse_load_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
+def build_catalogue_load_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
     """Build a ZIP load initialized at its assigned power-flow operating point.
 
     :param vf: Shared variable factory.
@@ -53,7 +53,7 @@ def build_catalogue_psse_load_template(vf: VarFactory, name: str | None = None) 
     return _initialize_from_solved_load(build_load_template(vf, name=name))
 
 
-def build_catalogue_psse_load_switch_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
+def build_catalogue_load_switch_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
     """Build a switched ZIP load initialized at its solved operating point.
 
     :param vf: Shared variable factory.
@@ -63,7 +63,7 @@ def build_catalogue_psse_load_switch_template(vf: VarFactory, name: str | None =
     return _initialize_from_solved_load(build_load_switch_template(vf, name=name))
 
 
-def build_catalogue_psse_load_variation_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
+def build_catalogue_load_variation_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
     """Build a varying ZIP load initialized at its solved operating point.
 
     :param vf: Shared variable factory.

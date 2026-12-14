@@ -9,14 +9,14 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.excitation_limiters.psse_oel import build_psse_oel_template
+from VeraGridEngine.Templates.Rms.excitation_limiters.psse_oel import build_oel_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from tests.RMS.test_native_turbine_governors import evaluate_controller, initialized_values
 
 
 def test_psse_oel_equilibrium() -> None:
     """The OEL template initializes at equilibrium with zero residuals and derivatives."""
-    block: Block = build_psse_oel_template(VarFactory()).block
+    block: Block = build_oel_template(VarFactory()).block
     values: dict[int, float] = initialized_values(block)
     assert len(block.state_vars) == 4
     assert len(block.diff_vars) == 4
@@ -37,7 +37,7 @@ def test_psse_oel_equilibrium() -> None:
 )
 def test_psse_oel_branch_derivatives(ifd_val: float, expected_derivs: tuple[float, float, float, float]) -> None:
     """Each comparator branch drives its corresponding limited integrator with gain KMX."""
-    block: Block = build_psse_oel_template(VarFactory(), kmx=2.0).block
+    block: Block = build_oel_template(VarFactory(), kmx=2.0).block
     values: dict[int, float] = initialized_values(block)
     states: np.ndarray = np.asarray([values[var.uid] for var in block.state_vars])
     derivs: np.ndarray
@@ -49,7 +49,7 @@ def test_psse_oel_branch_derivatives(ifd_val: float, expected_derivs: tuple[floa
 
 def test_psse_oel_anti_windup_bounds() -> None:
     """Limited integrators block outward motion at Vmin/Vmax and allow inward recovery."""
-    block: Block = build_psse_oel_template(VarFactory(), kmx=1.0, vmin=-0.05, vmax=0.0).block
+    block: Block = build_oel_template(VarFactory(), kmx=1.0, vmin=-0.05, vmax=0.0).block
     values: dict[int, float] = initialized_values(block)
 
     # At Vmin = -0.05, negative drive on integrator 1 is blocked while positive drive on integrator 0 recovers.

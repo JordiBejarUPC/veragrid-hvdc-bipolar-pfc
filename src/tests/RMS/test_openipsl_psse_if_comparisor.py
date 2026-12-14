@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.excitation_limiters.psse_if_comparisor import build_psse_if_comparisor_template
+from VeraGridEngine.Templates.Rms.excitation_limiters.psse_if_comparisor import build_if_comparisor_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Var
 from tests.RMS.test_native_turbine_governors import initialized_values
@@ -39,7 +39,7 @@ def _eval_comparisor(block: Block, values: dict[int, float], p_val: float) -> tu
 
 def test_psse_if_comparisor_equilibrium() -> None:
     """The comparator builds cleanly with zero equilibrium residuals."""
-    block: Block = build_psse_if_comparisor_template(VarFactory()).block
+    block: Block = build_if_comparisor_template(VarFactory()).block
     values: dict[int, float] = initialized_values(block)
     assert len(block.state_vars) == 0
     assert len(block.algebraic_vars) == len(block.algebraic_eqs)
@@ -64,7 +64,7 @@ def test_psse_if_comparisor_equilibrium() -> None:
 )
 def test_psse_if_comparisor_branches(p_val: float, expected: tuple[float, float, float, float]) -> None:
     """All four comparison branches and exact boundary inequalities match Modelica."""
-    block: Block = build_psse_if_comparisor_template(VarFactory()).block
+    block: Block = build_if_comparisor_template(VarFactory()).block
     values: dict[int, float] = initialized_values(block)
     result: tuple[float, float, float, float] = _eval_comparisor(block, values, p_val)
     np.testing.assert_allclose(result, expected, atol=1e-12)
@@ -72,7 +72,7 @@ def test_psse_if_comparisor_branches(p_val: float, expected: tuple[float, float,
 
 def test_psse_if_comparisor_custom_limits() -> None:
     """Custom current thresholds shift HL, ML, and LL accordingly."""
-    block: Block = build_psse_if_comparisor_template(
+    block: Block = build_if_comparisor_template(
         VarFactory(),
         high_current_limit=2.0,
         medium_current_limit=1.5,

@@ -306,7 +306,7 @@ from VeraGridEngine.Templates.Rms.induction_machines.psse_cim_motor import (
     PsseCimMotorModel,
     PsseCimMotorParameters,
     PsseCimMotorType,
-    build_psse_cim_motor_template,
+    build_cim_motor_template,
     calculate_cimw_c0,
 )
 from VeraGridEngine.Templates.Rms.synchronous_machines.gensal import build_gensal_template

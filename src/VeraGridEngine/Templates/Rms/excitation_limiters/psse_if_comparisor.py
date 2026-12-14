@@ -66,7 +66,7 @@ def add_if_comparisor_stage(
     return (n1, n2, n3, n4)
 
 
-def build_psse_if_comparisor_template(
+def build_if_comparisor_template(
     vf: VarFactory,
     name: str | None = None,
     high_current_limit: float = 1.5,

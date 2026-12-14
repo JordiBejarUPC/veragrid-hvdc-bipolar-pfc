@@ -97,9 +97,9 @@ from VeraGridEngine.Templates.Rms.induction_machines.psse_cim_motor import (
     PsseCimMotorModel,
     PsseCimMotorParameters,
     PsseCimMotorType,
-    build_psse_cim_motor_template,
+    build_cim_motor_template,
     calculate_cimw_c0,
-    solve_psse_cim_motor_operating_point,
+    solve_cim_motor_operating_point,
 )
 from VeraGridEngine.Templates.Rms.induction_machines.cimtr1 import (
     Cimtr1Parameters, build_cimtr1_template,
@@ -265,13 +265,13 @@ from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_potential_source impor
     Ac9cPotentialSourceSettings,
 )
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_stage import (
-    ac9c_power_stage_type_from_psse,
+    ac9c_power_stage_type_from_code,
 )
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_bridge import (
     Ac9cRectifierBridgeSettings,
 )
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_sources import (
-    ac9c_potential_source_selection_from_psse,
+    ac9c_potential_source_selection_from_code,
 )
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_supply import (
     Ac9cRectifierSupplySettings,
@@ -870,7 +870,7 @@ def convert_psse_cim_load_record(
                                 exponent=named_parameter(record, 'E') if model != PsseCimMotorModel.CIM5 else 1.0,
                                 c0=named_parameter(record, 'C0') if model == PsseCimMotorModel.CIM6 else None,
                             )
-                            operating_point = solve_psse_cim_motor_operating_point(
+                            operating_point = solve_cim_motor_operating_point(
                                 model=model,
                                 motor_type=motor_type,
                                 parameters=parameters,
@@ -896,7 +896,7 @@ def convert_psse_cim_load_record(
                                     )
                                 else:
                                     pass
-                                template: RmsModelTemplate = build_psse_cim_motor_template(
+                                template: RmsModelTemplate = build_cim_motor_template(
                                     vf=context.grid.var_factory,
                                     model=model,
                                     motor_type=motor_type,
@@ -2372,8 +2372,8 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 vbmax=named_parameter(record, 'VB2MAX'),
                 source0=0.001,
             ),
-            source_selection=ac9c_potential_source_selection_from_psse(record.icons[3]),
-            stage_type=ac9c_power_stage_type_from_psse(named_parameter(record, 'SCT')),
+            source_selection=ac9c_potential_source_selection_from_code(record.icons[3]),
+            stage_type=ac9c_power_stage_type_from_code(named_parameter(record, 'SCT')),
             oel_location=Ac9cLimiterLocation(record.icons[0]),
             uel_location=Ac9cLimiterLocation(record.icons[1]),
             vlim1=named_parameter(record, 'VLIM1'),
