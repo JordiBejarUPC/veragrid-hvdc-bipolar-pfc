@@ -923,8 +923,17 @@ class BinOp(Expr):
         if self.op == "/":
             return (du * v - u * dv) / (v ** Const(2))
         if self.op == "**":
-            du = du.simplify()
-            dv = dv.simplify()
+            # Share one simplification cache between du and dv and skip already
+            # constant derivatives to avoid redundant DAG traversals.
+            simp_cache: Dict[int, Expr] = dict()
+            if not isinstance(du, Const):
+                du = _simplify_expression(du, simp_cache)
+            else:
+                pass
+            if not isinstance(dv, Const):
+                dv = _simplify_expression(dv, simp_cache)
+            else:
+                pass
             if isinstance(v, Const) and v.value is not None:
                 # numeric exponent
                 return Const(v.value) * (u ** Const(v.value - 1)) * du
@@ -1022,12 +1031,25 @@ class BinOp(Expr):
 
                 if isinstance(den_expr, Const) and den_expr.value == 1:
                     return num_expr
-                return BinOp(num_expr, '/', den_expr)
+                else:
+                    pass
+                # Preserve existing nodes when no factor cancelled and children
+                # are unchanged so simplify() does not allocate redundant UIDs.
+                if len(new_num) == len(num_factors):
+                    if l is self.left and r is self.right:
+                        return self
+                    else:
+                        return BinOp(l, "/", r)
+                else:
+                    return BinOp(num_expr, '/', den_expr)
 
-        return BinOp(l, self.op, r)
+        if l is self.left and r is self.right:
+            return self
+        else:
+            return BinOp(l, self.op, r)
 
     def contains_var(self, var: Var) -> bool:
-        return self.left.contains_var(var) or self.right.contains_var(var)
+        return _contains_var(self, var)
 
     def __str__(self) -> str:
         return f"({self.left}) {self.op} ({self.right})"
@@ -1118,10 +1140,16 @@ class UnOp(Expr):
         opr: Expr = _simplify_expression(self.operand, cache)
         if isinstance(opr, Const):
             return Const(-opr.value)
-        return UnOp(self.op, opr)
+        else:
+            pass
+        # Reuse self when the operand did not change to avoid allocating a new node.
+        if opr is self.operand:
+            return self
+        else:
+            return UnOp(self.op, opr)
 
     def contains_var(self, var: Var) -> bool:
-        return self.operand.contains_var(var)
+        return _contains_var(self, var)
 
     def __str__(self) -> str:
         return f"{self.op}({self.operand})"
@@ -1274,7 +1302,8 @@ def _differentiate_unary_function(op: str, u: Expr, du: Expr) -> Expr:
         return cosh_diff(u, du)
     elif op == "tanh":
         return tanh_diff(u, du)
-    elif op in {"floor", "ceil", "round"}:
+    elif op in {"floor", "ceil", "round", "rand"}:
+        # Stepwise and stochastic functions have zero symbolic derivative.
         return Const(0.0)
     elif op == "abs":
         return abs_diff(u, du)
@@ -1348,8 +1377,13 @@ def binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
             numerator = f"(({arg2}) * ({derivative1}))"
         else:
             numerator = f"(({arg2}) * ({derivative1}) - ({arg1}) * ({derivative2}))"
-        # Preserve the true singularity at the origin rather than adding an epsilon.
-        derivative = f"({numerator} / (({arg1}) ** 2 + ({arg2}) ** 2))"
+        # Match Func2._diff1(): keep the exact analytical derivative for nonzero
+        # (arg1, arg2), and replace an exact zero denominator with 1.0 (not an
+        # epsilon) so (0, 0) yields 0.0 instead of 0/0 = NaN.
+        denom_raw: str = f"(({arg1}) ** 2 + ({arg2}) ** 2)"
+        denom_nonzero: str = f"(_heaviside({denom_raw}) + _heaviside(-({denom_raw})))"
+        effective_denom: str = f"({denom_nonzero} * {denom_raw} + (1.0 - {denom_nonzero}) * 1.0)"
+        derivative = f"({numerator} / {effective_denom})"
     else:
         first_gate: str
         second_gate: str
@@ -1467,8 +1501,34 @@ class Func(Expr):
         else:
             return _differentiate_unary_function(self.op, u, du)
 
+    def simplify(self, memory: Dict[int, Expr] | None = None) -> "Expr":
+        """
+        Simplify the unary function argument and fold constant operands.
+
+        :param memory: Optional memoization table keyed by node identity.
+        :return: Folded constant or simplified unary function node.
+        """
+        cache: Dict[int, Expr] = dict() if memory is None else memory
+        # Simplify the child first so constant subexpressions can fold upward.
+        arg_s: Expr = _simplify_expression(self.arg, cache)
+
+        if isinstance(arg_s, Const) and arg_s.value is not None and self.op != "rand":
+            # Fold deterministic constant arguments, keeping domain errors symbolic.
+            try:
+                return Const(_evaluate_unary_function(self.op, arg_s.value))
+            except (ValueError, ZeroDivisionError):
+                pass
+        else:
+            pass
+
+        # Reuse self when the argument did not change to avoid allocating a new node.
+        if arg_s is self.arg:
+            return self
+        else:
+            return Func(arg_s, self.op)
+
     def contains_var(self, var: Var) -> bool:
-        return self.arg.contains_var(var)
+        return _contains_var(self, var)
 
     def __str__(self) -> str:
         return f"{self.op}({self.arg})"
@@ -1488,7 +1548,13 @@ def _symbolic_abs(x: Expr) -> Expr:
 
 
 def abs_diff(u: Expr, du: Expr) -> Expr:
-    return heaviside(u) * du
+    """Differentiate absolute value with zero slope at the origin.
+
+    :param u: Absolute-value argument.
+    :param du: Derivative of the argument.
+    :return: Signed analytic derivative.
+    """
+    return (heaviside(u) - heaviside(-u)) * du
 
 
 def real(x: Expr) -> Expr:
@@ -1941,14 +2007,22 @@ class Func2(Expr):
                 pass  # domain error – keep symbolic
 
         # min(x, x) → x ; max(x, x) → x
-        if (a_s == b_s) and self.name in ("min", "max"):
+        # Compare UIDs rather than `a_s == b_s` because Expr.__eq__ returns a
+        # truthy Comparison node instead of a bool, which would collapse every
+        # min/max expression to its first operand.
+        if (a_s.uid == b_s.uid) and self.name in ("min", "max"):
             return a_s
+        else:
+            pass
 
-        # return simplified symbolic form
-        return Func2(self.name, a_s, b_s)
+        # Reuse self when neither argument changed to avoid allocating a new node.
+        if a_s is self.arg1 and b_s is self.arg2:
+            return self
+        else:
+            return Func2(self.name, a_s, b_s)
 
     def contains_var(self, var: Var) -> bool:
-        return self.arg1.contains_var(var) or self.arg2.contains_var(var)
+        return _contains_var(self, var)
 
     def __str__(self) -> str:
         return f"{self.name}({self.arg1}, {self.arg2})"
@@ -2322,6 +2396,45 @@ def eval_uid(expr: Expr, uid_bindings: Dict[int, NUMBER]) -> NUMBER:  # noqa: D4
     return expr.eval_uid(uid_bindings)
 
 
+def _contains_var(expr: Expr, var: Var) -> bool:
+    """Check whether ``var`` appears in an expression DAG, visiting each node once.
+
+    :param expr: Root of the expression graph.
+    :param var: Target variable to search for by UID.
+    :return: ``True`` if ``var`` is reachable in ``expr``, else ``False``.
+    """
+    visited: Set[int] = set()
+    pending: List[Expr] = list((expr,))
+    target_uid: int = var.uid
+
+    while pending:
+        current: Expr = pending.pop()
+        current_id: int = id(current)
+        if current_id not in visited:
+            visited.add(current_id)
+            if isinstance(current, Var):
+                if current.uid == target_uid:
+                    return True
+                else:
+                    pass
+            elif isinstance(current, UnOp):
+                pending.append(current.operand)
+            elif isinstance(current, BinOp):
+                pending.append(current.left)
+                pending.append(current.right)
+            elif isinstance(current, Func):
+                pending.append(current.arg)
+            elif isinstance(current, Func2):
+                pending.append(current.arg1)
+                pending.append(current.arg2)
+            else:
+                pass
+        else:
+            pass
+
+    return False
+
+
 def _collect_vars(expr: Expr, out: Set[Var]) -> None:
     """Collect variables by visiting each expression object once.
 
@@ -2440,11 +2553,15 @@ def expression2numba(expr: Expr,
             # compound expression. Preserve that value as one operand instead
             # of letting its textual operators escape the symbolic grouping.
             if parent_prec > 0:
-                bound_expression: ast.expr = ast.parse(s, mode="eval").body
-                if isinstance(bound_expression, (ast.Name, ast.Subscript, ast.Attribute, ast.Call, ast.Constant)):
+                # Fast-path plain identifiers to avoid invoking ast.parse() on every Var.
+                if s.isidentifier():
                     pass
                 else:
-                    my_prec = 0
+                    bound_expression: ast.expr = ast.parse(s, mode="eval").body
+                    if isinstance(bound_expression, (ast.Name, ast.Subscript, ast.Attribute, ast.Call, ast.Constant)):
+                        pass
+                    else:
+                        my_prec = 0
             else:
                 pass
         elif expr.name in {"time", "glob_time"}:
@@ -2801,6 +2918,9 @@ def _call_symbolic_parser_function(function_name: str, arg_expr: Expr) -> Expr:
         return ceil(arg_expr)
     elif function_name == "round":
         return round(arg_expr)
+    elif function_name == "frac":
+        # Register frac in the parser to match the public symbolic helper.
+        return frac(arg_expr)
     else:
         raise ValueError(f"Unknown function '{function_name}'")
 
@@ -2835,6 +2955,7 @@ def _get_symbolic_parser_unary_function_names_internal() -> List[str]:
         "floor",
         "ceil",
         "round",
+        "frac",
     ))
 
 
