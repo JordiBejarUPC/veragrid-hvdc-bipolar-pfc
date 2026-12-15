@@ -82,7 +82,7 @@ def main() -> None:
             repetition_index: int
             for repetition_index in range(repetitions):
                 print(
-                    f"\nANDES {selected_system} {selected_scenario}: "
+                    f"ANDES {selected_system} {selected_scenario}: "
                     f"repetition {repetition_index + 1}/{repetitions}"
                 )
                 if selected_scenario == "base":

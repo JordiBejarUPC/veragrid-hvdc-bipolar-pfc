@@ -59,7 +59,7 @@ def main() -> None:
     base_timing_samples: np.ndarray = np.empty((repetitions, phase_count), dtype=float)
     repetition_index: int
     for repetition_index in range(repetitions):
-        print(f"\nIEEE39 base: repetition {repetition_index + 1}/{repetitions}")
+        print(f"IEEE39 base: repetition {repetition_index + 1}/{repetitions}")
         workflow_start: float = time.perf_counter()
         build_start: float = time.perf_counter()
         grid: gce.MultiCircuit = load_benchmark_grid("IEEE39")
@@ -82,7 +82,7 @@ def main() -> None:
     # 3. Repeat the event scenario with a fresh grid and solver every time.
     event_timing_samples: np.ndarray = np.empty((repetitions, phase_count), dtype=float)
     for repetition_index in range(repetitions):
-        print(f"\nIEEE39 event: repetition {repetition_index + 1}/{repetitions}")
+        print(f"IEEE39 event: repetition {repetition_index + 1}/{repetitions}")
         workflow_start = time.perf_counter()
         build_start = time.perf_counter()
         grid = load_benchmark_grid("IEEE39")

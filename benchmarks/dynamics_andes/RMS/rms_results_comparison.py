@@ -92,8 +92,12 @@ def load_timing_standard_deviations(input_path: Path) -> dict[str, float]:
     :param input_path: ``timing_statistics.csv`` generated beside timings.csv.
     :return: Phase-to-standard-deviation mapping.
     """
-    frame: pd.DataFrame = pd.read_csv(input_path)
     standard_deviations: dict[str, float] = dict()
+    if not input_path.is_file():
+        return standard_deviations
+    else:
+        pass
+    frame: pd.DataFrame = pd.read_csv(input_path)
     row_index: int
     for row_index in range(frame.shape[0]):
         phase_name: str = str(frame.iloc[row_index]["phase"])
@@ -978,8 +982,18 @@ def compare_rms_case(
         andes_values=andes_values,
         veragrid_values=veragrid_values,
     )
-    andes_timings: dict[str, str] = load_key_value_table(andes_directory / "timings.csv")
-    veragrid_timings: dict[str, str] = load_key_value_table(veragrid_directory / "timings.csv")
+    andes_timing_path: Path = andes_directory / "timings.csv"
+    if andes_timing_path.is_file():
+        andes_timings: dict[str, str] = load_key_value_table(andes_timing_path)
+    else:
+        print(f"ANDES timings unavailable: {andes_timing_path}; regenerate the ANDES RMS baseline to measure them.")
+        andes_timings = dict()
+    veragrid_timing_path: Path = veragrid_directory / "timings.csv"
+    if veragrid_timing_path.is_file():
+        veragrid_timings: dict[str, str] = load_key_value_table(veragrid_timing_path)
+    else:
+        print(f"VeraGrid timings unavailable: {veragrid_timing_path}; rerun the VeraGrid RMS benchmark to measure them.")
+        veragrid_timings = dict()
     andes_standard_deviations: dict[str, float] = load_timing_standard_deviations(
         andes_directory / "timing_statistics.csv"
     )
@@ -1077,7 +1091,7 @@ def compare_rms_case(
         angle_offset_rad=angle_offset_rad,
     )
     (output_directory / "comparison_report.txt").write_text(report_text, encoding="utf-8")
-    print(report_text)
+    print(report_text, end="")
     if scenario_name == "event":
         event_time: float | None = float(andes_metadata["event_time_s"])
     else:

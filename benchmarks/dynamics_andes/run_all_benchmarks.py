@@ -63,7 +63,11 @@ def _run_andes_case_generator(suite: str, case_name: str, force: bool) -> dict[s
     if suite == "rms":
         base_meta: Path = BENCHMARKS_ROOT / "RMS" / case_name / "results" / "ANDES" / "base" / "metadata.csv"
         event_meta: Path = BENCHMARKS_ROOT / "RMS" / case_name / "results" / "ANDES" / "event" / "metadata.csv"
-        already_present: bool = base_meta.exists() and event_meta.exists()
+        already_present: bool = all(
+            (metadata_path.parent / filename).is_file()
+            for metadata_path in (base_meta, event_meta)
+            for filename in ("metadata.csv", "state_trajectory.csv", "timings.csv", "timing_statistics.csv")
+        )
         module_name: str = "benchmarks.dynamics_andes.RMS.generate_andes_rms_results"
     else:
         ssa_dir: Path = BENCHMARKS_ROOT / "small_signal" / case_name / "results" / "ANDES"
