@@ -49,12 +49,8 @@ if __name__ == "__main__":
         )
 
         # Keep the runtime data files explicit because the custom wheel builder does not read MANIFEST.in.
-        veragrid_extra_files.append(os.path.join("data", "cables.csv"))
         veragrid_extra_files.append(os.path.join("data", "VeraGrid.ico"))
         veragrid_extra_files.append(os.path.join("data", "VeraGrid.svg"))
-        veragrid_extra_files.append(os.path.join("data", "sequence_lines.csv"))
-        veragrid_extra_files.append(os.path.join("data", "transformers.csv"))
-        veragrid_extra_files.append(os.path.join("data", "wires.csv"))
 
         # Add the translation assets explicitly so the handmade wheel includes them.
         veragrid_extra_files.extend(veragrid_translation_files)

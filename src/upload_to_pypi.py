@@ -156,12 +156,8 @@ if __name__ == "__main__":
         )
 
         # Keep the publishing path aligned with the wheel builder so both artifacts ship the same assets.
-        veragrid_extra_files.append(os.path.join("data", "cables.csv"))
         veragrid_extra_files.append(os.path.join("data", "VeraGrid.ico"))
         veragrid_extra_files.append(os.path.join("data", "VeraGrid.svg"))
-        veragrid_extra_files.append(os.path.join("data", "sequence_lines.csv"))
-        veragrid_extra_files.append(os.path.join("data", "transformers.csv"))
-        veragrid_extra_files.append(os.path.join("data", "wires.csv"))
 
         # Add the translation assets explicitly because the custom source packager uses a file allowlist.
         veragrid_extra_files.extend(veragrid_translation_files)
