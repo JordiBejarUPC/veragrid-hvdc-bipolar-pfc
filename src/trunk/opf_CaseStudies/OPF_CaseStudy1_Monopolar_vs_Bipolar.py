@@ -55,6 +55,8 @@ P_load = 1500 #MW, load at the receiving AC grid
 Cost_g1 = 10 #EUR/MWh, cheap generation at the sending AC grid
 Cost_g8 = 50 #EUR/MWh, expensive generation at the receiving AC grid
 vsc_rate = 1000 #MVA per pole
+I_dc_max = 2 #kA, current limit of each DC conductor
+dc_rate = I_dc_max * Ub #MW, rate of each DC line (the bipolar formulation limits the current to rate / Sb p.u.)
 tol = 1e-5 #p.u. and MW (IPS tolerance 1e-8 p.u. = 1e-6 MW)
 
 #Interior point settings used by ac_opf_worker for islands with VSCs
@@ -101,9 +103,9 @@ grid_bip.add_generator(bus8, gce.Generator(name='g8', vset=1.0, Cost=Cost_g8))
 grid_bip.add_load(bus8, gce.Load(name='load8', P=P_load, Q=0.0))
 
 #DC_lines
-grid_bip.add_dc_line(gce.DcLine(name="dc_line_23", bus_from=bus2, bus_to=bus3, r=r))
-grid_bip.add_dc_line(gce.DcLine(name="dc_line_45", bus_from=bus4, bus_to=bus5, r=r))
-grid_bip.add_dc_line(gce.DcLine(name="dc_line_0", bus_from=bus6, bus_to=bus7, r=r))
+grid_bip.add_dc_line(gce.DcLine(name="dc_line_23", bus_from=bus2, bus_to=bus3, r=r, rate=dc_rate))
+grid_bip.add_dc_line(gce.DcLine(name="dc_line_45", bus_from=bus4, bus_to=bus5, r=r, rate=dc_rate))
+grid_bip.add_dc_line(gce.DcLine(name="dc_line_0", bus_from=bus6, bus_to=bus7, r=r, rate=dc_rate))
 
 #VSC (the control modes are only used by the power flow that initialises the bipolar OPF: one Vm_dc reference per
 #pole gives the DC polarity. The OPF ignores them: all converters are free)
@@ -151,7 +153,7 @@ grid_mono.add_generator(m_bus8, gce.Generator(name='g8', vset=1.0, Cost=Cost_g8)
 grid_mono.add_load(m_bus8, gce.Load(name='load8', P=P_load, Q=0.0))
 
 #DC_lines (both poles in parallel)
-grid_mono.add_dc_line(gce.DcLine(name="dc_line_23", bus_from=m_bus2, bus_to=m_bus3, r=r/2))
+grid_mono.add_dc_line(gce.DcLine(name="dc_line_23", bus_from=m_bus2, bus_to=m_bus3, r=r/2, rate=2*dc_rate))
 
 #VSC (both poles in one converter)
 grid_mono.add_vsc(gce.VSC(name="VSC_1", bus_to=m_bus1, bus_from=m_bus2, rate=2*vsc_rate,
@@ -164,7 +166,7 @@ grid_mono.add_vsc(gce.VSC(name="VSC_3", bus_from=m_bus3, bus_to=m_bus8, rate=2*v
 # OPF options
 # ----------------------------------------------------------------------------------------------------------------------
 opf_options = gce.OptimalPowerFlowOptions(solver=gce.SolverType.NONLINEAR_OPF,
-                                          ips_tolerance=1e-8,
+                                          ips_tolerance=1e-6,
                                           ips_iterations=300,
                                           ips_trust_radius=1.0,
                                           ips_init_with_pf=False,
@@ -180,7 +182,6 @@ res_mono_original = gce.nonlinear_opf(grid_mono, opf_options=opf_options)
 # ----------------------------------------------------------------------------------------------------------------------
 # 2. Monopolar grid, bipolar formulation
 # ----------------------------------------------------------------------------------------------------------------------
-# Built directly: nonlinear_opf only uses the bipolar formulation when there are bipolar VSCs
 nc_mono = compile_numerical_circuit_at(grid_mono, t_idx=None)
 island_mono = nc_mono.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
 problem_mono_bipolar = NonlinearBipolarOPFProblem(nc=island_mono,
@@ -236,7 +237,7 @@ res_pf_bip = gce.power_flow(grid_bip, options=options_pf)
 print("Bipolar grid, initialisation power flow converged:", res_pf_bip.converged, "error:", res_pf_bip.error)
 
 opf_options_bip = gce.OptimalPowerFlowOptions(solver=gce.SolverType.NONLINEAR_OPF,
-                                              ips_tolerance=1e-8,
+                                              ips_tolerance=1e-6,
                                               ips_iterations=300,
                                               ips_trust_radius=1.0,
                                               ips_init_with_pf=True,
@@ -262,7 +263,7 @@ if res_bip_bipolar is not None:
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Comparison 1 vs 2: monopolar grid, both formulations must give the same solution
+# Comparison: monopolar grid, both formulations must give the same solution
 # ----------------------------------------------------------------------------------------------------------------------
 br_mono = list(island_mono.passive_branch_data.names)
 gen_mono = list(island_mono.generator_data.names)
@@ -297,7 +298,7 @@ print("EQUIVALENT" if df_mono["abs_diff"].max() < tol else "NOT EQUIVALENT", "- 
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Comparison 1 vs 4: bipolar grid (bipolar formulation) vs monopolar equivalent (original formulation)
+# Comparison: bipolar grid (bipolar formulation) vs monopolar equivalent (original formulation)
 # ----------------------------------------------------------------------------------------------------------------------
 if res_bip_bipolar is None or not res_bip_bipolar.converged:
     print("\nBipolar grid vs monopolar equivalent: not available, the bipolar formulation did not converge on the "
@@ -347,3 +348,81 @@ else:
     print("\nBipolar grid (bipolar formulation) vs monopolar equivalent (original formulation)")
     print(df_equiv)
     print("EQUIVALENT" if df_equiv["abs_diff"].max() < tol else "NOT EQUIVALENT", "- max diff:", df_equiv["abs_diff"].max())
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Comparison: power of each DC line, objective function, bus voltages and generation
+# (Original monopolar formulation monopolar case vs bipolar formulation bipolar case vs monopolar with bipoalr formulation
+# ----------------------------------------------------------------------------------------------------------------------
+# Each pole of the bipolar grid must carry half of the power of the monopolar line, and the DMR nothing (balanced)
+if res_bip_bipolar is None or not res_bip_bipolar.converged:
+    print("\nDC line powers, objective function, voltages and generation: not available, the bipolar formulation did not converge on the "
+          "bipolar grid")
+else:
+    br_bip = list(island_bip.passive_branch_data.names)
+    Pf_mono_original = res_mono_original.Sf.real[br_mono.index("dc_line_23")] * Sb
+    Pf_mono_bipolar = res_mono_bipolar.Sf.real[br_mono.index("dc_line_23")] * Sb
+    Pf_pos = res_bip_bipolar.Sf.real[br_bip.index("dc_line_23")] * Sb
+    Pf_neg = res_bip_bipolar.Sf.real[br_bip.index("dc_line_45")] * Sb
+    Pf_dmr = res_bip_bipolar.Sf.real[br_bip.index("dc_line_0")] * Sb
+
+    # Objective function: generation cost (EUR/h)
+    cost_mono_original = (Cost_g1 * res_mono_original.Pg[0] + Cost_g8 * res_mono_original.Pg[1]) * Sb
+    cost_mono_bipolar = (Cost_g1 * res_mono_bipolar.Pg[0] + Cost_g8 * res_mono_bipolar.Pg[1]) * Sb
+    cost_bip = (Cost_g1 * res_bip_bipolar.Pg[0] + Cost_g8 * res_bip_bipolar.Pg[1]) * Sb
+
+    nan = np.nan  # element that does not exist in that grid, printed as "-"
+    Pf_bip = Pf_pos + Pf_neg + Pf_dmr
+
+    print("\nColumns: mono_original = monopolar grid, original formulation | mono_bipolar = monopolar grid, bipolar "
+          "formulation | bipolar = bipolar grid, bipolar formulation")
+    print("Converged:", res_mono_original.converged, res_mono_bipolar.converged, res_bip_bipolar.converged)
+
+    # Power of each DC line
+    df_lines = pd.DataFrame({
+        "mono_original": [Pf_mono_original, nan, nan, nan, Pf_mono_original, nan, nan],
+        "mono_bipolar": [Pf_mono_bipolar, nan, nan, nan, Pf_mono_bipolar, nan, nan],
+        "bipolar": [nan, Pf_pos, Pf_neg, Pf_dmr, Pf_bip, Pf_pos / Pf_mono_bipolar, Pf_neg / Pf_mono_bipolar],
+    }, index=["Pf mono line (MW)", "Pf + pole (MW)", "Pf - pole (MW)", "Pf DMR (MW)", "Pf total (MW)",
+              "+ pole / mono line", "- pole / mono line"])
+    print("\nDC line powers")
+    print(df_lines.to_string(na_rep="-", float_format="%.6f"))
+
+    # Objective function
+    df_cost = pd.DataFrame({
+        "mono_original": [cost_mono_original, cost_bip - cost_mono_original],
+        "mono_bipolar": [cost_mono_bipolar, cost_bip - cost_mono_bipolar],
+        "bipolar": [cost_bip, nan],
+    }, index=["Objective (EUR/h)", "bipolar - mono (EUR/h)"])
+    print("\nObjective function")
+    print(df_cost.to_string(na_rep="-", float_format="%.6f"))
+
+    # Bus voltages (DC buses with sign: Vm * cos(Va)) and generation
+    Vdc_mono_original = res_mono_original.Vm * np.cos(res_mono_original.Va)
+    Vdc_mono_bipolar = res_mono_bipolar.Vm * np.cos(res_mono_bipolar.Va)
+    b1, b2, b3, b8 = [bus_mono.index(name) for name in ["Bus1", "Bus2", "Bus3", "Bus8"]]
+
+    df_buses = pd.DataFrame({
+        "mono_original": [res_mono_original.Vm[b1], Vdc_mono_original[b2], Vdc_mono_original[b3], nan, nan, nan, nan,
+                          res_mono_original.Vm[b8],
+                          res_mono_original.Pg[0] * Sb, res_mono_original.Pg[1] * Sb,
+                          res_mono_original.Qg[0] * Sb, res_mono_original.Qg[1] * Sb],
+        "mono_bipolar": [res_mono_bipolar.Vm[b1], Vdc_mono_bipolar[b2], Vdc_mono_bipolar[b3], nan, nan, nan, nan,
+                         res_mono_bipolar.Vm[b8],
+                         res_mono_bipolar.Pg[0] * Sb, res_mono_bipolar.Pg[1] * Sb,
+                         res_mono_bipolar.Qg[0] * Sb, res_mono_bipolar.Qg[1] * Sb],
+        "bipolar": [res_bip_bipolar.Vm[bus_bip.index("Bus1")],
+                    Vdc_bip[bus_bip.index("Bus2")],
+                    Vdc_bip[bus_bip.index("Bus3")],
+                    Vdc_bip[bus_bip.index("Bus4")],
+                    Vdc_bip[bus_bip.index("Bus5")],
+                    Vdc_bip[bus_bip.index("Bus6")],
+                    Vdc_bip[bus_bip.index("Bus7")],
+                    res_bip_bipolar.Vm[bus_bip.index("Bus8")],
+                    res_bip_bipolar.Pg[0] * Sb, res_bip_bipolar.Pg[1] * Sb,
+                    res_bip_bipolar.Qg[0] * Sb, res_bip_bipolar.Qg[1] * Sb],
+    }, index=["V Bus1 AC (p.u.)", "V Bus2 + pole (p.u.)", "V Bus3 + pole (p.u.)", "V Bus4 - pole (p.u.)",
+              "V Bus5 - pole (p.u.)", "V Bus6 DMR gnd (p.u.)", "V Bus7 DMR (p.u.)", "V Bus8 AC (p.u.)",
+              "P g1 (MW)", "P g8 (MW)", "Q g1 (MVAr)", "Q g8 (MVAr)"])
+    print("\nBus voltages and generation")
+    print(df_buses.to_string(na_rep="-", float_format="%.6f"))
