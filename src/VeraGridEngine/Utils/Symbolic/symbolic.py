@@ -1176,6 +1176,9 @@ class UnOp(Expr):
         opr: Expr = _simplify_expression(self.operand, cache)
         if isinstance(opr, Const):
             return Const(-opr.value)
+        elif self.op == "-" and isinstance(opr, UnOp) and opr.op == "-":
+            # Fold double negation (-(-x) -> x) produced by repeated diff() passes.
+            return opr.operand
         else:
             pass
         # Reuse self when the operand did not change to avoid allocating a new node.
@@ -2239,21 +2242,35 @@ def expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
     raise TypeError(f"Unsupported Expr subclass: {type(expr).__name__}")
 
 
-def dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
+def _dict_to_expr_memo(data: Dict[str, Any], memo: Dict[int, Expr | Var | Const]) -> Expr | Var | Const | Comparison:
     """
-    De-Serialize expression from dictionary
-    :param data:
-    :return:
+    Deserialize an expression dictionary while memoizing repeated UIDs into a DAG.
+
+    :param data: Serialized expression dictionary.
+    :param memo: Per-call cache keyed by node UID.
+    :return: Reconstructed symbolic expression or comparison.
     """
     t = data["type"]
+    raw_uid: Any = data.get("uid", None)
+    node_uid: int | None = raw_uid if isinstance(raw_uid, int) and not isinstance(raw_uid, bool) else None
+    if t != "Comparison" and node_uid is not None:
+        cached: Expr | Var | Const | None = memo.get(node_uid, None)
+        if cached is not None:
+            return cached
+        else:
+            pass
+    else:
+        pass
+
+    obj: Expr | Var | Const
     if t == "Const":
         if data.get("kind") == "complex":
             arr = data["value"]
-            obj = Const(complex(arr[0], arr[1]))
+            obj = Const(complex(arr[0], arr[1]), uid=node_uid)
         elif data.get("kind") == "undefined":
-            obj = Const()
+            obj = Const(uid=node_uid)
         else:
-            obj = Const(data["value"])
+            obj = Const(data["value"], uid=node_uid)
     elif t == "Var":
         non_mutable_uid_value: Any = data.get("non_mutable_uid", data["uid"])
         if isinstance(non_mutable_uid_value, int) and not isinstance(non_mutable_uid_value, bool):
@@ -2313,41 +2330,54 @@ def dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
                 network_conn=network_conn,
                 shared_reference=shared_reference,
                 non_mutable_uid=non_mutable_uid,
+                uid=node_uid,
             )
         else:
             # reconstruct base_var
             base_data = data["base_var"]
-            base_var = dict_to_expr(base_data)
+            base_var = _dict_to_expr_memo(base_data, memo)
             if not isinstance(base_var, Var):
                 raise TypeError("base_var must be a Var")
+            else:
+                pass
 
             obj = Var(name=data["name"],
                       reference=reference,
                       network_conn=network_conn,
                       shared_reference=shared_reference,
                       non_mutable_uid=non_mutable_uid,
+                      uid=node_uid,
                       base_var=base_var)
 
-
     elif t == "BinOp":
-        obj = BinOp(dict_to_expr(data["left"]), data["op"], dict_to_expr(data["right"]))
+        left_expr = _dict_to_expr_memo(data["left"], memo)
+        right_expr = _dict_to_expr_memo(data["right"], memo)
+        obj = BinOp(left_expr, data["op"], right_expr, uid=node_uid)
 
     elif t == "UnOp":
-        obj = UnOp(data["op"], dict_to_expr(data["operand"]))
+        operand_expr = _dict_to_expr_memo(data["operand"], memo)
+        obj = UnOp(data["op"], operand_expr, uid=node_uid)
 
     elif t == "Func":
         op = data.get("op", None)
         if op is None:
             op = data["name"]
-        obj = Func(dict_to_expr(data["arg"]), op)
+        else:
+            pass
+        arg_expr = _dict_to_expr_memo(data["arg"], memo)
+        obj = Func(arg_expr, op, uid=node_uid)
 
     elif t == "Func2":
-        obj = Func2(data["name"], dict_to_expr(data["arg1"]), dict_to_expr(data["arg2"]))
+        arg1_expr = _dict_to_expr_memo(data["arg1"], memo)
+        arg2_expr = _dict_to_expr_memo(data["arg2"], memo)
+        obj = Func2(data["name"], arg1_expr, arg2_expr, uid=node_uid)
     elif t == "Comparison":
-        lhs_expr = dict_to_expr(data["lhs"])
-        rhs_expr = dict_to_expr(data["rhs"])
+        lhs_expr = _dict_to_expr_memo(data["lhs"], memo)
+        rhs_expr = _dict_to_expr_memo(data["rhs"], memo)
         if not isinstance(lhs_expr, Expr) or not isinstance(rhs_expr, Expr):
             raise TypeError("Comparison serialization expects symbolic Expr operands")
+        else:
+            pass
 
         op_value = data["op"]
         if op_value == CmpOp.LE.value:
@@ -2367,8 +2397,20 @@ def dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
     else:
         raise ValueError(f"Unknown type '{t}' in deserialisation")
 
-    obj.uid = data["uid"]
+    if node_uid is not None:
+        memo[node_uid] = obj
+    else:
+        obj.uid = data["uid"]
     return obj
+
+
+def dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
+    """
+    De-Serialize expression from dictionary
+    :param data:
+    :return:
+    """
+    return _dict_to_expr_memo(data, dict())
 
 
 # ----------------------------------------------------------------------------------------------------------------------
