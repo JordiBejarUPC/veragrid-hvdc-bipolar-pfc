@@ -63,6 +63,7 @@ class NonlinearBipolarOPFProblem:
         "nbr",
         "br_idx",
         "br_mon_idx",
+        "dc_current_rate_idx",
         "gen_disp_idx",
         "gen_disp_idx_sh",
         "Cfmon",
@@ -331,7 +332,11 @@ class NonlinearBipolarOPFProblem:
         # Check the active elements and their operational limits.
         self.nbr = nc.passive_branch_data.nelm
         self.br_idx = np.arange(self.nbr)
-        self.br_mon_idx = nc.passive_branch_data.get_monitor_enabled_indices()
+        # Monitored DC lines get a current limit (see dc_current_rate_idx) instead of the power limit of the AC branches
+        br_mon_all = nc.passive_branch_data.get_monitor_enabled_indices()
+        br_is_dc = nc.passive_branch_data.dc[br_mon_all] != 0
+        self.br_mon_idx = br_mon_all[~br_is_dc]
+        self.dc_current_rate_idx = br_mon_all[br_is_dc]
         self.gen_disp_idx = nc.generator_data.get_dispatchable_active_indices()
         self.gen_disp_idx_sh = np.r_[self.gen_disp_idx, np.arange(self.ngen, self.ngen + self.nsh)]
         self.Cfmon = nc.passive_branch_data.monitored_Cf(self.br_mon_idx)
@@ -452,6 +457,8 @@ class NonlinearBipolarOPFProblem:
         # +1*n_vsc_lim (It <= rate/Sbase) inequality
         # +1*n_sl_vsc (sl_vsc >= 0) inequality
         n_vsc_ineq = self.nvsc + self.n_vsc_lim + self.n_sl_vsc
+        # +2*len(dc_current_rate_idx) (If <= Imax, -If <= Imax) DC line current limits, at the very end of hval
+        n_vsc_ineq += 2 * len(self.dc_current_rate_idx)
         if options.ips_control_q_limits:
             self.nineq = (2 * self.n_br_mon + 2 * self.npq + self.n_gen_disp + 4 * self.n_gen_disp_sh + 2 * self.ntapm
                           + 2 * self.ntapt + 2 * self.n_disp_hvdc + self.nsl + self.nslcap + n_vsc_ineq)
@@ -554,19 +561,21 @@ class NonlinearBipolarOPFProblem:
         if self.n_grounded:
             self.Vm[self.grounded_idx] = 0.0
 
-        # A strictly-positive It keeps the subblock Jacobian way from singularity
+        # Without a PF operating point the VSCs start at zero flow with It = 1 p.u.: at Pt = Qt = 0 the curdef row
+        # does not see Pt (d/dPt = -2 Pt = 0), and with a small It (0.1) the interior point drifts to the spurious
+        # KKT point It = Pt = Qt = 0 (converter carrying no power), depending on the rest of the constraints
         self.Pt_vsc = np.zeros(self.nvsc)
         self.Qt_vsc = np.zeros(self.nvsc)
-        self.It_vsc = np.full(self.nvsc, 0.1)
+        self.It_vsc = np.ones(self.nvsc)
         self.Ifp_vsc = np.zeros(self.nvsc)
 
         # VSCs at the PF operating point. From zero flow, a pole can get trapped at It = Pt = Qt = 0 (the curdef
-        # gradient vanishes)
+        # gradient vanishes). A strictly-positive It (>= 0.1) keeps the subblock Jacobian away from singularity
         if pf_init and options.acopf_St_vsc0 is not None and options.acopf_If_vsc0 is not None:
             St0 = options.acopf_St_vsc0[nc.vsc_data.original_idx] / self.Sbase
             self.Pt_vsc = St0.real
             self.Qt_vsc = St0.imag
-            self.It_vsc = np.maximum(np.abs(St0) / self.Vm[self.T_vsc], self.It_vsc)
+            self.It_vsc = np.maximum(np.abs(St0) / self.Vm[self.T_vsc], 0.1)
             self.Ifp_vsc = options.acopf_If_vsc0[nc.vsc_data.original_idx]
 
         # sl_vsc only exists in ACOPFslacks mode (mirrors the sl_sf/... block above)
@@ -942,6 +951,11 @@ class NonlinearBipolarOPFProblem:
             vsc_cur_lim = np.zeros(0)
             vsc_sl_pos = np.zeros(0)
 
+        # DC line current limits: If - Imax <= 0 ; -If - Imax <= 0, with If = Gf @ (Vm cos Va) (Va is 0 or pi on the
+        # DC buses) and Imax = rate / Sbase
+        If_dc = self.admittances.Yf[self.dc_current_rate_idx, :].real @ (self.Vm * np.cos(self.Va))
+        Imax_dc = self.rates[self.dc_current_rate_idx]
+
         hval = np.r_[
             self.Sf2.real - self.rates2 - sl_sf,  # rates "lower limit"
             self.St2.real - self.rates2 - sl_st,  # rates "upper limit"
@@ -966,6 +980,8 @@ class NonlinearBipolarOPFProblem:
             vsc_it_pos,  # VSC: It >= 0
             vsc_cur_lim,  # VSC: AC current limit
             vsc_sl_pos,  # VSC: sl_vsc >= 0 (ACOPFslacks only)
+            If_dc - Imax_dc,  # DC line current upper limit
+            - If_dc - Imax_dc,  # DC line current lower limit
         ]
 
         return fval, gval, hval
@@ -1567,6 +1583,15 @@ class NonlinearBipolarOPFProblem:
         else:
             Hvscsl = csc((0, self.NV))
 
+        # DC line current limit rows: If - Imax (upper) and -If - Imax (lower), with If = Gf @ (Vm cos Va)
+        #   dIf/dVa = -Gf diag(Vm sin Va) ; dIf/dVm = Gf diag(cos Va)
+        Gf_dc = self.admittances.Yf[self.dc_current_rate_idx, :].real
+        dIf_dx = sp.hstack([Gf_dc @ diags(-self.Vm * np.sin(self.Va)),
+                            Gf_dc @ diags(np.cos(self.Va)),
+                            csc((len(self.dc_current_rate_idx), self.NV - 2 * self.nbus))])
+        HIdcu = dIf_dx
+        HIdcl = - dIf_dx
+
         Hx = sp.vstack([
             HSf,
             HSt,
@@ -1591,6 +1616,8 @@ class NonlinearBipolarOPFProblem:
             Hvscit,
             Hvsccur,
             Hvscsl,
+            HIdcu,
+            HIdcl,
         ])
 
         Hx = Hx.tocsc()
@@ -2007,6 +2034,23 @@ class NonlinearBipolarOPFProblem:
                 Hxx = sp.vstack([H1, H2, H3, H4,
                                  lil_matrix((self.nsl + self.nslcap + self.n_disp_hvdc + nvc, self.NV))]).tocsc()
 
+            # DC line current limits (last 2*n_dc rows of hval): h_u = If - Imax, h_l = -If - Imax
+            #   sum mu * d2h = sum (mu_u - mu_l) d2If, and d2If enters through Vm_j cos(Va_j),
+            #   weighted by w = Gf^T (mu_u - mu_l): (Va,Va) -Vm cos Va ; (Vm,Va) -sin Va ; (Vm,Vm) 0
+            n_dc = len(self.dc_current_rate_idx)
+            if n_dc:
+                mu_idc_u = mu[self.nineq - 2 * n_dc: self.nineq - n_dc]
+                mu_idc_l = mu[self.nineq - n_dc: self.nineq]
+                w = Gf_dc.T @ (mu_idc_u - mu_idc_l)
+                col_va = np.arange(self.nbus)
+                col_vm = self.nbus + col_va
+                hr = np.concatenate([col_va, col_vm, col_va])
+                hc = np.concatenate([col_va, col_va, col_vm])
+                hv = np.concatenate([- w * self.Vm * np.cos(self.Va),
+                                     - w * np.sin(self.Va),
+                                     - w * np.sin(self.Va)])
+                Hxx = (Hxx + csc((hv, (hr, hc)), shape=(self.NV, self.NV))).tocsc()
+
             te_hxx = timeit.default_timer()
         else:
             # Return empty structures
@@ -2352,6 +2396,8 @@ class NonlinearBipolarOPFProblem:
         rows += [f"dIt_vsc_pos[{i}]" for i in range(self.nvsc)]
         rows += [f"dIt_vsc_max[{i}]" for i in range(self.n_vsc_lim)]
         rows += [f"dsl_vsc_pos[{i}]" for i in range(self.n_sl_vsc)]
+        rows += [f"dIf_dc_max[{i}]" for i in range(len(self.dc_current_rate_idx))]
+        rows += [f"dIf_dc_min[{i}]" for i in range(len(self.dc_current_rate_idx))]
         return rows
 
     def get_solution(self, ips_results: IpsSolution, verbose: int = 0, plot_error: bool = False):
@@ -2388,6 +2434,9 @@ class NonlinearBipolarOPFProblem:
             lam_q = ips_results.lam[self.nbus: 2 * self.nbus]
 
         loading = np.abs(self.allSf) / (self.rates + 1e-9)
+        # Monitored DC lines are limited in current: their loading is |If| / Imax
+        If_dc = self.admittances.Yf[self.dc_current_rate_idx, :].real @ (self.Vm * np.cos(self.Va))
+        loading[self.dc_current_rate_idx] = np.abs(If_dc) / (self.rates[self.dc_current_rate_idx] + 1e-9)
 
         if self.options.acopf_mode == AcOpfMode.ACOPFslacks:
             overloads_sf = (np.power(np.power(self.rates[self.br_mon_idx], 2) + self.sl_sf, 0.5)
@@ -2516,8 +2565,8 @@ class NonlinearBipolarOPFProblem:
                                             value=str(muz_t),
                                             expected_value='< 1e-3')
 
-            # VSC inequalities (-It<=0, It-rate<=0)
-            _vsc_tail = self.nvsc + self.n_vsc_lim + self.n_sl_vsc
+            # VSC inequalities (-It<=0, It-rate<=0) and DC line current limits follow the HVDC rows
+            _vsc_tail = self.nvsc + self.n_vsc_lim + self.n_sl_vsc + 2 * len(self.dc_current_rate_idx)
             for link in range(self.n_disp_hvdc):
                 muz_f = abs(ips_results.z[self.nineq - _vsc_tail - 2 * self.n_disp_hvdc + link]
                             * ips_results.mu[self.nineq - _vsc_tail - 2 * self.n_disp_hvdc + link])
