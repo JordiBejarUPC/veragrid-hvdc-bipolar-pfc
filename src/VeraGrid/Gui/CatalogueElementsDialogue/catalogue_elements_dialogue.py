@@ -20,7 +20,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
 )
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Templates.harmonic_spectra import get_harmonic_spectrum_templates
+from VeraGridEngine.Templates.Infrastructure.harmonic_spectra import get_harmonic_spectrum_templates
 from VeraGrid.templates import (get_transformer_catalogue, get_cables_catalogue,
                                 get_wires_catalogue, get_sequence_lines_catalogue)
 
