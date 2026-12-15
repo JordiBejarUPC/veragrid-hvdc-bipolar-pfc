@@ -784,28 +784,40 @@ class Var(Expr):
         return hash(self.uid)
 
 
-def get_expr_factors(expr: Expr) -> List[Expr]:
+def get_expr_factors(expr: Expr, memory: Dict[int, Expr] | None = None) -> List[Expr]:
     """
+    Extract multiplicative factors of an expression.
 
-    :param expr:
-    :type expr: Union[VeraGridEngine.Utils.Symbolic.symbolic.BinOp, VeraGridEngine.Utils.Symbolic.symbolic.UnOp, VeraGridEngine.Utils.Symbolic.symbolic.Const, VeraGridEngine.Utils.Symbolic.symbolic.Var, VeraGridEngine.Utils.Symbolic.symbolic.Func]
-    :return:
-    :rtype: Union[List[VeraGridEngine.Utils.Symbolic.symbolic.BinOp], List[VeraGridEngine.Utils.Symbolic.symbolic.UnOp], List[VeraGridEngine.Utils.Symbolic.symbolic.Const], List[VeraGridEngine.Utils.Symbolic.symbolic.Var], List[VeraGridEngine.Utils.Symbolic.symbolic.Func]]
+    :param expr: Expression to factorize.
+    :param memory: Optional simplification memoization table keyed by node identity.
+    :return: List of multiplicative factor expressions.
     """
+    cache: Dict[int, Expr] = dict() if memory is None else memory
     if isinstance(expr, BinOp) and expr.op == '*':
-        return get_expr_factors(expr.left.simplify()) + get_expr_factors(expr.right.simplify())
+        # Use _simplify_expression with the shared cache so DAG subexpressions
+        # are not re-traversed exponentially without memoization.
+        return (
+            get_expr_factors(_simplify_expression(expr.left, cache), cache)
+            + get_expr_factors(_simplify_expression(expr.right, cache), cache)
+        )
     # Limited expansion of integer powers
     elif isinstance(expr, BinOp) and expr.op == '**':
-        base, exp_ = expr.left.simplify(), expr.right.simplify()
+        base: Expr = _simplify_expression(expr.left, cache)
+        exp_: Expr = _simplify_expression(expr.right, cache)
 
         if isinstance(exp_, Const):
             n = exp_.value
             if isinstance(n, int) and n >= 1:
-                return get_expr_factors(base) * n
+                return get_expr_factors(base, cache) * n
+            else:
+                pass
+        else:
+            pass
 
         # otherwise: keep power atomic
         return [expr]
-    return [expr]
+    else:
+        return [expr]
 
 
 def build_mul(factors: List[Expr]) -> Expr:
@@ -1012,8 +1024,8 @@ class BinOp(Expr):
             elif l.uid == r.uid:
                 return Const(1)
             else:
-                num_factors = get_expr_factors(l)
-                den_factors = get_expr_factors(r)
+                num_factors = get_expr_factors(l, cache)
+                den_factors = get_expr_factors(r, cache)
 
                 new_num: List[Expr] = list()
                 new_den = den_factors.copy()
