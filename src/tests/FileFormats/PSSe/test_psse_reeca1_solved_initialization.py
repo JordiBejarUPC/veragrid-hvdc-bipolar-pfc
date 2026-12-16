@@ -17,6 +17,8 @@ from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageS
 from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import RmsInitializationMethod, RmsProblemTypes, VarPowerFlowReferenceType
 from tests.FileFormats.PSSe.test_psse_auxiliary_conversion import make_raw_case
 
@@ -63,8 +65,8 @@ def test_reeca1_initializes_from_solved_generator_allocation(backend: RmsProblem
     set_rms_model(grid.loads[0], get_load_rms_template(grid.var_factory).block, grid.var_factory)
     group: gce.RmsEventsGroup = gce.RmsEventsGroup(name='load step')
     grid.add_rms_events_group(group)
-    power = next(var for block in grid.loads[0].rms_model.get_all_blocks()
-                 for var in block.event_dict if var.name == 'Pl0')
+    power: Var = next(var for block in grid.loads[0].rms_model.get_all_blocks()
+                      for var in block.event_dict if var.name == 'Pl0')
     grid.add_rms_event(gce.RmsEvent(device=grid.loads[0], parameter=power, time=.005, value=-.12,
                                     group=group, force_step_alignment=True))
     pf: gce.PowerFlowResults = gce.power_flow(grid, gce.PowerFlowOptions(), scn_idx=0)
@@ -91,3 +93,86 @@ def test_reeca1_initializes_from_solved_generator_allocation(backend: RmsProblem
     else:
         assert pf.gen_q[0] == pytest.approx(case.generators[0].QG, abs=1e-5)
     assert np.max(np.abs(values[:, 2] - values[0, 2])) > 1e-6
+
+
+@pytest.mark.parametrize('backend', (RmsProblemTypes.PowerBalance, RmsProblemTypes.PowerBalanceVectorized))
+@pytest.mark.parametrize('plant', (False, True))
+@pytest.mark.parametrize('voltage_reference, injection_gain', ((0., 0.), (-1., 2.)))
+@pytest.mark.parametrize('plant_ki', (0., 5.))
+def test_reecb1_psse35_fixed_q_initialization_and_load_step(backend: RmsProblemTypes, plant: bool,
+                                                            voltage_reference: float, injection_gain: float,
+                                                            plant_ki: float) -> None:
+    """The WECC fixed-Q selector initializes and keeps its unused PI states fixed.
+
+    :param backend: RMS power-balance evaluator.
+    :param plant: Attach the REPCA1 active and reactive controls.
+    :param voltage_reference: Source voltage reference selector.
+    :param injection_gain: Reactive current injection gain.
+    :param plant_ki: Source plant reactive integral gain.
+    :return: None.
+    """
+    case: PsseCircuit = make_raw_case()
+    case.REV = 35
+    case.generators[0].PG = 20.
+    case.generators[0].QG = 5.
+    case.buses[0].IDE = 2
+    case.buses[1].IDE = 3
+    source: str = (
+        "1 'REGCA1' '01' 1 .02 10 .9 .4 1.22 1.2 .9 .5 -1.3 .02 0 100 -100 .7 /\n"
+        f"1 'REECB1' '01' 0 0 1 0 0 -99 99 .02 0 0 {injection_gain} 1.1 -1.1 {voltage_reference} .05 "
+        ".44 -.44 1.05 .9 0 .01 10 60 .02 99 -99 1 0 1.11 .02 /\n"
+    )
+    if plant:
+        source += (f"1 'REPCA1' '01' 0 0 0 '0' 0 0 1 .02 18 {plant_ki} 0 .05 0 0 0 .02 .1 -.1 -1 1 .43 -.43 "
+                   "1 .05 .25 -1 1 99 -99 1 0 .1 0 0 /\n")
+    else:
+        pass
+    assert case.add_auxiliary(parse_dyr(source, version=35))
+    grid: gce.MultiCircuit = psse_to_veragrid(case, logger=Logger())
+    assert grid.generators[0].rms_template is not None, [entry.message for entry in case.conversion_report.entries]
+    grid.generators[0].is_controlled = False
+    grid.add_load(grid.buses[0], gce.Load(name='load', P=10., Q=2.))
+    reference: gce.Generator = gce.Generator(name='reference', P=0.)
+    grid.add_generator(grid.buses[1], reference)
+    for bus in grid.buses:
+        if bus.rms_model.empty():
+            initialize_bus_rms(bus, grid.var_factory)
+        else:
+            pass
+    set_rms_model(reference, VoltageSourceBuild(grid.var_factory).block, grid.var_factory)
+    set_rms_model(grid.lines[0], get_line_rms_template(grid.var_factory).block, grid.var_factory)
+    set_rms_model(grid.loads[0], get_load_rms_template(grid.var_factory).block, grid.var_factory)
+    group: gce.RmsEventsGroup = gce.RmsEventsGroup(name='load step')
+    grid.add_rms_events_group(group)
+    power: Var = next(var for block in grid.loads[0].rms_model.get_all_blocks()
+                      for var in block.event_dict if var.name == 'Pl0')
+    grid.add_rms_event(gce.RmsEvent(device=grid.loads[0], parameter=power, time=.005, value=-.12,
+                                    group=group, force_step_alignment=True))
+    if plant:
+        power_order: Var = next(variable for variable in grid.generators[0].rms_model.event_dict
+                                if variable.name.startswith('PowerReference_'))
+        grid.add_rms_event(gce.RmsEvent(device=grid.generators[0], parameter=power_order, time=.005, value=.25,
+                                        group=group, force_step_alignment=True))
+    else:
+        pass
+    pf: gce.PowerFlowResults = gce.power_flow(grid, gce.PowerFlowOptions(), scn_idx=0)
+    assert pf.converged
+    driver: RmsSimulationDriver = RmsSimulationDriver(grid, gce.RmsOptions(
+        time_step=.001, simulation_time=.01, initialization_method=RmsInitializationMethod.Explicit,
+        problem_type=backend, verbose=0), pf_results=pf)
+    driver.run()
+    assert driver.logger.error_count() == 0, str(driver.logger)
+    assert driver.results.well_initialized[0] and driver.results.converged[0]
+    host: Block = grid.generators[0].rms_model
+    states: list[Var] = [state for block in host.get_all_blocks() for state in block.state_vars
+                         if state.name.startswith(('Xq_', 'Xv_'))]
+    assert len(states) == 2
+    values: np.ndarray = driver.results.get_vars_data(states)
+    np.testing.assert_allclose(values, np.broadcast_to(values[0], values.shape), atol=1e-10)
+    if plant:
+        plant_reference: Var = next(state for block in host.get_all_blocks() for state in block.state_vars
+                                    if state.name.startswith('PlantPrefPu_'))
+        plant_values: np.ndarray = driver.results.get_vars_data([plant_reference])
+        assert np.max(np.abs(plant_values[:, 0] - plant_values[0, 0])) > 1e-5
+    else:
+        pass

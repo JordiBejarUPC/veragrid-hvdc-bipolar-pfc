@@ -21,6 +21,7 @@ from VeraGridEngine.IO.raw.psse_conversion_report import PsseConversionStatus
 from VeraGridEngine.IO.raw.psse_file_type import PsseFileType
 from VeraGridEngine.IO.raw.versioned.base.rop import RopSection
 from VeraGridEngine.IO.raw.versioned.base.dyr import RawDyr
+from VeraGridEngine.IO.raw.versioned.base.area import RawArea
 from VeraGridEngine.IO.raw.versioned.v35.bus import RawBusV35
 from VeraGridEngine.IO.raw.versioned.v35.branch import RawBranchV35
 from VeraGridEngine.IO.raw.versioned.v35.generator import RawGeneratorV35
@@ -77,6 +78,32 @@ def make_raw_case() -> PsseCircuit:
     branch.ST = 1
     case.branches.append(branch)
     return case
+
+
+@pytest.mark.parametrize('reference, bus_type, bus_area, expected', (
+    (0, 1, 2, None),
+    (2, 2, 2, None),
+    (2, 1, 2, 'Area interchange bus must be a generator bus in its area'),
+    (2, 2, 1, 'Area interchange bus must be a generator bus in its area'),
+    (99, 2, 2, 'Area interchange bus does not exist'),
+))
+def test_area_interchange_bus_validation(reference: int, bus_type: int, bus_area: int,
+                                         expected: str | None) -> None:
+    """Area control may use a generator bus or leave the area floating."""
+    case: PsseCircuit = make_raw_case()
+    case.buses[1].IDE = bus_type
+    case.buses[1].AREA = bus_area
+    area: RawArea = RawArea()
+    area.I = 2
+    area.ISW = reference
+    case.areas.append(area)
+    logger: Logger = Logger()
+    psse_to_veragrid(case, logger=logger)
+    messages: list[str] = [entry.msg for entry in logger.entries if entry.msg.startswith('Area interchange bus')]
+    if expected is None:
+        assert messages == []
+    else:
+        assert messages == [expected]
 
 
 def test_psse33_esac6a_imports_into_native_machine() -> None:
@@ -160,6 +187,56 @@ def test_psse33_direct_renewable_import_with_high_voltage_correction() -> None:
     assert all(entry.status == PsseConversionStatus.CONVERTED for entry in case.conversion_report.entries)
 
 
+@pytest.mark.parametrize('reactive_ki, expected_ki', ((0., .01), (5., 5.)))
+def test_repca1_disabled_frequency_bypasses_active_plant_controller(reactive_ki: float, expected_ki: float) -> None:
+    """REPCA1 with FFLAG zero must leave the converter's active reference independent.
+
+    :param reactive_ki: Source reactive integral gain.
+    :param expected_ki: Native gain after applying the source fallback.
+    :return: None.
+    """
+    case: PsseCircuit = make_raw_case()
+    case.REV = 35
+    source: str = (
+        "1 'REGCA1' '01' 1 .02 10 .9 .5 1.22 1.2 .8 .4 -1.3 .02 .7 0 0 .8 /\n"
+        "1 'REECA1' '01' 0 0 0 0 0 0 .85 1.15 .033333 0 0 5 1.1 -1.1 0 0 0 .5 "
+        "0 .436 -.436 1.1 .9 0 .1 18 5 0 .033333 99 -99 1 0 1.3 0 "
+        ".1 1 1 1 0 0 0 0 .1 1 1 1 0 0 0 0 /\n"
+        f"1 'REPCA1' '01' 0 0 0 '0' 0 0 0 .02 18 {reactive_ki} 0 .05 0 0 0 .02 .1 -.1 -1 1 .43 -.43 "
+        "1 .05 .25 -1 1 99 -99 1 0 .1 0 0 /\n"
+    )
+    assert case.add_auxiliary(parse_dyr(source, version=35))
+    grid: MultiCircuit = psse_to_veragrid(case, logger=Logger())
+    assert grid.generators[0].rms_template is not None, [entry.message for entry in case.conversion_report.entries]
+    host: Block = grid.generators[0].rms_template.block
+    assert not any(variable.name.startswith('PlantPowerIntegral_') for variable in host.state_vars)
+    assert any(variable.name.startswith('PrefOrder_') for variable in host.event_dict)
+    gains: list[float] = [expression.eval_uid(dict()) for block in host.get_all_blocks()
+                          for variable, expression in block.event_dict.items()
+                          if variable.name.startswith('KI_')]
+    assert gains == [expected_ki]
+
+
+def test_version34_renewable_records_do_not_activate_unverified_runtime() -> None:
+    """Recognized version-34 records do not silently reuse version-35 runtime behavior.
+
+    :return: None.
+    """
+    case: PsseCircuit = make_raw_case()
+    case.REV = 34
+    source: str = (
+        "1 'REGCA1' '01' 1 .02 10 .9 .4 1.22 1.2 .9 .5 -1.3 .02 0 100 -100 .7 /\n"
+        "1 'REECB1' '01' 0 0 1 0 0 -99 99 .02 0 0 0 1.1 -1.1 0 .05 "
+        ".44 -.44 1.05 .9 0 .01 10 60 .02 99 -99 1 0 1.11 .02 /\n"
+        "1 'REPCA1' '01' 0 0 0 '0' 0 0 1 .02 18 5 0 .05 0 0 0 .02 .1 -.1 -1 1 .43 -.43 "
+        "1 .05 .25 -1 1 99 -99 1 0 .1 0 0 /\n"
+    )
+    assert case.add_auxiliary(parse_dyr(source, version=34))
+    grid: MultiCircuit = psse_to_veragrid(case, logger=Logger())
+    assert grid.generators[0].rms_template is None
+    assert not any(entry.status is PsseConversionStatus.CONVERTED for entry in case.conversion_report.entries)
+
+
 @pytest.mark.parametrize('exciter', (
     "1 'EXAC1' '01' 0 0 0 200 .02 5 -5 .5 .05 1 .1 .1 1 2 .1 3 .3 /",
     "1 'ESAC1A' '01' 0 0 0 200 .02 8 -8 .5 .05 1 .1 .1 1 2 .1 3 .3 5 -5 /",
@@ -186,6 +263,8 @@ def test_zero_exciter_sensing_time_imports_as_algebraic(exciter: str) -> None:
 @pytest.mark.parametrize('exciter', (
     "1 'EXAC1' '01' 0 0 0 200 .02 5 -5 .5 .05 1 .1 .1 1 2 .1 3 .3 /",
     "1 'ESAC1A' '01' 0 0 0 200 .02 8 -8 .5 .05 1 .1 .1 1 2 .1 3 .3 5 -5 /",
+    "1 'EXAC1' '01' 0 0 0 200 0 5 -5 .5 .05 1 .1 .1 1 2 .1 3 .3 /",
+    "1 'ESAC1A' '01' 0 0 0 200 0 8 -8 .5 .05 1 .1 .1 1 2 .1 3 .3 5 -5 /",
     "1 'EXAC2' '01' 0 0 0 200 .02 8 -8 10 5 -5 .5 1 .2 .05 1 .1 .1 1 10 2 .1 3 .3 /",
 ))
 def test_zero_exciter_times_initialize_at_power_flow(exciter: str) -> None:
@@ -197,6 +276,15 @@ def test_zero_exciter_times_initialize_at_power_flow(exciter: str) -> None:
     test_adapter_initializes_at_a_real_power_flow_equilibrium(
         'GENROU', '8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38',
         exciter, False)
+
+
+@pytest.mark.parametrize('use_runtime', (False, True))
+def test_activsg2000_esst4b_initializes_connected_machine(use_runtime: bool) -> None:
+    """The bus-1048 ESST4B parameters initialize a connected machine equilibrium."""
+    test_adapter_initializes_at_a_real_power_flow_equilibrium(
+        'GENROU', '6.5287 .05 1.2628 .0814 5 0 2.1214 1.9832 .1702 .4495 .1017 .0767 .1401 .6653',
+        "1 'ESST4B' '01' 0 3.9436 3.9436 1 -1 0 1 0 1 -1 0 6.8885 0 8.7286 .08 0 0 /",
+        use_runtime)
 
 
 def test_exciter_import_accepts_reversed_saturation_points() -> None:
@@ -1160,6 +1248,40 @@ def test_ac_exciter_distinct_feedback_measurement(model: str, frequency: float) 
     assert linearized_response(block,values,1.0,frequency) == pytest.approx(expected,rel=1e-7,abs=1e-8)
 
 
+@pytest.mark.parametrize('model', ('EXAC1', 'ESAC1A'))
+def test_zero_amplifier_time_response(model: str) -> None:
+    """The zero-time regulator retains the bounded gain and field feedback."""
+    from VeraGridEngine.IO.raw.dyr_to_veragrid import build_controller, dynamic_binding
+    from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response
+    downstream_limits: str = ' 5 -5' if model == 'ESAC1A' else ''
+    document: RawDyr = parse_dyr(f"1 '{model}' '01' .03 .2 .2 4 0 5 -5 .5 .06 .8 0 0 2 2 .1 3 .3{downstream_limits} /", version=35)
+    block: Block = build_controller(document.records[0], dynamic_binding(model), VarFactory(), 'zero_ta', .5).block
+    values: dict[int, float] = initialized_values(block)
+    if model == 'ESAC1A':
+        values[block.in_vars[1].uid] = 10
+        values[block.in_vars[5].uid] = 0
+    else:
+        pass
+    block.in_vars[0], block.in_vars[3] = block.in_vars[3], block.in_vars[0]
+    frequency: float = .4
+    s: complex = 2j * np.pi * frequency
+    field: complex = 1 / (2 + .5 * s)
+    feedback: complex = .06 * s / (1 + .8 * s)
+    expected: complex = -4 * field / ((1 + 8 * field * feedback) * (1 + .03 * s))
+    assert linearized_response(block, values, 1.0, frequency) == pytest.approx(expected, rel=1e-7, abs=1e-8)
+    # Verify both limiter branches using the assembled algebraic equations.
+    demand: Var = next(variable for variable in block.algebraic_vars if variable.name == 'avr_limitedFirstOrder_Gk_y_zero_ta')
+    state: Var = next(variable for variable in block.algebraic_vars if variable.name == 'avr_limitedFirstOrder_I_y_zero_ta')
+    output: Var = next(variable for variable in block.algebraic_vars if variable.name == 'avr_limitedFirstOrder_y_zero_ta')
+    state_index: int = block.algebraic_vars.index(state)
+    output_index: int = block.algebraic_vars.index(output)
+    for requested in (-20.0, 0.0, 20.0):
+        values[demand.uid] = requested
+        values[state.uid] = block.algebraic_eqs[state_index].right.eval_uid(values)
+        result: float = block.algebraic_eqs[output_index].right.eval_uid(values)
+        assert result == pytest.approx(max(-5.0, min(5.0, requested)))
+
+
 @pytest.mark.parametrize('revision', (33, 34, 35, 36))
 def test_rectified_field_feedback_versioned_binding(revision: int) -> None:
     """The modified feedback source uses its own reviewed binding through each versioned document."""
@@ -2040,6 +2162,28 @@ def test_fuel_governor_imports_acceleration_limiter(revision: int, model: str, u
     test_adapter_initializes_at_a_real_power_flow_equilibrium(
         'GENROU', '8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',
         ' '.join(tokens), use_runtime, version=revision)
+
+
+@pytest.mark.parametrize('filter_time', ('0', '.1'))
+@pytest.mark.parametrize('model', ('GGOV1', 'GGOV1D'))
+def test_fuel_governor_zero_acceleration_setpoint_bypasses_limiter(filter_time: str, model: str) -> None:
+    """A zero acceleration setpoint does not bind the trial-dependent limiter.
+
+    :param filter_time: Source acceleration filter time, including zero.
+    :param model: Direct source governor variant.
+    :return: None.
+    """
+    case: PsseCircuit = make_raw_case()
+    tokens: list[str] = fuel_governor_record(model).split()
+    tokens[3 + 26] = '0'
+    tokens[3 + 27] = '10'
+    tokens[3 + 28] = filter_time
+    assert case.add_auxiliary(parse_dyr("1 'GENROU' '01' 8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38 /\n"
+                                        + ' '.join(tokens), version=35))
+    grid: MultiCircuit = psse_to_veragrid(case, logger=Logger())
+    assert grid.generators[0].rms_template is not None
+    governor: Block = grid.generators[0].rms_template.block.children[1]
+    assert not any(logic.name == 'PreviousSelectedFuel' for logic in governor.procedural_logic)
 
 
 @pytest.mark.parametrize('position,value', ((0,'2'),(1,'2'),(17,'-.1'),(27,'-.1'),(29,'-1'),(19,'0'),(34,'0')))

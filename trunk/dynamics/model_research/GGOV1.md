@@ -1,5 +1,19 @@
 # Tracked fuel-valve governor: equation and compatibility review
 
+```mermaid
+flowchart LR
+    S[Speed and droop] --> G[Speed regulator]
+    P[Fuel measurement] --> L[Tracked load limiter]
+    A[Acceleration limiter when KA and ASET are positive] --> M[Low-value selector]
+    G --> M
+    L --> M
+    M --> V[Valve dynamics]
+    V --> D[Optional fuel transport delay]
+    D --> T[Turbine power]
+    M -. tracking .-> G
+    M -. tracking .-> L
+```
+
 ## Evidence
 
 Read the archived IEEE PES-TR1 (January 2013), section 3.1.2.3, Figure 3-5
@@ -28,6 +42,10 @@ is speed/load reference plus supervisory reset, minus speed deviation and r
 times the selected droop measurement. An optional asymmetric speed deadband
 precedes this sum; the existing symmetric error deadband follows it. The source
 selects measured Pe, v, u or zero for permanent-droop feedback.
+In GGOV1D, the inspected PSS/E binary uses the deadband output in the
+acceleration, fuel and damping paths too; w in those formulas denotes one plus
+that adjusted deviation. The numerical deadband thresholds and equality behavior
+still need an independent PSS/E run.
 
 Speed demand is `Kp*error + filtered_derivative + I`. The integral memory obeys
 `dI/dt = (Ki/Kp)*(u-I)`, with directional integral-state stops. When this regulator
@@ -80,8 +98,9 @@ back to system base exactly once.
 
 ## Interfaces and persistence
 
-The corrected native builder has four open inputs: absolute speed, electrical
-power, speed/load reference and electrical-power setpoint. Outputs retain
+The native builder has four physical open inputs: absolute speed, electrical
+power, speed/load reference and electrical-power setpoint. Enabled acceleration
+limiting adds two trial-sampling inputs, which the DYR adapter binds. Outputs retain
 mechanical power, valve stroke and selected command. The previous unreviewed
 five-input helper exposed separate acceleration and temperature measurements
 that did not match the physical diagram. Callers constructing fresh graphs must
@@ -102,9 +121,11 @@ Changing structural parameter signs or zeros requires rebuilding the graph.
 - GGOV1D: direct 35 layout adds DBH/DBL, yielding 35 constants; 36 inherits it
   provisionally. Direct 33/34 assignments remain unsupported. Legacy GGOV1DU
   user-model headers are retained without aliases or automatic substitution.
-- TENG must be zero. No approximate lag replaces a transport delay.
-- KA must be zero. The documented acceleration override contains DELT, a
-  simulator time-step operation; substituting a new continuous gain is unreviewed.
+- Nonzero TENG uses accepted-sample delay history; timing accuracy and PSS/E
+  equivalence remain unverified.
+- Positive KA and ASET enable the trial-sampled acceleration override. The
+  inspected PSS/E GGOV1 routine bypasses it if either is zero. Its numerical
+  trial behavior and other releases remain to be compared with source runs.
 - Source load Kpload and Tfload must be positive; Kiload may be zero. Pure-integral
   load control, both-zero source bypass, and the disabled-source initialization
   convention remain unsupported.

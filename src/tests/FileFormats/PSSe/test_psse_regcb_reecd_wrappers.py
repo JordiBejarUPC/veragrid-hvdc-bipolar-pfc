@@ -42,7 +42,7 @@ def test_ordered_user_records(version: int, name: str, allocation: str, icons: t
     assert tuple(item.name for item in record.parameters) == parameters
     assert record.constants == tuple(float(i) for i in range(1, len(parameters) + 1))
     assert dynamic_record_name(record) == name
-    assert dynamic_binding(name) is None
+    assert dynamic_binding(name) is not None
     assert parse_dyr(text, version=33).records[0].user_schema is None
     assert parse_dyr(text, version=36).records[0].user_schema is None
     wrong: str = allocation.replace(' 5 8', ' 6 8') if name == 'REGCBU1' else allocation.replace(' 7 20', ' 8 20')
