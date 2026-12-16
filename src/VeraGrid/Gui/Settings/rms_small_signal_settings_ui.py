@@ -131,7 +131,7 @@ class Ui_RmsSmallSignalSettingsWidget(object):
         self.headerIcon_RmsSmallSignalSettingsWidget.setText("")
         self.headerTitle_RmsSmallSignalSettingsWidget.setText(QCoreApplication.translate("RmsSmallSignalSettingsWidget", u"RMS Small-Signal", None))
 #if QT_CONFIG(tooltip)
-        self.rms_ss_assessment_time_spinBox.setToolTip(QCoreApplication.translate("RmsSmallSignalSettingsWidget", u"<html><head/><body><p>Initial time for the simulation. </p><p>In practice this is used to slow down troublesome solutions.</p></body></html>", None))
+        self.rms_ss_assessment_time_spinBox.setToolTip(QCoreApplication.translate("RmsSmallSignalSettingsWidget", u"<html><head/><body><p>Time simulated before the analysis so the system settles into steady state.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.rms_ss_assessment_time_spinBox.setSuffix(QCoreApplication.translate("RmsSmallSignalSettingsWidget", u"s", None))
         self.label_54.setText(QCoreApplication.translate("RmsSmallSignalSettingsWidget", u"Modes", None))

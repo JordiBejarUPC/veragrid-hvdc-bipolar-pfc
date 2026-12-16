@@ -144,6 +144,10 @@ class Ui_RmsSettingsWidget(object):
         self.gridLayout_32.addWidget(self.rms_h_spinBox, 5, 3, 1, 1)
 
         self.rms_initialization_method_comboBox = QComboBox(self.frame_113)
+        self.rms_initialization_method_comboBox.addItem("")
+        self.rms_initialization_method_comboBox.addItem("")
+        self.rms_initialization_method_comboBox.addItem("")
+        self.rms_initialization_method_comboBox.addItem("")
         self.rms_initialization_method_comboBox.setObjectName(u"rms_initialization_method_comboBox")
 
         self.gridLayout_32.addWidget(self.rms_initialization_method_comboBox, 1, 3, 1, 1)
@@ -186,6 +190,10 @@ class Ui_RmsSettingsWidget(object):
     # setupUi
 
     def retranslateUi(self, RmsSettingsWidget):
+        self.rms_initialization_method_comboBox.setItemText(0, QCoreApplication.translate("RmsSettingsWidget", u"explicit", None))
+        self.rms_initialization_method_comboBox.setItemText(1, QCoreApplication.translate("RmsSettingsWidget", u"pseudo-transient", None))
+        self.rms_initialization_method_comboBox.setItemText(2, QCoreApplication.translate("RmsSettingsWidget", u"consistent newton", None))
+        self.rms_initialization_method_comboBox.setItemText(3, QCoreApplication.translate("RmsSettingsWidget", u"auto", None))
         self.label_408.setText(QCoreApplication.translate("RmsSettingsWidget", u"RMS", None))
         self.label_414.setText("")
         self.rms_integration_method_comboBox.setItemText(0, QCoreApplication.translate("RmsSettingsWidget", u"implicit euler", None))
@@ -200,7 +208,7 @@ class Ui_RmsSettingsWidget(object):
         self.rms_problem_comboBox.setItemText(1, QCoreApplication.translate("RmsSettingsWidget", u"vectorized", None))
 
 #if QT_CONFIG(tooltip)
-        self.rms_sim_time_spinBox.setToolTip(QCoreApplication.translate("RmsSettingsWidget", u"<html><head/><body><p>Initial time for the simulation. </p><p>In practice this is used to slow down troublesome solutions.</p></body></html>", None))
+        self.rms_sim_time_spinBox.setToolTip(QCoreApplication.translate("RmsSettingsWidget", u"<html><head/><body><p>Total simulated time.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.rms_sim_time_spinBox.setSuffix(QCoreApplication.translate("RmsSettingsWidget", u" s", None))
 #if QT_CONFIG(tooltip)
@@ -208,7 +216,7 @@ class Ui_RmsSettingsWidget(object):
 #endif // QT_CONFIG(tooltip)
         self.tolerance_rms_spinBox.setPrefix(QCoreApplication.translate("RmsSettingsWidget", u"1e-", None))
 #if QT_CONFIG(tooltip)
-        self.rms_h_spinBox.setToolTip(QCoreApplication.translate("RmsSettingsWidget", u"<html><head/><body><p>Initial time for the simulation. </p><p>In practice this is used to slow down troublesome solutions.</p></body></html>", None))
+        self.rms_h_spinBox.setToolTip(QCoreApplication.translate("RmsSettingsWidget", u"<html><head/><body><p>Integration time step.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.rms_h_spinBox.setSuffix(QCoreApplication.translate("RmsSettingsWidget", u" s", None))
         self.label_412.setText(QCoreApplication.translate("RmsSettingsWidget", u"Simulation time", None))

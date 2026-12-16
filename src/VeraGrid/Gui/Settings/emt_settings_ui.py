@@ -128,6 +128,10 @@ class Ui_EmtSettingsWidget(object):
         self.gridLayout_5.addWidget(self.emt_integration_method_comboBox, 0, 3, 1, 1)
 
         self.emt_initialization_method_comboBox = QComboBox(self.frame_116)
+        self.emt_initialization_method_comboBox.addItem("")
+        self.emt_initialization_method_comboBox.addItem("")
+        self.emt_initialization_method_comboBox.addItem("")
+        self.emt_initialization_method_comboBox.addItem("")
         self.emt_initialization_method_comboBox.setObjectName(u"emt_initialization_method_comboBox")
 
         self.gridLayout_5.addWidget(self.emt_initialization_method_comboBox, 1, 3, 1, 1)
@@ -154,7 +158,6 @@ class Ui_EmtSettingsWidget(object):
 
         self.emt_problem_comboBox = QComboBox(self.frame_116)
         self.emt_problem_comboBox.addItem("")
-        self.emt_problem_comboBox.addItem("")
         self.emt_problem_comboBox.setObjectName(u"emt_problem_comboBox")
 
         self.gridLayout_5.addWidget(self.emt_problem_comboBox, 2, 3, 1, 1)
@@ -175,6 +178,10 @@ class Ui_EmtSettingsWidget(object):
         self.gridLayout_5.addWidget(self.label_433, 1, 0, 1, 2)
 
         self.emt_solver_type_comboBox = QComboBox(self.frame_116)
+        self.emt_solver_type_comboBox.addItem("")
+        self.emt_solver_type_comboBox.addItem("")
+        self.emt_solver_type_comboBox.addItem("")
+        self.emt_solver_type_comboBox.addItem("")
         self.emt_solver_type_comboBox.setObjectName(u"emt_solver_type_comboBox")
 
         self.gridLayout_5.addWidget(self.emt_solver_type_comboBox, 3, 3, 1, 1)
@@ -197,11 +204,19 @@ class Ui_EmtSettingsWidget(object):
     # setupUi
 
     def retranslateUi(self, EmtSettingsWidget):
+        self.emt_solver_type_comboBox.setItemText(0, QCoreApplication.translate("EmtSettingsWidget", u"symbolic", None))
+        self.emt_solver_type_comboBox.setItemText(1, QCoreApplication.translate("EmtSettingsWidget", u"structural AD", None))
+        self.emt_solver_type_comboBox.setItemText(2, QCoreApplication.translate("EmtSettingsWidget", u"structural compiled", None))
+        self.emt_solver_type_comboBox.setItemText(3, QCoreApplication.translate("EmtSettingsWidget", u"automatic AD", None))
+        self.emt_initialization_method_comboBox.setItemText(0, QCoreApplication.translate("EmtSettingsWidget", u"explicit", None))
+        self.emt_initialization_method_comboBox.setItemText(1, QCoreApplication.translate("EmtSettingsWidget", u"consistent newton", None))
+        self.emt_initialization_method_comboBox.setItemText(2, QCoreApplication.translate("EmtSettingsWidget", u"pseudo-transient", None))
+        self.emt_initialization_method_comboBox.setItemText(3, QCoreApplication.translate("EmtSettingsWidget", u"auto", None))
         self.label_427.setText(QCoreApplication.translate("EmtSettingsWidget", u"EMT", None))
         self.label_428.setText("")
         self.label_49.setText("")
 #if QT_CONFIG(tooltip)
-        self.emt_sim_time_spinBox.setToolTip(QCoreApplication.translate("EmtSettingsWidget", u"<html><head/><body><p>Initial time for the simulation. </p><p>In practice this is used to slow down troublesome solutions.</p></body></html>", None))
+        self.emt_sim_time_spinBox.setToolTip(QCoreApplication.translate("EmtSettingsWidget", u"<html><head/><body><p>Total simulated time.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.emt_sim_time_spinBox.setSuffix(QCoreApplication.translate("EmtSettingsWidget", u" s", None))
 #if QT_CONFIG(tooltip)
@@ -220,10 +235,9 @@ class Ui_EmtSettingsWidget(object):
         self.label_435.setText(QCoreApplication.translate("EmtSettingsWidget", u"Simulation time", None))
         self.label_436.setText(QCoreApplication.translate("EmtSettingsWidget", u"Time step", None))
         self.emt_problem_comboBox.setItemText(0, QCoreApplication.translate("EmtSettingsWidget", u"standard", None))
-        self.emt_problem_comboBox.setItemText(1, QCoreApplication.translate("EmtSettingsWidget", u"vectorized", None))
 
 #if QT_CONFIG(tooltip)
-        self.emt_h_spinBox.setToolTip(QCoreApplication.translate("EmtSettingsWidget", u"<html><head/><body><p>Initial time for the simulation. </p><p>In practice this is used to slow down troublesome solutions.</p></body></html>", None))
+        self.emt_h_spinBox.setToolTip(QCoreApplication.translate("EmtSettingsWidget", u"<html><head/><body><p>Integration time step.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.emt_h_spinBox.setSuffix(QCoreApplication.translate("EmtSettingsWidget", u" s", None))
         self.label_433.setText(QCoreApplication.translate("EmtSettingsWidget", u"Initialization", None))

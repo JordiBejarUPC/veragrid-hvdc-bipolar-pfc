@@ -232,7 +232,7 @@
       <item row="4" column="3">
        <widget class="QDoubleSpinBox" name="rms_sim_time_spinBox">
         <property name="toolTip">
-         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Total simulated time.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
         </property>
         <property name="suffix">
          <string> s</string>
@@ -276,7 +276,7 @@
       <item row="5" column="3">
        <widget class="QDoubleSpinBox" name="rms_h_spinBox">
         <property name="toolTip">
-         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Integration time step.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
         </property>
         <property name="suffix">
          <string> s</string>
@@ -299,7 +299,28 @@
        </widget>
       </item>
       <item row="1" column="3">
-       <widget class="QComboBox" name="rms_initialization_method_comboBox" />
+       <widget class="QComboBox" name="rms_initialization_method_comboBox">
+        <item>
+         <property name="text">
+          <string>explicit</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>pseudo-transient</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>consistent newton</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>auto</string>
+         </property>
+        </item>
+       </widget>
       </item>
       <item row="4" column="0" colspan="3">
        <widget class="QLabel" name="label_412">

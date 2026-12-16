@@ -166,7 +166,7 @@
       <item row="5" column="3">
        <widget class="QDoubleSpinBox" name="emt_sim_time_spinBox">
         <property name="toolTip">
-         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Total simulated time.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
         </property>
         <property name="suffix">
          <string> s</string>
@@ -253,7 +253,28 @@
        </widget>
       </item>
       <item row="1" column="3">
-       <widget class="QComboBox" name="emt_initialization_method_comboBox" />
+       <widget class="QComboBox" name="emt_initialization_method_comboBox">
+        <item>
+         <property name="text">
+          <string>explicit</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>consistent newton</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>pseudo-transient</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>auto</string>
+         </property>
+        </item>
+       </widget>
       </item>
       <item row="3" column="0">
        <widget class="QLabel" name="label_438">
@@ -290,17 +311,12 @@
           <string>standard</string>
          </property>
         </item>
-        <item>
-         <property name="text">
-          <string>vectorized</string>
-         </property>
-        </item>
        </widget>
       </item>
       <item row="6" column="3">
        <widget class="QDoubleSpinBox" name="emt_h_spinBox">
         <property name="toolTip">
-         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Integration time step.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
         </property>
         <property name="suffix">
          <string> s</string>
@@ -330,7 +346,28 @@
        </widget>
       </item>
       <item row="3" column="3">
-       <widget class="QComboBox" name="emt_solver_type_comboBox" />
+       <widget class="QComboBox" name="emt_solver_type_comboBox">
+        <item>
+         <property name="text">
+          <string>symbolic</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>structural AD</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>structural compiled</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>automatic AD</string>
+         </property>
+        </item>
+       </widget>
       </item>
       <property name="leftMargin">
        <number>0</number>

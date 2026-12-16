@@ -794,7 +794,6 @@ class SettingsWindow(QtWidgets.QWidget):
             gf.ComboModel(
                 enum_values=[
                     EmtProblemTypes.CurrentBalance,
-                    EmtProblemTypes.CurrentBalance,
                 ],
                 translate=self.tr,
             )

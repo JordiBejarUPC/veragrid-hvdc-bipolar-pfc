@@ -164,7 +164,7 @@ class Ui_EmtSmallSignalSettingsWidget(object):
 #endif // QT_CONFIG(tooltip)
         self.emt_sss_build_type_comboBox.setCurrentText(QCoreApplication.translate("EmtSmallSignalSettingsWidget", u"Arnoldi", None))
 #if QT_CONFIG(tooltip)
-        self.emt_ss_assessment_time_spinBox.setToolTip(QCoreApplication.translate("EmtSmallSignalSettingsWidget", u"<html><head/><body><p>Initial time for the simulation. </p><p>In practice this is used to slow down troublesome solutions.</p></body></html>", None))
+        self.emt_ss_assessment_time_spinBox.setToolTip(QCoreApplication.translate("EmtSmallSignalSettingsWidget", u"<html><head/><body><p>Time simulated before the analysis so the system settles into steady state.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.emt_ss_assessment_time_spinBox.setSuffix(QCoreApplication.translate("EmtSmallSignalSettingsWidget", u" s", None))
         self.label_37.setText(QCoreApplication.translate("EmtSmallSignalSettingsWidget", u"Build type", None))
