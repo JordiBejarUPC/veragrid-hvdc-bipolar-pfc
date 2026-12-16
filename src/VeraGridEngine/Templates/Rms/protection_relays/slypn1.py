@@ -2,22 +2,22 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-"""SLYPN1 line protection relay RMS template."""
+"""SLYPN1 multi-zone line protection relay RMS template."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.protection_relays.line_relay_base import (
-    LineRelayParameters,
-    build_line_relay_template,
+from VeraGridEngine.Templates.Rms.protection_relays.distr1 import (
+    Distr1Parameters,
+    build_distr1_template,
 )
 
 
 def build_slypn1_template(
         vf: VarFactory,
         name: str | None = None,
-        parameters: LineRelayParameters | None = None,
+        parameters: Distr1Parameters | None = None,
 ) -> RmsModelTemplate:
-    """Build the SLYPN1 line protection relay RMS template."""
+    """Build the SLYPN1 multi-zone line protection relay RMS template."""
     label: str = 'SLYPN1' if name is None else name
-    return build_line_relay_template(vf, label, 'SLYPN1 line protection relay RMS model', parameters)
+    return build_distr1_template(vf=vf, name=label, parameters=parameters)

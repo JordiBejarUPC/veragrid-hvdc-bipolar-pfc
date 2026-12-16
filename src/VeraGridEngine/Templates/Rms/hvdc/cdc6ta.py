@@ -7,11 +7,11 @@ from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.hvdc.cdc1t import Cdc1tParameters, build_cdc1t_template
+from VeraGridEngine.Templates.Rms.hvdc.cdc6t import Cdc6tParameters, build_cdc6t_template
 
 
-class Cdc6taParameters(Cdc1tParameters):
-    """Store CDC6TA two-terminal LCC HVDC parameters."""
+class Cdc6taParameters(Cdc6tParameters):
+    """Store all 32 constants from the CDC6TA parameter table."""
 
     __slots__ = ()
 
@@ -25,9 +25,9 @@ def build_cdc6ta_template(
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional unique model label.
-    :param parameters: Optional CDC6TA parameter container.
+    :param parameters: Optional 32-constant CDC6TA parameter container.
     :return: Configured CDC6TA RMS model template.
     """
     label: str = 'CDC6TA' if name is None else name
     selected: Cdc6taParameters = Cdc6taParameters() if parameters is None else parameters
-    return build_cdc1t_template(vf=vf, name=label, parameters=selected)
+    return build_cdc6t_template(vf=vf, name=label, parameters=selected)

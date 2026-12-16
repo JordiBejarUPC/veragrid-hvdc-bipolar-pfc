@@ -7,15 +7,17 @@ from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.transformers.ultc import build_ultc_template
+from VeraGridEngine.Templates.Rms.transformers.oltc1t import (
+    Oltc1tParameters,
+    build_oltc1t_template,
+)
 
 
-def build_oltc3t_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """Build the OLTC3T three-winding tap-changing transformer RMS template.
-
-    :param vf: Shared symbolic variable factory.
-    :param name: Optional unique model label.
-    :return: Configured OLTC3T RMS model template.
-    """
+def build_oltc3t_template(
+        vf: VarFactory,
+        name: str | None = None,
+        parameters: Oltc1tParameters | None = None,
+) -> RmsModelTemplate:
+    """Build the OLTC3T three-winding tap-changing transformer RMS template."""
     label: str = 'OLTC3T' if name is None else name
-    return build_ultc_template(vf=vf, name=label)
+    return build_oltc1t_template(vf=vf, name=label, parameters=parameters)

@@ -7,17 +7,17 @@ from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.transformers.phase_shifting_transformer import (
-    build_phase_shifting_transformer_template,
+from VeraGridEngine.Templates.Rms.transformers.olps1t import (
+    Olps1tParameters,
+    build_olps1t_template,
 )
 
 
-def build_olps3t_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """Build the OLPS3T three-winding phase-shifting transformer RMS template.
-
-    :param vf: Shared symbolic variable factory.
-    :param name: Optional unique model label.
-    :return: Configured OLPS3T RMS model template.
-    """
+def build_olps3t_template(
+        vf: VarFactory,
+        name: str | None = None,
+        parameters: Olps1tParameters | None = None,
+) -> RmsModelTemplate:
+    """Build the OLPS3T three-winding phase-shifting transformer RMS template."""
     label: str = 'OLPS3T' if name is None else name
-    return build_phase_shifting_transformer_template(vf=vf, name=label)
+    return build_olps1t_template(vf=vf, name=label, parameters=parameters)

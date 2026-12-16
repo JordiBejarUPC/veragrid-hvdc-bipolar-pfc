@@ -16,36 +16,76 @@ from VeraGridEngine.enumerations import DeviceType
 
 
 class VscdctParameters:
-    """Store core constants for the VSCDCT VSC-HVDC model."""
+    """Store all 28 constants from the VSCDCT parameter table."""
 
     __slots__ = (
-        't_p', 't_q', 'k_pv', 'k_iv', 'imax', 'pmax', 'pmin', 'qmax', 'qmin', 'cdc',
+        'tpo_1', 'ac_vc_limits_1', 'ac_vctrl_kp_1', 'tac_1', 'tacm_1', 'iacmax_1',
+        'droop_1', 'vcmx_1', 'xreact_1', 'qmax_1', 'qmin_1', 'ac_vc_kt_1', 'ac_vc_ktp_1',
+        'tpo_2', 'ac_vc_limits_2', 'ac_vctrl_kp_2', 'tac_2', 'tacm_2', 'iacmax_2',
+        'droop_2', 'vcmx_2', 'xreact_2', 'qmax_2', 'qmin_2', 'ac_vc_kt_2', 'ac_vc_ktp_2',
+        'tpo_dcl', 'tpo_lim',
     )
 
     def __init__(
             self,
-            t_p: float = 0.02,
-            t_q: float = 0.02,
-            k_pv: float = 10.0,
-            k_iv: float = 50.0,
-            imax: float = 1.2,
-            pmax: float = 1.2,
-            pmin: float = -1.2,
-            qmax: float = 0.6,
-            qmin: float = -0.6,
-            cdc: float = 0.05,
+            tpo_1: float = 0.02,
+            ac_vc_limits_1: float = 1.1,
+            ac_vctrl_kp_1: float = 5.0,
+            tac_1: float = 0.02,
+            tacm_1: float = 0.02,
+            iacmax_1: float = 1.2,
+            droop_1: float = 0.03,
+            vcmx_1: float = 1.1,
+            xreact_1: float = 0.1,
+            qmax_1: float = 0.6,
+            qmin_1: float = -0.6,
+            ac_vc_kt_1: float = 1.0,
+            ac_vc_ktp_1: float = 0.0,
+            tpo_2: float = 0.02,
+            ac_vc_limits_2: float = 1.1,
+            ac_vctrl_kp_2: float = 5.0,
+            tac_2: float = 0.02,
+            tacm_2: float = 0.02,
+            iacmax_2: float = 1.2,
+            droop_2: float = 0.03,
+            vcmx_2: float = 1.1,
+            xreact_2: float = 0.1,
+            qmax_2: float = 0.6,
+            qmin_2: float = -0.6,
+            ac_vc_kt_2: float = 1.0,
+            ac_vc_ktp_2: float = 0.0,
+            tpo_dcl: float = 0.05,
+            tpo_lim: float = 1.2,
     ) -> None:
-        """Store VSCDCT current-loop, DC-link capacitor, and power limit constants."""
-        self.t_p: float = t_p
-        self.t_q: float = t_q
-        self.k_pv: float = k_pv
-        self.k_iv: float = k_iv
-        self.imax: float = imax
-        self.pmax: float = pmax
-        self.pmin: float = pmin
-        self.qmax: float = qmax
-        self.qmin: float = qmin
-        self.cdc: float = cdc
+        """Store VSCDCT converter-1, converter-2, and DC-link constants."""
+        self.tpo_1: float = tpo_1
+        self.ac_vc_limits_1: float = ac_vc_limits_1
+        self.ac_vctrl_kp_1: float = ac_vctrl_kp_1
+        self.tac_1: float = tac_1
+        self.tacm_1: float = tacm_1
+        self.iacmax_1: float = iacmax_1
+        self.droop_1: float = droop_1
+        self.vcmx_1: float = vcmx_1
+        self.xreact_1: float = xreact_1
+        self.qmax_1: float = qmax_1
+        self.qmin_1: float = qmin_1
+        self.ac_vc_kt_1: float = ac_vc_kt_1
+        self.ac_vc_ktp_1: float = ac_vc_ktp_1
+        self.tpo_2: float = tpo_2
+        self.ac_vc_limits_2: float = ac_vc_limits_2
+        self.ac_vctrl_kp_2: float = ac_vctrl_kp_2
+        self.tac_2: float = tac_2
+        self.tacm_2: float = tacm_2
+        self.iacmax_2: float = iacmax_2
+        self.droop_2: float = droop_2
+        self.vcmx_2: float = vcmx_2
+        self.xreact_2: float = xreact_2
+        self.qmax_2: float = qmax_2
+        self.qmin_2: float = qmin_2
+        self.ac_vc_kt_2: float = ac_vc_kt_2
+        self.ac_vc_ktp_2: float = ac_vc_ktp_2
+        self.tpo_dcl: float = tpo_dcl
+        self.tpo_lim: float = tpo_lim
 
 
 def build_vscdct_template(
@@ -57,17 +97,17 @@ def build_vscdct_template(
 
     :param vf: Shared symbolic variable factory.
     :param name: Optional unique model label.
-    :param parameters: Optional VSCDCT parameter container.
+    :param parameters: Optional 28-constant VSCDCT parameter container.
     :return: Configured VSCDCT RMS model template.
     """
     label: str = 'VSCDCT' if name is None else name
     selected: VscdctParameters = VscdctParameters() if parameters is None else parameters
-    if min(selected.t_p, selected.t_q, selected.cdc) < 0.0:
-        raise ValueError('VSCDCT time constants and CDC must be nonnegative')
-    elif selected.pmin >= selected.pmax or selected.qmin >= selected.qmax:
-        raise ValueError('VSCDCT requires PMIN < PMAX and QMIN < QMAX')
-    elif not math.isfinite(selected.imax):
-        raise ValueError('VSCDCT IMAX must be finite')
+    if min(selected.tpo_1, selected.tac_1, selected.tacm_1, selected.tpo_2, selected.tac_2, selected.tacm_2, selected.tpo_dcl) < 0.0:
+        raise ValueError('VSCDCT time constants must be nonnegative')
+    elif selected.qmin_1 >= selected.qmax_1 or selected.qmin_2 >= selected.qmax_2:
+        raise ValueError('VSCDCT requires QMIN < QMAX for both converters')
+    elif not math.isfinite(selected.tpo_lim):
+        raise ValueError('VSCDCT TPO_LIM must be finite')
     else:
         pass
 
@@ -78,21 +118,32 @@ def build_vscdct_template(
     qf0: Var = c.input('Qf0', Const(0.0))
     qt0: Var = c.input('Qt0', Const(0.0))
 
-    tp_v: Var = c.parameter('TP', selected.t_p)
-    tq_v: Var = c.parameter('TQ', selected.t_q)
-    pmax_v: Var = c.parameter('PMAX', selected.pmax)
-    pmin_v: Var = c.parameter('PMIN', selected.pmin)
-    qmax_v: Var = c.parameter('QMAX', selected.qmax)
-    qmin_v: Var = c.parameter('QMIN', selected.qmin)
+    tpo1_v: Var = c.parameter('TPO_1', selected.tpo_1)
+    kp1_v: Var = c.parameter('AC_VCTRL_KP_1', selected.ac_vctrl_kp_1)
+    tac1_v: Var = c.parameter('TAC_1', selected.tac_1)
+    tacm1_v: Var = c.parameter('TACM_1', selected.tacm_1)
+    qmax1_v: Var = c.parameter('QMAX_1', selected.qmax_1)
+    qmin1_v: Var = c.parameter('QMIN_1', selected.qmin_1)
+    tpo2_v: Var = c.parameter('TPO_2', selected.tpo_2)
+    kp2_v: Var = c.parameter('AC_VCTRL_KP_2', selected.ac_vctrl_kp_2)
+    tac2_v: Var = c.parameter('TAC_2', selected.tac_2)
+    tacm2_v: Var = c.parameter('TACM_2', selected.tacm_2)
+    qmax2_v: Var = c.parameter('QMAX_2', selected.qmax_2)
+    qmin2_v: Var = c.parameter('QMIN_2', selected.qmin_2)
+    tpo_dcl_v: Var = c.parameter('TPO_DCL', selected.tpo_dcl)
+    tpo_lim_v: Var = c.parameter('TPO_LIM', selected.tpo_lim)
 
-    p_cmd: Expr = sym.hard_sat(pf0, pmin_v, pmax_v)
-    qf_cmd: Expr = sym.hard_sat(qf0, qmin_v, qmax_v)
-    qt_cmd: Expr = sym.hard_sat(qt0, qmin_v, qmax_v)
+    vm1_f: Var = c.lag('Vm1_f', vm_rec, tacm1_v, selected.tacm_1, vm_rec)
+    vm2_f: Var = c.lag('Vm2_f', vm_inv, tacm2_v, selected.tacm_2, vm_inv)
+    p_ord: Expr = sym.hard_sat(pf0, -tpo_lim_v, tpo_lim_v)
+    p_dc: Var = c.lag('Pdc', p_ord, tpo_dcl_v, selected.tpo_dcl, pf0)
+    pf: Var = c.lag('Pf', p_dc * sym.min(Const(1.0), vm1_f), tpo1_v, selected.tpo_1, pf0)
+    pt: Var = c.lag('Pt', -p_dc * sym.min(Const(1.0), vm2_f), tpo2_v, selected.tpo_2, -pf0)
 
-    pf: Var = c.lag('Pf', p_cmd * sym.min(Const(1.0), vm_rec), tp_v, selected.t_p, pf0)
-    pt: Var = c.algebraic('Pt', -pf * sym.min(Const(1.0), vm_inv), -pf0)
-    qf: Var = c.lag('Qf', qf_cmd, tq_v, selected.t_q, qf0)
-    qt: Var = c.lag('Qt', qt_cmd, tq_v, selected.t_q, qt0)
+    qf_cmd: Expr = sym.hard_sat(qf0 + kp1_v * (vm_rec - vm1_f), qmin1_v, qmax1_v)
+    qt_cmd: Expr = sym.hard_sat(qt0 + kp2_v * (vm_inv - vm2_f), qmin2_v, qmax2_v)
+    qf: Var = c.lag('Qf', qf_cmd, tac1_v, selected.tac_1, qf0, qmin1_v, qmax1_v)
+    qt: Var = c.lag('Qt', qt_cmd, tac2_v, selected.tac_2, qt0, qmin2_v, qmax2_v)
 
     template: RmsModelTemplate = c.finish((pf, pt, qf, qt), 'VSCDCT VSC-HVDC RMS model')
     template.tpe = DeviceType.HVDCLineDevice

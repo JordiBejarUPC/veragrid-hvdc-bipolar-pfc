@@ -2,16 +2,16 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-"""CMDWAST two-terminal HVDC RMS template."""
+"""CMDWAST 32-CON two-terminal LCC HVDC RMS template."""
 from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.hvdc.cdc1t import Cdc1tParameters, build_cdc1t_template
+from VeraGridEngine.Templates.Rms.hvdc.ceel2t import Ceel2tParameters, build_ceel2t_template
 
 
-class CmdwastParameters(Cdc1tParameters):
-    """Store CMDWAST two-terminal HVDC parameters."""
+class CmdwastParameters(Ceel2tParameters):
+    """Store CMDWAST 32-CON two-terminal HVDC parameters."""
 
     __slots__ = ()
 
@@ -21,13 +21,7 @@ def build_cmdwast_template(
         name: str | None = None,
         parameters: CmdwastParameters | None = None,
 ) -> RmsModelTemplate:
-    """Build the CMDWAST two-terminal HVDC RMS template.
-
-    :param vf: Shared symbolic variable factory.
-    :param name: Optional unique model label.
-    :param parameters: Optional CMDWAST parameter container.
-    :return: Configured CMDWAST RMS model template.
-    """
+    """Build the CMDWAST two-terminal HVDC RMS template."""
     label: str = 'CMDWAST' if name is None else name
     selected: CmdwastParameters = CmdwastParameters() if parameters is None else parameters
-    return build_cdc1t_template(vf=vf, name=label, parameters=selected)
+    return build_ceel2t_template(vf=vf, name=label, parameters=selected)
