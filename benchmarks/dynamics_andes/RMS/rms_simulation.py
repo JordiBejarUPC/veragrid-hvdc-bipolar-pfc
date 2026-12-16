@@ -126,7 +126,6 @@ def build_rms_options(
         initialization_method=RmsInitializationMethod.Explicit,
         problem_type=RmsProblemTypes.PowerBalanceFullVectorized,
         sparse_solver=SparseSolver.CLU_Numba,
-        use_init_values=False,
         max_iter=maximum_iterations,
         verbose=0,
     )

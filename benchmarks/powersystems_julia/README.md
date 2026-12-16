@@ -97,33 +97,12 @@ for 2 bus, 0.001 seconds for 3 bus and IEEE 9, and 0.01 seconds for WECC 240.
 Numerical tolerances are 1e-10 for 2 and 3 bus and 1e-6 for IEEE 9 and
 WECC 240. The reference solver and VeraGrid integrator
 are different, so trajectory error includes integration differences.
-To try an IDA-style weighted Newton correction stopping test in VeraGrid,
-select `--newton-convergence ida-weighted`. This corresponds to
-`RmsOptions(use_weighted_newton_correction=True,
-weighted_newton_absolute_tolerance=1e-6,
-weighted_newton_relative_tolerance=1e-3)`. The default remains the existing
-absolute residual test. This option applies to the `PowerBalance` Backward
-Euler solver; it changes Newton convergence, not the fixed-step integration
-method or its lack of IDA's local error control.
-
-```bash
-PYTHONPATH=src .venv/bin/python benchmarks/powersystems_julia/run_rms_time_series.py \
-  --case wecc_240 --newton-convergence ida-weighted
-```
-
-In the WECC 240 run, weighted correction convergence gave `5.20635e-5` p.u.
-trajectory RMSE and `795.52 s` integration time. The earlier residual-rule
-run gave `5.20634e-5` p.u. RMSE and `435.47 s` integration time. These are
-separate local runs, so their runtime difference is indicative; the weighted
-test did not improve the observed trajectory error and took longer here.
-
-Use `--rms-tolerance` to test a different absolute residual threshold while
-keeping the residual-based Newton rule. The value also controls VeraGrid's
+Use `--rms-tolerance` to test a different absolute residual threshold. The value also controls VeraGrid's
 initial algebraic projection.
 
 ```bash
 PYTHONPATH=src .venv/bin/python benchmarks/powersystems_julia/run_rms_time_series.py \
-  --case wecc_240 --newton-convergence residual --rms-tolerance 1e-4
+  --case wecc_240 --rms-tolerance 1e-4
 ```
 
 In one local WECC run at `1e-4`, integration took `124.46 s` and the bus 1101

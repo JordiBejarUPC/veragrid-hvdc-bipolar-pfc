@@ -151,7 +151,6 @@ def test_vectorized_rms_derivative_variables_use_the_bdf_coefficient():
             time_step=0.01, simulation_time=0.03, tolerance=1e-6,
             problem_type=problem_type,
             initialization_method=RmsInitializationMethod.Explicit,
-            use_init_values=False,
         )
         problem = build_rms_problem(built.grid, options, built.pf_results)
         problem.set_events_group(built.grid.rms_events_groups[0])

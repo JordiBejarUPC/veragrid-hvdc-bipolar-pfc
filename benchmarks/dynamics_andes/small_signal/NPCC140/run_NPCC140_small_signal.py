@@ -99,7 +99,6 @@ def run_npcc140_small_signal_repetition() -> tuple[np.ndarray, int, int]:
         initialization_method=RmsInitializationMethod.Explicit,
         problem_type=RmsProblemTypes.PowerBalanceFullVectorized,
         sparse_solver=SparseSolver.CLU_Numba,
-        use_init_values=False,
         max_iter=1000,
         verbose=0,
     )

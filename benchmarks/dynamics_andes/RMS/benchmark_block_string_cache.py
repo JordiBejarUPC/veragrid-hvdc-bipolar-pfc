@@ -128,7 +128,6 @@ def build_rms_options(use_block_string_cache: bool, cache_path: Path) -> RmsOpti
         integration_method=DynamicIntegrationMethod.DaeBackEuler,
         initialization_method=RmsInitializationMethod.Explicit,
         problem_type=RmsProblemTypes.PowerBalance,
-        use_init_values=False,
         max_iter=1000,
         verbose=0,
         sparse_solver=SparseSolver.SuperLU,

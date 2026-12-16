@@ -139,11 +139,9 @@ def prepare_case(name: str, fixture_path: Path | None = None
 
 
 def run_case(name: str, trajectory_path: Path | None = None,
-             newton_convergence: str = "residual",
              rms_tolerance: float | None = None) -> dict[str, object]:
     start = perf_counter()
     grid, pf_results, group, options, observable = prepare_case(name)
-    options.use_weighted_newton_correction = newton_convergence == "ida-weighted"
     if rms_tolerance is not None:
         if not math.isfinite(rms_tolerance) or rms_tolerance <= 0:
             raise ValueError("RMS tolerance must be finite and positive")
@@ -160,10 +158,6 @@ def run_case(name: str, trajectory_path: Path | None = None,
         problem=problem, t0=0.0, t_end=options.simulation_time,
         h=options.time_step, max_iter=options.max_iter,
         tolerance=options.tolerance,
-        weighted_newton_tolerances=(
-            options.weighted_newton_absolute_tolerance,
-            options.weighted_newton_relative_tolerance,
-        ) if options.use_weighted_newton_correction else None,
     )
     start = perf_counter()
     time, values, well_initialized, converged = solver.simulate()
@@ -190,7 +184,7 @@ def run_case(name: str, trajectory_path: Path | None = None,
             writer.writerows(zip(reference_time, reference_value, compared, error))
     julia = julia_timing(name)
     return {
-        "case": name, "newton_convergence": newton_convergence,
+        "case": name,
         "rms_tolerance": options.tolerance,
         "samples": len(reference_time),
         "rmse": float(np.sqrt(np.mean(error**2))),
@@ -214,8 +208,6 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="Optional CSV summary")
     parser.add_argument("--trajectory-dir", type=Path,
                         help="Optional directory for time-aligned comparison CSVs")
-    parser.add_argument("--newton-convergence", choices=("residual", "ida-weighted"),
-                        default="residual", help="VeraGrid Newton stopping rule")
     parser.add_argument("--rms-tolerance", type=float,
                         help="Override VeraGrid Newton residual and initial projection tolerance")
     args = parser.parse_args()
@@ -224,11 +216,11 @@ def main() -> None:
     ):
         parser.error("--rms-tolerance must be finite and positive")
     results = [run_case(name, args.trajectory_dir / f"{name}.csv"
-                        if args.trajectory_dir else None, args.newton_convergence,
+                        if args.trajectory_dir else None,
                         args.rms_tolerance)
                for name in (args.case or CASES)]
     for result in results:
-        print(f"{result['case']} [{result['newton_convergence']}, "
+        print(f"{result['case']} ["
               f"tolerance={result['rms_tolerance']:.6g}]: {result['samples']} samples, "
               f"RMSE={result['rmse']:.6g}, max error={result['max_abs_error']:.6g}")
         print("  phase                    VeraGrid [s]     Julia [s]")
