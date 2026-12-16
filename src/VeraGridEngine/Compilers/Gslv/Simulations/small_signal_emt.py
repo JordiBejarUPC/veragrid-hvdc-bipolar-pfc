@@ -43,12 +43,20 @@ def gslv_small_signal_emt(
     """
     pf_3ph: PowerFlowResults3Ph | None = pf_results if isinstance(pf_results, PowerFlowResults3Ph) else None
     pf_1ph: PowerFlowResults | None = pf_results if isinstance(pf_results, PowerFlowResults) else None
-    _, system, bindings = prepare_gslv_emt_problem(
+    _, system, bindings, var_map, vg_var_by_uid = prepare_gslv_emt_problem(
         circuit=circuit,
         pf_results_3ph=pf_3ph,
         pf_results=pf_1ph,
         logger=logger,
     )
+
+    pg_signal_to_vg: dict[int, Var] = dict()
+    for vg_uid, pg_dyn_var in var_map.items():
+        vg_var = vg_var_by_uid.get(vg_uid, None)
+        if vg_var is not None:
+            pg_signal_to_vg[pg_dyn_var.signal.uid] = vg_var
+        else:
+            pass
 
     pg_opts = get_gslv_emt_options(emt_options)
     period_s: float = float(sss_options.target_period)
@@ -72,7 +80,14 @@ def gslv_small_signal_emt(
     else:
         pass
 
-    stat_vars: List[Var] = [Var(f"emt_state_{idx}") for idx in range(len(ss_res.state_uids))]
+    stat_vars: List[Var] = list()
+    for idx, pg_uid in enumerate(ss_res.state_uids):
+        vg_var = pg_signal_to_vg.get(int(pg_uid), None)
+        if vg_var is None:
+            vg_var = Var(f"emt_state_{idx}")
+        else:
+            pass
+        stat_vars.append(vg_var)
     n_states: int = len(stat_vars)
     if ss_res.converged and n_states > 0:
         monodromy: np.ndarray = np.asarray(ss_res.monodromy_matrix, dtype=float)

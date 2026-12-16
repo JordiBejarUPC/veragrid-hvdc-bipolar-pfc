@@ -24,8 +24,11 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnOp, Var
 from VeraGridEngine.basic_structures import Logger, StrVec
 from VeraGridEngine.enumerations import (
+    DynamicEventTransitionType,
     DynamicIntegrationMethod,
     ParamPowerFlowReferenceType,
+    RmsInitializationMethod,
+    RmsProblemTypes,
     VarPowerFlowReferenceType,
 )
 
@@ -216,7 +219,7 @@ def _expr_to_gslv(
         return res
 
 
-def _block_to_gslv(
+def block_to_gslv(
         vg_block: Block,
         pg_factory: "pg.VarFactory",
         var_map: Dict[int, "pg.DynamicVariable"],
@@ -361,7 +364,7 @@ def _block_to_gslv(
         pg_block.api_object_mapping = api_mapping
 
         pg_block.children = [
-            _block_to_gslv(child, pg_factory, var_map, vg_var_by_uid, expr_cache, block_cache)
+            block_to_gslv(child, pg_factory, var_map, vg_var_by_uid, expr_cache, block_cache)
             for child in vg_block.children
         ]
 
@@ -369,7 +372,7 @@ def _block_to_gslv(
         return pg_block
 
 
-def _apply_var_factory_connections(
+def apply_var_factory_connections(
         vg_factory: object,
         pg_factory: "pg.VarFactory",
         var_map: Dict[int, "pg.DynamicVariable"],
@@ -424,7 +427,7 @@ def prepare_gslv_rms_problem(
     for gen_idx, vg_gen in enumerate(circuit.generators):
         if vg_gen.rms_model is not None and not vg_gen.rms_model.empty() and gen_idx < len(gslv_grid.generators):
             gslv_gen = gslv_grid.generators[gen_idx]
-            pg_block = _block_to_gslv(
+            pg_block = block_to_gslv(
                 vg_gen.rms_model, pg_factory, var_map, vg_var_by_uid, expr_cache, block_cache
             )
             pg.set_rms_injection_model(gslv_gen, pg_block)
@@ -434,14 +437,14 @@ def prepare_gslv_rms_problem(
     for load_idx, vg_load in enumerate(circuit.loads):
         if vg_load.rms_model is not None and not vg_load.rms_model.empty() and load_idx < len(gslv_grid.loads):
             gslv_load = gslv_grid.loads[load_idx]
-            pg_block = _block_to_gslv(
+            pg_block = block_to_gslv(
                 vg_load.rms_model, pg_factory, var_map, vg_var_by_uid, expr_cache, block_cache
             )
             pg.set_rms_injection_model(gslv_load, pg_block)
         else:
             pass
 
-    _apply_var_factory_connections(circuit.var_factory, pg_factory, var_map)
+    apply_var_factory_connections(circuit.var_factory, pg_factory, var_map)
 
     gslv_logger = pg.Logger()
     nc = pg.compile(gslv_grid, gslv_logger)
@@ -475,10 +478,36 @@ def get_gslv_rms_options(options: RmsOptions) -> "pg.RmsOptions":
     pg_opts.end_time = float(options.simulation_time)
     pg_opts.tolerance = float(options.tolerance)
     pg_opts.max_iterations = int(options.max_iter)
-    if options.integration_method == DynamicIntegrationMethod.DaeTrapezoidal:
-        pg_opts.integration_method = pg.RmsIntegrationMethod.Trapezoidal
+    method_map: Dict[DynamicIntegrationMethod, "pg.RmsIntegrationMethod"] = {
+        DynamicIntegrationMethod.DaeBackEuler: pg.RmsIntegrationMethod.BackwardEuler,
+        DynamicIntegrationMethod.DaeTrapezoidal: pg.RmsIntegrationMethod.Trapezoidal,
+        DynamicIntegrationMethod.DaeMidpoint: pg.RmsIntegrationMethod.Midpoint,
+        DynamicIntegrationMethod.DaeBDF2: pg.RmsIntegrationMethod.Bdf2,
+        DynamicIntegrationMethod.DaeAdaptiveBdf12: pg.RmsIntegrationMethod.AdaptiveBdf12,
+        DynamicIntegrationMethod.DaeAdaptiveBdf15: pg.RmsIntegrationMethod.AdaptiveBdf15,
+        DynamicIntegrationMethod.DaeContinuous: pg.RmsIntegrationMethod.Continuous,
+        DynamicIntegrationMethod.OdeRungeKutta4: pg.RmsIntegrationMethod.OdeRungeKutta4,
+        DynamicIntegrationMethod.OdeEuler: pg.RmsIntegrationMethod.OdeEuler,
+    }
+    pg_opts.integration_method = method_map.get(
+        options.integration_method,
+        pg.RmsIntegrationMethod.BackwardEuler,
+    )
+    pg_opts.absolute_tolerance = float(options.bdf_absolute_tolerance)
+    pg_opts.relative_tolerance = float(options.bdf_relative_tolerance)
+    pg_opts.initial_step = float(options.bdf_initial_step)
+    pg_opts.min_step = float(options.bdf_min_step) if float(options.bdf_min_step) > 0.0 else 1e-9
+    pg_opts.max_step = float(options.bdf_max_step)
+    pg_opts.max_order = int(options.bdf_max_order)
+    pg_opts.max_steps = int(options.bdf_max_steps)
+    pg_opts.max_failures = int(options.bdf_max_failures)
+    pg_opts.use_pseudo_transient = options.initialization_method == RmsInitializationMethod.PseudoTransient
+    if options.problem_type == RmsProblemTypes.CurrentBalance:
+        pg_opts.problem_type = pg.RmsProblemType.CurrentBalance
+    elif options.problem_type == RmsProblemTypes.Multilinear:
+        pg_opts.problem_type = pg.RmsProblemType.Multilinear
     else:
-        pg_opts.integration_method = pg.RmsIntegrationMethod.BackwardEuler
+        pg_opts.problem_type = pg.RmsProblemType.PowerBalance
     cache_dir: Path = Path(tempfile.gettempdir()) / "veragrid_gslv_rms_cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
     pg_opts.cache_path = str(cache_dir / "rms_cache.sqlite")
@@ -507,7 +536,16 @@ def translate_events_group(
                 pg_ev = pg.RmsEvent()
                 pg_ev.parameter = pg_var.signal
                 pg_ev.time = float(ev.time)
-                pg_ev.value = float(ev.new_value)
+                pg_ev.value = float(ev.value)
+                pg_ev.force_step_alignment = bool(ev.force_step_alignment)
+                if ev.transition_type == DynamicEventTransitionType.Ramp:
+                    pg_ev.transition_type = pg.DynamicEventTransitionType.Ramp
+                    if ev.end_time is not None:
+                        pg_ev.end_time = float(ev.end_time)
+                    else:
+                        pass
+                else:
+                    pg_ev.transition_type = pg.DynamicEventTransitionType.Step
                 pg_events.append(pg_ev)
             else:
                 pass
@@ -557,7 +595,7 @@ def gslv_rms(
             pass
 
     first_events = translate_events_group(circuit, events_groups[0], var_map)
-    first_res = pg.run_rms(prep.block, prep.bindings, pg_opts, first_events)
+    first_res = pg.run_rms_block(prep.block, prep.bindings, pg_opts, first_events)
     if not first_res.converged and logger is not None:
         logger.add_error("GSLV RMS failed", first_res.error)
     else:
@@ -597,7 +635,7 @@ def gslv_rms(
 
     for g_idx in range(1, len(events_groups)):
         pg_events = translate_events_group(circuit, events_groups[g_idx], var_map)
-        g_res = pg.run_rms(prep.block, prep.bindings, pg_opts, pg_events)
+        g_res = pg.run_rms_block(prep.block, prep.bindings, pg_opts, pg_events)
         if g_res.converged and results.values.shape[0] == g_res.values.shape[0]:
             results.values[:, :, g_idx] = np.asarray(g_res.values, dtype=float)
         else:

@@ -232,6 +232,8 @@ class EmtSimulationDriver(SimulationDriverTemplate):
                 t_idx=self.t_idx,
                 scn_idx=self.scn_idx,
                 logger=self.logger,
+                jmarti_models=self.jmarti_models,
+                ulm_models=self.ulm_models,
             )
             self.toc()
             self.progress_signal.emit(100)
