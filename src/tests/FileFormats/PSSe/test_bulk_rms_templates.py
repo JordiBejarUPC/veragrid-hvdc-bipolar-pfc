@@ -5,8 +5,15 @@
 """Verify bulk international-standard RMS templates instantiate cleanly."""
 from __future__ import annotations
 
+import VeraGridEngine.api as gce
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import build_thevenin_voltage_source
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.raw.dyr_parser import parse_dyr
@@ -19,7 +26,11 @@ from VeraGridEngine.IO.raw.versioned.v35.dyr_library_schemas import (
     _build_library_user_model_schemas,
 )
 from VeraGridEngine.Templates.Rms import build_international_standard_template
-from VeraGridEngine.enumerations import InternationalStandardModel
+from VeraGridEngine.enumerations import (
+    InternationalStandardModel,
+    RmsInitializationMethod,
+    RmsProblemTypes,
+)
 from tests.FileFormats.PSSe.test_psse_auxiliary_conversion import make_raw_case
 
 
@@ -205,7 +216,7 @@ def test_end_to_end_dyr_conversion_across_categories() -> None:
         # Machine + newly wired exciter & governor
         (
             "1 'GENROU' '01' 6.0 0.05 0.5 0.05 3.5 0.5 1.8 1.7 0.3 0.5 0.2 0.1 0.1 0.3 /\n"
-            "1 'EXST3' '01' 0.0 0.2 -0.2 200.0 1.0 6.67 7.04 1.0 1.0 0.0 1.0 4.37 4.83 6.9 1.1 0.09 6.53 8.63 /\n"
+            "1 'EXELI' '01' 0.02 0.02 0.05 100.0 10.0 1.0 1.0 -5.0 5.0 0.05 5.0 0.0 0.0 0.1 0.1 0.1 /\n"
             "1 'SITGT1' '01' 0.05 0.1 -0.1 0.1 -0.1 1.0 0.0 0.1 0.2 2.0 1.0 0.3 1.0 0.0 1.0 0.0 /\n"
         ),
         # Standalone compensator (CSVGN5)
@@ -234,3 +245,46 @@ def test_end_to_end_dyr_conversion_across_categories() -> None:
             entry.status is PsseConversionStatus.CONVERTED
             for entry in case.conversion_report.entries
         ), [(e.status, e.message) for e in case.conversion_report.entries]
+
+
+def test_rms_simulation_runs_after_dyr_conversion() -> None:
+    """Verify power flow + RMS time-domain simulation initializes and converges on converted DYR."""
+    case: PsseCircuit = make_raw_case()
+    case.REV = 35
+    dyr_text: str = (
+        "1 'GENROU' '01' 6.0 0.05 0.5 0.05 3.5 0.5 1.8 1.7 0.3 0.5 0.2 0.1 0.1 0.3 /\n"
+        "1 'EXELI' '01' 0.02 0.02 0.05 100.0 10.0 1.0 1.0 -5.0 5.0 0.05 5.0 0.0 0.0 0.1 0.1 0.1 /\n"
+        "1 'SITGT1' '01' 0.05 0.1 -0.1 0.1 -0.1 1.0 0.0 0.1 0.2 2.0 1.0 0.3 1.0 0.0 1.0 0.0 /\n"
+    )
+    assert case.add_auxiliary(parse_dyr(dyr_text, version=35))
+    grid: MultiCircuit = psse_to_veragrid(case, logger=Logger())
+    assert all(e.status is PsseConversionStatus.CONVERTED for e in case.conversion_report.entries)
+    grid.add_load(grid.buses[1], gce.Load(name='load', P=20.0, Q=5.0))
+    reference: gce.Generator = gce.Generator(name='reference', P=0.0, r1=0.01, x1=0.1)
+    grid.add_generator(grid.buses[0], reference)
+    for bus in grid.buses:
+        if bus.rms_model.empty():
+            initialize_bus_rms(bus, vf=grid.var_factory)
+        else:
+            pass
+    set_rms_model(reference, build_thevenin_voltage_source(grid.var_factory, 0.01, 0.1).block, grid.var_factory)
+    set_rms_model(grid.lines[0], get_line_rms_template(grid.var_factory).block, grid.var_factory)
+    set_rms_model(grid.loads[0], get_load_rms_template(grid.var_factory).block, grid.var_factory)
+    pf_res = gce.power_flow(grid, gce.PowerFlowOptions(), scn_idx=0)
+    assert pf_res.converged
+    group: gce.RmsEventsGroup = gce.RmsEventsGroup(name="steady state")
+    grid.add_rms_events_group(group)
+    driver: RmsSimulationDriver = RmsSimulationDriver(
+        grid,
+        gce.RmsOptions(
+            time_step=0.005,
+            simulation_time=0.05,
+            initialization_method=RmsInitializationMethod.Explicit,
+            problem_type=RmsProblemTypes.PowerBalanceVectorized,
+            verbose=0,
+        ),
+        pf_results=pf_res,
+    )
+    driver.run()
+    assert driver.logger.error_count() == 0, str(driver.logger)
+    assert driver.results.well_initialized[0] and driver.results.converged[0]

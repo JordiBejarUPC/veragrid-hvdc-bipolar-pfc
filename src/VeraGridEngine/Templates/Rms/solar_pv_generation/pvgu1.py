@@ -7,17 +7,24 @@ from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.renewable_controls.regca1_low_voltage import (
-    build_regca1_low_voltage_template,
+from VeraGridEngine.Templates.Rms.wind_generation.wt4g2 import (
+    Wt4g2Parameters,
+    build_wt4g2_template,
 )
 
 
-def build_pvgu1_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """Build the PVGU1 photovoltaic generator converter RMS template.
+class Pvgu1Parameters(Wt4g2Parameters):
+    """Store PVGU1 photovoltaic converter parameters."""
 
-    :param vf: Shared symbolic variable factory.
-    :param name: Optional unique model label.
-    :return: Configured PVGU1 RMS model template.
-    """
+    __slots__ = ()
+
+
+def build_pvgu1_template(
+        vf: VarFactory,
+        name: str | None = None,
+        parameters: Pvgu1Parameters | None = None,
+) -> RmsModelTemplate:
+    """Build the PVGU1 photovoltaic generator converter RMS template."""
     label: str = 'PVGU1' if name is None else name
-    return build_regca1_low_voltage_template(vf=vf, name=label)
+    selected: Pvgu1Parameters = Pvgu1Parameters() if parameters is None else parameters
+    return build_wt4g2_template(vf=vf, name=label, parameters=selected)

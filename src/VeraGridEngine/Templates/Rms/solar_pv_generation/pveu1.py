@@ -7,15 +7,24 @@ from __future__ import annotations
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.renewable_controls.reecb import build_reecb_template
+from VeraGridEngine.Templates.Rms.wind_generation.wt4e2 import (
+    Wt4e2Parameters,
+    build_wt4e2_template,
+)
 
 
-def build_pveu1_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """Build the PVEU1 photovoltaic electrical controller RMS template.
+class Pveu1Parameters(Wt4e2Parameters):
+    """Store PVEU1 photovoltaic electrical controller parameters."""
 
-    :param vf: Shared symbolic variable factory.
-    :param name: Optional unique model label.
-    :return: Configured PVEU1 RMS model template.
-    """
+    __slots__ = ()
+
+
+def build_pveu1_template(
+        vf: VarFactory,
+        name: str | None = None,
+        parameters: Pveu1Parameters | None = None,
+) -> RmsModelTemplate:
+    """Build the PVEU1 photovoltaic electrical controller RMS template."""
     label: str = 'PVEU1' if name is None else name
-    return build_reecb_template(vf=vf, name=label)
+    selected: Pveu1Parameters = Pveu1Parameters() if parameters is None else parameters
+    return build_wt4e2_template(vf=vf, name=label, parameters=selected)

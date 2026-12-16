@@ -325,7 +325,10 @@ def test_plant_control_schema_retains_quoted_branch_id(model: str) -> None:
     assert record.parameters[0].name == 'TFLTR'
     assert record.parameters[26].name == 'DUP'
     assert RawDyrV33().get_model_schema(model) is None
-    assert RawDyrV34().get_model_schema(model) is None
+    if model == 'REPCTA1':
+        assert RawDyrV34().get_model_schema(model) is None
+    else:
+        assert RawDyrV34().get_model_schema(model) is not None
 
 
 def test_renewable_control_records_reject_missing_tail_constants() -> None:

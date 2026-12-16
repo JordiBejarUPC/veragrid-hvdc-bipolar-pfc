@@ -4762,14 +4762,14 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
                 else:
                     freeze_input(block, port, vf, sym.Const(0.0))
             if block.out_vars:
-                connect_scaled(template.block, machine.in_vars[1], block.out_vars[0], base_ratio, vf)
+                connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
             else:
                 pass
         elif binding.role == PsseDynamicRole.EXCITER:
             sensed_voltage: Var = (
                 machine.in_vars[0] if compensator is None else compensator.out_vars[0]
             )
-            field_initial: Expr | None = template.block.init_eqs.get(machine.in_vars[2], None)
+            field_initial: Expr | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
             if field_initial is None:
                 field_initial = sym.Const(1.0)
             else:
@@ -4778,13 +4778,17 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
                 port_key = port.name.split('_')[0].lower()
                 if port_key in ('ec', 'vt', 'vm', 'v'):
                     vf.add_connection(port, sensed_voltage)
-                elif port_key in ('ifd',):
+                elif port_key in ('ifd', 'xadifd'):
                     vf.add_connection(port, machine.out_vars[3])
                 elif port_key in ('efd0',):
                     freeze_input(block, port, vf, field_initial)
                 elif port_key in ('pelec', 'pe'):
                     vf.add_connection(port, machine.out_vars[0])
-                elif port_key in ('vothsg', 'vpss'):
+                elif port_key in ('omega', 'omegapu', 'speed'):
+                    vf.add_connection(port, machine.out_vars[2])
+                elif port_key in ('vref',):
+                    freeze_input(block, port, vf, sym.Const(1.0))
+                elif port_key in ('vothsg', 'vpss', 'vspu'):
                     bind_supplementary_voltage(
                         template.block, block, port, vf, stabilizer, underexcitation, overexcitation,
                     )
@@ -4801,7 +4805,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
                 else:
                     freeze_input(block, port, vf, sym.Const(0.0))
             if block.out_vars:
-                vf.add_connection(machine.in_vars[2], block.out_vars[0])
+                vf.add_connection(machine.in_vars[3], block.out_vars[0])
             else:
                 pass
         else:
@@ -6628,7 +6632,7 @@ def _convert_renewable_assembly(
     else:
         pass
     reviewed_renewable_models: tuple[str, ...] = (
-        'REGCA1', 'REGCAU1', 'REECA1', 'REECAU1', 'REPCA1', 'REPCTA1', 'REPCAU1', 'REPCTAU1',
+        'REGCA1', 'REGCAU1', 'REECA1', 'REECAU1', 'REECC1', 'REECCU1', 'REPCA1', 'REPCTA1', 'REPCAU1', 'REPCTAU1',
         'WTDTA1', 'WTDTAU1', 'WTARA1', 'WTARAU1', 'WTTQA1', 'WTTQAU1', 'WTPTA1', 'WTPTAU1',
     )
     if any(dynamic_record_name(record) not in reviewed_renewable_models for _, record in records):
