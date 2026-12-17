@@ -1238,22 +1238,30 @@ class SettingsWindow(QtWidgets.QWidget):
 
     def update_rms_bdf_settings_state(self, index: int | None = None) -> None:
         """
-        Enable the adaptive BDF settings only while an adaptive BDF integration method is selected.
+        Enable the adaptive BDF settings that the selected integration method reads:
+        both adaptive methods read the two error tolerances, only BDF1-5 reads the rest.
 
         :param index: Selected combo index sent by Qt; unused.
         :return: None.
         """
         method: DynamicIntegrationMethod = self.rms_ui.rms_integration_method_comboBox.currentData()
-        uses_adaptive_bdf: bool = (method == DynamicIntegrationMethod.DaeAdaptiveBdf12
-                                   or method == DynamicIntegrationMethod.DaeAdaptiveBdf15)
+        uses_bdf15: bool = method == DynamicIntegrationMethod.DaeAdaptiveBdf15
+        uses_adaptive_bdf: bool = uses_bdf15 or method == DynamicIntegrationMethod.DaeAdaptiveBdf12
 
         # The adaptive BDF section is a run of grid rows, so each of its widgets follows the selection
-        bdf_widgets: List[QtWidgets.QWidget] = [
+        tolerance_widgets: List[QtWidgets.QWidget] = [
             self.rms_ui.rms_bdf_title_label,
             self.rms_ui.rms_bdf_absolute_tolerance_label,
             self.rms_ui.rms_bdf_absolute_tolerance_spinBox,
             self.rms_ui.rms_bdf_relative_tolerance_label,
             self.rms_ui.rms_bdf_relative_tolerance_spinBox,
+        ]
+        widget: QtWidgets.QWidget
+        for widget in tolerance_widgets:
+            widget.setEnabled(uses_adaptive_bdf)
+
+        # The step, order, failure and linear-solver controls are passed only to the BDF1-5 solver
+        bdf15_widgets: List[QtWidgets.QWidget] = [
             self.rms_ui.rms_bdf_max_step_label,
             self.rms_ui.rms_bdf_max_step_spinBox,
             self.rms_ui.rms_bdf_initial_step_label,
@@ -1270,9 +1278,8 @@ class SettingsWindow(QtWidgets.QWidget):
             self.rms_ui.rms_bdf_linear_solver_label,
             self.rms_ui.rms_bdf_linear_solver_comboBox,
         ]
-        widget: QtWidgets.QWidget
-        for widget in bdf_widgets:
-            widget.setEnabled(uses_adaptive_bdf)
+        for widget in bdf15_widgets:
+            widget.setEnabled(uses_bdf15)
 
     def update_emt_compiled_warmup_state(self, index: int | None = None) -> None:
         """
