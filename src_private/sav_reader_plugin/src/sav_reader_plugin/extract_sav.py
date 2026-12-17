@@ -6090,6 +6090,7 @@ def sav_to_raw_circuit(source: Path, logger: Logger) -> PsseCircuit:
     """
     data: dict[str, Any] = extract_sav(source)
     circuit: SavCircuit = SavCircuit()
+    circuit.extracted_data = data
     circuit.SBASE = data["base_mva"]
     circuit.BASFRQ = data["frequency_hz"]
     circuit.REV = 35

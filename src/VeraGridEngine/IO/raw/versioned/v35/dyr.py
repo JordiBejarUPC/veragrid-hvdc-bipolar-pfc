@@ -10,9 +10,6 @@ from VeraGridEngine.IO.raw.versioned.base.dyr import (
 )
 from VeraGridEngine.IO.raw.versioned.base.auxiliary import FeatureSupport
 from VeraGridEngine.IO.raw.versioned.v34.dyr import RawDyrV34
-from VeraGridEngine.IO.raw.versioned.v35.dyr_library_schemas import (
-    library_model_schema, library_user_model_schema,
-)
 
 
 class RawDyrV35(RawDyrV34):
@@ -483,11 +480,7 @@ class RawDyrV35(RawDyrV34):
             return DynamicModelSchema('IEEEG3D', ('TG', 'TP', 'UO', 'UC', 'PMAX', 'PMIN',
                 'SIGMA', 'DELTA', 'TR', 'TW', 'A11', 'A13', 'A21', 'A23', 'DBH', 'DBL', 'TRATE'))
         else:
-            inherited: DynamicModelSchema | None = super().get_model_schema(model)
-            if inherited is not None:
-                return inherited
-            else:
-                return library_model_schema(model)
+            return super().get_model_schema(model)
 
     def get_auxiliary_signal_schema(self, model: str) -> DynamicModelSchema | None:
         """Select the PSS/E 35.2 frequency auxiliary-signal contract.
@@ -582,8 +575,4 @@ class RawDyrV35(RawDyrV34):
                 layout, UserModelType.LOAD, call_type, 9, 29, reserved_icon_count=16,
             )
         else:
-            inherited: UserDynamicModelSchema | None = super().get_user_model_schema(name)
-            if inherited is not None:
-                return inherited
-            else:
-                return library_user_model_schema(name)
+            return super().get_user_model_schema(name)

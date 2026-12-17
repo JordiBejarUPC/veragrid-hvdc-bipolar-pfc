@@ -28,7 +28,6 @@ from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template impor
     get_complete_gencls_rms_template, GenclsMechanicalInput, GenclsRmsParameters,
     configure_gencls_block,
 )
-from VeraGridEngine.Templates.Rms.synchronous_machines.genqec import build_genqec_template
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import (
     get_genrou_rms_template, get_tgov1_rms_template, get_exst1_rms_template,
     get_esst3a_rms_template, GenrouRmsParameters, Tgov1RmsParameters,
@@ -58,9 +57,6 @@ from VeraGridEngine.Templates.Rms.governors.hygovr1 import Hygovr1Parameters, bu
 from VeraGridEngine.Templates.Rms.governors.tgov1d import build_tgov1d_template
 from VeraGridEngine.Templates.Rms.governors.gast import GasGovernorParameters, build_gast_template
 from VeraGridEngine.Templates.Rms.governors.gast2a import Gast2aParameters, build_gast2a_template
-from VeraGridEngine.Templates.Rms.governors.gov_gast_wd import (
-    GovGASTWDParameters, build_gov_g_a_s_t_w_d_template,
-)
 from VeraGridEngine.Templates.Rms.governors.ieesgo import SteamGovernorParameters, build_ieesgo_template
 from VeraGridEngine.Templates.Rms.governors.tgov2 import TGOV2Parameters, build_tgov2_template
 from VeraGridEngine.Templates.Rms.governors.bbgov1 import (
@@ -68,10 +64,6 @@ from VeraGridEngine.Templates.Rms.governors.bbgov1 import (
 )
 from VeraGridEngine.Templates.Rms.governors.tgov3 import (
     Tgov3Parameters, build_tgov3_template,
-)
-from VeraGridEngine.Templates.Rms.governors.tgov4 import (
-    Tgov4BoilerSettings, Tgov4GovernorSettings, Tgov4SteamSettings,
-    Tgov4ValveSettings, build_tgov4_thermal_train,
 )
 from VeraGridEngine.Templates.Rms.governors.wesgov import (
     WesgovSettings, build_wesgov_template,
@@ -301,14 +293,7 @@ from VeraGridEngine.Templates.Rms.excitation_systems.esst1a import StaticMinimum
 from VeraGridEngine.Templates.Rms.excitation_systems.budczt import LimitedPiExciterParameters, build_budczt_template
 from VeraGridEngine.Templates.Rms.excitation_systems.bbsex1 import AuxiliaryVoltageLocation, FeedbackStaticExciterParameters, build_bbsex1_template
 from VeraGridEngine.Templates.Rms.excitation_systems.thevenin_exciter import CompoundCapabilityLocation, TheveninExciterParameters, build_thevenin_exciter
-from VeraGridEngine.Templates.Rms.battery_energy_storage.cbest import (
-    CbestParameters, build_cbest_template,
-)
-from VeraGridEngine.Templates.Rms.excitation_systems.ac3c import (
-    Ac3cParameters, build_ac3c_template,
-)
 from VeraGridEngine.Templates.Rms.excitation_systems.dc_exciter import DcExciterKind, DcExciterParameters, RotatingLimiterLocation, build_dc_exciter
-from VeraGridEngine.Templates.Rms.excitation_systems.esurry import build_esurry_template
 from VeraGridEngine.Templates.Rms.excitation_systems.electromechanical_exciter import (
     ElectromechanicalExciterKind, ElectromechanicalExciterParameters, build_electromechanical_exciter)
 from VeraGridEngine.Templates.Rms.excitation_systems.alternator_rectifier import (
@@ -340,10 +325,6 @@ class PsseDynamicRole(Enum):
     RENEWABLE_PLANT_CONTROL = 'renewable_plant_control'
     RENEWABLE_MECHANICAL_CONTROL = 'renewable_mechanical_control'
     LOAD_MOTOR = 'load_motor'
-    HVDC = 'hvdc'
-    RELAY = 'relay'
-    TRANSFORMER = 'transformer'
-    AUXILIARY = 'auxiliary'
 
 
 class PsseStabilizerInput(Enum):
@@ -443,8 +424,6 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         GENTRA=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENTRA),
         GENSAL=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENSAL),
         GENSAE=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENSAE),
-        GENQECU=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENQEC),
-        CBEST=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.CBEST),
         REGCA1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, None),
         WT4G1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, None),
         WT4E1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_ELECTRICAL_CONTROL, None),
@@ -506,7 +485,6 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         TGOV3=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TGOV3),
         TGOV3D=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TGOV3),
         TGOV3DU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TGOV3),
-        TGOV4=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TGOV4),
         WESGOV=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, None),
         WESGOVD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, None),
         WESGOVDU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, None),
@@ -514,7 +492,6 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         IEEEG3D=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG3D),
         IEEEG3DU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG3D),
         GAST=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GAST),
-        GASTWD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GovGASTWD),
         GAST2A=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GAST2A),
         IEESGO=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEESGO),
         IEEEG2=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG2,
@@ -718,7 +695,6 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         AC5C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC5C,shaped_ac5_parameters),
         AC1C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC1C,gated_ac1_parameters+(('VFEMAX','VFEMAX'),('VEMIN','VEMIN'))),
         AC2C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC2C,gated_ac1_parameters+(('KB','KB'),('KH','KH'),('VFEMAX','VFEMAX'),('VEMIN','VEMIN'))),
-        AC3C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC3C),
         ESAC1A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESAC1A,gated_ac1_parameters),
         ESAC2A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESAC2A,
             gated_ac1_parameters+(('KB','KB'),('KH','KH'),('VFEMAX','VFEMAX'))),
@@ -728,251 +704,6 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
             gated_ac1_parameters+(('KB','KB'),('KL','KL'),('KH','KH'),('VLR','VLR'))),
         EXAC3=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXAC3,
             amplifier_ac1_parameters+(('KLV','KLV'),('KR','KR'),('KN','KN'),('EFDN','EFDN'),('VLV','VLV'))),
-        ESURRY=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.OpenIPSL_EXCITATION_SYSTEMS_ESURRY),
-        CSVGN3=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CSVGN3),
-        CSVGN4=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CSVGN4),
-        CSVGN5=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CSVGN5),
-        CSVGN6=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CSVGN6),
-        CSTATT=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CSTATT),
-        CSTCNT=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CSTCNT),
-        HICOFCTU=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.HICOFCTU),
-        SVSMO3T2=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SVSMO3T2),
-        ABBSVC2=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.ABBSVC2),
-        CHSVCT2=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CHSVCT2),
-        SWSHNT2=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SWSHNT2),
-        SWSAXBU1=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SWSAXBU1),
-        CSMEST=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.CSMEST),
-        CDSMS1=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.CDSMS1),
-        GENDCO=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENDCO),
-        FRECHG=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.FRECHG),
-        PLBVF1=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.PLBVF1),
-        MCREPWU1=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.MCREPWU1),
-        NRCGP3U=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.NRCGP3U),
-        AC8BBU2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC8BBU2),
-        ST2CU=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST2CU),
-        ST3CU=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST3CU),
-        EX2000=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EX2000),
-        EXELI=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXELI),
-        EXNEBB=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXNEBB),
-        EXST3=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXST3),
-        IVOEX=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IVOEX),
-        OEX12T=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.OEX12T),
-        REXSY1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.REXSY1),
-        REXSYS=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.REXSYS),
-        URHIDT=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.URHIDT),
-        PSS4CU=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PSS4CU),
-        PSS5CU=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PSS5CU),
-        SYNAXBU1=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.SYNAXBU1),
-        BASOELU2=PsseDynamicBinding(PsseDynamicRole.OVEREXCITATION, InternationalStandardModel.BASOELU2),
-        OEL3CU=PsseDynamicBinding(PsseDynamicRole.OVEREXCITATION, InternationalStandardModel.OEL3CU),
-        OEL4CU=PsseDynamicBinding(PsseDynamicRole.OVEREXCITATION, InternationalStandardModel.OEL4CU),
-        OEL5CU1=PsseDynamicBinding(PsseDynamicRole.OVEREXCITATION, InternationalStandardModel.OEL5CU1),
-        UEL2=PsseDynamicBinding(PsseDynamicRole.UNDEREXCITATION, InternationalStandardModel.UEL2),
-        CRCMGV=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.CRCMGV),
-        GAST2ADU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GAST2ADU),
-        GASTWDD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GASTWDD),
-        GOVSTEAMEUU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GOVSTEAMEUU),
-        HYGOVM=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOVM),
-        HYGOVT=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOVT),
-        HYG3=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYG3),
-        H6E1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.H6E1),
-        HYGOVR1HU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOVR1HU),
-        HYGOVWU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOVWU),
-        HYG3HU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYG3HU),
-        H6E1HU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.H6E1HU),
-        PWTBD1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.PWTBD1),
-        SGT2E1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.SGT2E1),
-        SGT8HM1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.SGT8HM1),
-        SGT8HS1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.SGT8HS1),
-        SITGT1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.SITGT1),
-        TURCZT=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TURCZT),
-        URCSCT=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.URCSCT),
-        URGS3T=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.URGS3T),
-        PVGU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.PVGU1),
-        PVEU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_ELECTRICAL_CONTROL, InternationalStandardModel.PVEU1),
-        PANELU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.PANELU1),
-        IRRADU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.IRRADU1),
-        REGCAU2=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.REGCAU2),
-        REGCBU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.REGCBU1),
-        REECDU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_ELECTRICAL_CONTROL, InternationalStandardModel.REECDU1),
-        WTDTBU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.WTDTBU1),
-        WTPTBU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.WTPTBU1),
-        REPCCU=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_PLANT_CONTROL, InternationalStandardModel.REPCCU),
-        PLNTBU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_PLANT_CONTROL, InternationalStandardModel.PLNTBU1),
-        REAX3BU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_PLANT_CONTROL, InternationalStandardModel.REAX3BU1),
-        REAX4BU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_PLANT_CONTROL, InternationalStandardModel.REAX4BU1),
-        CDVAR7U1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_ELECTRICAL_CONTROL, InternationalStandardModel.CDVAR7U1),
-        WTGWGOAU=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.WTGWGOAU),
-        WTGIBFFRAU=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.WTGIBFFRAU),
-        WT1G1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.WT1G1),
-        WT3G2=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.WT3G2),
-        WT4G2=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.WT4G2),
-        WT4E2=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_ELECTRICAL_CONTROL, InternationalStandardModel.WT4E2),
-        WT12A1U_B=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.WT12A1U_B),
-        SMAGFWU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.SMAGFWU1),
-        GEWTG=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.GEWTG),
-        GEWT2MU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.GEWT2MU1),
-        GEWTARU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.GEWTARU1),
-        GEWTECU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_ELECTRICAL_CONTROL, InternationalStandardModel.GEWTECU1),
-        GEWTGCU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.GEWTGCU1),
-        GEWTGDU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.GEWTGDU1),
-        GEWTPTU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.GEWTPTU1),
-        ACMTBLU1=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.ACMTBLU1),
-        CLODAL=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CLOD),
-        CLODAR=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CLOD),
-        CLODBL=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CLOD),
-        CLODOW=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CLOD),
-        CLODZN=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CLOD),
-        CMLDALDGU2=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CMLD_DG),
-        CMLDARDGU2=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CMLD_DG),
-        CMLDBLDGU2=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CMLD_DG),
-        CMLDZNDGU2=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.CMLD_DG),
-        EXTLAL=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.EXTL),
-        EXTLAR=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.EXTL),
-        EXTLBL=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.EXTL),
-        EXTLOW=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.EXTL),
-        EXTLZN=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.EXTL),
-        ABBSVC1=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.ABBSVC1),
-        CHSVCT=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CHSVCT),
-        SWSHNT=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SWSHNT),
-        CSSCST=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.CSSCST),
-        SVSMO1T2=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SVSMO1T2),
-        SVSMO1T3=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SVSMO1T3),
-        SVSMO2T2=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SVSMO2T2),
-        SVSMO2T3=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.SVSMO2T3),
-        GENTPJ1=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENTPJ1),
-        SHAF25=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.SHAF25),
-        TSTGOV1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TSTGOV1),
-        WSHYDD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.WSHYDD),
-        WSHYGP=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.WSHYGP),
-        WPIDHYDU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.WPIDHYDU),
-        WEHGOV=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.WEHGOV),
-        TWDM1T=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.TWDM1T),
-        TWDM2T=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.TWDM2T),
-        RUNBKT=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.RUNBKT),
-        CELIN=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.CELIN),
-        OEX3T=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.OEX3T),
-        PSS1A=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PSS1A),
-        PTIST1=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PTIST1),
-        PTIST3=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PTIST3),
-        EMAC1T=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EMAC1T),
-        CDC1T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CDC1T),
-        CDC4T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CDC4T),
-        CDC6T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CDC6T),
-        CDC6TA=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CDC6TA),
-        CDC7T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CDC7T),
-        CDCABT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CDCABT),
-        CEEL2T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CEEL2T),
-        CEELRIT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CEELRIT),
-        CEELT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CEELT),
-        CHIGATT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CHIGATT),
-        CHVDC2U1=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CHVDC2U1),
-        CMDWAST=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CMDWAST),
-        CMDWS2T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CMDWS2T),
-        CMFORDT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.CMFORDT),
-        MTDC1T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.MTDC1T),
-        MTDC2T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.MTDC2T),
-        MTDC3T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.MTDC3T),
-        HVDCPL1=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.HVDCPL1),
-        VSCDCT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.VSCDCT),
-        VHVDC1U=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.VHVDC1U),
-        HVDCLIGHT1=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.HVDCLIGHT1),
-        DCTC1T=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.DCTC1T),
-        DCVRFT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.DCVRFT),
-        HVDCAT=PsseDynamicBinding(PsseDynamicRole.HVDC, InternationalStandardModel.HVDCAT),
-        FCTAXBU1=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.FCTAXBU1),
-        PAUX1T=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.PAUX1T),
-        PAUX2T=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.PAUX2T),
-        CHAAUT=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.CHAAUT),
-        DCCAUT=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.DCCAUT),
-        SQBAUT=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.SQBAUT),
-        FCVWTU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.FCVWTU1),
-        VIECPCU1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_PLANT_CONTROL, InternationalStandardModel.VIECPCU1),
-        VIECPCU2=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_PLANT_CONTROL, InternationalStandardModel.VIECPCU2),
-        RBKELT=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.RBKELT),
-        GETBRNSEQCURU=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.GETBRNSEQCURU),
-        GETBUSPHSVLTU=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.GETBUSPHSVLTU),
-        GETBUSSEQVLTU=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.GETBUSSEQVLTU),
-        GETGENSEQCURU=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.GETGENSEQCURU),
-        IEELAL=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.IEEL_LOAD),
-        IEELAR=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.IEEL_LOAD),
-        IEELBL=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.IEEL_LOAD),
-        IEELOW=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.IEEL_LOAD),
-        IEELZN=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.IEEL_LOAD),
-        LDFRAL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDFR),
-        LDFRAR=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDFR),
-        LDFRBL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDFR),
-        LDFROW=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDFR),
-        LDFRZN=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDFR),
-        LDSTAL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDST),
-        LDSTAR=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDST),
-        LDSTBL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDST),
-        LDSTOW=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDST),
-        LDSTZN=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDST),
-        LVS3AL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVS3),
-        LVS3AR=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVS3),
-        LVS3BL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVS3),
-        LVS3OW=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVS3),
-        LVS3ZN=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVS3),
-        LVSHAL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVSH),
-        LVSHAR=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVSH),
-        LVSHBL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVSH),
-        LVSHOW=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVSH),
-        LVSHZN=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LVSH),
-        UVUFALU1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.UVUF),
-        UVUFARU1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.UVUF),
-        UVUFBLU1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.UVUF),
-        UVUFOWU1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.UVUF),
-        UVUFZNU1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.UVUF),
-        DLSHAL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.DLSH),
-        DLSHAR=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.DLSH),
-        DLSHBL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.DLSH),
-        DLSHOW=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.DLSH),
-        DLSHZN=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.DLSH),
-        LDS3AL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDS3),
-        LDS3AR=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDS3),
-        LDS3BL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDS3),
-        LDS3OW=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDS3),
-        LDS3ZN=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDS3),
-        LDSHAL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDSH),
-        LDSHAR=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDSH),
-        LDSHBL=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDSH),
-        LDSHOW=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDSH),
-        LDSHZN=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LDSH),
-        FRQDCAT=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.FRQDCAT),
-        VTGDCAT=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.VTGDCAT),
-        CIROS1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.CIROS1),
-        DISTR1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.DISTR1),
-        DPDTR1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.DPDTR1),
-        RXR1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.RXR1),
-        SCGAP2=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.SCGAP2),
-        SLLP1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.SLLP1),
-        SLNOS1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.SLNOS1),
-        SLYPN1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.SLYPN1),
-        TIOCR1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.TIOCR1),
-        LOEXR1T=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.LOEXR1T),
-        VPERHZU1=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.VPERHZU1),
-        OLPS1T=PsseDynamicBinding(PsseDynamicRole.TRANSFORMER, InternationalStandardModel.OLPS1T),
-        OLPS3T=PsseDynamicBinding(PsseDynamicRole.TRANSFORMER, InternationalStandardModel.OLPS3T),
-        OLTC1T=PsseDynamicBinding(PsseDynamicRole.TRANSFORMER, InternationalStandardModel.OLTC1T),
-        OLTC3T=PsseDynamicBinding(PsseDynamicRole.TRANSFORMER, InternationalStandardModel.OLTC3T),
-        VFT1=PsseDynamicBinding(PsseDynamicRole.TRANSFORMER, InternationalStandardModel.VFT1),
-        CRANIT=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.CRANIT),
-        SAT2T=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.SAT2T),
-        SWCAPT=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.SWCAPT),
-        ACMTALU1=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.ACMTBLU1),
-        ACMTARU1=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.ACMTBLU1),
-        ACMTOWU1=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.ACMTBLU1),
-        ACMTZNU1=PsseDynamicBinding(PsseDynamicRole.LOAD_MOTOR, InternationalStandardModel.ACMTBLU1),
-        CGEN1=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.CGEN1),
-        CPAAUT=PsseDynamicBinding(PsseDynamicRole.AUXILIARY, InternationalStandardModel.CPAAUT),
-        FRQTPAT=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.FRQTPAT),
-        TGOV5=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TGOV5),
-        VTGTPAT=PsseDynamicBinding(PsseDynamicRole.RELAY, InternationalStandardModel.VTGTPAT),
-        WT12A1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.WT12A1),
-        WT12T1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_MECHANICAL_CONTROL, InternationalStandardModel.WT12T1),
-        WT2E1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_ELECTRICAL_CONTROL, InternationalStandardModel.WT2E1),
-        WT2G1=PsseDynamicBinding(PsseDynamicRole.RENEWABLE_CONVERTER, InternationalStandardModel.WT2G1),
     )
     return bindings.get(model.upper(), None)
 
@@ -1807,115 +1538,6 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             deadband_low=named_parameter(record, 'DBL') if is_deadband else 0.0,
         )
         template = build_wesgov_template(vf, settings, name)
-    elif model == 'GASTWD':
-        trate_val: float = named_parameter(record, 'TRATE')
-        mwbase_val: float = trate_val if trate_val > 0.0 else system_base * base_ratio
-        gastwd_params: GovGASTWDParameters = GovGASTWDParameters(
-            mwbase=mwbase_val,
-            kdroop=named_parameter(record, 'KDROOP'),
-            kp=named_parameter(record, 'KP'),
-            ki=named_parameter(record, 'KI'),
-            kd=named_parameter(record, 'KD'),
-            etd=named_parameter(record, 'ETD'),
-            tcd=named_parameter(record, 'TCD'),
-            trate=trate_val if trate_val > 0.0 else mwbase_val,
-            t=named_parameter(record, 'T'),
-            tmax=named_parameter(record, 'MAX'),
-            tmin=named_parameter(record, 'MIN'),
-            ecr=named_parameter(record, 'ECR'),
-            k3=named_parameter(record, 'K3'),
-            a=named_parameter(record, 'A'),
-            b=named_parameter(record, 'B'),
-            c=named_parameter(record, 'C'),
-            tf=named_parameter(record, 'TF'),
-            kf=named_parameter(record, 'KF'),
-            k5=named_parameter(record, 'K5'),
-            k4=named_parameter(record, 'K4'),
-            t3=named_parameter(record, 'T3'),
-            t4=named_parameter(record, 'T4'),
-            tt=named_parameter(record, 'TT'),
-            t5=named_parameter(record, 'T5'),
-            af1=named_parameter(record, 'AF1'),
-            bf1=named_parameter(record, 'BF1'),
-            af2=named_parameter(record, 'AF2'),
-            bf2=named_parameter(record, 'BF2'),
-            cf2=named_parameter(record, 'CF2'),
-            tr=named_parameter(record, 'TR'),
-            k6=named_parameter(record, 'K6'),
-            tc=named_parameter(record, 'TC'),
-            td=named_parameter(record, 'TD'),
-        )
-        return build_gov_g_a_s_t_w_d_template(vf, name, gastwd_params)
-    elif model == 'TGOV4':
-        kcal: float = named_parameter(record, 'KCAL')
-        cv_init: float = named_parameter(record, 'CV_VALVE')
-        iv_init: float = named_parameter(record, 'IV_VALVE')
-        if cv_init <= 0.0 or cv_init > 1.0 or iv_init <= 0.0 or iv_init > 1.0:
-            raise ValueError('TGOV4 initial valve positions must be in (0, 1]')
-        else:
-            pass
-        p_pu: float = kcal * cv_init
-        cv_valves: tuple[Tgov4ValveSettings, ...] = (
-            Tgov4ValveSettings(
-                time_constant=named_parameter(record, 'T3'),
-                opening_rate=named_parameter(record, 'UO'),
-                closing_rate=named_parameter(record, 'UC'),
-                initial_position=cv_init,
-                position_at_80_percent_flow=0.8,
-                demand_position_at_80_percent_signal=0.8,
-                demand_offset=0.0,
-            ),
-        )
-        iv_valves: tuple[Tgov4ValveSettings, ...] = (
-            Tgov4ValveSettings(
-                time_constant=named_parameter(record, 'TIV'),
-                opening_rate=named_parameter(record, 'UOIV'),
-                closing_rate=named_parameter(record, 'UCIV'),
-                initial_position=iv_init,
-                position_at_80_percent_flow=0.8,
-                demand_position_at_80_percent_signal=0.8,
-                demand_offset=0.0,
-            ),
-        )
-        steam_cfg: Tgov4SteamSettings = Tgov4SteamSettings(
-            kcal=kcal,
-            t4=named_parameter(record, 'T4'),
-            k1=named_parameter(record, 'K1'),
-            t5=named_parameter(record, 'T5'),
-            k2=named_parameter(record, 'K2'),
-            t6=named_parameter(record, 'T6'),
-            prmax=named_parameter(record, 'PRMAX'),
-            initial_control_flow=cv_init,
-            initial_intercept_flow=iv_init,
-            initial_boiler_pressure=1.0,
-        )
-        boiler_cfg: Tgov4BoilerSettings = Tgov4BoilerSettings(
-            kp=named_parameter(record, 'KP'),
-            ki=named_parameter(record, 'KI'),
-            tfuel=named_parameter(record, 'TFUEL'),
-            tfd1=named_parameter(record, 'TFD1'),
-            tfd2=named_parameter(record, 'TFD2'),
-            kb=named_parameter(record, 'KB'),
-            cb=named_parameter(record, 'CB'),
-            initial_steam_flow=p_pu,
-            initial_boiler_pressure=1.0,
-        )
-        gov_cfg: Tgov4GovernorSettings = Tgov4GovernorSettings(
-            k=named_parameter(record, 'K'),
-            t1=named_parameter(record, 'T1'),
-            t2=named_parameter(record, 'T2'),
-            r=named_parameter(record, 'R'),
-            offset=named_parameter(record, 'OFFSET'),
-        )
-        return build_tgov4_thermal_train(
-            vf=vf,
-            name=name,
-            control_valves=cv_valves,
-            intercept_valves=iv_valves,
-            steam_settings=steam_cfg,
-            boiler_settings=boiler_cfg,
-            governor_settings=gov_cfg,
-        )
     elif model == 'TGOV2':
         template = build_tgov2_template(
             vf, name, TGOV2Parameters(
@@ -1997,7 +1619,7 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             acceleration=(named_parameter(record, 'KA'), named_parameter(record, 'TA'),
                           named_parameter(record, 'ASET')))
         template = build_ggov1_template(vf,name,tracked)
-        if tracked.acceleration[0] > 0 and tracked.acceleration[2] > 0:
+        if tracked.acceleration[0] > 0:
             bind_ggov1_acceleration_samples(template.block, vf)
         else:
             pass
@@ -3007,56 +2629,6 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 template = build_ac6a_template(vf,name,parameters)
             else:
                 template = build_esac6a_template(vf,name,parameters)
-        elif record.model.upper() == 'ESURRY':
-            return build_esurry_template(
-                vf=vf,
-                name=name,
-                T_R=named_parameter(record, 'TR'),
-                T_A=named_parameter(record, 'TA'),
-                T_B=named_parameter(record, 'TB'),
-                T_C=named_parameter(record, 'TC'),
-                T_D=named_parameter(record, 'TD'),
-                K_10=named_parameter(record, 'K10'),
-                T_1=named_parameter(record, 'T1'),
-                K_16=named_parameter(record, 'K16'),
-                K_F=named_parameter(record, 'KF'),
-                T_F=named_parameter(record, 'TF'),
-                V_RMAX=named_parameter(record, 'VRMAX'),
-                V_RMIN=named_parameter(record, 'VRMIN'),
-                T_E=named_parameter(record, 'TE'),
-                E_1=named_parameter(record, 'E1'),
-                S_EE_1=named_parameter(record, 'SE1'),
-                E_2=named_parameter(record, 'E2'),
-                S_EE_2=named_parameter(record, 'SE2'),
-                K_C=named_parameter(record, 'KC'),
-                K_D=named_parameter(record, 'KD'),
-                K_E=named_parameter(record, 'KE'),
-            )
-        elif record.model.upper() == 'AC3C':
-            existing_uids: set[int] = set(vf.get_vars_dict().keys())
-            existing_uids.update(vf.get_diff_var_dict().keys())
-            ac3c_params: Ac3cParameters = Ac3cParameters(
-                tr=named_parameter(record, 'TR'), tb=named_parameter(record, 'TB'),
-                tc=named_parameter(record, 'TC'), ka=named_parameter(record, 'KA'),
-                ta=named_parameter(record, 'TA'), vamax=named_parameter(record, 'VAMAX'),
-                vamin=named_parameter(record, 'VAMIN'), te=named_parameter(record, 'TE'),
-                vemin=named_parameter(record, 'VEMIN'), kr=named_parameter(record, 'KR'),
-                kf=named_parameter(record, 'KF'), tf=named_parameter(record, 'TF'),
-                kn=named_parameter(record, 'KN'), efdn=named_parameter(record, 'EFDN'),
-                kc=named_parameter(record, 'KC'), kd=named_parameter(record, 'KD'),
-                ke=named_parameter(record, 'KE'), vfemax=named_parameter(record, 'VFEMAX'),
-                e1=named_parameter(record, 'E1'), se1=named_parameter(record, 'SE1'),
-                e2=named_parameter(record, 'E2'), se2=named_parameter(record, 'SE2'),
-                kpa=named_parameter(record, 'KPA'), kia=named_parameter(record, 'KIA'),
-                kda=named_parameter(record, 'KDA'), tda=named_parameter(record, 'TDA'),
-                vpidmax=named_parameter(record, 'VPIDMAX'), vpidmin=named_parameter(record, 'VPIDMIN'),
-            )
-            template = build_ac3c_template(
-                vf, name, ac3c_params,
-                RotatingLimiterLocation(record.icons[0]),
-                RotatingLimiterLocation(record.icons[1]),
-            )
-            normalize_imported_variable_names(vf, existing_uids)
         elif record.model.upper() in ('AC1C','AC2C','AC5C'):
             existing_uids: set[int] = set(vf.get_vars_dict().keys())
             existing_uids.update(vf.get_diff_var_dict().keys())
@@ -3086,7 +2658,7 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             set_rms_model_parameter(template.block,'avr_tA_'+name,named_parameter(record,'TATB')*named_parameter(record,'TB'),vf)
         else:
             pass
-        if record.model.upper() in ('EXAC1','EXAC1A','ESAC1A','EXAC2','EXAC3','ESAC2A','ESAC3A','EXBAS','AC1C','AC2C','AC3C','AC5C'):
+        if record.model.upper() in ('EXAC1','EXAC1A','ESAC1A','EXAC2','EXAC3','ESAC2A','ESAC3A','EXBAS','AC1C','AC2C','AC5C'):
             variables: dict[str, Var] = dict((var.name, var) for var in template.block.event_dict)
             if named_parameter(record, 'E1') > named_parameter(record, 'E2'):
                 # The native saturation fit expects the lower-voltage point first.
@@ -3116,20 +2688,6 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 knee: Var = variables['avr_VExcThresholdPu_' + name]
                 template.block.event_dict[variables['avr_Bsq_' + name]] = (
                     high * high_saturation / ((high - knee) ** Const(2.0)))
-            else:
-                pass
-            if record.model.upper() in ('EXAC1', 'ESAC1A') and named_parameter(record, 'TA') == 0:
-                # The zero-time amplifier is a bounded instantaneous gain.
-                amplifier_index: int = next(index for index, variable in enumerate(template.block.state_vars)
-                                            if variable.name == 'avr_limitedFirstOrder_I_y_' + name)
-                amplifier_state: Var = template.block.state_vars.pop(amplifier_index)
-                template.block.state_eqs.pop(amplifier_index)
-                template.block.diff_vars.pop(amplifier_index)
-                template.block.algebraic_vars.append(amplifier_state)
-                amplifier_input: Var = next(variable for variable in template.block.algebraic_vars
-                                            if variable.name == 'avr_limitedFirstOrder_Gk_y_' + name)
-                template.block.algebraic_eqs.append(amplifier_state - amplifier_input)
-                set_rms_model_parameter(template.block, 'avr_limitedFirstOrder_G_k_' + name, 0.0, vf)
             else:
                 pass
             if record.model.upper() in ('EXAC1', 'EXAC2', 'ESAC1A') and named_parameter(record, 'TR') == 0:
@@ -3189,44 +2747,8 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 template.block.init_eqs.pop(variable, None)
         template.block.algebraic_vars = retained
     else:
-        if binding.standard is None:
-            raise ValueError('No reviewed native controller builder')
-        else:
-            template = build_international_standard_template(
-                model=binding.standard,
-                vf=vf,
-                name=name,
-            )
-            _apply_dyr_parameters_to_block(template.block, record)
+        raise ValueError('No reviewed native controller builder')
     return template
-
-
-def _apply_dyr_parameters_to_block(block: Block, record: DyrRecord) -> None:
-    """Apply matching DYR constant names onto a template block's event dictionary.
-
-    :param block: Target RMS block tree.
-    :param record: Source DYR record containing named parameters.
-    :return: None.
-    """
-    param_map: dict[str, float] = {
-        param.name.upper(): param.value for param in record.parameters
-    }
-    stack: list[Block] = [block]
-    while stack:
-        current: Block = stack.pop()
-        for var in list(current.event_dict.keys()):
-            base_key: str = var.name.split('_')[0].upper()
-            matched_val: float | None = param_map.get(base_key, None)
-            if matched_val is None:
-                matched_val = param_map.get(var.name.upper(), None)
-            else:
-                pass
-            if matched_val is not None:
-                current.event_dict[var] = sym.Const(matched_val)
-            else:
-                pass
-        for child in current.children:
-            stack.append(child)
 
 
 def configure_exst1_algebraic_lags(block: Block, record: DyrRecord) -> None:
@@ -3480,41 +3002,6 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             else:
                 pass
         block.init_eqs[block.out_vars[0]] = initial_power
-    elif model == 'GASTWD':
-        if base_ratio <= 0.0:
-            raise ValueError('GASTWD requires a positive generator/system MVA ratio')
-        else:
-            pass
-        gov_block: Block = block.children[0] if len(block.children) > 0 else block
-        if len(block.out_vars) == 0:
-            block.out_vars = list(gov_block.out_vars)
-            block.in_vars = list(gov_block.in_vars)
-        else:
-            pass
-        machine_speed_gw: Var = machine.out_vars[2]
-        machine_pg_gw: Var = machine.out_vars[0]
-        vf.add_connection(gov_block.in_vars[0], machine_speed_gw)
-        pg_pu_var: Var = vf.add_var('GASTWD_PePu_' + controller.name)
-        template.block.algebraic_vars.append(pg_pu_var)
-        template.block.algebraic_eqs.append(pg_pu_var - machine_pg_gw / Const(base_ratio))
-        template.block.init_eqs[pg_pu_var] = machine_pg_gw / Const(base_ratio)
-        vf.add_connection(gov_block.in_vars[2], pg_pu_var)
-        freeze_input(gov_block, gov_block.in_vars[1], vf,
-                     Const(1.0) + Const(named_parameter(record, 'KDROOP')) * pg_pu_var)
-        freeze_input(gov_block, gov_block.in_vars[3], vf, Const(0.0))
-        connect_scaled(template.block, machine.in_vars[2], gov_block.out_vars[0], base_ratio, vf)
-    elif model == 'TGOV4':
-        if base_ratio <= 0.0:
-            raise ValueError('TGOV4 requires a positive generator/system MVA ratio')
-        else:
-            pass
-        machine_speed_t4: Var = machine.out_vars[2]
-        speed_dev_var: Var = vf.add_var('TGOV4_SpeedDeviation_' + controller.name)
-        template.block.algebraic_vars.append(speed_dev_var)
-        template.block.algebraic_eqs.append(speed_dev_var - (machine_speed_t4 - Const(1.0)))
-        template.block.init_eqs[speed_dev_var] = Const(0.0)
-        vf.add_connection(block.in_vars[0], speed_dev_var)
-        connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
     elif model == 'TGOV2':
         if base_ratio <= 0.0:
             raise ValueError('TGOV2 requires a positive generator/system MVA ratio')
@@ -4700,25 +4187,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         reference_initial: Expr = block.event_dict[next(var for var in block.event_dict if var.name == 'UsRef0Pu_'+controller.name)]
         freeze_input(block,block.in_vars[2],vf,reference_initial-stabilizer_bias if underexcitation is None
             else reference_initial-stabilizer_bias-underexcitation.out_vars[0])
-    elif model == 'ESURRY':
-        if field_initial is None:
-            raise ValueError('Machine field initialization is missing')
-        else:
-            pass
-        vf.add_connection(machine.in_vars[3], block.out_vars[0])
-        vf.add_connection(block.in_vars[0], sensed_voltage)
-        if stabilizer is None:
-            freeze_input(block, block.in_vars[1], vf, Const(0.0))
-        else:
-            vf.add_connection(block.in_vars[1], stabilizer.out_vars[0])
-        if underexcitation is None:
-            freeze_input(block, block.in_vars[2], vf, Const(0.0))
-        else:
-            vf.add_connection(block.in_vars[2], underexcitation.out_vars[0])
-        freeze_input(block, block.in_vars[3], vf, Const(0.0))
-        vf.add_connection(block.in_vars[4], machine.out_vars[3])
-        freeze_input(block, block.in_vars[5], vf, field_initial)
-    elif model in ('EXAC1','EXAC1A','ESAC1A','EXAC2','EXAC3','ESAC2A','ESAC3A','EXBAS','AC1C','AC2C','AC3C','AC5C'):
+    elif model in ('EXAC1','EXAC1A','ESAC1A','EXAC2','EXAC3','ESAC2A','ESAC3A','EXBAS','AC1C','AC2C','AC5C'):
         if field_initial is None:
             raise ValueError('Machine field initialization is missing')
         else:
@@ -4727,7 +4196,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         vf.add_connection(machine.in_vars[3],block.out_vars[0])
         vf.add_connection(block.in_vars[0],machine.out_vars[3])
         vf.add_connection(block.in_vars[3],sensed_voltage)
-        if model in ('ESAC1A','ESAC2A') or model in ('AC1C','AC2C','AC3C','AC5C') and record.icons[0] == 2:
+        if model in ('ESAC1A','ESAC2A') or model in ('AC1C','AC2C','AC5C') and record.icons[0] == 2:
             vf.add_connection(block.in_vars[1],block.out_vars[2])
         else:
             freeze_input(block,block.in_vars[1],vf,sym.Const(0.0))
@@ -4738,8 +4207,6 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         if underexcitation is None:
             if model in ('ESAC1A','ESAC2A','ESAC3A') or model in ('AC1C','AC2C','AC5C') and record.icons[1] == 2:
                 vf.add_connection(block.in_vars[5],block.out_vars[1])
-            elif model == 'AC3C' and record.icons[1] == 2:
-                vf.add_connection(block.in_vars[5],block.out_vars[2])
             else:
                 freeze_input(block,block.in_vars[5],vf,sym.Const(0.0))
         else:
@@ -4749,67 +4216,10 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         freeze_named_parameter(block,'avr_Ir0Pu_'+controller.name,machine.out_vars[3],vf)
         # The template derives its reference from Efd0/Ir0 and saturation data.
         reference: Var = next(var for var in block.event_dict if var.name == 'avr_UsRef0Pu_'+controller.name)
-        freeze_input(block,block.in_vars[4],vf,block.event_dict[reference]-stabilizer_bias if underexcitation is None or model in ('ESAC1A','ESAC2A','ESAC3A') or model in ('AC1C','AC2C','AC3C','AC5C') and record.icons[1] == 2
+        freeze_input(block,block.in_vars[4],vf,block.event_dict[reference]-stabilizer_bias if underexcitation is None or model in ('ESAC1A','ESAC2A','ESAC3A') or model in ('AC1C','AC2C','AC5C') and record.icons[1] == 2
             else block.event_dict[reference]-stabilizer_bias-underexcitation.out_vars[0])
     else:
-        if binding.role == PsseDynamicRole.GOVERNOR:
-            for port in block.in_vars:
-                port_key: str = port.name.split('_')[0].lower()
-                if port_key in ('omega', 'speed'):
-                    vf.add_connection(port, machine.out_vars[2])
-                elif port_key in ('tm0', 'pelec', 'pe', 'cmd'):
-                    vf.add_connection(port, machine.out_vars[0])
-                else:
-                    freeze_input(block, port, vf, sym.Const(0.0))
-            if block.out_vars:
-                connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
-            else:
-                pass
-        elif binding.role == PsseDynamicRole.EXCITER:
-            sensed_voltage: Var = (
-                machine.in_vars[0] if compensator is None else compensator.out_vars[0]
-            )
-            field_initial: Expr | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
-            if field_initial is None:
-                field_initial = sym.Const(1.0)
-            else:
-                pass
-            for port in block.in_vars:
-                port_key = port.name.split('_')[0].lower()
-                if port_key in ('ec', 'vt', 'vm', 'v'):
-                    vf.add_connection(port, sensed_voltage)
-                elif port_key in ('ifd', 'xadifd'):
-                    vf.add_connection(port, machine.out_vars[3])
-                elif port_key in ('efd0',):
-                    freeze_input(block, port, vf, field_initial)
-                elif port_key in ('pelec', 'pe'):
-                    vf.add_connection(port, machine.out_vars[0])
-                elif port_key in ('omega', 'omegapu', 'speed'):
-                    vf.add_connection(port, machine.out_vars[2])
-                elif port_key in ('vref',):
-                    freeze_input(block, port, vf, sym.Const(1.0))
-                elif port_key in ('vothsg', 'vpss', 'vspu'):
-                    bind_supplementary_voltage(
-                        template.block, block, port, vf, stabilizer, underexcitation, overexcitation,
-                    )
-                elif port_key in ('vuel',):
-                    if underexcitation is not None:
-                        vf.add_connection(port, underexcitation.out_vars[0])
-                    else:
-                        freeze_input(block, port, vf, sym.Const(-1e4))
-                elif port_key in ('voel',):
-                    if overexcitation is not None:
-                        vf.add_connection(port, overexcitation.out_vars[0])
-                    else:
-                        freeze_input(block, port, vf, sym.Const(1e4))
-                else:
-                    freeze_input(block, port, vf, sym.Const(0.0))
-            if block.out_vars:
-                vf.add_connection(machine.in_vars[3], block.out_vars[0])
-            else:
-                pass
-        else:
-            raise ValueError('No reviewed native signal connection for '+model)
+        raise ValueError('No reviewed native signal connection for '+model)
     template.block.children.append(block)
 
 
@@ -5744,12 +5154,6 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             pass
     elif model in ('GENROU','GENROE'):
         positive = ('H','Tdo1','Tdo2','Tqo1','Tqo2','Xd','Xq','Xd1','Xq1','Xd2')
-    elif model == 'GENQECU':
-        positive = ('H','Tdo1','Tdo2','Tqo1','Tqo2','Xd','Xq','Xd1','Xq1','Xd2','Xq2')
-        if named_parameter(record, 'Kw') < 0:
-            raise ValueError('GENQECU field-current compensation Kw cannot be negative')
-        else:
-            pass
     elif model in ('GENSAL','GENSAE'):
         positive = ('H','Tdo1','Tdo2','Tqo2','Xd','Xq','Xd1','Xd2')
     elif model == 'GENTRA':
@@ -5763,8 +5167,7 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('Unreviewed fuel-governor droop or fuel-characteristic selector')
         elif named_parameter(record,'TENG') < 0:
             raise ValueError('Fuel transport delay cannot be negative')
-        elif named_parameter(record,'KA') < 0 or (named_parameter(record,'KA') > 0
-                and named_parameter(record,'ASET') > 0 and named_parameter(record,'TA') <= 0):
+        elif named_parameter(record,'KA') < 0 or (named_parameter(record,'KA') > 0 and named_parameter(record,'TA') <= 0):
             raise ValueError('Enabled acceleration limiting requires nonnegative gain and positive filter time')
         elif named_parameter(record,'KPLOAD') <= 0 or named_parameter(record,'TFLOAD') <= 0 or named_parameter(record,'KILOAD') < 0:
             raise ValueError('Reviewed fuel-load limiting requires positive P gain and measurement time, with nonnegative I gain')
@@ -5868,37 +5271,6 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
                     raise ValueError('HYGOVR1 zero lag requires zero lead in each stage')
                 else:
                     pass
-    elif model == 'GASTWD':
-        if min(named_parameter(record, 'ETD'), named_parameter(record, 'TCD'),
-               named_parameter(record, 'T'), named_parameter(record, 'ECR'),
-               named_parameter(record, 'B'), named_parameter(record, 'TF'),
-               named_parameter(record, 'T3'), named_parameter(record, 'T4'),
-               named_parameter(record, 'TT'), named_parameter(record, 'T5'),
-               named_parameter(record, 'TD')) < 0.0:
-            raise ValueError('GASTWD time constants must be nonnegative')
-        elif named_parameter(record, 'MAX') <= named_parameter(record, 'MIN'):
-            raise ValueError('GASTWD MAX must exceed MIN')
-        elif named_parameter(record, 'B') == 0.0 and named_parameter(record, 'C') == 0.0:
-            raise ValueError('GASTWD valve positioner cannot have both B and C equal to zero')
-        elif named_parameter(record, 'KP') == 0.0 and named_parameter(record, 'KI') == 0.0:
-            raise ValueError('GASTWD requires nonzero KP or KI')
-        else:
-            pass
-    elif model == 'TGOV4':
-        if len(record.icons) != 3:
-            raise ValueError('TGOV4 requires three ICONs (NCV, NIV, MODE)')
-        elif min(named_parameter(record, 'K'), named_parameter(record, 'T3'),
-                 named_parameter(record, 'KCAL'), named_parameter(record, 'T4'),
-                 named_parameter(record, 'T5'), named_parameter(record, 'T6'),
-                 named_parameter(record, 'PRMAX'), named_parameter(record, 'CB'),
-                 named_parameter(record, 'TIV'), named_parameter(record, 'R')) <= 0.0:
-            raise ValueError('TGOV4 requires positive K, T3, KCAL, T4, T5, T6, PRMAX, CB, TIV and R')
-        elif named_parameter(record, 'UO') <= 0.0 or named_parameter(record, 'UC') >= 0.0:
-            raise ValueError('TGOV4 control valve opening and closing rates must straddle zero')
-        elif named_parameter(record, 'UOIV') <= 0.0 or named_parameter(record, 'UCIV') >= 0.0:
-            raise ValueError('TGOV4 intercept valve opening and closing rates must straddle zero')
-        else:
-            pass
     elif model == 'IEEEG2':
         positive = ('T3','T4')
         if named_parameter(record,'T1') < 0 or named_parameter(record,'T2') < 0 or named_parameter(record,'K') < 0:
@@ -6008,47 +5380,11 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('ESST3A transducer time constant cannot be negative')
         else:
             pass
-    elif model == 'ESURRY':
-        if min(named_parameter(record, 'TR'), named_parameter(record, 'T1'),
-               named_parameter(record, 'TA'), named_parameter(record, 'TB'),
-               named_parameter(record, 'TC'), named_parameter(record, 'TD'),
-               named_parameter(record, 'KC')) < 0.0:
-            raise ValueError('ESURRY filter times and KC must be nonnegative')
-        elif named_parameter(record, 'TE') <= 0.0 or named_parameter(record, 'TF') <= 0.0:
-            raise ValueError('ESURRY TE and TF must be positive')
-        elif named_parameter(record, 'K10') == 0.0:
-            raise ValueError('ESURRY K10 must be nonzero')
-        elif named_parameter(record, 'VRMIN') > named_parameter(record, 'VRMAX'):
-            raise ValueError('ESURRY VRMIN must not exceed VRMAX')
-        else:
-            pass
-    elif model in ('EXAC1','EXAC1A','ESAC1A','EXAC2','EXAC3','ESAC2A','ESAC3A','EXBAS','AC1C','AC2C','AC3C','AC5C'):
+    elif model in ('EXAC1','EXAC1A','ESAC1A','EXAC2','EXAC3','ESAC2A','ESAC3A','EXBAS','AC1C','AC2C','AC5C'):
         positive = ('TR','TF2','KA','TA','TE','TF1') if model == 'AC5C' else ('TR','TB','KA','TA','TE','TF')
-        if model == 'AC3C':
-            if len(record.icons) != 2 or any(flag not in (1, 2) for flag in record.icons):
-                raise ValueError('AC3C requires two OEL/UEL flags equal to 1 or 2')
-            elif len(record.constants) != 28:
-                raise ValueError('AC3C DYR conversion requires all 28 constants')
-            elif min(named_parameter(record, 'KA'), named_parameter(record, 'KR'),
-                     named_parameter(record, 'KE'), named_parameter(record, 'KIA'),
-                     named_parameter(record, 'VFEMAX')) <= 0:
-                raise ValueError('AC3C requires positive KA, KR, KE, KIA and VFEMAX')
-            elif min(named_parameter(record, 'KC'), named_parameter(record, 'KD'),
-                     named_parameter(record, 'KF'), named_parameter(record, 'KN'),
-                     named_parameter(record, 'KPA'), named_parameter(record, 'KDA'),
-                     named_parameter(record, 'VEMIN')) < 0:
-                raise ValueError('AC3C loading, feedback, PID and VEMIN parameters must be nonnegative')
-            elif named_parameter(record, 'KDA') > 0 and named_parameter(record, 'TDA') <= 0:
-                raise ValueError('AC3C derivative action requires positive TDA')
-            elif named_parameter(record, 'VPIDMIN') >= named_parameter(record, 'VPIDMAX'):
-                raise ValueError('AC3C PID limits must be ordered')
-            else:
-                pass
-        else:
-            pass
         if model in ('EXAC1', 'EXAC2', 'ESAC1A'):
-            positive = ('KA', 'TE', 'TF') if model in ('EXAC1', 'ESAC1A') else ('KA', 'TA', 'TE', 'TF')
-            if named_parameter(record, 'TA') < 0 or named_parameter(record, 'TR') < 0 or named_parameter(record, 'TB') < 0:
+            positive = ('KA', 'TA', 'TE', 'TF')
+            if named_parameter(record, 'TR') < 0 or named_parameter(record, 'TB') < 0:
                 raise ValueError('Exciter sensing and phase times cannot be negative')
             elif named_parameter(record, 'TB') == 0 and named_parameter(record, 'TC') != 0:
                 raise ValueError('Zero exciter phase denominator requires zero numerator')
@@ -6064,8 +5400,8 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('Brushless feedback-shaper lead time must be nonnegative')
         else:
             pass
-        upper_name: str = 'VAMAX' if model in ('EXAC3','ESAC3A','AC3C') else 'VRMAX'
-        lower_name: str = 'VAMIN' if model in ('EXAC3','ESAC3A','AC3C') else 'VRMIN'
+        upper_name: str = 'VAMAX' if model in ('EXAC3','ESAC3A') else 'VRMAX'
+        lower_name: str = 'VAMIN' if model in ('EXAC3','ESAC3A') else 'VRMIN'
         if named_parameter(record,upper_name) <= named_parameter(record,lower_name):
             raise ValueError('Exciter upper limit must exceed lower limit')
         elif model in ('ESAC1A','EXAC2','ESAC2A','AC1C','AC2C') and named_parameter(record,'VAMAX') <= named_parameter(record,'VAMIN'):
@@ -6453,7 +5789,7 @@ def _convert_reecb1_assembly(context: PsseAuxiliaryConverter, key: tuple[int, st
     raw: RawGeneratorLike | None = context.raw_generators.get(key, None)
     converters: list[DyrRecord] = [record for _, record in records if dynamic_record_name(record) in ('REGCA1', 'REGCAU1')]
     controls: list[DyrRecord] = [record for _, record in records if dynamic_record_name(record) in ('REECB1', 'REECBU1')]
-    plants: list[DyrRecord] = [record for _, record in records if dynamic_record_name(record) in ('REPCA1', 'REPCAU1')]
+    plants: list[DyrRecord] = [record for _, record in records if dynamic_record_name(record) == 'REPCAU1']
     if (generator is None or raw is None or raw.MBASE <= 0. or context.grid.Sbase <= 0.
             or len(records) != 2 + len(plants) or len(converters) != 1 or len(controls) != 1 or len(plants) > 1
             or key[0] in unresolved_buses or key in unresolved_machines):
@@ -6466,16 +5802,10 @@ def _convert_reecb1_assembly(context: PsseAuxiliaryConverter, key: tuple[int, st
         original_runtime: Block = generator.rms_model
         assignment_attempted: bool = False
         try:
-            vref0: float = named_parameter(control, 'VREF0')
-            if context.source.REV == 35 and vref0 < 0.:
-                # selects the initial voltage for nonpositive VREF0.
-                vref0 = 0.
-            else:
-                pass
             if len(converter.icons) != 1 or converter.icons[0] not in (0, 1):
                 raise ValueError('REGCA1 LVPL selector must be binary')
             elif (len(control.icons) != 5 or control.icons[0] != 0 or control.icons[1] not in (0, 1)
-                  or control.icons[2:4] not in ((0, 0), (1, 0), (1, 1)) or control.icons[4] not in (0, 1)):
+                  or control.icons[2:4] not in ((0, 0), (1, 1)) or control.icons[4] not in (0, 1)):
                 raise ValueError('REECB1 control selectors are outside the reviewed local modes')
             elif control.icons[3] == 1 and control.icons[1] != 0:
                 raise ValueError('REECB1 proportional voltage mode requires fixed-Q selection')
@@ -6483,14 +5813,16 @@ def _convert_reecb1_assembly(context: PsseAuxiliaryConverter, key: tuple[int, st
                 raise ValueError('REECB1 power-factor mode requires positive initial active power')
             elif any(named_parameter(control, parameter) < 0. for parameter in ('KQP', 'KQI')):
                 raise ValueError('REECB1 reactive PI gains must be nonnegative')
-            elif (control.icons[3] == 1 and any(named_parameter(control, parameter) > 0. for parameter in ('KQP', 'KQI'))
+            elif (any(named_parameter(control, parameter) > 0. for parameter in ('KQP', 'KQI'))
                   and control.icons[2:4] != (1, 1)):
                 raise ValueError('REECB1 outer PI requires the reviewed voltage path')
             elif named_parameter(control, 'KVI') < 0.:
                 raise ValueError('REECB1 voltage PI integral gain must be nonnegative')
-            elif control.icons[3] == 1 and named_parameter(control, 'KVI') > 0. and control.icons[2:4] != (1, 1):
+            elif named_parameter(control, 'KVI') > 0. and control.icons[2:4] != (1, 1):
                 raise ValueError('REECB1 voltage PI integral requires the reviewed voltage path')
-            elif (named_parameter(control, 'KQV') != 0. and vref0 != 0.):
+            elif control.icons[3] == 0 and named_parameter(control, 'KVP') != 0.:
+                raise ValueError('REECB1 inactive voltage PI gain requires source reconciliation')
+            elif (named_parameter(control, 'KQV') != 0. and named_parameter(control, 'VREF0') != 0.):
                 raise ValueError('REECB1 voltage injection requires automatic initial voltage reference')
             elif (named_parameter(control, 'DBD1') > 0. or named_parameter(control, 'DBD2') < 0.
                   or named_parameter(control, 'IQL1') > 0. or named_parameter(control, 'IQH1') < 0.):
@@ -6501,8 +5833,8 @@ def _convert_reecb1_assembly(context: PsseAuxiliaryConverter, key: tuple[int, st
                 raise ValueError('REECB1 zero-time current or power-order dynamics require source reconciliation')
             elif named_parameter(control, 'DPMIN') > 0. or named_parameter(control, 'DPMAX') < 0.:
                 raise ValueError('REECB1 power-order rate limits must contain zero at initialization')
-            elif plants and (control.icons[1] != 0 or control.icons[3] != 0):
-                raise ValueError('REPCA plant control requires the reviewed REECB1 fixed-Q input path')
+            elif plants and (control.icons[1] != 0 or control.icons[2:4] != (0, 0)):
+                raise ValueError('REPCAU1 requires the reviewed REECB1 fixed-Q input path')
             elif generator.rms_template is not None or generator.rms_fmu_template is not None:
                 raise ValueError('Generator already has an RMS model assignment')
             else:
@@ -6524,7 +5856,7 @@ def _convert_reecb1_assembly(context: PsseAuxiliaryConverter, key: tuple[int, st
                 Trv=named_parameter(control, 'TRV'), dbd1=named_parameter(control, 'DBD1'),
                 dbd2=named_parameter(control, 'DBD2'), Kqv=named_parameter(control, 'KQV'),
                 Iqh1=named_parameter(control, 'IQH1'), Iql1=named_parameter(control, 'IQL1'),
-                vref0=vref0, Tp=named_parameter(control, 'TP'),
+                vref0=named_parameter(control, 'VREF0'), Tp=named_parameter(control, 'TP'),
                 Qmax=named_parameter(control, 'QMAX'), Qmin=named_parameter(control, 'QMIN'),
                 Vmax=named_parameter(control, 'VMAX'), Vmin=named_parameter(control, 'VMIN'),
                 Kqp=named_parameter(control, 'KQP'), Kqi=named_parameter(control, 'KQI'),
@@ -6544,45 +5876,29 @@ def _convert_reecb1_assembly(context: PsseAuxiliaryConverter, key: tuple[int, st
             if plants:
                 plant: DyrRecord = plants[0]
                 if (len(plant.icons) != 7 or plant.icons[0] != 0 or plant.icons[1] != 0
-                        or plant.icons[2] != 0 or plant.icons[4:6] != (0, 0)
-                        or plant.icons[6] not in (0, 1)):
-                    raise ValueError('REPCA requires local Q measurement and binary frequency control')
-                elif dynamic_record_name(plant) == 'REPCAU1' and (plant.icons[6] != 0
-                        or any(named_parameter(plant, parameter) != 0. for parameter in ('KI', 'KPG', 'KIG'))):
+                        or plant.icons[2] != 0 or plant.icons[4:] != (0, 0, 0)):
+                    raise ValueError('REPCAU1 requires local Q measurement and disabled frequency control')
+                elif any(named_parameter(plant, parameter) != 0. for parameter in ('KI', 'KPG', 'KIG')):
                     raise ValueError('REPCAU1 integral and active-plant control paths require source reconciliation')
-                elif dynamic_record_name(plant) == 'REPCA1' and (named_parameter(plant, 'KI') < 0.
-                        or (named_parameter(plant, 'KI') == 0. and context.source.REV != 35)
-                        or (plant.icons[6] == 1 and named_parameter(plant, 'KIG') <= 0.)):
-                    raise ValueError('REPCA1 negative reactive or unreviewed active integral gain')
-                elif plant.icons[6] == 1 and (named_parameter(plant, 'DDN') != 0. or named_parameter(plant, 'DUP') != 0.):
-                    raise ValueError('REPCA frequency droop requires a live bus-frequency measurement')
-                else:
-                    pass
-                reactive_ki: float = named_parameter(plant, 'KI')
-                if dynamic_record_name(plant) == 'REPCA1' and context.source.REV == 35 and reactive_ki == 0.:
-                    reactive_ki = .01
                 else:
                     pass
                 plant_settings = Repca1ReactivePlantSettings(
                     tfltr=named_parameter(plant, 'TFLTR'), kp=named_parameter(plant, 'KP'),
-                    ki=reactive_ki, tft=named_parameter(plant, 'TFT'),
+                    ki=named_parameter(plant, 'KI'), tft=named_parameter(plant, 'TFT'),
                     tfv=named_parameter(plant, 'TFV'), vfrz=named_parameter(plant, 'VFRZ'),
                     rc=named_parameter(plant, 'RC'), xc=named_parameter(plant, 'XC'),
                     kc=named_parameter(plant, 'KC'), emax=named_parameter(plant, 'EMAX'),
                     emin=named_parameter(plant, 'EMIN'), dbd1=named_parameter(plant, 'DBD1'),
                     dbd2=named_parameter(plant, 'DBD2'), qmax=named_parameter(plant, 'QMAX'),
                     qmin=named_parameter(plant, 'QMIN'), mode=Repca1ReactiveMode.Q_CONTROL)
-                if plant.icons[6] == 1 or dynamic_record_name(plant) == 'REPCAU1':
-                    plant_active_settings = Repca1ActivePlantSettings(
-                        kpg=named_parameter(plant, 'KPG'), kig=named_parameter(plant, 'KIG'),
-                        tp=named_parameter(plant, 'TP'), fdbd1=named_parameter(plant, 'FDBD1'),
-                        fdbd2=named_parameter(plant, 'FDBD2'), femax=named_parameter(plant, 'FEMAX'),
-                        femin=named_parameter(plant, 'FEMIN'), pmax=named_parameter(plant, 'PMAX'),
-                        pmin=named_parameter(plant, 'PMIN'), tg=named_parameter(plant, 'TG'),
-                        ddn=named_parameter(plant, 'DDN'), dup=named_parameter(plant, 'DUP'),
-                        frequency_enabled=plant.icons[6] == 1)
-                else:
-                    pass
+                plant_active_settings = Repca1ActivePlantSettings(
+                    kpg=named_parameter(plant, 'KPG'), kig=named_parameter(plant, 'KIG'),
+                    tp=named_parameter(plant, 'TP'), fdbd1=named_parameter(plant, 'FDBD1'),
+                    fdbd2=named_parameter(plant, 'FDBD2'), femax=named_parameter(plant, 'FEMAX'),
+                    femin=named_parameter(plant, 'FEMIN'), pmax=named_parameter(plant, 'PMAX'),
+                    pmin=named_parameter(plant, 'PMIN'), tg=named_parameter(plant, 'TG'),
+                    ddn=named_parameter(plant, 'DDN'), dup=named_parameter(plant, 'DUP'),
+                    frequency_enabled=False)
             else:
                 pass
             model: RmsModelTemplate = build_reecb1_local_assembly(
@@ -6628,15 +5944,6 @@ def _convert_renewable_assembly(
     """
     if any(dynamic_record_name(record) in ('REECB1', 'REECBU1') for _, record in records):
         _convert_reecb1_assembly(context, key, records, unresolved_buses, unresolved_machines)
-        return
-    else:
-        pass
-    reviewed_renewable_models: tuple[str, ...] = (
-        'REGCA1', 'REGCAU1', 'REECA1', 'REECAU1', 'REECC1', 'REECCU1', 'REPCA1', 'REPCTA1', 'REPCAU1', 'REPCTAU1',
-        'WTDTA1', 'WTDTAU1', 'WTARA1', 'WTARAU1', 'WTTQA1', 'WTTQAU1', 'WTPTA1', 'WTPTAU1',
-    )
-    if any(dynamic_record_name(record) not in reviewed_renewable_models for _, record in records):
-        _convert_generic_generator_assembly(context, key, records, unresolved_buses, unresolved_machines)
         return
     else:
         pass
@@ -6940,32 +6247,27 @@ def _convert_renewable_assembly(
                         or plant_record.icons[4] != 0 or plant_record.icons[5] != 0
                         or plant_record.icons[6] != 0):
                     raise ValueError('REPCA1 supports only local plant measurements without frequency response')
-                elif dynamic_record_name(plant_record) == 'REPCA1' and (named_parameter(plant_record, 'KI') < 0.
-                        or (named_parameter(plant_record, 'KI') == 0. and context.source.REV != 35)):
-                    raise ValueError('REPCA1 reactive integral gain requires source reconciliation')
                 else:
                     pass
-                # The inspected REPCA1 FFLAG-zero branch leaves active reference control to REECA.
-                if dynamic_record_name(plant_record) != 'REPCA1':
-                    plant_active = Repca1ActivePlantSettings(
-                        kpg=named_parameter(plant_record, 'KPG'), kig=named_parameter(plant_record, 'KIG'),
-                        tp=named_parameter(plant_record, 'TP'), fdbd1=named_parameter(plant_record, 'FDBD1'),
-                        fdbd2=named_parameter(plant_record, 'FDBD2'), femax=named_parameter(plant_record, 'FEMAX'),
-                        femin=named_parameter(plant_record, 'FEMIN'), pmax=named_parameter(plant_record, 'PMAX'),
-                        pmin=named_parameter(plant_record, 'PMIN'), tg=named_parameter(plant_record, 'TG'),
-                        ddn=named_parameter(plant_record, 'DDN'), dup=named_parameter(plant_record, 'DUP'),
-                        frequency_enabled=False)
-                else:
-                    pass
-                reactive_ki: float = named_parameter(plant_record, 'KI')
-                if dynamic_record_name(plant_record) == 'REPCA1' and context.source.REV == 35 and reactive_ki == 0.:
-                    reactive_ki = .01
-                else:
-                    pass
+                plant_active = Repca1ActivePlantSettings(
+                    kpg=named_parameter(plant_record, 'KPG'),
+                    kig=named_parameter(plant_record, 'KIG'),
+                    tp=named_parameter(plant_record, 'TP'),
+                    fdbd1=named_parameter(plant_record, 'FDBD1'),
+                    fdbd2=named_parameter(plant_record, 'FDBD2'),
+                    femax=named_parameter(plant_record, 'FEMAX'),
+                    femin=named_parameter(plant_record, 'FEMIN'),
+                    pmax=named_parameter(plant_record, 'PMAX'),
+                    pmin=named_parameter(plant_record, 'PMIN'),
+                    tg=named_parameter(plant_record, 'TG'),
+                    ddn=named_parameter(plant_record, 'DDN'),
+                    dup=named_parameter(plant_record, 'DUP'),
+                    frequency_enabled=False,
+                )
                 plant_reactive = Repca1ReactivePlantSettings(
                     tfltr=named_parameter(plant_record, 'TFLTR'),
                     kp=named_parameter(plant_record, 'KP'),
-                    ki=reactive_ki,
+                    ki=named_parameter(plant_record, 'KI'),
                     tft=named_parameter(plant_record, 'TFT'),
                     tfv=named_parameter(plant_record, 'TFV'),
                     vfrz=named_parameter(plant_record, 'VFRZ'),
@@ -7223,72 +6525,6 @@ def build_imported_csvgn1(context: PsseAuxiliaryConverter, key: tuple[int, str],
         CBASE=named_parameter(machine, 'CBASE') * 1e6)
 
 
-def convert_standalone_cbest(context: PsseAuxiliaryConverter, key: tuple[int, str],
-                             records: list[tuple[str, DyrRecord]], unresolved_buses: set[int],
-                             unresolved_machines: set[tuple[int, str]]) -> None:
-    """Convert a standalone PSS/E CBEST battery energy storage record.
-
-    :param context: Native network and conversion report.
-    :param key: Host bus and machine ID.
-    :param records: Source records at this host.
-    :param unresolved_buses: Buses with incomplete records.
-    :param unresolved_machines: Machines with incomplete records.
-    :return: None.
-    """
-    generator: Generator | None = context.generators.get(key, None)
-    raw: RawGeneratorLike | None = context.raw_generators.get(key, None)
-    previous: Block | None = None if generator is None else generator.rms_model
-    assigned: bool = False
-    try:
-        if (generator is None or raw is None or len(records) != 1 or key[0] in unresolved_buses
-                or key in unresolved_machines or raw.MBASE <= 0.0 or context.grid.Sbase <= 0.0):
-            raise ValueError('CBEST requires an unambiguous generator host with positive MBASE')
-        elif generator.rms_template is not None or generator.rms_fmu_template is not None:
-            raise ValueError('CBEST host already has an RMS model assignment')
-        else:
-            pass
-        record: DyrRecord = records[0][1]
-        if len(record.constants) != 12:
-            raise ValueError('CBEST requires 12 constants')
-        else:
-            pass
-        cbest_params: CbestParameters = CbestParameters(
-            pmax=named_parameter(record, 'PMAX'),
-            outeff=named_parameter(record, 'OUTEFF'),
-            inpeff=named_parameter(record, 'INPEFF'),
-            iacmax=named_parameter(record, 'IACMAX'),
-            kavr=named_parameter(record, 'KAVR'),
-            t1=named_parameter(record, 'T1'),
-            t2=named_parameter(record, 'T2'),
-            t3=named_parameter(record, 'T3'),
-            t4=named_parameter(record, 'T4'),
-            vmax=named_parameter(record, 'VMAX'),
-            vmin=named_parameter(record, 'VMIN'),
-            droop=named_parameter(record, 'DROOP'),
-        )
-        vf: VarFactory = context.grid.var_factory
-        template: RmsModelTemplate = build_cbest_template(
-            vf, 'PSSE_' + str(key[0]) + '_' + key[1] + '_CBEST', cbest_params,
-        )
-        freeze_input(template.block, template.block.in_vars[2], vf, sym.Const(0.0))
-        freeze_input(template.block, template.block.in_vars[3], vf, sym.Const(0.0))
-        assigned = True
-        generator.rms_template = template
-        context.grid.add_rms_model(template)
-        context.record(records[0][0], record.line_number, PsseFileType.DYR,
-                       PsseConversionStatus.CONVERTED, (generator, template),
-                       'Applied standalone CBEST battery energy storage model')
-    except (ValueError, KeyError, IndexError, StopIteration, TypeError) as error:
-        if assigned and generator is not None:
-            generator.rms_template = None
-            generator.rms_model = previous
-        else:
-            pass
-        for source, record in records:
-            context.record(source, record.line_number, PsseFileType.DYR, PsseConversionStatus.UNRESOLVED,
-                           (), 'Standalone CBEST not activated: ' + str(error))
-
-
 def convert_standalone_csvgn1(context: PsseAuxiliaryConverter, key: tuple[int, str],
                               records: list[tuple[str, DyrRecord]], unresolved_buses: set[int],
                               unresolved_machines: set[tuple[int, str]]) -> None:
@@ -7473,202 +6709,6 @@ def convert_csvgn1_stbsvc(context: PsseAuxiliaryConverter, key: tuple[int, str],
                            (), 'CSVGN1/STBSVC assembly not activated: ' + str(error))
 
 
-def _convert_generic_generator_assembly(
-        context: PsseAuxiliaryConverter,
-        key: tuple[int, str],
-        records: list[tuple[str, DyrRecord]],
-        unresolved_buses: set[int],
-        unresolved_machines: set[tuple[int, str]],
-) -> None:
-    """Convert any bound generator-keyed or standalone device DYR assembly.
-
-    :param context: Shared native identity lookups, diagnostics, and conversion ledger.
-    :param key: Exact bus and equipment identifier.
-    :param records: Source DYR records assigned to the key.
-    :param unresolved_buses: Buses with unresolved records.
-    :param unresolved_machines: Machines with unresolved records.
-    :return: None.
-    """
-    if key[0] in unresolved_buses or key in unresolved_machines:
-        for source, record in records:
-            context.record(
-                source, record.line_number, PsseFileType.DYR,
-                PsseConversionStatus.UNRESOLVED, (),
-                'Assembly blocked by unresolved bus or machine',
-            )
-        return
-    else:
-        pass
-    vf: VarFactory = context.grid.var_factory
-    generator: Generator | None = context.generators.get(key, None)
-    built_templates: list[RmsModelTemplate] = list()
-    for source, record in records:
-        model_name: str = dynamic_record_name(record)
-        binding: PsseDynamicBinding | None = dynamic_binding(model_name)
-        if binding is None or binding.standard is None:
-            context.record(
-                source, record.line_number, PsseFileType.DYR,
-                PsseConversionStatus.UNSUPPORTED, (),
-                'No template binding for ' + model_name,
-            )
-            return
-        else:
-            tpl_name: str = 'DYR_' + str(key[0]) + '_' + key[1] + '_' + model_name
-            template: RmsModelTemplate = build_international_standard_template(
-                model=binding.standard,
-                vf=vf,
-                name=tpl_name,
-            )
-            _apply_dyr_parameters_to_block(template.block, record)
-            built_templates.append(template)
-    primary: RmsModelTemplate = built_templates[0]
-    for extra in built_templates[1:]:
-        primary.block.children.append(extra.block)
-    if generator is not None and generator.rms_template is None and generator.rms_fmu_template is None:
-        generator.rms_template = primary
-        context.grid.add_rms_model(primary)
-        targets: tuple[object, ...] = (generator, primary)
-    else:
-        context.grid.add_rms_model(primary)
-        targets = (primary,)
-    for source, record in records:
-        context.record(
-            source, record.line_number, PsseFileType.DYR,
-            PsseConversionStatus.CONVERTED, targets,
-            'Converted ' + dynamic_record_name(record) + ' RMS model',
-        )
-
-
-def _convert_generic_load_record(
-        context: PsseAuxiliaryConverter,
-        source: str,
-        record: DyrRecord,
-        binding: PsseDynamicBinding | None,
-        occupied_loads: set[tuple[int, str]],
-) -> None:
-    """Convert any bound load-scoped DYR record and attach to matching VeraGrid loads.
-
-    :param context: Shared native identity lookups, diagnostics, and conversion ledger.
-    :param source: DYR source filename.
-    :param record: Valid load-scoped DYR record.
-    :param binding: Resolved dynamic binding for the model.
-    :param occupied_loads: Load identities already claimed by another DYR record.
-    :return: None.
-    """
-    model_name: str = dynamic_record_name(record)
-    if binding is None or binding.standard is None:
-        context.record(
-            source, record.line_number, PsseFileType.DYR,
-            PsseConversionStatus.UNSUPPORTED, (),
-            'Load model has no native binding: ' + model_name,
-        )
-        return
-    else:
-        pass
-    vf: VarFactory = context.grid.var_factory
-    scope: str = model_name[-2:]
-    load_keys: list[tuple[int, str]] = list()
-    if scope == 'BL' and isinstance(record.identifier, int):
-        bus_num: int | None = context.bus_number(record.identifier)
-        if bus_num is not None:
-            for lkey in context.loads:
-                if lkey[0] == bus_num:
-                    load_keys.append(lkey)
-                else:
-                    pass
-        else:
-            pass
-    elif model_name.endswith('BLU1') and isinstance(record.identifier, int):
-        bus_num = context.bus_number(record.identifier)
-        if bus_num is not None:
-            for lkey in context.loads:
-                if lkey[0] == bus_num:
-                    load_keys.append(lkey)
-                else:
-                    pass
-        else:
-            pass
-    else:
-        for lkey in context.loads:
-            load_keys.append(lkey)
-    attached: list[object] = list()
-    for lkey in load_keys:
-        if lkey in occupied_loads:
-            pass
-        else:
-            load_obj: Load | None = context.loads.get(lkey, None)
-            if load_obj is not None and load_obj.rms_template is None:
-                tpl: RmsModelTemplate = build_international_standard_template(
-                    model=binding.standard,
-                    vf=vf,
-                    name='DYR_LOAD_' + str(lkey[0]) + '_' + lkey[1] + '_' + model_name,
-                )
-                _apply_dyr_parameters_to_block(tpl.block, record)
-                load_obj.rms_template = tpl
-                context.grid.add_rms_model(tpl)
-                occupied_loads.add(lkey)
-                attached.append(load_obj)
-                attached.append(tpl)
-            else:
-                pass
-    if not attached:
-        tpl = build_international_standard_template(
-            model=binding.standard,
-            vf=vf,
-            name='DYR_LOAD_' + model_name + '_' + str(record.line_number),
-        )
-        _apply_dyr_parameters_to_block(tpl.block, record)
-        context.grid.add_rms_model(tpl)
-        attached.append(tpl)
-    else:
-        pass
-    context.record(
-        source, record.line_number, PsseFileType.DYR,
-        PsseConversionStatus.CONVERTED, tuple(attached),
-        'Converted load model ' + model_name,
-    )
-
-
-def _convert_standalone_device_record(
-        context: PsseAuxiliaryConverter,
-        source: str,
-        record: DyrRecord,
-        binding: PsseDynamicBinding,
-) -> None:
-    """Convert a non-bus or standalone DYR record (HVDC, relay, transformer, auxiliary).
-
-    :param context: Shared native identity lookups, diagnostics, and conversion ledger.
-    :param source: DYR source filename.
-    :param record: Valid DYR record without a synchronous-machine bus key.
-    :param binding: Resolved dynamic binding for the model.
-    :return: None.
-    """
-    model_name: str = dynamic_record_name(record)
-    if binding.standard is None:
-        context.record(
-            source, record.line_number, PsseFileType.DYR,
-            PsseConversionStatus.UNSUPPORTED, (),
-            'Standalone record has no template: ' + model_name,
-        )
-        return
-    else:
-        pass
-    vf: VarFactory = context.grid.var_factory
-    ident: str = str(record.identifier) if record.identifier is not None else str(record.line_number)
-    tpl: RmsModelTemplate = build_international_standard_template(
-        model=binding.standard,
-        vf=vf,
-        name='DYR_' + model_name + '_' + ident + '_' + str(record.line_number),
-    )
-    _apply_dyr_parameters_to_block(tpl.block, record)
-    context.grid.add_rms_model(tpl)
-    context.record(
-        source, record.line_number, PsseFileType.DYR,
-        PsseConversionStatus.CONVERTED, (tpl,),
-        'Converted standalone model ' + model_name,
-    )
-
-
 def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
     """Build one connected native RMS model per exact PSS/E machine identity.
 
@@ -7687,10 +6727,7 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
         for record in document.records:
             number: int | None = context.bus_number(record.bus)
             binding: PsseDynamicBinding | None = dynamic_binding(dynamic_record_name(record))
-            if dynamic_record_name(record) in ('REGCA1', 'REPCA1') and document.version is PsseVersion.V34:
-                # The v34 record layout is known, but its runtime branches need release-specific comparison.
-                binding = None
-            elif dynamic_record_name(record) in ('WTDTA1', 'WTARA1', 'WTTQA1', 'WTPTA1', 'REPCTA1') and document.version is not PsseVersion.V35:
+            if dynamic_record_name(record) in ('WTDTA1', 'WTARA1', 'WTTQA1', 'WTPTA1', 'REPCTA1') and document.version is not PsseVersion.V35:
                 binding = None
             elif dynamic_record_name(record) in ('REGCAU1', 'WTDTAU1', 'WTARAU1', 'WTTQAU1', 'WTPTAU1', 'REPCTAU1') and document.version is not PsseVersion.V33:
                 binding = None
@@ -7702,9 +6739,7 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                 binding = None
             elif dynamic_record_name(record) in ('REECBU1', 'REECCU1') and document.version is not PsseVersion.V33:
                 binding = None
-            elif (dynamic_record_name(record) == 'REECB1' and document.version is not PsseVersion.V33
-                  and not (document.version is PsseVersion.V35 and len(record.icons) == 5
-                           and record.icons[1] == 0 and record.icons[3] == 0)):
+            elif dynamic_record_name(record) == 'REECB1' and document.version is not PsseVersion.V33:
                 binding = None
             elif dynamic_record_name(record) in ('WT3G1', 'WT3E1', 'WT3T1', 'WT3P1', 'WT4G1', 'WT4E1') and document.version is not PsseVersion.V33:
                 binding = None
@@ -7785,20 +6820,11 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                             'PSS/E CIM source binding rejected: ' + str(error),
                         )
                 else:
-                    _convert_generic_load_record(
-                        context=context,
-                        source=document.source,
-                        record=record,
-                        binding=binding,
-                        occupied_loads=occupied_loads,
+                    context.record(
+                        document.source, record.line_number, PsseFileType.DYR,
+                        PsseConversionStatus.UNSUPPORTED, (),
+                        'PSS/E load model has no reviewed native binding: ' + load_model_name,
                     )
-            elif record.status == RecordStatus.VALID and number is None and binding is not None:
-                _convert_standalone_device_record(
-                    context=context,
-                    source=document.source,
-                    record=record,
-                    binding=binding,
-                )
             elif record.status != RecordStatus.VALID or number is None or binding is None:
                 context.record(document.source,record.line_number,PsseFileType.DYR,
                     PsseConversionStatus.INVALID if record.status == RecordStatus.INVALID else PsseConversionStatus.UNSUPPORTED,
@@ -7838,49 +6864,6 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                                        if any(record.model.upper() == 'CSVGN1' for _, record in items)]
     svc_assignments: dict[tuple[int, str], list[tuple[str, DyrRecord]]] = {
         key: assignments.pop(key) for key in svc_keys}
-    cbest_keys: list[tuple[int, str]] = [key for key, items in assignments.items()
-                                         if any(record.model.upper() == 'CBEST' for _, record in items)]
-    cbest_assignments: dict[tuple[int, str], list[tuple[str, DyrRecord]]] = {
-        key: assignments.pop(key) for key in cbest_keys}
-    standalone_roles: tuple[PsseDynamicRole, ...] = (
-        PsseDynamicRole.HVDC,
-        PsseDynamicRole.RELAY,
-        PsseDynamicRole.TRANSFORMER,
-        PsseDynamicRole.AUXILIARY,
-    )
-    standalone_machine_names: tuple[str, ...] = (
-        'CSMEST', 'CDSMS1', 'FRECHG', 'PLBVF1', 'CGEN1',
-    )
-    standalone_keys: list[tuple[int, str]] = list()
-    for s_key, s_items in assignments.items():
-        has_standalone_role: bool = False
-        has_machine: bool = False
-        has_standalone_comp: bool = False
-        has_load_motor: bool = False
-        for _, s_rec in s_items:
-            s_name: str = dynamic_record_name(s_rec)
-            s_bind: PsseDynamicBinding | None = dynamic_binding(s_name)
-            if s_bind is not None and s_bind.role in standalone_roles:
-                has_standalone_role = True
-            elif s_bind is not None and s_bind.role == PsseDynamicRole.MACHINE:
-                has_machine = True
-                if s_name in standalone_machine_names:
-                    has_standalone_role = True
-                else:
-                    pass
-            elif s_bind is not None and s_bind.role == PsseDynamicRole.COMPENSATOR:
-                has_standalone_comp = True
-            elif s_bind is not None and s_bind.role == PsseDynamicRole.LOAD_MOTOR:
-                has_load_motor = True
-            else:
-                pass
-        if has_standalone_role or (has_standalone_comp and not has_machine) or (has_load_motor and not has_machine):
-            standalone_keys.append(s_key)
-        else:
-            pass
-    for s_key in standalone_keys:
-        s_items = assignments.pop(s_key)
-        _convert_generic_generator_assembly(context, s_key, s_items, unresolved_buses, unresolved_machines)
     renewable_keys: list[tuple[int, str]] = list()
     wt4_keys: list[tuple[int, str]] = list()
     wt3_keys: list[tuple[int, str]] = list()
@@ -8006,34 +6989,6 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                     configure_gencls_block(template.block.children[0], GenclsRmsParameters(context.grid.fBase,
                         named_parameter(record,'D')*ratio,2*named_parameter(record,'H')*ratio,
                         raw.ZR/ratio,raw.ZX/ratio),vf)
-                elif model == 'GENQECU':
-                    qec_sat: GenrouSaturationMode
-                    if named_parameter(record, 'S10') == 0 and named_parameter(record, 'S12') == 0:
-                        qec_sat = GenrouSaturationMode.DISABLED
-                    elif len(record.icons) > 0 and record.icons[0] == 0:
-                        qec_sat = GenrouSaturationMode.POWER_LAW
-                    else:
-                        qec_sat = GenrouSaturationMode.QUADRATIC
-                    template = build_genqec_template(vf, name, qec_sat, named_parameter(record, 'Kw'))
-                    configure_genrou_block(template.block.children[0], GenrouRmsParameters(
-                        context.grid.fBase,
-                        named_parameter(record, 'D') * ratio,
-                        2 * named_parameter(record, 'H') * ratio,
-                        raw.ZR / ratio,
-                        named_parameter(record, 'Xl') / ratio,
-                        named_parameter(record, 'Xd1') / ratio,
-                        named_parameter(record, 'S10'),
-                        named_parameter(record, 'S12'),
-                        named_parameter(record, 'Xd') / ratio,
-                        named_parameter(record, 'Xq') / ratio,
-                        named_parameter(record, 'Xd2') / ratio,
-                        named_parameter(record, 'Xq1') / ratio,
-                        named_parameter(record, 'Xq2') / ratio,
-                        named_parameter(record, 'Tdo1'),
-                        named_parameter(record, 'Tdo2'),
-                        named_parameter(record, 'Tqo1'),
-                        named_parameter(record, 'Tqo2'),
-                    ), vf)
                 elif model in ('GENROU','GENROE'):
                     saturation: GenrouSaturationMode
                     if named_parameter(record,'S10') == 0 and named_parameter(record,'S12') == 0:
@@ -8247,13 +7202,6 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                 for source, failed in records:
                     context.record(source,failed.line_number,PsseFileType.DYR,PsseConversionStatus.UNSUPPORTED,
                         (generator,),'DYR assembly not activated: '+str(error))
-    for key, cbest_records in cbest_assignments.items():
-        if any(source in rejected_sources for source, _ in cbest_records):
-            for source, cbest_record in cbest_records:
-                context.record(source, cbest_record.line_number, PsseFileType.DYR, PsseConversionStatus.UNRESOLVED,
-                               (), 'CBEST assembly not activated: source contains malformed records')
-        else:
-            convert_standalone_cbest(context, key, cbest_records, unresolved_buses, unresolved_machines)
     for key, svc_records in svc_assignments.items():
         if any(source in rejected_sources for source, _ in svc_records):
             for source, svc_record in svc_records:

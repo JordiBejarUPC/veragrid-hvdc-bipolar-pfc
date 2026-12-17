@@ -25,48 +25,7 @@ def test_regca1_direct_35_layout_preserves_every_source_field() -> None:
     assert record.parameters[0].name == 'TG' and record.parameters[0].value == 0.02
     assert record.parameters[13].name == 'ACCEL' and record.parameters[13].value == 0.6
     assert RawDyrV33().get_model_schema('REGCA1') is not None
-    assert RawDyrV34().get_model_schema('REGCA1') is not None
-
-
-def test_version34_direct_renewable_record_layouts() -> None:
-    """Version 34 retains the documented direct converter and plant fields.
-
-    :return: None.
-    """
-    source: str = (
-        "1 'REGCA1' '01' 1 .02 10 .9 .4 1.2 1.3 .8 .4 -1 .02 .7 .5 -.5 .6 /\n"
-        "1 'REPCA1' '01' 0 0 0 '0' 0 0 1 .02 18 5 0 .05 0 0 0 .02 .1 -.1 -1 1 .43 -.43 "
-        "1 .05 .25 -1 1 99 -99 1 0 .1 0 0 /\n"
-    )
-    records: list[DyrRecord] = parse_dyr(source, version=34).records
-    assert all(record.status is RecordStatus.VALID for record in records)
-    assert records[0].icons == (1,)
-    assert len(records[0].parameters) == 14
-    assert records[1].icons == (0, 0, 0, '0', 0, 0, 1)
-    assert len(records[1].parameters) == 27
-    assert records[1].parameters[0].name == 'TFLTR'
-    assert records[1].parameters[-1].name == 'DUP'
-    assert records[1].parameters[12].name == 'DBD2' and records[1].parameters[12].value == 1.0
-    assert records[1].parameters[19].name == 'FDBD2' and records[1].parameters[19].value == 1.0
-    version35: list[DyrRecord] = parse_dyr(source, version=35).records
-    for record34, record35 in zip(records, version35):
-        assert [(parameter.name, parameter.value) for parameter in record34.parameters] == [
-            (parameter.name, parameter.value) for parameter in record35.parameters]
-
-
-def test_version34_reecb1_parameter_positions() -> None:
-    """Check every REECB1 constant against the published model table.
-
-    :return: None.
-    """
-    source: str = "1 'REECB1' '01' 0 0 1 0 0 " + ' '.join(str(number) for number in range(25)) + ' /'
-    record: DyrRecord = parse_dyr(source, version=34).records[0]
-    assert record.status is RecordStatus.VALID
-    assert record.icons == (0, 0, 1, 0, 0)
-    assert [(parameter.name, parameter.value) for parameter in record.parameters] == list(zip(
-        ('VDIP', 'VUP', 'TRV', 'DBD1', 'DBD2', 'KQV', 'IQH1', 'IQL1', 'VREF0', 'TP',
-         'QMAX', 'QMIN', 'VMAX', 'VMIN', 'KQP', 'KQI', 'KVP', 'KVI', 'TIQ', 'DPMAX',
-         'DPMIN', 'PMAX', 'PMIN', 'IMAX', 'TPORD'), range(25)))
+    assert RawDyrV34().get_model_schema('REGCA1') is None
 
 
 def test_version33_direct_renewable_records_preserve_source_layouts() -> None:

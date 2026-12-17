@@ -85,7 +85,7 @@ class SavMutualCoupling(RawObject):
 class SavCircuit(PsseCircuit):
     """RAW circuit retaining SAV records without an existing RAW collection."""
 
-    __slots__ = ("mutual_couplings",)
+    __slots__ = ("mutual_couplings", "extracted_data")
     LOCAL_PROPERTIES: tuple[PsseProperty, ...] = (
         PsseProperty(property_name="mutual_couplings", rawx_key="sav_mutual", class_type=SavMutualCoupling),
     )
@@ -97,6 +97,7 @@ class SavCircuit(PsseCircuit):
         """
         super().__init__()
         self.mutual_couplings: list[SavMutualCoupling] = list()
+        self.extracted_data: dict[str, Any] = dict()
 
     def get_rawx_properties(self) -> list[PsseProperty]:
         """Exclude SAV-only sequence data from the RAWX network schema.
@@ -924,4 +925,83 @@ def sav_to_veragrid(circuit: PsseCircuit, logger: Logger) -> MultiCircuit:
         logger.add_info("Induction machines imported as asynchronous generators using saved terminal power", value=imported)
     else:
         pass
+    _apply_sav_sequence_data(circuit, grid, logger)
     return grid
+
+
+def _apply_sav_sequence_data(circuit: PsseCircuit, grid: MultiCircuit, logger: Logger) -> None:
+    """Apply decoded SAV sequence impedances to converted generators and branches.
+
+    :param circuit: Source SAV circuit with ``extracted_data``.
+    :param grid: Converted VeraGrid circuit.
+    :param logger: Diagnostic logger.
+    :return: None.
+    """
+    if not isinstance(circuit, SavCircuit) or not circuit.extracted_data:
+        return
+    else:
+        pass
+    data: dict[str, Any] = circuit.extracted_data
+    sbase: float = float(grid.Sbase) if grid.Sbase > 0 else 100.0
+    gen_records: dict[str, dict[str, Any]] = dict()
+    for rec in data.get("generators") or list():
+        key: str = f"{rec['bus_number']}_{str(rec['id']).strip()}"
+        gen_records[key] = rec
+    seq_gens: int = 0
+    for gen in grid.generators:
+        rec_g: dict[str, Any] | None = gen_records.get(str(gen.code), None)
+        if rec_g is not None and "sequence_positive_resistance_pu" in rec_g:
+            mbase: float = float(rec_g.get("machine_base_mva") or sbase)
+            scale: float = sbase / mbase if mbase > 0 else 1.0
+            gen.R1 = float(rec_g["sequence_positive_resistance_pu"]) * scale
+            x1: float = float(rec_g.get("sequence_subtransient_reactance_pu") or rec_g.get("source_x") or 0.0)
+            gen.X1 = x1 * scale
+            z2: list[float] | None = rec_g.get("sequence_negative_impedance_pu", None)
+            if isinstance(z2, list) and len(z2) == 2:
+                gen.R2 = float(z2[0]) * scale
+                gen.X2 = float(z2[1]) * scale
+            else:
+                pass
+            z0: list[float] | None = rec_g.get("sequence_zero_impedance_pu", None)
+            if isinstance(z0, list) and len(z0) == 2:
+                gen.R0 = float(z0[0]) * scale
+                gen.X0 = float(z0[1]) * scale
+            else:
+                pass
+            seq_gens += 1
+        else:
+            pass
+    branch_records: dict[tuple[int, int, str], dict[str, Any]] = dict()
+    for rec_b in data.get("branches") or list():
+        fb: int = int(rec_b["from_bus"])
+        tb: int = int(rec_b["to_bus"])
+        ckt: str = str(rec_b["id"]).strip()
+        branch_records[(fb, tb, ckt)] = rec_b
+        branch_records[(tb, fb, ckt)] = rec_b
+    seq_lines: int = 0
+    for line in grid.lines:
+        if line.bus_from is not None and line.bus_to is not None:
+            parts: list[str] = str(line.code).split("_")
+            if len(parts) >= 3 and parts[0].isdigit() and parts[1].isdigit():
+                lkey: tuple[int, int, str] = (int(parts[0]), int(parts[1]), parts[2].strip())
+                rec_l: dict[str, Any] | None = branch_records.get(lkey, None)
+                if rec_l is not None and "zero_sequence_charging_pu" in rec_l:
+                    line.B0 = float(rec_l["zero_sequence_charging_pu"])
+                    z0_br: list[float] | None = rec_l.get("zero_sequence_impedance_pu", None)
+                    if isinstance(z0_br, list) and len(z0_br) == 2:
+                        line.R0 = float(z0_br[0])
+                        line.X0 = float(z0_br[1])
+                    else:
+                        pass
+                    seq_lines += 1
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
+    if seq_gens or seq_lines:
+        logger.add_info("Applied SAV sequence data", value=f"generators={seq_gens}, lines={seq_lines}")
+    else:
+        pass
+

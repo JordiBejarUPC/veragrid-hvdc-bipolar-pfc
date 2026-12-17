@@ -9,7 +9,10 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.raw.psse_circuit import PsseCircuit
 from VeraGridEngine.IO.raw.psse_object import RawObject
 from VeraGridEngine.IO.raw.psse_property import PsseProperty
+from VeraGridEngine.IO.raw.versioned.base.dyr import RawDyr
 from VeraGridEngine.basic_structures import Logger
+from sav_reader_plugin.dyr_models.dyr_parser import read_dyr_plugin
+from sav_reader_plugin.dyr_models.dyr_to_veragrid import apply_plugin_dyr
 from sav_reader_plugin.extract_sav import sav_to_raw_circuit
 from sav_reader_plugin.sav_mapping import SavCircuit, SavThreeWindingTransformer, sav_to_veragrid
 from sav_reader_plugin.sav_reader import Ui_SavReader
@@ -81,7 +84,7 @@ class ObjectsTableModel(QtCore.QAbstractTableModel):
 class SavReaderWindow(QtWidgets.QWidget):
     """Read and inspect a SAV project before importing it into VeraGrid."""
 
-    __slots__ = ("app", "ui", "circuit", "logger", "groups")
+    __slots__ = ("app", "ui", "circuit", "logger", "groups", "dyr_edit", "dyr_button")
 
     def __init__(self, app: VeraGridMainGUI) -> None:
         """Connect the SAV reader controls.
@@ -96,6 +99,14 @@ class SavReaderWindow(QtWidgets.QWidget):
         self.circuit: PsseCircuit | None = None
         self.logger: Logger = Logger()
         self.groups: dict[str, list[RawObject]] = dict()
+        self.dyr_edit: QtWidgets.QLineEdit = QtWidgets.QLineEdit(self)
+        self.dyr_edit.setPlaceholderText("Optional DYR file")
+        self.dyr_button: QtWidgets.QPushButton = QtWidgets.QPushButton("Browse...", self)
+        dyr_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout()
+        dyr_layout.addWidget(self.dyr_edit)
+        dyr_layout.addWidget(self.dyr_button)
+        self.ui.formLayout.addRow("DYR file (optional)", dyr_layout)
+        self.dyr_button.clicked.connect(self.choose_dyr)
         self.ui.sourceButton.clicked.connect(self.choose_source)
         self.ui.sourceEdit.textChanged.connect(self.invalidate_selection)
         self.ui.importButton.clicked.connect(self.read_sav)
@@ -113,6 +124,17 @@ class SavReaderWindow(QtWidgets.QWidget):
         filename: str = QtWidgets.QFileDialog.getOpenFileName(self, "Select SAV", "", "PSS/E saved cases (*.sav)")[0]
         if filename:
             self.ui.sourceEdit.setText(filename)
+        else:
+            pass
+
+    def choose_dyr(self) -> None:
+        """Select an optional PSS/E DYR file.
+
+        :return: None.
+        """
+        filename: str = QtWidgets.QFileDialog.getOpenFileName(self, "Select DYR", "", "Dynamic data (*.dyr)")[0]
+        if filename:
+            self.dyr_edit.setText(filename)
         else:
             pass
 
@@ -233,6 +255,17 @@ class SavReaderWindow(QtWidgets.QWidget):
             QtWidgets.QApplication.processEvents()
             try:
                 grid: MultiCircuit = sav_to_veragrid(self.circuit, self.logger)
+                dyr_source: str = self.dyr_edit.text().strip()
+                if dyr_source:
+                    dyr_path: Path = Path(dyr_source)
+                    if not dyr_path.is_file():
+                        self.logger.add_error("DYR file not found", value=dyr_source)
+                    else:
+                        dyr_doc: RawDyr = read_dyr_plugin(dyr_path)
+                        self.logger += dyr_doc.logger
+                        apply_plugin_dyr(self.circuit, grid, [dyr_doc], self.logger)
+                else:
+                    pass
                 self.app.set_circuit(grid, create_diagram=True)
             except Exception as error:
                 self.logger.add_error("SAV conversion failed", value=str(error))

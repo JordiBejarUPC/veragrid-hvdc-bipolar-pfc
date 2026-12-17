@@ -31,17 +31,7 @@ class RawDyrV34(RawDyrV33):
         :param model: Source model identifier, case insensitive.
         :return: Reviewed inherited layout, or None for ambiguous ordering.
         """
-        if model.upper() == 'REGCA1':
-            return DynamicModelSchema('REGCA1',
-                ('TG', 'RRPWR', 'BRKPT', 'ZEROX', 'LVPL1', 'VOLIM', 'LVPNT1', 'LVPNT0',
-                 'IOLIM', 'TFLTR', 'KHV', 'IQRMAX', 'IQRMIN', 'ACCEL'), ('LVPLSW',))
-        elif model.upper() == 'REPCA1':
-            return DynamicModelSchema('REPCA1',
-                ('TFLTR', 'KP', 'KI', 'TFT', 'TFV', 'VFRZ', 'RC', 'XC', 'KC', 'EMAX',
-                 'EMIN', 'DBD1', 'DBD2', 'QMAX', 'QMIN', 'KPG', 'KIG', 'TP', 'FDBD1',
-                 'FDBD2', 'FEMAX', 'FEMIN', 'PMAX', 'PMIN', 'TG', 'DDN', 'DUP'),
-                ('VCBUS', 'FROMBUS', 'TOBUS', 'CKT', 'VCFLAG', 'REFFLAG', 'FFLAG'), ('CKT',))
-        elif model.upper() in ('BBGOV1', 'BEPSST', 'BUDCZT', 'CGEN1', 'COMPCC', 'FRQTPAT', 'GAST2A', 'MAXEX1', 'MAXEX2', 'OSTB2T', 'OSTB5T', 'PSS4B', 'ST6B', 'TGOV2', 'TGOV3', 'TGOV4', 'TGOV5', 'VTGTPAT', 'WESGOV'):
+        if model.upper() in ('BBGOV1', 'BEPSST', 'BUDCZT', 'CGEN1', 'COMPCC', 'FRQTPAT', 'GAST2A', 'MAXEX1', 'MAXEX2', 'OSTB2T', 'OSTB5T', 'PSS4B', 'ST6B', 'TGOV2', 'TGOV3', 'TGOV4', 'TGOV5', 'VTGTPAT', 'WESGOV'):
             # These source layouts do not establish the exact PSS/E 34 layouts.
             return None
         else:
