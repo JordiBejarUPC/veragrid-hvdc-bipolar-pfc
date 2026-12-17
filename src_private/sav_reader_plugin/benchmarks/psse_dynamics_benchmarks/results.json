@@ -156,13 +156,13 @@
     "generators": 80,
     "dyr_converted": 293,
     "dyr_total": 293,
-    "import_s": 0.956,
+    "import_s": 0.931,
     "pf_converged": true,
-    "pf_s": 0.291,
-    "rms_initialized": false,
-    "rms_converged": false,
-    "rms_s": 58.727,
-    "rms_error": "TimeoutError: RMS benchmark timed out after 60s"
+    "pf_s": 0.284,
+    "rms_initialized": true,
+    "rms_converged": true,
+    "rms_s": 58.998,
+    "rms_error": ""
   },
   {
     "name": "n44_v33_raw",
@@ -171,13 +171,13 @@
     "generators": 80,
     "dyr_converted": 293,
     "dyr_total": 293,
-    "import_s": 0.913,
+    "import_s": 0.838,
     "pf_converged": true,
-    "pf_s": 0.097,
-    "rms_initialized": false,
-    "rms_converged": false,
-    "rms_s": 58.964,
-    "rms_error": "TimeoutError: RMS benchmark timed out after 60s"
+    "pf_s": 0.096,
+    "rms_initialized": true,
+    "rms_converged": true,
+    "rms_s": 4.846,
+    "rms_error": ""
   },
   {
     "name": "activsg500_v33_raw",
@@ -186,12 +186,12 @@
     "generators": 90,
     "dyr_converted": 272,
     "dyr_total": 272,
-    "import_s": 1.886,
+    "import_s": 1.756,
     "pf_converged": true,
-    "pf_s": 0.276,
-    "rms_initialized": false,
-    "rms_converged": false,
-    "rms_s": 57.425,
-    "rms_error": "TimeoutError: RMS benchmark timed out after 60s"
+    "pf_s": 0.252,
+    "rms_initialized": true,
+    "rms_converged": true,
+    "rms_s": 1577.343,
+    "rms_error": "15 logger errors"
   }
 ]
