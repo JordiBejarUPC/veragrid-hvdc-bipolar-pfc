@@ -50,8 +50,7 @@ def test_bdf_projects_state_when_an_event_moves_its_bounds(
     grid.add_rms_event(RmsEvent(device=generator, parameter=reference, time=.06, value=0.,
                                 group=group, force_step_alignment=True))
     options: RmsOptions = RmsOptions(time_step=.01, simulation_time=.1, tolerance=1e-8,
-                                     problem_type=problem_type, initialization_method=RmsInitializationMethod.Explicit,
-                                     use_init_values=False)
+                                     problem_type=problem_type, initialization_method=RmsInitializationMethod.Explicit)
     problem: RmsProblemTemplate = build_rms_problem(grid, options, built.pf_results)
     problem.set_events_group(group)
     problem.reset_boundary_update_state(0.)
