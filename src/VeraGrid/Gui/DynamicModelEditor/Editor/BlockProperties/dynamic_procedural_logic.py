@@ -27,6 +27,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
 from VeraGridEngine.Utils.procedural_logic import (
     AnalogFlipFlopLogic,
     ConditionalDiagnosticLogic,
+    DelayedStepControlLogic,
     DelayedSwitchEventLogic,
     DelayedThresholdLatchLogic,
     FixedSampleLogic,
@@ -41,8 +42,14 @@ from VeraGridEngine.Utils.procedural_logic import (
     StartupHandoverLogic,
     ThreePhaseCarrierPwmLogic,
     ThreePhaseCarrierSampledModulationLogic,
+    TimedPulseLogic,
     TimeDelayLogic,
     ValveStateLogic,
+    WrappedDerivativeLogic,
+)
+from VeraGridEngine.Templates.template_catalogue import ProceduralBlockTemplateDescriptor
+from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    get_dynamic_library_procedural_descriptors,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dae_code_linter import (
     normalize_algebraic_equality_syntax,
@@ -527,6 +534,26 @@ def get_procedural_fields(entry: ProceduralLogicBase) -> List[ProceduralFieldDra
                 "Switch position applied when the event fires.",
             ),
         )))
+    elif isinstance(entry, DelayedStepControlLogic):
+        fields.extend(list((
+            make_procedural_field(
+                "output_var_name", "Output step", runtime_tpe,
+                entry.output_var_name, "Held runtime parameter containing the connected step count.",
+            ),
+            make_procedural_field(
+                "direction_expr", "Direction", expression_tpe,
+                procedural_expression_to_text(entry.direction_expr),
+                "Signed request: above 0.5 increases and below -0.5 decreases.",
+            ),
+            make_procedural_field(
+                "step_delay", "Step delay", ProceduralFieldType.FLOAT, str(entry.step_delay),
+                "Required uninterrupted request duration in seconds.",
+            ),
+            make_procedural_field(
+                "maximum_step", "Maximum step", ProceduralFieldType.INTEGER, str(entry.maximum_step),
+                "Largest permitted integer step count.",
+            ),
+        )))
     elif isinstance(entry, FixedSampleLogic):
         fields.append(make_procedural_field("output_var_name", "Output mode", mode_tpe,
                                             entry.output_var_name, "Boolean value retained after initialization."))
@@ -556,6 +583,20 @@ def get_procedural_fields(entry: ProceduralLogicBase) -> List[ProceduralFieldDra
                                   procedural_expression_to_text(entry.source_expr), "Value stored in history."), make_procedural_field("delay_expr", "Delay", expression_tpe,
                                   procedural_expression_to_text(entry.delay_expr), "Delay before the averaging window."), make_procedural_field("window_expr", "Window", expression_tpe,
                                   procedural_expression_to_text(entry.window_expr), "Averaging-window duration."),)))
+    elif isinstance(entry, WrappedDerivativeLogic):
+        maximum_rate_text: str = (
+            "" if entry.maximum_rate_expr is None
+            else procedural_expression_to_text(entry.maximum_rate_expr)
+        )
+        fields.extend(list((
+            make_procedural_field("output_var_name", "Output mode", mode_tpe, entry.output_var_name,
+                                  "Retained angular rate."),
+            make_procedural_field("source_expr", "Angle", expression_tpe,
+                                  procedural_expression_to_text(entry.source_expr), "Periodic angle in radians."),
+            make_procedural_field("maximum_rate_expr", "Maximum rate", expression_tpe,
+                                  maximum_rate_text,
+                                  "Maximum absolute angular rate."),
+        )))
     elif isinstance(entry, GradientLimiterLogic):
         fields.extend(list((make_procedural_field("output_var_name", "Output mode", mode_tpe, entry.output_var_name,
                                   "Retained rate-limited output."), make_procedural_field("source_expr", "Source expression", expression_tpe,
@@ -579,6 +620,15 @@ def get_procedural_fields(entry: ProceduralLogicBase) -> List[ProceduralFieldDra
                                   procedural_expression_to_text(entry.bool_expr), "Relay input condition."), make_procedural_field("pickup_delay_expr", "Pickup delay", expression_tpe,
                                   procedural_expression_to_text(entry.pickup_delay_expr), "Delay before activation."), make_procedural_field("drop_delay_expr", "Dropoff delay", expression_tpe,
                                   procedural_expression_to_text(entry.drop_delay_expr), "Delay before deactivation."),)))
+    elif isinstance(entry, TimedPulseLogic):
+        fields.extend(list((
+            make_procedural_field("output_var_name", "Output mode", mode_tpe, entry.output_var_name,
+                                  "Retained pulse state."),
+            make_procedural_field("trigger_expr", "Trigger", expression_tpe,
+                                  procedural_expression_to_text(entry.trigger_expr), "Rising edge starting the pulse."),
+            make_procedural_field("duration_expr", "Duration", expression_tpe,
+                                  procedural_expression_to_text(entry.duration_expr), "Duration sampled at pickup."),
+        )))
     elif isinstance(entry, ResetOnRisingEdgeLogic):
         fields.extend(list((make_procedural_field("target_var_name", "Target", target_tpe, entry.target_var_name,
                                   "DAE variable or runtime parameter modified on the edge."), make_procedural_field("reset_expr", "Rising-edge condition", expression_tpe,
@@ -723,6 +773,17 @@ def get_default_procedural_fields(logic_tpe: ProceduralLogicType) -> List[Proced
                 "Switch position applied when the event fires.",
             ),
         ))
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        fields = list((
+            make_procedural_field("output_var_name", "Output step", runtime, "",
+                                  "Held runtime parameter containing the connected step count."),
+            make_procedural_field("direction_expr", "Direction", expr, "0.0",
+                                  "Signed request: above 0.5 increases and below -0.5 decreases."),
+            make_procedural_field("step_delay", "Step delay", ProceduralFieldType.FLOAT, "1.0",
+                                  "Required uninterrupted request duration in seconds."),
+            make_procedural_field("maximum_step", "Maximum step", ProceduralFieldType.INTEGER, "1",
+                                  "Largest permitted integer step count."),
+        ))
     elif logic_tpe == ProceduralLogicType.FixedSample:
         fields = list((make_procedural_field("output_var_name", "Output mode", mode, "", "Retained boolean output."), make_procedural_field("condition_expr", "Condition", expr, "0.0", "Condition sampled once."),))
     elif logic_tpe == ProceduralLogicType.SampledValue:
@@ -733,6 +794,12 @@ def get_default_procedural_fields(logic_tpe: ProceduralLogicType) -> List[Proced
         fields = list((make_procedural_field("output_var_name", "Output mode", mode, "", "Retained delayed output."), make_procedural_field("source_expr", "Source expression", expr, "0.0", "History input."), make_procedural_field("delay_expr", "Delay", expr, "0.0", "Non-negative delay."),))
     elif logic_tpe == ProceduralLogicType.MovingAverage:
         fields = list((make_procedural_field("output_var_name", "Output mode", mode, "", "Retained average."), make_procedural_field("source_expr", "Source expression", expr, "0.0", "History input."), make_procedural_field("delay_expr", "Delay", expr, "0.0", "Delay before window."), make_procedural_field("window_expr", "Window", expr, "0.01", "Average window."),))
+    elif logic_tpe == ProceduralLogicType.WrappedDerivative:
+        fields = list((
+            make_procedural_field("output_var_name", "Output mode", mode, "", "Retained angular rate."),
+            make_procedural_field("source_expr", "Angle", expr, "0.0", "Periodic angle in radians."),
+            make_procedural_field("maximum_rate_expr", "Maximum rate", expr, "5.0", "Maximum absolute angular rate."),
+        ))
     elif logic_tpe == ProceduralLogicType.GradientLimiter:
         fields = list((make_procedural_field("output_var_name", "Output mode", mode, "", "Retained limited output."), make_procedural_field("source_expr", "Source expression", expr, "0.0", "Requested value."), make_procedural_field("lower_rate_expr", "Lower rate", expr, "-1.0", "Minimum slope."), make_procedural_field("upper_rate_expr", "Upper rate", expr, "1.0", "Maximum slope."),))
     elif logic_tpe == ProceduralLogicType.FlipFlop:
@@ -741,6 +808,12 @@ def get_default_procedural_fields(logic_tpe: ProceduralLogicType) -> List[Proced
         fields = list((make_procedural_field("output_var_name", "Output mode", mode, "", "Analog latch output."), make_procedural_field("input_expr", "Input expression", expr, "0.0", "Captured value."), make_procedural_field("set_expr", "Set condition", expr, "0.0", "Capture condition."), make_procedural_field("reset_expr", "Reset condition", expr, "0.0", "Release condition."),))
     elif logic_tpe == ProceduralLogicType.PickupDropoff:
         fields = list((make_procedural_field("output_var_name", "Output mode", mode, "", "Relay output."), make_procedural_field("bool_expr", "Condition", expr, "0.0", "Relay condition."), make_procedural_field("pickup_delay_expr", "Pickup delay", expr, "0.0", "Activation delay."), make_procedural_field("drop_delay_expr", "Dropoff delay", expr, "0.0", "Deactivation delay."),))
+    elif logic_tpe == ProceduralLogicType.TimedPulse:
+        fields = list((
+            make_procedural_field("output_var_name", "Output mode", mode, "", "Retained pulse state."),
+            make_procedural_field("trigger_expr", "Trigger", expr, "0.0", "Rising edge starting the pulse."),
+            make_procedural_field("duration_expr", "Duration", expr, "0.0", "Duration sampled at pickup."),
+        ))
     elif logic_tpe == ProceduralLogicType.ResetOnRisingEdge:
         fields = list((make_procedural_field("target_var_name", "Target", target, "", "Mutable reset target."), make_procedural_field("reset_expr", "Rising-edge condition", expr, "0.0", "Edge input."), make_procedural_field("value_expr", "Reset value", expr, "0.0", "Assigned value."),))
     elif logic_tpe == ProceduralLogicType.DelayedThresholdLatch:
@@ -819,6 +892,13 @@ def get_procedural_code_field_pairs(
             ("initial_closed", "initial_closed"),
             ("command_closed", "command_closed"),
         ))
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        pairs = list((
+            ("output", "output_var_name"),
+            ("direction", "direction_expr"),
+            ("delay", "step_delay"),
+            ("maximum_step", "maximum_step"),
+        ))
     elif logic_tpe == ProceduralLogicType.FixedSample:
         pairs = list((("output", "output_var_name"), ("condition", "condition_expr")))
     elif logic_tpe == ProceduralLogicType.SampledValue:
@@ -843,6 +923,9 @@ def get_procedural_code_field_pairs(
             ("delay", "delay_expr"),
             ("window", "window_expr"),
         ))
+    elif logic_tpe == ProceduralLogicType.WrappedDerivative:
+        pairs = list((("output", "output_var_name"), ("source", "source_expr"),
+                      ("maximum_rate", "maximum_rate_expr")))
     elif logic_tpe == ProceduralLogicType.GradientLimiter:
         pairs = list((
             ("output", "output_var_name"),
@@ -870,6 +953,9 @@ def get_procedural_code_field_pairs(
             ("pickup_delay", "pickup_delay_expr"),
             ("dropoff_delay", "drop_delay_expr"),
         ))
+    elif logic_tpe == ProceduralLogicType.TimedPulse:
+        pairs = list((("output", "output_var_name"), ("trigger", "trigger_expr"),
+                      ("duration", "duration_expr")))
     elif logic_tpe == ProceduralLogicType.ResetOnRisingEdge:
         pairs = list((
             ("target", "target_var_name"),
@@ -935,10 +1021,10 @@ def get_procedural_logic_type_from_code_name(code_name: str) -> ProceduralLogicT
     :raises ValueError: If the function is unknown or represents the abstract base type.
     """
     result: ProceduralLogicType | None = None
-    logic_tpe: ProceduralLogicType
-    for logic_tpe in ProceduralLogicType:
-        if logic_tpe != ProceduralLogicType.Base and logic_tpe.value == code_name:
-            result = logic_tpe
+    descriptor: ProceduralBlockTemplateDescriptor
+    for descriptor in get_dynamic_library_procedural_descriptors():
+        if descriptor.logic_tpe.value == code_name:
+            result = descriptor.logic_tpe
         else:
             pass
     if result is None:
@@ -1018,6 +1104,8 @@ def get_procedural_logic_summary(logic_tpe: ProceduralLogicType) -> str:
         result: str = "Preserve a conditional source-model diagnostic."
     elif logic_tpe == ProceduralLogicType.DelayedSwitchEvent:
         result = "Schedule one delayed switch command on a guarded rising edge."
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        result = "Change an integer step after a sustained directional request."
     elif logic_tpe == ProceduralLogicType.FixedSample:
         result = "Sample a condition once during initialization and retain it."
     elif logic_tpe == ProceduralLogicType.SampledValue:
@@ -1028,6 +1116,8 @@ def get_procedural_logic_summary(logic_tpe: ProceduralLogicType) -> str:
         result = "Return an accepted-step source value after a configurable delay."
     elif logic_tpe == ProceduralLogicType.MovingAverage:
         result = "Average accepted source history over a delayed time window."
+    elif logic_tpe == ProceduralLogicType.WrappedDerivative:
+        result = "Estimate angular rate across periodic angle wraps."
     elif logic_tpe == ProceduralLogicType.GradientLimiter:
         result = "Limit the accepted-step rate of change of a source expression."
     elif logic_tpe == ProceduralLogicType.FlipFlop:
@@ -1036,6 +1126,8 @@ def get_procedural_logic_summary(logic_tpe: ProceduralLogicType) -> str:
         result = "Capture and retain an analog value under set and reset conditions."
     elif logic_tpe == ProceduralLogicType.PickupDropoff:
         result = "Apply independent pickup and dropoff delays to a relay condition."
+    elif logic_tpe == ProceduralLogicType.TimedPulse:
+        result = "Hold a pulse for a duration sampled at a rising edge."
     elif logic_tpe == ProceduralLogicType.ResetOnRisingEdge:
         result = "Assign a value to a mutable target when a condition rises."
     elif logic_tpe == ProceduralLogicType.DelayedThresholdLatch:
@@ -1102,10 +1194,10 @@ def get_procedural_logic_help_by_code_name(code_name: str) -> str | None:
     :return: Complete help text or ``None`` for a non-procedural identifier.
     """
     result: str | None = None
-    logic_tpe: ProceduralLogicType
-    for logic_tpe in ProceduralLogicType:
-        if logic_tpe != ProceduralLogicType.Base and logic_tpe.value == code_name:
-            result = get_procedural_logic_help(logic_tpe)
+    descriptor: ProceduralBlockTemplateDescriptor
+    for descriptor in get_dynamic_library_procedural_descriptors():
+        if descriptor.logic_tpe.value == code_name:
+            result = get_procedural_logic_help(descriptor.logic_tpe)
         else:
             pass
     return result
@@ -1225,20 +1317,31 @@ def build_runtime_logic_code(block: Block) -> List[str]:
     lines.append("procedural_logic = [")
     lines.append("    # List order is preserved; each type runs at its Engine-defined update phase.")
     lines.append("    # Use Add procedural logic above to insert a complete editable call.")
+    editable_types: set[ProceduralLogicType] = set()
+    descriptor: ProceduralBlockTemplateDescriptor
+    for descriptor in get_dynamic_library_procedural_descriptors():
+        editable_types.add(descriptor.logic_tpe)
     entry: ProceduralLogicBase
     for entry in block.procedural_logic:
         logic_tpe: ProceduralLogicType = entry.logic_tpe
-        fields: List[ProceduralFieldDraft] = get_procedural_fields(entry)
-        lines.append(f"    {logic_tpe.value}(")
-        code_keyword: str
-        field_key: str
-        for code_keyword, field_key in get_procedural_code_field_pairs(logic_tpe):
-            field: ProceduralFieldDraft = get_procedural_field_by_key(fields, field_key)
+        if logic_tpe in editable_types:
+            fields: List[ProceduralFieldDraft] = get_procedural_fields(entry)
+            lines.append(f"    {logic_tpe.value}(")
+            code_keyword: str
+            field_key: str
+            for code_keyword, field_key in get_procedural_code_field_pairs(logic_tpe):
+                field: ProceduralFieldDraft = get_procedural_field_by_key(fields, field_key)
+                lines.append(
+                    f"        {code_keyword}={serialize_procedural_code_field(field)},"
+                )
+            lines.append(f"        name={entry.name!r},")
+            lines.append("    ),")
+        else:
+            # Provider-owned entries remain attached to the Block while this
+            # source view exposes only catalogue entries that users can edit.
             lines.append(
-                f"        {code_keyword}={serialize_procedural_code_field(field)},"
+                f"    # Internal {logic_tpe.value} entry is preserved outside editable source."
             )
-        lines.append(f"        name={entry.name!r},")
-        lines.append("    ),")
     lines.append("]")
     return lines
 
@@ -1417,10 +1520,10 @@ def parse_retained_mode_drafts(code: str, owner: Block) -> List[RuntimeModeDraft
             unmatched_declaration_indexes.append(declaration_index)
 
     unmatched_existing: List[Var] = list()
-    existing_variable: Var
-    for existing_variable in owner.mode_dict:
-        if existing_variable.uid not in matched_existing_uids:
-            unmatched_existing.append(existing_variable)
+    unmatched_mode_var: Var
+    for unmatched_mode_var in owner.mode_dict:
+        if unmatched_mode_var.uid not in matched_existing_uids:
+            unmatched_existing.append(unmatched_mode_var)
         else:
             pass
 
@@ -1680,6 +1783,8 @@ def get_procedural_expression_variables(entry: ProceduralLogicBase) -> List[Var]
             entry.trigger_expr,
             entry.delay_expr,
         )))
+    elif isinstance(entry, DelayedStepControlLogic):
+        expressions.append(entry.direction_expr)
     elif isinstance(entry, FixedSampleLogic):
         expressions.append(entry.condition_expr)
     elif isinstance(entry, SampledValueLogic):
@@ -1873,6 +1978,19 @@ def build_runtime_logic_entry(draft: ProceduralLogicDraft,
             command_closed=get_required_boolean(draft, "command_closed"),
             name=name,
         )
+    elif tpe == ProceduralLogicType.DelayedStepControl:
+        direction_expr_raw = get_required_expression(draft, "direction_expr", namespace)
+        if not isinstance(direction_expr_raw, Expr):
+            raise ValueError("direction_expr must be an Expr, not a Comparison")
+        else:
+            pass
+        result = DelayedStepControlLogic(
+            output_var_name=get_required_field_value(draft, "output_var_name"),
+            direction_expr=direction_expr_raw,
+            step_delay=get_required_float(draft, "step_delay"),
+            maximum_step=get_required_integer(draft, "maximum_step"),
+            name=name,
+        )
     elif tpe == ProceduralLogicType.FixedSample:
         result = FixedSampleLogic(
             get_required_field_value(draft, "output_var_name"),
@@ -1901,6 +2019,15 @@ def build_runtime_logic_entry(draft: ProceduralLogicDraft,
                                     get_required_expression(draft, "source_expr", namespace),
                                     get_required_expression(draft, "delay_expr", namespace),
                                     get_required_expression(draft, "window_expr", namespace), name)
+    elif tpe == ProceduralLogicType.WrappedDerivative:
+        maximum_rate_field: ProceduralFieldDraft | None = draft.get_field("maximum_rate_expr")
+        maximum_rate_expression: Expr | Comparison | None = (
+            None if maximum_rate_field is None or maximum_rate_field.get_value() == ""
+            else get_required_expression(draft, "maximum_rate_expr", namespace)
+        )
+        result = WrappedDerivativeLogic(get_required_field_value(draft, "output_var_name"),
+                                        get_required_expression(draft, "source_expr", namespace),
+                                        maximum_rate_expression, name)
     elif tpe == ProceduralLogicType.GradientLimiter:
         result = GradientLimiterLogic(get_required_field_value(draft, "output_var_name"),
                                       get_required_expression(draft, "source_expr", namespace),
@@ -1927,6 +2054,10 @@ def build_runtime_logic_entry(draft: ProceduralLogicDraft,
             name,
             relay_output_uid,
         )
+    elif tpe == ProceduralLogicType.TimedPulse:
+        result = TimedPulseLogic(get_required_field_value(draft, "output_var_name"),
+                                 get_required_expression(draft, "trigger_expr", namespace),
+                                 get_required_expression(draft, "duration_expr", namespace), name)
     elif tpe == ProceduralLogicType.ResetOnRisingEdge:
         result = ResetOnRisingEdgeLogic(get_required_field_value(draft, "target_var_name"),
                                         get_required_expression(draft, "reset_expr", namespace),
@@ -1990,6 +2121,10 @@ class RuntimeLogicDraftCollection:
         self._root: Block = root
         self._modes: List[RuntimeModeDraft] = list()
         self._entries: List[ProceduralLogicDraft] = list()
+        editable_types: set[ProceduralLogicType] = set()
+        descriptor: ProceduralBlockTemplateDescriptor
+        for descriptor in get_dynamic_library_procedural_descriptors():
+            editable_types.add(descriptor.logic_tpe)
         owner: Block
         for owner in root.get_all_blocks():
             mode_variable: Var
@@ -2003,13 +2138,18 @@ class RuntimeLogicDraftCollection:
                 ))
             entry: ProceduralLogicBase
             for entry in owner.procedural_logic:
-                self._entries.append(ProceduralLogicDraft(
-                    owner,
-                    entry.logic_tpe,
-                    entry.name,
-                    get_procedural_fields(entry),
-                    entry,
-                ))
+                if entry.logic_tpe in editable_types:
+                    self._entries.append(ProceduralLogicDraft(
+                        owner,
+                        entry.logic_tpe,
+                        entry.name,
+                        get_procedural_fields(entry),
+                        entry,
+                    ))
+                else:
+                    # Provider-owned entries stay on the Block and never become
+                    # drafts in the catalogue-backed source editor.
+                    pass
 
     def replace_code_drafts(
             self,

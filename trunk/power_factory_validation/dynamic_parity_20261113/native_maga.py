@@ -1,0 +1,155 @@
+"""Export native fixture inputs and record baseline/fault RMS references on copied projects."""
+import csv
+import hashlib
+import importlib
+import json
+import os
+import sys
+import traceback
+from pathlib import Path
+from typing import Any
+
+
+def record_case(app: Any, machine: Any, label: str, definition: Any, output: Path, step_s: float = .001) -> dict[str, Any]:
+    """Save the exact input and corresponding native RMS outputs.
+
+    :param app: Native PowerFactory application.
+    :param machine: Physical machine being measured.
+    :param label: Unique evidence name.
+    :param definition: Native export monitor definition.
+    :param output: Job output directory.
+    :param step_s: Native RMS integration step in seconds.
+    :return: Native calculation and trace evidence.
+    """
+    row: dict[str, Any] = dict(label=label, runs=list())
+    bus: Any
+    terminal: str
+    if machine.GetClassName() == 'ElmVscmono':
+        bus = machine.busac.GetParent()
+        terminal = 'busac'
+    else:
+        bus = machine.bus1.GetParent()
+        terminal = 'bus1'
+    events: Any = app.GetFromStudyCase('IntEvt')
+    signals: tuple = (('p_mw', machine, 'm:P:' + terminal), ('q_mvar', machine, 'm:Q:' + terminal), ('voltage_pu', bus, 'm:u'))
+    for disturbed in (False, True):
+        # Use the same physical fault impedance in both simulators.
+        for old_event in events.GetContents():
+            old_event.Delete()
+        if disturbed:
+            controller: Any = next(c for c in app.GetCalcRelevantObjects('*.ElmDsl') if c.loc_name == 'Mag-A')
+            event: Any = events.CreateObject('EvtParam', 'Mag-A voltage reference')
+            event.p_target = controller
+            event.time = .1
+            event.variable = 'usetp'
+            event.value = '1.035'
+        else:
+            pass
+        result: Any = app.GetFromStudyCase('ElmRes')
+        result.Clear()
+        for signal_name, obj, variable in signals:
+            result.AddVariable(obj, variable)
+        inc: Any = app.GetFromStudyCase('ComInc')
+        inc.iopt_sim = 'rms'
+        inc.iopt_net = 'rst' if machine.GetClassName() == 'ElmVscmono' else 'sym'
+        inc.tstart = 0.
+        inc.dtgrd = step_s
+        inc.p_resvar = result
+        app.GetOutputWindow().Clear()
+        run: dict[str, Any] = dict(disturbance=disturbed, bus=bus.loc_name, reference_step_pu=.01, network_mode=inc.iopt_net)
+        row['runs'].append(run)
+        load_flow: Any = app.GetFromStudyCase('ComLdf')
+        load_flow.iopt_net = 1 if machine.GetClassName() == 'ElmVscmono' else 0
+        run['lf_code'] = load_flow.Execute()
+        run['inc_code'] = inc.Execute() if run['lf_code'] == 0 else None
+        if run['inc_code'] == 0:
+            if not disturbed:
+                export: Any = app.GetFromStudyCase('ComExport')
+                export.dgsVer = 'V7.00'
+                export.dgsFormat = 'ASCII File'
+                export.pPer = definition
+                export.addoptions = '/external'
+                export.fFile = str((output / (label + '.dgs')).resolve())
+                row['export_code'] = export.Execute()
+                row['sha256'] = hashlib.sha256((output / (label + '.dgs')).read_bytes()).hexdigest()
+            else:
+                pass
+            sim: Any = app.GetFromStudyCase('ComSim')
+            sim.tstop = .4
+            run['sim_code'] = sim.Execute()
+            if run['sim_code'] == 0:
+                app.ResLoadData(result)
+                indices: list[int] = list(app.ResGetIndex(result, obj, variable) for signal_name, obj, variable in signals)
+                if min(indices) >= 0:
+                    filename: str = label + ('_step' if disturbed else '_baseline') + '_powerfactory.csv'
+                    count: int = app.ResGetValueCount(result, 0)
+                    with (output / filename).open('w', newline='') as stream:
+                        writer: Any = csv.writer(stream)
+                        writer.writerow(('time_s', 'p_mw', 'q_mvar', 'voltage_pu'))
+                        for index in range(count):
+                            writer.writerow((app.ResGetData(result, index, -1)[1], app.ResGetData(result, index, indices[0])[1], app.ResGetData(result, index, indices[1])[1], app.ResGetData(result, index, indices[2])[1]))
+                    run['trace'] = filename
+                    run['samples'] = count
+                else:
+                    run['missing_result_indices'] = indices
+                app.ResReleaseData(result)
+            else:
+                pass
+        else:
+            pass
+        run['messages'] = app.GetOutputWindow().GetContent()
+    return row
+
+
+def main() -> None:
+    """Work on dedicated copies and restore the previously active project.
+
+    :return: None.
+    """
+    root: Path = Path(r'C:\Program Files\DIgSILENT\PowerFactory 2024')
+    dll: Any = os.add_dll_directory(str(root))
+    sys.path.insert(0, str(root / 'Python/3.12'))
+    powerfactory: Any = importlib.import_module('powerfactory')
+    app: Any = powerfactory.GetApplicationExt('PC')
+    previous_project: Any = app.GetActiveProject()
+    previous_case: Any = app.GetActiveStudyCase()
+    output: Path = Path('output')
+    output.mkdir(exist_ok=True)
+    step_s: float = float(sys.argv[1]) if len(sys.argv) > 1 else .001
+    report: dict[str, Any] = dict(cases=list(), step_s=step_s, stop_s=.4)
+    try:
+        user: Any = app.GetCurrentUser()
+        projects: list = user.GetContents('*.IntPrj')
+        source: Any = next(p for p in projects if p.loc_name == 'VeraGrid DGS Fixtures nine_bus 20261109')
+        project: Any = user.AddCopy(source, 'VeraGrid Synchronous Parity 20261113')
+        project.Activate()
+        cases: list = project.GetContents('*.IntCase', 1)
+        definition: Any = next(f for f in user.GetContents('*.IntFolder') if f.loc_name == 'VeraGrid DGS Dynamic Export 20261109')
+        for prefix, label in (('05-', 'syn_maga'),):
+            case: Any = next(c for c in cases if c.loc_name.startswith(prefix))
+            case.Activate()
+            app.GetFromStudyCase('ComLdf').iopt_tem = 0
+            machine: Any = next(m for m in app.GetCalcRelevantObjects('*.ElmSym') if m.loc_name == 'G2')
+            report['cases'].append(record_case(app, machine, label, definition, output, step_s))
+            (output / 'manifest.json').write_text(json.dumps(report, indent=2))
+    except Exception as error:
+        report['error'] = str(error)
+        report['traceback'] = traceback.format_exc()
+    finally:
+        if previous_project is not None:
+            previous_project.Activate()
+            if previous_case is not None:
+                previous_case.Activate()
+            else:
+                pass
+        else:
+            pass
+        (output / 'manifest.json').write_text(json.dumps(report, indent=2))
+        del app
+        dll.close()
+
+
+if __name__ == '__main__':
+    main()
+else:
+    pass

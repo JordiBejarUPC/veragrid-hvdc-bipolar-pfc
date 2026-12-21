@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Substation.bus &mdash; VeraGrid 6.5.37 documentation</title>
+  <title>VeraGridEngine.Devices.Substation.bus &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=069969c3"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -113,7 +119,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">DeviceType</span><span class="p">,</span> <span class="n">BusGraphicType</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">PrpCat</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Aggregation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Area</span><span class="p">,</span> <span class="n">Zone</span><span class="p">,</span> <span class="n">Country</span><span class="p">,</span> <span class="n">Community</span><span class="p">,</span> <span class="n">Region</span><span class="p">,</span> <span class="n">Municipality</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Aggregation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Area</span><span class="p">,</span> <span class="n">Zone</span><span class="p">,</span> <span class="n">BiddingZone</span><span class="p">,</span> <span class="n">Country</span><span class="p">,</span> <span class="n">Community</span><span class="p">,</span> <span class="n">Region</span><span class="p">,</span> <span class="n">Municipality</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.substation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Substation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.busbar</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusBar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.voltage_level</span><span class="w"> </span><span class="kn">import</span> <span class="n">VoltageLevel</span>
@@ -149,6 +155,7 @@
         <span class="s1">&#39;country&#39;</span><span class="p">,</span>
         <span class="s1">&#39;area&#39;</span><span class="p">,</span>
         <span class="s1">&#39;zone&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;bidding_zone&#39;</span><span class="p">,</span>
         <span class="s1">&#39;substation&#39;</span><span class="p">,</span>
         <span class="s1">&#39;_voltage_level&#39;</span><span class="p">,</span>
         <span class="s1">&#39;_bus_type&#39;</span><span class="p">,</span>
@@ -339,6 +346,14 @@
             <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">],</span>
         <span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span>
+            <span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;bidding_zone&#39;</span><span class="p">,</span>
+            <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span>
+            <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BiddingZoneDevice</span><span class="p">,</span>
+            <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Market bidding zone of the bus&#39;</span><span class="p">,</span>
+            <span class="n">profile_name</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">],</span>
+        <span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span>
             <span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;substation&#39;</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">SubstationDevice</span><span class="p">,</span>
@@ -357,6 +372,7 @@
             <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BusBarDevice</span><span class="p">,</span>
             <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Busbar associated to the bus.&#39;</span><span class="p">,</span>
+            <span class="n">reflexive</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
             <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">],</span>
         <span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span>
@@ -388,25 +404,26 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
                  <span class="n">idtag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                  <span class="n">code</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span>
-                 <span class="n">Vnom</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
-                 <span class="n">vmin</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span>
-                 <span class="n">vmax</span><span class="o">=</span><span class="mf">1.1</span><span class="p">,</span>
-                 <span class="n">angle_min</span><span class="o">=-</span><span class="mf">6.28</span><span class="p">,</span>
-                 <span class="n">angle_max</span><span class="o">=</span><span class="mf">6.28</span><span class="p">,</span>
-                 <span class="n">xpos</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-                 <span class="n">ypos</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-                 <span class="n">height</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-                 <span class="n">width</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-                 <span class="n">active</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                 <span class="n">is_slack</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                 <span class="n">is_dc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                 <span class="n">is_internal</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                 <span class="n">is_grounded</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                 <span class="n">area</span><span class="p">:</span> <span class="n">Area</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">zone</span><span class="p">:</span> <span class="n">Zone</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">voltage_level</span><span class="p">:</span> <span class="n">VoltageLevel</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">country</span><span class="p">:</span> <span class="n">Country</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">Vnom</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+                 <span class="n">vmin</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.9</span><span class="p">,</span>
+                 <span class="n">vmax</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.1</span><span class="p">,</span>
+                 <span class="n">angle_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">6.28</span><span class="p">,</span>
+                 <span class="n">angle_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">6.28</span><span class="p">,</span>
+                 <span class="n">xpos</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="n">ypos</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="n">height</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="n">width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="n">active</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+                 <span class="n">is_slack</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">is_dc</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">is_internal</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">is_grounded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">area</span><span class="p">:</span> <span class="n">Area</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">zone</span><span class="p">:</span> <span class="n">Zone</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">bidding_zone</span><span class="p">:</span> <span class="n">BiddingZone</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">voltage_level</span><span class="p">:</span> <span class="n">VoltageLevel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">country</span><span class="p">:</span> <span class="n">Country</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">longitude</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
                  <span class="n">latitude</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
                  <span class="n">Vm0</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
@@ -440,13 +457,17 @@
 <span class="sd">        :param is_grounded: Is this bus grounded, i.e., at V=0? Sometimes used for DC buses connected to a VSC</span>
 <span class="sd">        :param area: Area object</span>
 <span class="sd">        :param zone: Zone object</span>
+<span class="sd">        :param bidding_zone: BiddingZone object</span>
 <span class="sd">        :param substation: Substation object</span>
+<span class="sd">        :param voltage_level: VoltageLevel object</span>
 <span class="sd">        :param country: Country object</span>
 <span class="sd">        :param longitude: longitude (deg)</span>
 <span class="sd">        :param latitude: latitude (deg)</span>
 <span class="sd">        :param Vm0: initial solution for the voltage module (p.u.)</span>
 <span class="sd">        :param Va0: initial solution for the voltage angle (rad)</span>
 <span class="sd">        :param graphic_type: BusGraphicType to represent the bus in the schematic</span>
+<span class="sd">        :param bus_bar: BusBar object</span>
+<span class="sd">        :param build_status: BuildStatus enum</span>
 <span class="sd">        :param color: Bus color mark</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
@@ -496,6 +517,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">area</span><span class="p">:</span> <span class="n">Area</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">area</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">:</span> <span class="n">Zone</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">zone</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">bidding_zone</span><span class="p">:</span> <span class="n">BiddingZone</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">bidding_zone</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">substation</span>
 
@@ -565,12 +588,13 @@
 
 <div class="viewcode-block" id="Bus.get_active_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_active_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_active_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_active_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Scenario index</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -592,12 +616,12 @@
 
 <div class="viewcode-block" id="Bus.get_Vmin_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_Vmin_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Vmin_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Vmin_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Vmin</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Vmin_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Vmin</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Vmin_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -619,12 +643,12 @@
 
 <div class="viewcode-block" id="Bus.get_Vmax_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_Vmax_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Vmax_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Vmax_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Vmax</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Vmax_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Vmax</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Vmax_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -646,12 +670,12 @@
 
 <div class="viewcode-block" id="Bus.get_Vm0_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_Vm0_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Vm0_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Vm0_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Vm0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Vm0_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Vm0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Vm0_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -673,12 +697,12 @@
 
 <div class="viewcode-block" id="Bus.get_Va0_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_Va0_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_Va0_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_Va0_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Va0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Va0_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Va0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Va0_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -804,6 +828,27 @@
                 <span class="k">return</span> <span class="kc">None</span></div>
 
 
+<div class="viewcode-block" id="Bus.get_bidding_zone">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_bidding_zone">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_bidding_zone</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BiddingZone</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Get the bidding zone associated to this bus.</span>
+
+<span class="sd">        The bus-level reference has priority; if it is not set, falls back</span>
+<span class="sd">        to the parent substation&#39;s bidding zone.</span>
+
+<span class="sd">        :return: BiddingZone object or ``None``</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">bidding_zone</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">bidding_zone</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_substation</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">substation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">substation</span><span class="o">.</span><span class="n">bidding_zone</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span></div>
+
+
 <div class="viewcode-block" id="Bus.get_substation">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_substation">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_substation</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Substation</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -898,7 +943,8 @@
 
 <div class="viewcode-block" id="Bus.get_voltage_guess_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_voltage_guess_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_voltage_guess_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">use_stored_guess</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_voltage_guess_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                             <span class="n">use_stored_guess</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Determine the voltage initial guess</span>
 <span class="sd">        :param t_idx: time step</span>
@@ -906,7 +952,7 @@
 <span class="sd">        :return: voltage guess</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="n">use_stored_guess</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Vm0_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Va0_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">))</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Vm0_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_Va0_at</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
 
@@ -1038,22 +1084,23 @@
 
 <div class="viewcode-block" id="Bus.get_is_slack_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_is_slack_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_is_slack_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_is_slack_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx: Stochastic scenario-column index.</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">is_slack</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_slack_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">is_slack</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_slack_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Bus.set_is_slack_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.set_is_slack_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_is_slack_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">val</span><span class="p">:</span> <span class="nb">bool</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_is_slack_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">val</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 
         <span class="k">if</span> <span class="n">t</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">is_slack</span> <span class="o">=</span> <span class="n">val</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">is_slack_prof</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">val</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">is_slack_prof</span><span class="p">[</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">val</span></div>
 
 
     <span class="nd">@property</span>

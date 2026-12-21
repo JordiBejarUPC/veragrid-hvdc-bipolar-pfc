@@ -16,6 +16,7 @@ from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 from VeraGridEngine.enumerations import DeviceType, ResultTypes, StudyResultsType
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 
 
 class ProfileBuffer:
@@ -64,10 +65,10 @@ class ProfileProperty:
         return True
 
 
-class GraphicDevice:
+class GraphicDevice(EditableDevice):
     """Minimal device object accepted by the graphic plotting helpers."""
 
-    __slots__ = ("name", "registered_properties")
+    __slots__ = ("_test_properties",)
 
     def __init__(self) -> None:
         """Create power and reactive-power profiles with separate units.
@@ -89,12 +90,20 @@ class GraphicDevice:
             units="MVAr",
             profile=ProfileBuffer(np.array((0.5, 0.7, 0.9), dtype=float)),
         )
-        self.name: str = "Generator A"
-        self.registered_properties: dict[str, ProfileProperty] = dict(
+        EditableDevice.__init__(self, name="Generator A", idtag=None, code="", device_type=DeviceType.GeneratorDevice)
+        self._test_properties: dict[str, ProfileProperty] = dict(
             P=active_power,
             Pmax=active_limit,
             Q=reactive_power,
         )
+
+    @property
+    def registered_properties(self) -> dict[str, ProfileProperty]:
+        """Return the profile descriptors used by the plot.
+
+        :return: Profile descriptors by name.
+        """
+        return self._test_properties
 
     def get_profile_by_prop(self, prop: ProfileProperty) -> ProfileBuffer:
         """Return the fixed buffer associated with one property descriptor.
@@ -316,9 +325,9 @@ def test_graphic_device_tab_groups_profiles_and_opf_results_by_unit(
     assert plot_dialogue.ui.plotTabs.count() == 2
     assert plot_dialogue.ui.seriesTreeWidget.topLevelItemCount() == 2
     opf_unit_group.child(0).setCheckState(0, QtCore.Qt.CheckState.Checked)
-    assert len(plot_dialogue.get_current_chart()._series) == 1
+    assert len(plot_dialogue.get_current_chart()._series) == 4
     assert (opf_unit_group.child(0).foreground(0).color()
-            == plot_dialogue.get_current_chart().get_series_color(0))
+            == plot_dialogue.get_current_chart().get_series_color(3))
     assert plot_dialogue.ui.seriesTreeWidget.topLevelItemCount() == 2
 
     plot_dialogue.reject()

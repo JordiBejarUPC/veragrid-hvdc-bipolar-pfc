@@ -19,18 +19,17 @@ import matplotlib.pyplot as plt
 
 import VeraGridEngine.api as vge
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
-from VeraGridEngine.Utils.Symbolic.symbolic import get_expression_vars
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, RmsInitializationMethod, VarPowerFlowReferenceType, ConverterControlType
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_zip_template import ZIPLoadBuild
-from VeraGridEngine.Templates.Rms.vsc_gfl import TrafoGflBuild
-from VeraGridEngine.Templates.Rms.dc_voltage_source import DCPVSourceAveraged, DCPowerLimitedSource
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_zip_template import ZIPLoadBuild
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl import TrafoGflBuild
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import DCPowerLimitedSource
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 

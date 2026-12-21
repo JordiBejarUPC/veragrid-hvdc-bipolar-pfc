@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import re
@@ -22,12 +26,12 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDa
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, symbolic_to_string
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, expression2numba
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import (
     BranchImpedanceMode,
@@ -125,7 +129,6 @@ def _build_rms_options() -> RmsOptions:
         tolerance=1e-6,
         integration_method=DynamicIntegrationMethod.DaeBackEuler,
         initialization_method=RmsInitializationMethod.Explicit,
-        use_init_values=False,
         max_iter=1000,
         verbose=0,
     )
@@ -228,13 +231,16 @@ def _run_rms_driver(grid: MultiCircuit, pf_results: PowerFlowResults) -> RmsSimu
     return driver
 
 
-def _equation_strings(equations: list[Expr]) -> tuple[str, ...]:
-    """Convert symbolic equations into an identity-independent representation.
+def _equation_strings(equations: list[Expr], problem: RmsProblemDae) -> tuple[str, ...]:
+    """Compare equations by solver bindings rather than mutable display names.
 
     :param equations: Symbolic equations from one compiled problem.
-    :return: Sorted equation strings.
+    :param problem: Problem defining the ordered runtime variable bindings.
+    :return: Sorted expressions using identical positional names in both workflows.
     """
-    return tuple(sorted(_canonical_rms_runtime_text(symbolic_to_string(equation)) for equation in equations))
+    # The compiler mapping distinguishes FROM and TO even when both bus voltage
+    # variables are displayed as Vm/Va after connection propagation.
+    return tuple(sorted(expression2numba(equation, problem._compiler_names_dict) for equation in equations))
 
 
 def _canonical_rms_runtime_text(runtime_text: str) -> str:
@@ -290,8 +296,8 @@ def _assert_problem_equivalence(script_problem: RmsProblemDae, gui_problem: RmsP
     assert [variable.name for variable in script_problem.variable_parameters] == [
         variable.name for variable in gui_problem.variable_parameters
     ]
-    assert _equation_strings(script_problem.state_eqs) == _equation_strings(gui_problem.state_eqs)
-    assert _equation_strings(script_problem.algebraic_eqs) == _equation_strings(gui_problem.algebraic_eqs)
+    assert _equation_strings(script_problem.state_eqs, script_problem) == _equation_strings(gui_problem.state_eqs, gui_problem)
+    assert _equation_strings(script_problem.algebraic_eqs, script_problem) == _equation_strings(gui_problem.algebraic_eqs, gui_problem)
     assert _constant_values(script_problem.get_parameters_values()) == _constant_values(
         gui_problem.get_parameters_values()
     )

@@ -8,7 +8,7 @@ DC bus -> VSC -> AC VSC bus -> line -> filter bus -> line -> grid bus
                                     shunt
 
 The VSC device itself receives the GFM RMS model from
-VeraGridEngine.Templates.Rms.vsc_gfm.VscGfmBuild. The AC filter network is
+VeraGridEngine.Templates.Rms.converters.vsc_gfm.VscGfmBuild. The AC filter network is
 kept as regular grid elements so the VSC is not split into a transformer and a
 separate converter model.
 """
@@ -30,14 +30,13 @@ from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
 )
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
-from VeraGridEngine.Templates.Rms.dc_voltage_source import DCPVSourceAveraged
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_zip_template import ZIPLoadBuild
-from VeraGridEngine.Templates.Rms.shunt_template import ShuntLoadBuild
-from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmLossBuild
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import DCPVSourceAveraged
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_zip_template import ZIPLoadBuild
+from VeraGridEngine.Templates.Rms.buses.shunt_template import ShuntLoadBuild
+from VeraGridEngine.Templates.Rms.converters.vsc_gfm import VscGfmLossBuild
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -303,10 +302,6 @@ def initialize_rms_models(grid, pf_results):
             Ql0=-float(load.Q) / grid.Sbase,
         ).block
         set_rms_model(device=load, model=load.rms_model, var_factory=vf)
-        vf.add_connections(
-            [load.rms_model.external_mapping[VarPowerFlowReferenceType.Vm]],
-            [load.bus.rms_model.external_mapping[VarPowerFlowReferenceType.Vm]],
-        )
         print("    ✓ Load RMS model assigned")
 
     print("  ✓ All RMS models initialized successfully")

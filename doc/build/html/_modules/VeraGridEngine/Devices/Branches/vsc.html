@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.vsc &mdash; VeraGrid 6.5.37 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.vsc &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=069969c3"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -595,37 +601,6 @@
                               <span class="n">alpha</span><span class="o">=</span><span class="mf">0.0033</span><span class="p">,</span>
                               <span class="n">device_type</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">VscDevice</span><span class="p">)</span>
 
-        <span class="c1"># TODO SANPEN: this is making the ntc test fail</span>
-        <span class="c1"># if bus_from is not None and bus_dc_n is not None and bus_to is not None:</span>
-        <span class="c1">#     if bus_from.is_dc and bus_dc_n.is_dc and not bus_to.is_dc:</span>
-        <span class="c1">#         # self._bus_dc_p = bus_dc_p</span>
-        <span class="c1">#         # self._bus_dc_n = bus_dc_n</span>
-        <span class="c1">#         # self._bus_ac = bus_ac</span>
-        <span class="c1">#</span>
-        <span class="c1">#         # self._cn_dc_p = cn_dc_p</span>
-        <span class="c1">#         # self._cn_dc_n = cn_dc_n</span>
-        <span class="c1">#         # self._cn_ac = cn_ac</span>
-        <span class="c1">#</span>
-        <span class="c1">#         self._bus_from = bus_from</span>
-        <span class="c1">#         self._bus_dc_n = bus_dc_n</span>
-        <span class="c1">#         self._bus_to = bus_to</span>
-        <span class="c1">#</span>
-        <span class="c1">#     else:</span>
-        <span class="c1">#         raise Exception(&#39;Impossible connecting a VSC device here. &#39;</span>
-        <span class="c1">#                         &#39;VSC devices must be connected between 1 AC and 2 DC buses&#39;)</span>
-        <span class="c1"># else:</span>
-        <span class="c1">#     # self._bus_dc_p = None</span>
-        <span class="c1">#     # self._bus_dc_n = None</span>
-        <span class="c1">#     # self._bus_ac = None</span>
-        <span class="c1">#</span>
-        <span class="c1">#     # self._cn_dc_p = None</span>
-        <span class="c1">#     # self._cn_dc_n = None</span>
-        <span class="c1">#     # self._cn_ac = None</span>
-        <span class="c1">#</span>
-        <span class="c1">#     self._bus_from = None</span>
-        <span class="c1">#     self._bus_dc_n = None</span>
-        <span class="c1">#     self._bus_to = None</span>
-
         <span class="c1"># the VSC must only connect from an DC to a AC bus</span>
         <span class="c1"># this connectivity sense is done to keep track with the articles that set it</span>
         <span class="c1"># from -&gt; DC</span>
@@ -739,14 +714,14 @@
                 <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">))</span> <span class="o">+</span> <span class="s1">&#39;not supported to be set into a _bus_from&#39;</span><span class="p">)</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">bus_dc_n</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Bus</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">bus_dc_n</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Bus</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Get the DC negative bus</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bus_dc_n</span>
 
     <span class="nd">@bus_dc_n</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">bus_dc_n</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Bus</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">bus_dc_n</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Bus</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_bus_dc_n</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">else</span><span class="p">:</span>
@@ -899,12 +874,14 @@
 
 <div class="viewcode-block" id="VSC.get_control1_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control1_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ConverterControlType</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ConverterControlType</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+
 <span class="sd">        :param t:</span>
+<span class="sd">        :param scn_idx:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -951,12 +928,12 @@
 
 <div class="viewcode-block" id="VSC.get_control2_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control2_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ConverterControlType</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ConverterControlType</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -991,12 +968,12 @@
 
 <div class="viewcode-block" id="VSC.get_fault_control_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_fault_control_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_fault_control_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ConverterControlType</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_fault_control_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ConverterControlType</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fault_control</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fault_control_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fault_control</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fault_control_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1031,12 +1008,12 @@
 
 <div class="viewcode-block" id="VSC.get_control1_val_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control1_val_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1071,12 +1048,12 @@
 
 <div class="viewcode-block" id="VSC.get_control2_val_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control2_val_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1155,12 +1132,12 @@
 
 <div class="viewcode-block" id="VSC.get_control1_val_droop_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control1_val_droop_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_val_droop_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_val_droop_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_val_droop</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_val_droop_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_val_droop</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_val_droop_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1201,12 +1178,12 @@
 
 <div class="viewcode-block" id="VSC.get_control1_droop_val_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control1_droop_val_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_droop_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_droop_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_droop_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_droop_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_droop_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_droop_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1323,12 +1300,12 @@
 
 <div class="viewcode-block" id="VSC.get_control2_val_droop_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control2_val_droop_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_val_droop_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_val_droop_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_val_droop</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_val_droop_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_val_droop</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_val_droop_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1369,12 +1346,12 @@
 
 <div class="viewcode-block" id="VSC.get_control2_droop_val_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control2_droop_val_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_droop_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_droop_val_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_droop_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_droop_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_droop_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_droop_val_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1446,12 +1423,12 @@
 
 <div class="viewcode-block" id="VSC.get_control1_dev_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control1_dev_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_dev_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Bus</span> <span class="o">|</span> <span class="n">BranchParent</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control1_dev_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Bus</span> <span class="o">|</span> <span class="n">BranchParent</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_dev</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_dev_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control1_dev</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control1_dev_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1485,12 +1462,12 @@
 
 <div class="viewcode-block" id="VSC.get_control2_dev_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.vsc.VSC.get_control2_dev_at">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_dev_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Bus</span> <span class="o">|</span> <span class="n">BranchParent</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_control2_dev_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Bus</span> <span class="o">|</span> <span class="n">BranchParent</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        :param t:</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_dev</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_dev_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">get_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control2_dev</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">control2_dev_prof</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="VSC.get_coordinates">

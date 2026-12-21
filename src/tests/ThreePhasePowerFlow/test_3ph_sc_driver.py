@@ -385,7 +385,7 @@ def test_three_phase_to_ground_fault():
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Power Flow
     # ----------------------------------------------------------------------------------------------------------------------
-    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions())
+    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Short-Circuit
@@ -796,7 +796,7 @@ def test_single_line_to_ground_fault():
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Power Flow
     # ----------------------------------------------------------------------------------------------------------------------
-    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions())
+    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Short-Circuit
@@ -1207,7 +1207,7 @@ def test_double_line_to_ground_fault():
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Power Flow
     # ----------------------------------------------------------------------------------------------------------------------
-    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions())
+    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Short-Circuit
@@ -1618,7 +1618,7 @@ def test_line_to_line_fault():
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Power Flow
     # ----------------------------------------------------------------------------------------------------------------------
-    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions())
+    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Short-Circuit
@@ -2031,7 +2031,7 @@ def test_three_phase_fault():
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Power Flow
     # ----------------------------------------------------------------------------------------------------------------------
-    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions())
+    res_pf = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Run Short-Circuit
@@ -2044,7 +2044,9 @@ def test_three_phase_fault():
             fault_type=FaultType.LLL,
             method=MethodShortCircuit.phases,
             phases=PhasesShortCircuit.abc,
-            r_fault=0.1
+            # The reference uses 0.1 p.u. on each side of the fault delta.
+            # LLL events specify the equivalent floating-star impedance.
+            r_fault=0.1 / 3.0
         )
     )
 

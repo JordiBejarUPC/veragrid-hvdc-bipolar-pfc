@@ -4,22 +4,6 @@ VeraGridEngine.Simulations.Rms.problems package
 Submodules
 ----------
 
-VeraGridEngine.Simulations.Rms.problems.mti\_hybrid\_structure module
----------------------------------------------------------------------
-
-.. automodule:: VeraGridEngine.Simulations.Rms.problems.mti_hybrid_structure
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-VeraGridEngine.Simulations.Rms.problems.rms\_problem\_MTI module
-----------------------------------------------------------------
-
-.. automodule:: VeraGridEngine.Simulations.Rms.problems.rms_problem_MTI
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
 VeraGridEngine.Simulations.Rms.problems.rms\_problem\_dae module
 ----------------------------------------------------------------
 
@@ -32,6 +16,22 @@ VeraGridEngine.Simulations.Rms.problems.rms\_problem\_dae\_full\_vectorized modu
 ----------------------------------------------------------------------------------
 
 .. automodule:: VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.problems.rms\_problem\_dae\_full\_vectorized\_numba\_comp module
+-----------------------------------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.problems.rms\_problem\_dae\_numba\_comp module
+-----------------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_numba_comp
    :members:
    :show-inheritance:
    :undoc-members:
@@ -68,10 +68,18 @@ VeraGridEngine.Simulations.Rms.problems.rms\_problem\_template module
    :show-inheritance:
    :undoc-members:
 
-VeraGridEngine.Simulations.Rms.problems.single\_block\_dae\_problem module
---------------------------------------------------------------------------
+VeraGridEngine.Simulations.Rms.problems.rms\_terminal\_power\_assembly module
+-----------------------------------------------------------------------------
 
-.. automodule:: VeraGridEngine.Simulations.Rms.problems.single_block_dae_problem
+.. automodule:: VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.problems.rms\_vectorized\_nodal\_balance module
+------------------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.problems.rms_vectorized_nodal_balance
    :members:
    :show-inheritance:
    :undoc-members:

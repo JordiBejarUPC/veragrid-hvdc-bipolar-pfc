@@ -5,16 +5,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver &mdash; VeraGrid 6.5.37 documentation</title>
+  <title>VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver &mdash; VeraGrid 7.0.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
-      <link rel="stylesheet" type="text/css" href="../../../../_static/style.css?v=ba3a54df" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/style.css?v=ce5b6787" />
 
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=069969c3"></script>
+      <script src="../../../../_static/documentation_options.js?v=d81d3405"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -32,6 +32,7 @@
           
           <a href="../../../../index.html" class="icon icon-home">
             VeraGrid
+              <img src="../../../../_static/veragrid-logo.svg" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../../../../search.html" method="get">
@@ -48,6 +49,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +57,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +76,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -115,20 +122,46 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.csc_numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">Csc</span>
+
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_to_scipy_csc</span><span class="p">(</span><span class="n">mat</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Csc</span><span class="p">,</span> <span class="n">sp</span><span class="o">.</span><span class="n">spmatrix</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert a ``Csc`` or SciPy sparse matrix to ``scipy.sparse.csc_matrix``.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span> <span class="n">Csc</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">((</span><span class="n">mat</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">mat</span><span class="o">.</span><span class="n">indices</span><span class="p">,</span> <span class="n">mat</span><span class="o">.</span><span class="n">indptr</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="n">mat</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">mat</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">mat</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Events.rms_events_group</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsEventsGroup</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.injection_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">InjectionParent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">DriverTemplate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimulationDriverTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsSmallSignalStabilityOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSLV_AVAILABLE</span><span class="p">,</span> <span class="n">GSLV_UNAVAILABLE_REASON</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.Simulations.small_signal_rms</span><span class="w"> </span><span class="kn">import</span> <span class="n">gslv_small_signal_rms</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">SmallSignalStabilityRmsResults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter</span><span class="w"> </span><span class="kn">import</span> <span class="n">exclude_single_node_islands</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityRms.rms_port_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DevicePortResponse</span><span class="p">,</span>
+    <span class="n">PortLinearization</span><span class="p">,</span>
+    <span class="n">compute_device_admittance</span><span class="p">,</span>
+    <span class="n">compute_grid_impedance_at_device_port</span><span class="p">,</span>
+    <span class="n">prepare_port</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">SimulationTypes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsProblemDae</span><span class="p">,</span> <span class="n">RmsProblemTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.numerical.back_euler_fx</span><span class="w"> </span><span class="kn">import</span> <span class="n">BackEulerImplicitIntegration</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.sparse_solve</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_sparse_lu_provider</span>
 
 
 <div class="viewcode-block" id="compute_state_matrix">
@@ -142,12 +175,28 @@
 <span class="sd">    :param dx: Vec. Derivatives value at assessment time</span>
 <span class="sd">    :return</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">h</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_dt_value</span><span class="p">()</span>
-    <span class="c1"># h = 0.001</span>
-    <span class="n">fx</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j11</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>  <span class="c1"># ∂f/∂x</span>
-    <span class="n">fy</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j12</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>  <span class="c1"># ∂f/∂y</span>
-    <span class="n">gx</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j21</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>  <span class="c1"># ∂g/∂x</span>
-    <span class="n">gy</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>  <span class="c1"># ∂g/∂y</span>
+    <span class="k">if</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">&quot;Small-signal analysis requires at least one differential RMS state; &quot;</span>
+            <span class="s2">&quot;the compiled RMS problem contains only algebraic equations&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">h</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_dt_value</span><span class="p">()</span>
+    <span class="c1"># Reduce the raw equation Jacobian. The compiled backend fills all four</span>
+    <span class="c1"># blocks in one sweep; a time-step Newton matrix would change the reduction.</span>
+    <span class="n">blocks</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">RmsProblemTemplate</span><span class="p">):</span>
+        <span class="n">blocks</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">evaluate_jacobian_blocks</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Standalone problem implementations retain the individual-block API.</span>
+        <span class="c1"># Those blocks describe the same raw equations without requiring the</span>
+        <span class="c1"># engine&#39;s bulk-evaluation optimization or an implicit Newton matrix.</span>
+        <span class="n">blocks</span> <span class="o">=</span> <span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">get_j11</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j12</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span>
+                  <span class="n">problem</span><span class="o">.</span><span class="n">get_j21</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_j22</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="n">h</span><span class="p">))</span>
+    <span class="n">fx</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">fy</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">gx</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="n">gy</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
 
     <span class="c1"># Convert to dense for SVD-based solve (handles singular matrices)</span>
 
@@ -219,7 +268,7 @@
 
 <div class="viewcode-block" id="compute_participation_factors">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.compute_participation_factors">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_participation_factors</span><span class="p">(</span><span class="n">v</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                                   <span class="n">w</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
@@ -280,9 +329,7 @@
 
 <span class="sd">        w_i^T E v_i = 1</span>
 
-<span class="sd">    and computes:</span>
-
-<span class="sd">        p_ki = |v_ki (w_i^T E)_k|</span>
+<span class="sd">    and computes ``p_ki = |v_ki (w_i^T E)_k|``.</span>
 
 <span class="sd">    The returned participation factors are column-normalized.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
@@ -291,8 +338,9 @@
 
     <span class="n">k</span> <span class="o">=</span> <span class="n">v_c</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
-    <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">E</span><span class="p">):</span>
-        <span class="n">Ev</span> <span class="o">=</span> <span class="n">E</span> <span class="o">@</span> <span class="n">v_c</span>
+    <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">E</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">Csc</span><span class="p">):</span>
+        <span class="n">E_sp</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">E</span><span class="p">)</span>
+        <span class="n">Ev</span> <span class="o">=</span> <span class="n">E_sp</span> <span class="o">@</span> <span class="n">v_c</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">E_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
         <span class="n">Ev</span> <span class="o">=</span> <span class="n">E_arr</span> <span class="o">@</span> <span class="n">v_c</span>
@@ -305,8 +353,8 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
-    <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">E</span><span class="p">):</span>
-        <span class="n">Etw</span> <span class="o">=</span> <span class="n">E</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">w_c</span>
+    <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">E</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">Csc</span><span class="p">):</span>
+        <span class="n">Etw</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">E</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">w_c</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">Etw</span> <span class="o">=</span> <span class="n">E_arr</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">w_c</span>
 
@@ -350,7 +398,7 @@
 
 <div class="viewcode-block" id="compute_damping_ratios_and_frequencies">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.compute_damping_ratios_and_frequencies">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_damping_ratios_and_frequencies</span><span class="p">(</span><span class="n">eigenvalues</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                                            <span class="n">eig_no_conjugates</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
@@ -421,9 +469,9 @@
         <span class="n">eig_results</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">la</span><span class="o">.</span><span class="n">eig</span><span class="p">(</span><span class="n">A_bal</span><span class="p">,</span> <span class="n">left</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">right</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">E_raw</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_E_matrix</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
-        <span class="n">E_matrix</span> <span class="o">=</span> <span class="n">E_raw</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span> <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">E_raw</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">E_raw</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">E_matrix</span> <span class="o">=</span> <span class="n">E_raw</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span> <span class="k">if</span> <span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">E_raw</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">E_raw</span><span class="p">,</span> <span class="n">Csc</span><span class="p">))</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">E_raw</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">A_raw</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_static_state_matrix</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
-        <span class="n">A_dense</span> <span class="o">=</span> <span class="n">A_raw</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span> <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">A_raw</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">A_raw</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">A_dense</span> <span class="o">=</span> <span class="n">A_raw</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span> <span class="k">if</span> <span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">A_raw</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">A_raw</span><span class="p">,</span> <span class="n">Csc</span><span class="p">))</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">A_raw</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">A_dense</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">A_dense</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="mf">1e-7</span>
         <span class="n">A_orig</span> <span class="o">=</span> <span class="n">A_dense</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="c1"># Convert to dense for eig</span>
@@ -478,7 +526,7 @@
 
     <span class="n">t0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
     <span class="n">A_static</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_static_state_matrix</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
-    <span class="n">J_aug</span> <span class="o">=</span> <span class="n">A_static</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span> <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">A_static</span><span class="p">)</span> <span class="k">else</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">A_static</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+    <span class="n">J_aug</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">A_static</span><span class="p">)</span>
     <span class="n">reference_indices</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_small_signal_reference_indices</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">reference_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">reference_row</span><span class="p">:</span> <span class="nb">int</span>
@@ -590,7 +638,7 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Sparse generalized shift-invert using custom LinearOperator.</span>
         <span class="n">E_raw</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">get_E_matrix</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dx</span><span class="p">)</span>
-        <span class="n">E</span> <span class="o">=</span> <span class="n">E_raw</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span> <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">issparse</span><span class="p">(</span><span class="n">E_raw</span><span class="p">)</span> <span class="k">else</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">(</span><span class="n">E_raw</span><span class="p">)</span>
+        <span class="n">E</span> <span class="o">=</span> <span class="n">_to_scipy_csc</span><span class="p">(</span><span class="n">E_raw</span><span class="p">)</span>
         <span class="c1"># Keep sign convention consistent with dense path:</span>
         <span class="c1"># dense solves la.eig(A_dense, -E_matrix, ...)</span>
         <span class="n">E_eff</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="n">E</span><span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
@@ -815,7 +863,7 @@
 
 <div class="viewcode-block" id="SmallSignalStabilityRmsDriver">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">SmallSignalStabilityRmsDriver</span><span class="p">(</span><span class="n">DriverTemplate</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SmallSignalStabilityRmsDriver</span><span class="p">(</span><span class="n">SimulationDriverTemplate</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Small Signal Stability RMS driver</span>
 <span class="sd">    &quot;&quot;&quot;</span>
@@ -825,8 +873,8 @@
         <span class="s1">&#39;assessment_time&#39;</span><span class="p">,</span>
         <span class="s1">&#39;k&#39;</span><span class="p">,</span>
         <span class="s1">&#39;rms_options&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;pf_results&#39;</span><span class="p">,</span>
         <span class="s1">&#39;integration_methods_dict&#39;</span><span class="p">,</span>
-        <span class="s1">&#39;results&#39;</span><span class="p">,</span>
     <span class="p">]</span>
 
     <span class="n">name</span> <span class="o">=</span> <span class="s1">&#39;Small Signal Stability Simulation&#39;</span>
@@ -848,7 +896,12 @@
 <span class="sd">        :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+        <span class="n">grid</span><span class="p">,</span> <span class="n">pf_results</span><span class="p">,</span> <span class="n">excluded_buses</span> <span class="o">=</span> <span class="n">exclude_single_node_islands</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">pf_results</span><span class="p">)</span>
+        <span class="n">SimulationDriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">excluded_buses</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;RMS small-signal analysis excluded </span><span class="si">{</span><span class="n">excluded_buses</span><span class="si">}</span><span class="s2"> buses in single-node islands&quot;</span>
+            <span class="p">)</span>
 
         <span class="c1"># Normalize optional configurations before the RMS problem consumes</span>
         <span class="c1"># them.  This keeps direct API construction consistent with the GUI,</span>
@@ -858,21 +911,51 @@
             <span class="n">RmsSmallSignalStabilityOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">sss_options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sss_options</span>
         <span class="p">)</span>
 
-        <span class="n">events_group</span> <span class="o">=</span> <span class="n">RmsEventsGroup</span><span class="p">(</span><span class="s2">&quot;simulation1&quot;</span><span class="p">)</span>
+        <span class="c1"># The pre-simulation up to the assessment time must apply the events of</span>
+        <span class="c1"># the circuit: without them the model never leaves its initial</span>
+        <span class="c1"># operating point, so every assessment time would return the modes at</span>
+        <span class="c1"># t = 0. The first active group of the circuit is used; a circuit</span>
+        <span class="c1"># without an active group keeps an empty one (no events).</span>
+        <span class="n">events_group</span><span class="p">:</span> <span class="n">RmsEventsGroup</span> <span class="o">=</span> <span class="n">RmsEventsGroup</span><span class="p">(</span><span class="s2">&quot;simulation1&quot;</span><span class="p">)</span>
+        <span class="n">active_group_found</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">declared_group</span><span class="p">:</span> <span class="n">RmsEventsGroup</span>
+        <span class="k">for</span> <span class="n">declared_group</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">rms_events_groups</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">declared_group</span><span class="o">.</span><span class="n">active</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">active_group_found</span><span class="p">:</span>
+                <span class="n">events_group</span> <span class="o">=</span> <span class="n">declared_group</span>
+                <span class="n">active_group_found</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">RmsProblemDae</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
-                                     <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="p">,</span>
-                                     <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">active_group_found</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RMS small-signal analysis applies the events group &#39;</span><span class="si">{</span><span class="n">events_group</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">set_events_group</span><span class="p">(</span><span class="n">events_group</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">GSLV</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">GSLV_AVAILABLE</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">VeraGrid</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;GSLV unavailable: </span><span class="si">{</span><span class="n">GSLV_UNAVAILABLE_REASON</span><span class="si">}</span><span class="s1">; falling back to VeraGrid&#39;</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">ss_assessment_time</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">GSLV</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">pf_results</span> <span class="o">=</span> <span class="n">pf_results</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">ss_assessment_time</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">integration_methods_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">DynamicIntegrationMethod</span><span class="p">,</span> <span class="nb">type</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">RmsProblemDae</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+                                         <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="p">,</span>
+                                         <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">,</span>
+                                         <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
 
-        <span class="n">n_modes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_diff_var_number</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">n_modes</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">set_events_group</span><span class="p">(</span><span class="n">events_group</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">integration_methods_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">DynamicIntegrationMethod</span><span class="p">,</span> <span class="nb">type</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">integration_methods_dict</span><span class="p">[</span><span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBackEuler</span><span class="p">]</span> <span class="o">=</span> <span class="n">BackEulerImplicitIntegration</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">ss_assessment_time</span>
+
+            <span class="n">n_modes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_diff_var_number</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">n_modes</span>
+
+            <span class="bp">self</span><span class="o">.</span><span class="n">integration_methods_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">DynamicIntegrationMethod</span><span class="p">,</span> <span class="nb">type</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">integration_methods_dict</span><span class="p">[</span><span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBackEuler</span><span class="p">]</span> <span class="o">=</span> <span class="n">BackEulerImplicitIntegration</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span> <span class="n">SmallSignalStabilityRmsResults</span> <span class="o">=</span> <span class="n">SmallSignalStabilityRmsResults</span><span class="p">(</span><span class="n">eigenvalues</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span>
                                                                                       <span class="n">right_eigenvectors</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span>
@@ -883,8 +966,6 @@
                                                                                       <span class="n">stat_vars</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span>
                                                                                       <span class="n">algebraic_vars</span><span class="o">=</span><span class="nb">list</span><span class="p">())</span>
 
-<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.run">
-<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.run">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Main function to initialize and run the system simulation.</span>
@@ -893,8 +974,100 @@
 <span class="sd">        logs the outcome. It handles and logs any exceptions raised during execution.</span>
 <span class="sd">        :return:</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="c1"># Run the dynamic simulation</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">run_small_signal_stability</span><span class="p">()</span></div>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">GSLV</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tic</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">progress_signal</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">gslv_small_signal_rms</span><span class="p">(</span>
+                <span class="n">circuit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                <span class="n">rms_options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="p">,</span>
+                <span class="n">sss_options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="p">,</span>
+                <span class="n">pf_results</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pf_results</span><span class="p">,</span>
+                <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">progress_signal</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Run the dynamic simulation</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">run_small_signal_stability</span><span class="p">()</span>
+
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.prepare_device_port">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.prepare_device_port">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prepare_device_port</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PortLinearization</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Prepare the linearized electrical boundary between an RMS injection</span>
+<span class="sd">        device and its bus.</span>
+
+<span class="sd">        :param device: Injection device with an assigned RMS model.</span>
+<span class="sd">        :return: Device port extracted from this driver&#39;s initialized RMS problem.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">prepare_port</span><span class="p">(</span><span class="n">driver</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.compute_device_admittance">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.compute_device_admittance">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_device_admittance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                  <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">,</span>
+                                  <span class="n">frequencies_hz</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Compute the selected device&#39;s injected qd current response to qd bus</span>
+<span class="sd">        voltage perturbations.</span>
+
+<span class="sd">        :param device: Injection device to isolate from the RMS problem.</span>
+<span class="sd">        :param frequencies_hz: Frequencies in hertz.</span>
+<span class="sd">        :return: Complex response matrices ordered by frequency.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">port</span><span class="p">:</span> <span class="n">PortLinearization</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_device_port</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">compute_device_admittance</span><span class="p">(</span><span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span> <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.compute_grid_impedance_at_device">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.compute_grid_impedance_at_device">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_grid_impedance_at_device</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                         <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">,</span>
+                                         <span class="n">frequencies_hz</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Compute the remaining grid&#39;s qd bus-voltage response to injected qd</span>
+<span class="sd">        current after removing the selected device.</span>
+
+<span class="sd">        :param device: Injection device whose bus connection defines the port.</span>
+<span class="sd">        :param frequencies_hz: Frequencies in hertz.</span>
+<span class="sd">        :return: Complex response matrices ordered by frequency.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">port</span><span class="p">:</span> <span class="n">PortLinearization</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_device_port</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">compute_grid_impedance_at_device_port</span><span class="p">(</span>
+            <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+            <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SmallSignalStabilityRmsDriver.compute_device_port_response">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver.SmallSignalStabilityRmsDriver.compute_device_port_response">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_device_port_response</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                     <span class="n">device</span><span class="p">:</span> <span class="n">InjectionParent</span><span class="p">,</span>
+                                     <span class="n">frequencies_hz</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DevicePortResponse</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Compute device admittance and remaining-grid impedance at one shared</span>
+<span class="sd">        device-to-bus boundary.</span>
+
+<span class="sd">        :param device: Injection device whose bus connection defines the port.</span>
+<span class="sd">        :param frequencies_hz: Frequencies in hertz.</span>
+<span class="sd">        :return: Both port responses and their VeraGrid device and bus.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">port</span><span class="p">:</span> <span class="n">PortLinearization</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_device_port</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">DevicePortResponse</span><span class="p">(</span>
+            <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+            <span class="n">device_admittance</span><span class="o">=</span><span class="n">compute_device_admittance</span><span class="p">(</span>
+                <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+                <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">grid_impedance</span><span class="o">=</span><span class="n">compute_grid_impedance_at_device_port</span><span class="p">(</span>
+                <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+                <span class="n">frequencies_hz</span><span class="o">=</span><span class="n">frequencies_hz</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
+            <span class="n">bus</span><span class="o">=</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="SmallSignalStabilityRmsDriver.run_small_signal_stability">
@@ -923,16 +1096,37 @@
                 <span class="sa">f</span><span class="s2">&quot;Simulating the RMS model up to the assessment time (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s)...&quot;</span>
             <span class="p">)</span>
 
+            <span class="n">sparse_solver_backend_provider</span><span class="p">:</span> <span class="n">SparseLinearSolverBackendProvider</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_sparse_solver_backend_provider</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">sparse_solver_backend_provider</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># Direct callers without a binding retain the existing resolver.</span>
+                <span class="n">sparse_solver_backend_provider</span> <span class="o">=</span> <span class="n">resolve_sparse_lu_provider</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Initialization already resolved this execution&#39;s LU selection.</span>
+                <span class="k">pass</span>
             <span class="n">solver</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">integration_methods_dict</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">integration_method</span><span class="p">](</span>
                 <span class="n">problem</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="p">,</span>
                 <span class="n">t0</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
                 <span class="n">t_end</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span><span class="p">,</span>
                 <span class="n">h</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">time_step</span><span class="p">,</span>
-                <span class="n">max_iter</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">max_iter</span>
+                <span class="n">max_iter</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">max_iter</span><span class="p">,</span>
+                <span class="n">sparse_solver_backend_provider</span><span class="o">=</span><span class="n">sparse_solver_backend_provider</span><span class="p">,</span>
             <span class="p">)</span>
 
             <span class="n">t</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">well_initialized</span><span class="p">,</span> <span class="n">converged</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">simulate</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">well_initialized</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                    <span class="s2">&quot;RMS algebraic initialization did not converge before SSA pre-simulation&quot;</span>
+                <span class="p">)</span>
             <span class="n">i</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">rms_options</span><span class="o">.</span><span class="n">time_step</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">i</span><span class="p">:</span>
+                <span class="n">reached_time</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;RMS pre-simulation did not reach the SSA assessment time &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">reached_time</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">assessment_time</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s requested)&quot;</span>
+                <span class="p">)</span>
             <span class="n">x</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 
         <span class="k">else</span><span class="p">:</span>

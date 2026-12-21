@@ -1,0 +1,36 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: MPL-2.0
+"""PSS/E 33 SEQ layout.
+
+35 profile targets 35.2; converter sections differ from earlier minor releases.
+"""
+from VeraGridEngine.IO.raw.psse_auxiliary import PsseVersion
+from VeraGridEngine.IO.raw.versioned.base.seq import RawSeq, SequenceSection
+
+
+class RawSeqV33(RawSeq):
+    """Version-owned sequence section order and extensions."""
+    __slots__ = ()
+
+    def __init__(self, source: str = '<seq>') -> None:
+        """Select documented fields.
+
+        :param source: Diagnostic source label.
+        """
+        super().__init__(source, PsseVersion.V33)
+        self.reference_angle = False
+        self.expanded_induction = False
+        self.shunt_ids = False
+        self.sections = (
+            SequenceSection.GENERATOR,
+            SequenceSection.LOAD,
+            SequenceSection.BRANCH,
+            SequenceSection.MUTUAL,
+            SequenceSection.TRANSFORMER,
+            SequenceSection.SWITCHED_SHUNT,
+            SequenceSection.FIXED_SHUNT,
+            SequenceSection.INDUCTION,
+        )

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from pathlib import Path
@@ -19,25 +23,27 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerF
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import (
     get_generator_thevenin_rl_emt_template_with_ref,
 )
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.enumerations import EmtSolverTypes
 from VeraGridEngine.enumerations import RmsInitializationMethod
+from VeraGridEngine.enumerations import RmsProblemTypes
 from VeraGridEngine.enumerations import SimulationTypes
 from VeraGridEngine.enumerations import ShuntConnectionType
+from VeraGridEngine.enumerations import SparseSolver
 
 
 def _find_name_in_block(name: str, block: Block) -> Var | None:
@@ -128,10 +134,17 @@ def _build_3ph_pf_options() -> vg.PowerFlowOptions:
     )
 
 
-def _build_rms_driver() -> RmsSimulationDriver:
+def _build_rms_driver(sparse_solver: SparseSolver = SparseSolver.SuperLU,
+                      integration_method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeBackEuler,
+                      problem_type: RmsProblemTypes = RmsProblemTypes.PowerBalance) -> RmsSimulationDriver:
     """
     Build and run one RMS driver for save/load roundtrip testing.
 
+    The defaults reproduce the original roundtrip driver exactly.
+
+    :param sparse_solver: Sparse LU selected through the RMS options.
+    :param integration_method: Integration method selected through the RMS options.
+    :param problem_type: RMS problem formulation selected through the RMS options.
     :return: Finished RMS simulation driver.
     """
     grid: vg.MultiCircuit = vg.MultiCircuit(Sbase=100.0, fbase=50.0)
@@ -194,7 +207,7 @@ def _build_rms_driver() -> RmsSimulationDriver:
     grid.add_rms_events_group(events_group)
     grid.add_rms_event(RmsEvent(device=load, parameter=pl0_var, time=0.1, value=-0.098, group=events_group))
 
-    pf_results = vg.power_flow(grid=grid, options=_build_snapshot_pf_options())
+    pf_results = vg.power_flow(grid=grid, scn_idx=0, options=_build_snapshot_pf_options())
 
     driver: RmsSimulationDriver = RmsSimulationDriver(
         grid=grid,
@@ -202,11 +215,12 @@ def _build_rms_driver() -> RmsSimulationDriver:
             time_step=1.0e-3,
             simulation_time=0.2,
             tolerance=1.0e-6,
-            integration_method=DynamicIntegrationMethod.DaeBackEuler,
+            integration_method=integration_method,
             initialization_method=RmsInitializationMethod.Explicit,
-            use_init_values=False,
+            problem_type=problem_type,
             max_iter=1000,
             verbose=0,
+            sparse_solver=sparse_solver,
         ),
         pf_results=pf_results,
     )

@@ -1,41 +1,13 @@
-import hashlib
-import os
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import sys
-import tempfile
-from pathlib import Path
-
-if sys.platform.startswith("win"):
-    _REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-    _REPOSITORY_KEY = hashlib.sha256(str(_REPOSITORY_ROOT).encode("utf-8")).hexdigest()[:12]
-    _TEST_STATE_ROOT = Path(tempfile.gettempdir()) / "veragrid-pytest-gui" / _REPOSITORY_KEY
-    _TEST_TEMP_ROOT = _TEST_STATE_ROOT / "temp"
-    _TEST_HOME_ROOT = _TEST_STATE_ROOT / "home"
-    _TEST_BASE_TEMP_ROOT = _TEST_STATE_ROOT / "basetemp"
-    _TEST_TEMP_ROOT.mkdir(parents=True, exist_ok=True)
-    _TEST_HOME_ROOT.mkdir(parents=True, exist_ok=True)
-    _TEST_BASE_TEMP_ROOT.mkdir(parents=True, exist_ok=True)
-    os.environ["TMP"] = str(_TEST_TEMP_ROOT)
-    os.environ["TEMP"] = str(_TEST_TEMP_ROOT)
-    os.environ["USERPROFILE"] = str(_TEST_HOME_ROOT)
-    os.environ["HOME"] = str(_TEST_HOME_ROOT)
-    tempfile.tempdir = str(_TEST_TEMP_ROOT)
 
 import pytest
+import shiboken6
 from PySide6 import QtCore
 from PySide6 import QtWidgets
-
-
-def pytest_configure(config: pytest.Config) -> None:
-    """
-    Keep Windows GUI test temporary paths inside one known writable directory.
-
-    :param config: Active pytest configuration.
-    :return: None.
-    """
-    if sys.platform.startswith("win") and config.option.basetemp is None:
-        config.option.basetemp = str(_TEST_BASE_TEMP_ROOT)
-    else:
-        pass
 
 
 class ModalDialogAutoCloser(QtCore.QObject):
@@ -142,11 +114,19 @@ def cleanup_qt_widgets(qt_app: object) -> object:
 
     yield
 
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
     app.processEvents()
 
-    for widget in list(app.topLevelWidgets()):
-        widget.close()
-        widget.deleteLater()
+    # Close owners before their floating children so owner close handlers still see valid controls.
+    root_pass: bool
+    for root_pass in (True, False):
+        widget: QtWidgets.QWidget
+        for widget in list(app.topLevelWidgets()):
+            if shiboken6.isValid(widget) and (widget.parentWidget() is None) == root_pass:
+                widget.close()
+                widget.deleteLater()
+            else:
+                pass
 
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
     app.processEvents()

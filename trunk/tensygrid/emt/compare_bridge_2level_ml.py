@@ -24,8 +24,8 @@ def ensure_repo_import_paths() -> None:
 ensure_repo_import_paths()
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_template import get_bridge_2level_3ph_emt_template
-from VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_multilinear_template import get_bridge_2level_3ph_emt_multilinear_template
+from VeraGridEngine.Templates.Emt.converters.bridge_2level_3ph_emt_template import get_bridge_2level_3ph_emt_template
+from VeraGridEngine.Templates.Emt.converters.bridge_2level_3ph_emt_multilinear_template import get_bridge_2level_3ph_emt_multilinear_template
 
 
 def compute_raw_pwm_refs_direct(theta_pwm: np.ndarray, v_cmd_d: float, v_cmd_q: float, v_cmd_0: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

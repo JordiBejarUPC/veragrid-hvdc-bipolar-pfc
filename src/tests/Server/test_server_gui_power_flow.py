@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import os
@@ -36,6 +40,7 @@ def test_gui_loaded_grid_runs_power_flow_through_server(tmp_path: Path) -> None:
         env=env,
         capture_output=True,
         text=True,
+        timeout=300,
     )
 
     if result.returncode != 0:

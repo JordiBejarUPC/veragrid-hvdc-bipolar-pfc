@@ -1,0 +1,139 @@
+{
+  "scope": "Native VSC source parsing, graph assembly and assignment; no trajectory comparison",
+  "file": "vsc_complete_measurements.dgs",
+  "converters": [
+    {
+      "name": "Conv_Offshore",
+      "active": false,
+      "template": "Offshore Controller",
+      "inputs": [
+        "Vdc_positive",
+        "Vdc_negative",
+        "Vm",
+        "Va"
+      ],
+      "fixed_dc_bias": [
+        1.0
+      ],
+      "phase_meters": [
+        {
+          "name": "Phase meter 722",
+          "states": 0,
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "name": "Conv_Onshore",
+      "active": true,
+      "template": "Onshore Controller",
+      "inputs": [
+        "Vdc_positive",
+        "Vdc_negative",
+        "Vm",
+        "Va"
+      ],
+      "fixed_dc_bias": [
+        1.0
+      ],
+      "phase_meters": [
+        {
+          "name": "Phase meter 723",
+          "states": 2,
+          "parameters": {
+            "Kp_Phase meter 723": 30.0,
+            "Ki_Phase meter 723": 3.0,
+            "fn_Phase meter 723": 50.0
+          }
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "message": "DGS native equipment constructed and assembled",
+      "device": "Conv_Offshore",
+      "detail": "859"
+    },
+    {
+      "message": "DGS native equipment constructed and assembled",
+      "device": "Conv_Onshore",
+      "detail": "860"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_1",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_10",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_11",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_12",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_13",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_14",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_2",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_3",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_4",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_5",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_6",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_7",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_8",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic root could not be materialized",
+      "device": "WTG_Ctrl_9",
+      "detail": "DGS block contains unsupported source statements: Cp=sapprox2(beta,lambda,matrix_i)"
+    },
+    {
+      "message": "DGS dynamic device assignment completed",
+      "device": "",
+      "detail": "activated=2, failed=0"
+    }
+  ]
+}

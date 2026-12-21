@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeraGrid Web - Power Systems Simulation</title>
+    <link rel="stylesheet" href="/app/vendor/tabulator/tabulator_midnight.min.css">
+    <link rel="stylesheet" href="/app/css/style.css">
+    <link rel="stylesheet" href="/app/vendor/maplibre/maplibre-gl.css">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <script src="/app/vendor/maplibre/maplibre-gl.js"></script>
+</head>
+<body>
+    <div id="app-container">
+        <!-- Top Navigation Bar -->
+        <header id="top-bar">
+            <div class="brand">
+                <img src="/favicon.ico" alt="VeraGrid Logo" class="brand-icon">
+                <span class="brand-title">VeraGrid <span class="badge">Web</span></span>
+            </div>
+
+            <div class="circuit-info">
+                <span id="circuit-name" class="circuit-name">No Grid Loaded</span>
+                <span id="circuit-badge" class="pill pill-idle">Idle</span>
+            </div>
+
+            <div class="top-actions">
+                <button id="btn-new" class="btn btn-secondary" title="Create New Blank Circuit">+ New</button>
+                <input type="file" id="file-input" accept=".veragrid,.gridcal,.raw,.m,.zip" style="display: none;">
+                <button id="btn-open" class="btn btn-secondary" title="Upload Grid File">📂 Open Grid</button>
+                <button id="btn-server-models" class="btn btn-secondary" type="button">Server models</button>
+                <button id="btn-export" class="btn btn-secondary" title="Export as .veragrid" disabled>💾 Export</button>
+                <button id="btn-cluster-modal" class="btn btn-secondary cluster-pill" title="Cluster Nodes & Status">🌐 <span id="cluster-summary-text">Nodes: ...</span></button>
+                <div id="auth-container" class="auth-container">
+                    <button id="btn-login-modal" class="btn btn-secondary auth-pill" title="Sign In / Register">
+                        👤 <span id="auth-label">Sign In</span>
+                    </button>
+                    <div id="user-menu" class="user-menu hidden">
+                        <div class="user-menu-header">
+                            <strong id="user-menu-name">User</strong>
+                            <span id="user-menu-email">user@example.com</span>
+                            <span id="user-menu-org" class="badge-org">Default Org</span>
+                        </div>
+                        <button id="btn-logout" class="menu-item-btn">Sign Out</button>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <select id="sim-type-select" class="form-select" title="Select Simulation">
+                    <option value="PowerFlow_run" selected>Power Flow</option>
+                    <option value="OPF_run">Optimal Power Flow</option>
+                    <option value="ShortCircuit_run">Short Circuit</option>
+                </select>
+                <button id="btn-run-sim" class="btn btn-primary" title="Run Simulation" disabled>▶ Run</button>
+                <button id="btn-cancel-sim" class="btn btn-danger" title="Cancel Simulation" style="display: none;">⏹ Cancel</button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <div id="workspace">
+            <!-- Sidebar Navigation -->
+            <nav id="sidebar">
+                <button class="nav-tab active" data-view="schematic">
+                    <span class="tab-icon">⚡</span>
+                    <span class="tab-label">Schematic</span>
+                </button>
+                <button class="nav-tab" data-view="map">
+                    <span class="tab-icon">🗺️</span>
+                    <span class="tab-label">GIS Map</span>
+                </button>
+                <button class="nav-tab" data-view="tables">
+                    <span class="tab-icon">📋</span>
+                    <span class="tab-label">Equipment</span>
+                </button>
+                <button class="nav-tab" data-view="results">
+                    <span class="tab-icon">📊</span>
+                    <span class="tab-label">Results</span>
+                </button>
+            </nav>
+
+            <!-- Main Viewport Area -->
+            <main id="viewport">
+                <!-- View 1: Schematic Single-Line Diagram -->
+                <section id="view-schematic" class="view-panel active">
+                    <div class="canvas-toolbar">
+                        <select id="schematic-select" class="form-select form-select-sm" aria-label="Schematic"></select>
+                        <button id="schematic-new" class="tool-btn" title="Create an empty schematic">+ Schematic</button>
+                        <button id="schematic-from-grid" class="tool-btn" title="Create a schematic containing the current grid">From grid</button>
+                        <button id="btn-zoom-in" class="tool-btn" title="Zoom In">+</button>
+                        <button id="btn-zoom-out" class="tool-btn" title="Zoom Out">−</button>
+                        <button id="btn-zoom-fit" class="tool-btn" title="Fit to View">⛶ Fit</button>
+                        <button id="schematic-export-svg" class="tool-btn" title="Export the visible schematic as SVG">SVG ↓</button>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="chk-show-labels" checked> Labels
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="chk-show-heatmap" checked> Results Heatmap
+                        </label>
+                        <span class="toolbar-hint" id="schematic-hint">Drag to pan · Scroll to zoom · Double-click equipment to edit</span>
+                    </div>
+                    <div id="canvas-wrapper">
+                        <aside class="schematic-palette" aria-label="Schematic tools">
+                            <span class="palette-title">Equipment</span>
+                            <button type="button" data-schematic-tool="select" aria-pressed="true">↖ Select / move</button>
+                            <button type="button" data-schematic-tool="BusDevice" aria-pressed="false">━ Busbar</button>
+                            <button type="button" data-schematic-tool="LineDevice" aria-pressed="false">┐ AC line</button>
+                            <button type="button" data-schematic-tool="Transformer2WDevice" aria-pressed="false">◎ Transformer</button>
+                            <button type="button" data-schematic-tool="SwitchDevice" aria-pressed="false">╱ Switch</button>
+                            <button type="button" data-schematic-tool="DCLineDevice" aria-pressed="false">⎓ DC line</button>
+                            <button type="button" data-schematic-tool="HVDCLineDevice" aria-pressed="false">⇄ HVDC</button>
+                            <button type="button" data-schematic-tool="GeneratorDevice" aria-pressed="false">∿ Generator</button>
+                            <button type="button" data-schematic-tool="LoadDevice" aria-pressed="false">▽ Load</button>
+                            <button type="button" data-schematic-tool="BatteryDevice" aria-pressed="false">▤ Battery</button>
+                            <button type="button" data-schematic-tool="ShuntDevice" aria-pressed="false">⊥ Shunt</button>
+                            <p>Place buses on the sheet. Connect two buses for a branch. Select a bus to attach equipment.</p>
+                            <span class="palette-title">Voltage · kV</span>
+                            <div class="voltage-legend"><span style="color:#d68aff">● ≥300</span><span style="color:#65b3ff">● ≥132</span><span style="color:#f6bf62">● ≥60</span><span style="color:#6ed6ac">● ≥10</span></div>
+                        </aside>
+                        <div id="sld-canvas" tabindex="0" role="application" aria-label="Grid schematic editor"></div>
+                        <div id="sld-tooltip" class="tooltip hidden"></div>
+                    </div>
+                </section>
+
+                <!-- View 2: GIS Map -->
+                <section id="view-map" class="view-panel">
+                    <div class="map-toolbar">
+                        <div class="toolbar-group">
+                            <label for="basemap-select" class="toolbar-label">Basemap:</label>
+                            <select id="basemap-select" class="form-select form-select-sm">
+                                <option value="openfreemap-dark" selected>Free Dark (OpenFreeMap)</option>
+                                <option value="openfreemap-bright">Free Light (OpenFreeMap)</option>
+                                <option value="osm">OpenStreetMap</option>
+                            </select>
+                        </div>
+                        <button id="btn-map-fit" class="tool-btn" title="Fit Network to View">⛶ Fit Network</button>
+                        <span id="map-coord-info" class="toolbar-hint"></span>
+                    </div>
+                    <div id="map-wrapper">
+                        <div id="gis-map"></div>
+                        <div id="map-legend" class="map-legend">
+                            <div class="legend-header">Branch Loading</div>
+                            <div class="legend-scale">
+                                <div class="legend-item"><span class="legend-color" style="background-color: #06b6d4;"></span>&le; 30% Light</div>
+                                <div class="legend-item"><span class="legend-color" style="background-color: #10b981;"></span>30 &ndash; 80% Normal</div>
+                                <div class="legend-item"><span class="legend-color" style="background-color: #f59e0b;"></span>80 &ndash; 100% Warning</div>
+                                <div class="legend-item"><span class="legend-color" style="background-color: #ef4444;"></span>&gt; 100% Overload</div>
+                                <div class="legend-item"><span class="legend-color" style="background-color: #3b82f6;"></span>Unsimulated</div>
+                            </div>
+                        </div>
+                        <div id="map-overlay" class="empty-state" style="display: none;">
+                            <div class="empty-icon">🗺️</div>
+                            <h3 id="gis-status-title">No Geographic Coordinates</h3>
+                            <p id="gis-status-msg">This grid does not have latitude and longitude coordinates.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View 3: Equipment Data Tables -->
+                <section id="view-tables" class="view-panel">
+                    <div class="tables-toolbar">
+                        <div class="collection-controls">
+                            <label for="object-type">Collection</label>
+                            <select id="object-type" class="form-select" aria-label="Engine object collection"></select>
+                            <button id="object-add" class="btn btn-primary" type="button"><span aria-hidden="true">+</span> Add object</button>
+                        </div>
+                        <div class="table-search-field">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                            <input type="search" id="table-search" placeholder="Search name, code or ID…" aria-label="Search objects" class="search-input">
+                        </div>
+                    </div>
+                    <div id="table-wrapper">
+                        <div id="device-table" aria-label="Equipment properties"></div>
+                    </div>
+                    <div class="table-footer">
+                        <span id="table-status" role="status">Open a circuit to edit its objects.</span>
+                        <span class="table-edit-hint">Double-click to edit <span aria-hidden="true">·</span> <kbd>Enter</kbd> to save <span aria-hidden="true">·</span> <kbd>Esc</kbd> to cancel</span>
+                    </div>
+                </section>
+
+                <!-- View 4: Simulation Results & Logs -->
+                <section id="view-results" class="view-panel">
+                    <div class="panel-header">
+                        <h2>Simulation Results & Telemetry</h2>
+                        <span class="panel-desc">Detailed convergence summary and execution logs</span>
+                    </div>
+                    <div class="results-grid">
+                        <div class="card result-card">
+                            <h3>Convergence Status</h3>
+                            <div id="res-status-indicator" class="metric-value">Not Run</div>
+                            <div class="metric-row">
+                                <span>Elapsed Solver Time:</span>
+                                <strong id="res-elapsed">-</strong>
+                            </div>
+                        </div>
+                        <div class="card result-card">
+                            <h3>Grid Extremes</h3>
+                            <div class="metric-row">
+                                <span>Max Voltage:</span>
+                                <strong id="res-max-v">-</strong>
+                            </div>
+                            <div class="metric-row">
+                                <span>Min Voltage:</span>
+                                <strong id="res-min-v">-</strong>
+                            </div>
+                            <div class="metric-row">
+                                <span>Max Branch Loading:</span>
+                                <strong id="res-max-loading">-</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card console-card">
+                        <h3>Telemetry Log</h3>
+                        <pre id="log-console">Awaiting simulation run...</pre>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Bottom Status Bar -->
+        <footer id="status-bar">
+            <div class="status-left">
+                <span id="status-indicator" class="status-dot dot-idle"></span>
+                <span id="status-text">Ready</span>
+            </div>
+            <div class="status-center">
+                <progress id="sim-progress" value="0" max="100"></progress>
+                <span id="sim-progress-text">0%</span>
+            </div>
+            <div class="status-right">
+                <span id="stat-buses">Buses: 0</span>
+                <span class="stat-sep">|</span>
+                <span id="stat-branches">Branches: 0</span>
+                <span class="stat-sep">|</span>
+                <span id="stat-gens">Generators: 0</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Cluster Management Modal Dialog -->
+    <div id="modal-cluster" class="modal-backdrop hidden">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon">🌐</span>
+                    <h2>Backend Server Cluster</h2>
+                </div>
+                <button id="btn-cluster-close" class="modal-close-btn" title="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="cluster-toolbar">
+                    <div class="cluster-strategy-group">
+                        <label for="cluster-strategy-select">Dispatch Strategy:</label>
+                        <select id="cluster-strategy-select" class="form-select form-select-sm">
+                            <option value="least_sessions">Least Sessions</option>
+                            <option value="least_latency">Least Latency</option>
+                            <option value="round_robin">Round Robin</option>
+                        </select>
+                    </div>
+                    <div class="cluster-actions-group">
+                        <button id="btn-cluster-probe" class="btn btn-sm btn-secondary" title="Ping all nodes immediately">⚡ Probe All</button>
+                        <button id="btn-cluster-sync" class="btn btn-sm btn-secondary" title="Sync worker nodes from Master Server">🔄 Sync Master</button>
+                    </div>
+                </div>
+
+                <!-- Node Table -->
+                <div class="cluster-table-container">
+                    <table class="cluster-table">
+                        <thead>
+                            <tr>
+                                <th>Node URL</th>
+                                <th>State</th>
+                                <th>Latency</th>
+                                <th>Sessions</th>
+                                <th>Weight</th>
+                                <th>Last Ping</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cluster-nodes-tbody">
+                            <!-- Populated dynamically by cluster_panel.js -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Add Node Form -->
+                <div class="cluster-add-box">
+                    <h3 class="cluster-add-title">Register Backend Worker</h3>
+                    <form id="cluster-add-form" class="cluster-add-form">
+                        <input type="url" id="cluster-add-url" class="form-input" placeholder="http://127.0.0.1:8001" required>
+                        <input type="number" id="cluster-add-weight" class="form-input" placeholder="Weight" value="1" min="1" max="100" style="width: 80px;" title="Weight">
+                        <button type="submit" class="btn btn-sm btn-primary">+ Add Node</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication & Organization Modal Dialog -->
+    <div id="modal-auth" class="modal-backdrop hidden">
+        <div class="modal-dialog auth-dialog">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon">🔐</span>
+                    <h2 id="auth-modal-title">Sign In to VeraGrid</h2>
+                </div>
+                <button id="btn-auth-close" class="modal-close-btn" title="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Auth Tabs -->
+                <div class="auth-tabs">
+                    <button id="tab-login" class="sub-tab active" type="button">Sign In</button>
+                    <button id="tab-register" class="sub-tab" type="button">Create Account</button>
+                </div>
+
+                <!-- Google Sign In Button -->
+                <div class="google-auth-section">
+                    <button id="btn-google-signin" class="btn btn-google" type="button">
+                        <svg class="google-icon" viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                        </svg>
+                        <span>Sign in with Google</span>
+                    </button>
+                    <div class="auth-divider"><span>OR</span></div>
+                </div>
+
+                <!-- Login Form -->
+                <form id="form-login" class="auth-form">
+                    <div class="form-group">
+                        <label for="login-email">Email or Username</label>
+                        <input type="text" id="login-email" class="form-input" required placeholder="admin or you@domain.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" class="form-input" required placeholder="••••••••">
+                    </div>
+                    <div id="login-error" class="auth-error-msg hidden"></div>
+                    <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" class="auth-form hidden">
+                    <div class="form-group">
+                        <label for="reg-name">Your Full Name</label>
+                        <input type="text" id="reg-name" class="form-input" required placeholder="Alice Walker">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Work Email</label>
+                        <input type="email" id="reg-email" class="form-input" required placeholder="alice@acme.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-org">Organization Name</label>
+                        <input type="text" id="reg-org" class="form-input" placeholder="Acme Power Grid (optional)">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" class="form-input" required minlength="6" placeholder="At least 6 characters">
+                    </div>
+                    <div id="reg-error" class="auth-error-msg hidden"></div>
+                    <button type="submit" class="btn btn-primary btn-block">Create Account & Organization</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application ES Modules (Zero Framework / Plain JS) -->
+    <dialog id="server-model-dialog">
+        <form method="dialog">
+            <h2>Server models</h2>
+            <label for="server-model-select">Stored file and model</label>
+            <select id="server-model-select" size="10" aria-label="Stored model"></select>
+            <p id="server-model-status" role="status"></p>
+            <button id="btn-load-server-model" type="button" class="btn btn-primary">Open model</button>
+            <button type="submit" class="btn btn-secondary">Close</button>
+        </form>
+    </dialog>
+    <script type="module" src="/app/js/app.js"></script>
+</body>
+</html>

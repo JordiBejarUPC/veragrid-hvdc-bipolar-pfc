@@ -1,0 +1,9 @@
+connected_event maximum output difference: 1.0223225571802426e-05 state errors: [5.21828876453548e-08, 0.0, 1.3518616464367748e-08, 1.0223225571802424e-05, 1.0223225571802421e-05, 1.0223225571802421e-05]
+Traceback (most recent call last):
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/ST2CUT_zero_T3/run_connected_event.py", line 186, in <module>
+    main(True)
+    ~~~~^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/ST2CUT_zero_T3/run_connected_event.py", line 158, in main
+    assert output_error < 1e-7
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError

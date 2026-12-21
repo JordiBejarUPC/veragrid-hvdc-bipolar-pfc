@@ -1,0 +1,73 @@
+/home/santi/.andes/pycode/EXAC2.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC2.py:133: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+** Equations with nonzero residuals **
+
+          Name           | Eqn. Mismatch |  Equation (0=)
+-------------------------+---------------+-----------------
+ INT_y EXAC2 audit exac2 | 21.724        | ue* (VR_y - VFE)
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/Kundur/kundur_ieee_no_shunt.json
+/home/santi/.andes/pycode/EXAC2.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC2.py:133: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+** Equations with nonzero residuals **
+
+          Name           | Eqn. Mismatch |  Equation (0=)
+-------------------------+---------------+-----------------
+ INT_y EXAC2 audit exac2 | 12.069        | ue* (VR_y - VFE)
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/Kundur/kundur_ieee_no_shunt.json
+/home/santi/.andes/pycode/EXAC2.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC2.py:133: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+/home/santi/.andes/pycode/EXAC2.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC2.py:133: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+** Equations with nonzero residuals **
+
+          Name           | Eqn. Mismatch |  Equation (0=)
+-------------------------+---------------+-----------------
+ INT_y EXAC2 audit exac2 | -12.069       | ue* (VR_y - VFE)
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/Kundur/kundur_ieee_no_shunt.json
+/home/santi/.andes/pycode/EXAC2.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC2.py:133: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+/home/santi/.andes/pycode/EXAC2.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC2.py:133: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+** Equations with nonzero residuals **
+
+        Name          | Eqn. Mismatch |  Equation (0=)
+----------------------+---------------+-----------------
+ INT_y EXAC2 boundary | -25.345       | ue* (VR_y - VFE)
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/Kundur/kundur_ieee_no_shunt.json
+/home/santi/.andes/pycode/EXAC2.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC2.py:133: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+      KH       KL  andes_initialized  andes_field_feedback  andes_amplifier  veragrid_initial_amplifier  andes_vref  veragrid_initial_vref  andes_field_residual
+0.200000 2.000000              False              1.206887         2.534462                    0.362066    1.061681               1.034526             21.723958
+1.000000 2.000000              False              1.206887         2.534462                    1.327575    1.061681               1.046595             12.068865
+2.000000 2.000000               True              1.206887         2.534462                    2.534462    1.061681               1.061681             -0.000000
+3.000000 2.000000              False              1.206887         2.534462                    3.741348    1.061681               1.076767            -12.068865

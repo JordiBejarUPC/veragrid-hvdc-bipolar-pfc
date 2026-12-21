@@ -1,4 +1,8 @@
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 
 
 fname = "IEEE_14.dgs"

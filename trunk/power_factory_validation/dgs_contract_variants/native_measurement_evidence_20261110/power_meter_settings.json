@@ -1,0 +1,94 @@
+{
+  "meters": [
+    {
+      "name": "medicion POI",
+      "fields": {
+        "i_mode": {
+          "value": "2",
+          "description": "Output base:Equivalent to MVA value:Power rating of connected element:User-defined power rating",
+          "unit": " "
+        },
+        "i_orient": {
+          "value": "0",
+          "description": "Orientation:Load oriented:Generator oriented:Orientation of connected element",
+          "unit": " "
+        },
+        "Snom": {
+          "value": "9.1",
+          "description": "Power rating",
+          "unit": "MVA"
+        },
+        "pcubic": {
+          "value": "<l3>\\PC.IntUser\\VeraGrid DGS Genstat Options 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\PC_AMD_34.5.ElmTerm\\Cub_StaCtrl.StaCubic</l3>",
+          "description": "Measurement point",
+          "unit": "StaCubic"
+        },
+        "s:p": {
+          "value": "0.5439561518573739",
+          "description": "Active power",
+          "unit": "p.u."
+        },
+        "s:q": {
+          "value": "0.10879149977067253",
+          "description": "Reactive power",
+          "unit": "p.u."
+        },
+        "c:p": {
+          "value": "0.5439561518573739",
+          "description": "Active power",
+          "unit": "p.u."
+        },
+        "c:q": {
+          "value": "0.10879149977067253",
+          "description": "Reactive power",
+          "unit": "p.u."
+        }
+      }
+    },
+    {
+      "name": "medicion inversor",
+      "fields": {
+        "i_mode": {
+          "value": "1",
+          "description": "Output base:Equivalent to MVA value:Power rating of connected element:User-defined power rating",
+          "unit": " "
+        },
+        "i_orient": {
+          "value": "1",
+          "description": "Orientation:Load oriented:Generator oriented:Orientation of connected element",
+          "unit": " "
+        },
+        "Snom": {
+          "value": "23.22",
+          "description": "Power rating",
+          "unit": "MVA"
+        },
+        "pcubic": {
+          "value": "<l3>\\PC.IntUser\\VeraGrid DGS Genstat Options 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_LV_CT_EQ.ElmTerm\\Cub_3.StaCubic</l3>",
+          "description": "Measurement point",
+          "unit": "StaCubic"
+        },
+        "s:p": {
+          "value": "0.40999636536540013",
+          "description": "Active power",
+          "unit": "p.u."
+        },
+        "s:q": {
+          "value": "0.036279130460424205",
+          "description": "Reactive power",
+          "unit": "p.u."
+        },
+        "c:p": {
+          "value": "0.40999636536540013",
+          "description": "Active power",
+          "unit": "p.u."
+        },
+        "c:q": {
+          "value": "0.036279130460424205",
+          "description": "Reactive power",
+          "unit": "p.u."
+        }
+      }
+    }
+  ]
+}

@@ -20,7 +20,8 @@ CLAUDE.md
 /dist
 *.egg-info
 
-/src/tests/data/output/*.png
+/src/tests/data/output/*
+!/src/tests/data/output/.gitkeep
 /src/VeraGrid/Gui/Main/icons/.DS_Store
 
 Results.xlsx
@@ -47,3 +48,11 @@ LOCAL_VERAGRID_NOTES.md
 trunk/tensygrid/precomputed_builds/
 trunk/tensygrid/venv_bash/
 /trunk/hpc_contingencies/results.db
+
+# Sphinx caches are regenerated locally and can exceed repository size limits.
+/doc/build/html/doctrees/
+
+# Local Mosaic system data may contain sensitive network information.
+/trunk/dynamics/mosaic/*.dgs
+/trunk/dynamics/mosaic/*.pfd
+/trunk/dynamics/mosaic/*.veragrid

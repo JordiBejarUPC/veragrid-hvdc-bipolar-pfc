@@ -6,23 +6,23 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🔬 EMT simulations &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>🔬 EMT simulations &mdash; VeraGrid 7.0.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
-      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=ba3a54df" />
+      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=bf3fee60" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../_static/documentation_options.js?v=d81d3405"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="🧬 EMT Small-Signal stability: Floquet analysis" href="small_signal_stability_emt.html" />
-    <link rel="prev" title="🔍 Small-Signal Stability Analysis" href="small_signal_stability_rms.html" /> 
+    <link rel="next" title="🔍 Small-Signal Stability Analysis" href="small_signal_stability_rms.html" />
+    <link rel="prev" title="⏱️ RMS simulations" href="rms_simulations.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -35,6 +35,7 @@
           
           <a href="../index.html" class="icon icon-home">
             VeraGrid
+              <img src="../_static/veragrid-logo.svg" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -51,16 +52,23 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="file_operations.html">💾 File loading and saving</a></li>
+<li class="toctree-l1"><a class="reference internal" href="import.html">📥 Importing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">📤 Exporting data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="topology.html">🌵 Topology</a></li>
 <li class="toctree-l1"><a class="reference internal" href="clustering.html">🎳 Clustering</a></li>
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,58 +81,38 @@
 <li class="toctree-l1"><a class="reference internal" href="reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="rms_simulations.html">⏱️ RMS simulations</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">🔬 EMT simulations</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="small_signal_stability_emt.html">🧬 EMT Small-Signal stability: Floquet analysis</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#when-to-use-emt-simulation">When to use EMT simulation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#emt-workflow-in-veragrid">EMT workflow in VeraGrid</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#emt-settings">EMT settings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#emt-events">EMT events</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#gui-example">GUI example</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#example-objective">Example objective</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#static-network-data">Static network data</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#emt-simulation-settings">EMT simulation settings</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#emt-dynamic-model-assignment">EMT dynamic-model assignment</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#emt-event-example">EMT event example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="dynamic_theory.html">Dynamic simulation theory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rms_simulations.html">⏱️ RMS simulations</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">🔬 EMT simulations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#settings">Settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#zero-to-hero-guide-emt-simulations">0. Zero-to-Hero Guide: EMT Simulations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#when-to-use-emt">When to use EMT</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#emt-workflow-gui-settings">EMT workflow &amp; GUI settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#events">Events</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#guided-gui-tutorial-two-bus-three-phase-emt-model">Guided GUI Tutorial: Two-Bus Three-Phase EMT Model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results-from-the-api">Results from the API</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#complete-python-api-example">Complete Python API Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#practical-checks">Practical checks</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#emt-results">EMT results</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#registered-result-properties">Registered Result Properties</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dynamic_simulations.html#small-signal-stability">Small-signal stability</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#api">API</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#practical-notes">Practical notes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-model-library">4. Dynamic model library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#recommended-reading-paths">Recommended reading paths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#end-to-end-workflow">End-to-end workflow</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_model_library_index.html">📚 Dynamic model library</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#why-dynamic-simulations-are-different-from-static-simulations">Why dynamic simulations are different from static simulations</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#rms-and-emt">RMS and EMT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dae-formulation">DAE formulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#from-blocks-to-equations-in-veragrid">From blocks to equations in VeraGrid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#symbolic-numeric-approach">Symbolic-numeric approach</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-blocks-in-veragrid">Dynamic blocks in VeraGrid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#initialization">Initialization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#initialization-references">Initialization references</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#solvers-and-integration-methods">Solvers and integration methods</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#events-and-simulation-scenarios">Events and simulation scenarios</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#settings">Settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#results">Results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#api-workflow-overview">API workflow overview</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#rms-example-from-scripting">RMS example from scripting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#emt-example-from-scripting">EMT example from scripting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#working-with-templates-and-model-editors">Working with templates and model editors</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#importing-dynamic-models-from-external-tools">Importing dynamic models from external tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#benchmarks-and-validation">Benchmarks and validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#best-practices">Best practices</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#common-pitfalls">Common pitfalls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#references">References</a></li>
-</ul>
-</li>
+<li class="toctree-l1"><a class="reference internal" href="fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -154,104 +142,382 @@
              
   <section class="tex2jax_ignore mathjax_ignore" id="emt-simulations">
 <h1>🔬 EMT simulations<a class="headerlink" href="#emt-simulations" title="Link to this heading"></a></h1>
-<p>Electromagnetic transient (EMT) simulation is VeraGrid’s waveform-domain dynamic-simulation workflow for fast electrical phenomena. It is used when the study requires instantaneous voltages and currents, explicit switching behaviour, or phase-domain detail that cannot be represented accurately in RMS simulation.</p>
-<p>Compared with RMS, EMT provides much higher electromagnetic fidelity at a significantly higher computational cost.</p>
-<p>The settled periodic trajectories produced by the EMT model can also be assessed with VeraGrid’s Floquet Small-Signal analysis.</p>
-<div class="toctree-wrapper compound">
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="small_signal_stability_emt.html">🧬 EMT Small-Signal stability: Floquet analysis</a></li>
-</ul>
-</div>
-<section id="when-to-use-emt-simulation">
-<h2>When to use EMT simulation<a class="headerlink" href="#when-to-use-emt-simulation" title="Link to this heading"></a></h2>
-<p>Use EMT simulation when the study objective is mainly related to:</p>
-<ul class="simple">
-<li><p>switching transients,</p></li>
-<li><p>waveform distortion,</p></li>
-<li><p>converter inner-loop interactions,</p></li>
-<li><p>protection-driven discontinuities,</p></li>
-<li><p>detailed line or transformer transients,</p></li>
-<li><p>phase-domain and unbalanced systems,</p></li>
-<li><p>fast control interactions that RMS cannot represent reliably.</p></li>
-</ul>
-<p>If the main interest is electromechanical or controller-level behaviour, use <a class="reference internal" href="rms_simulations.html"><span class="std std-doc">RMS simulations</span></a> instead.</p>
+<section id="settings">
+<h2>Settings<a class="headerlink" href="#settings" title="Link to this heading"></a></h2>
+<p>Open <strong>Settings</strong> and select the corresponding page:</p>
+<p><strong>EMT Dynamics</strong></p>
+<p><img alt="EMT Dynamics settings" src="../_images/vg-setting-emt-dynamics.png" /></p>
+<p>Electromagnetic transient (EMT) simulation is VeraGrid’s instantaneous phase-domain workflow. It resolves voltages and currents through time and is intended for phenomena that cannot be represented adequately by fundamental-frequency phasors.</p>
 </section>
-<section id="emt-workflow-in-veragrid">
-<h2>EMT workflow in VeraGrid<a class="headerlink" href="#emt-workflow-in-veragrid" title="Link to this heading"></a></h2>
-<p>In VeraGrid, an EMT simulation is built from:</p>
+<hr class="docutils" />
+<section id="zero-to-hero-guide-emt-simulations">
+<h2>0. Zero-to-Hero Guide: EMT Simulations<a class="headerlink" href="#zero-to-hero-guide-emt-simulations" title="Link to this heading"></a></h2>
+<p>This section takes you from instantaneous phase-domain intuition to configuring, initializing, and running an EMT simulation in VeraGrid.</p>
+<section id="conceptual-physical-foundations">
+<h3>0.1 Conceptual &amp; Physical Foundations<a class="headerlink" href="#conceptual-physical-foundations" title="Link to this heading"></a></h3>
+<section id="level-1-why-emt-simulation">
+<h4>Level 1 — Why EMT Simulation?<a class="headerlink" href="#level-1-why-emt-simulation" title="Link to this heading"></a></h4>
+<p>Fundamental-frequency phasor (RMS) models assume sinusoidal, balanced or quasi-steady-state waveforms. They cannot resolve sub-cycle switching transients, traveling waves on transmission lines, harmonic distortion, or fast inner current-control loops in power-electronic converters. <strong>EMT simulation</strong> solves the instantaneous phase-domain differential-algebraic equations (<img class="math" src="../_images/math/f3e9c0f8802f9478f66d29f8d7f658d87ab684a1.svg" alt="a, b, c"/>, and optional neutral <img class="math" src="../_images/math/3bfb3a64189a14b2704f4610827762d5e3145114.svg" alt="N"/>) with microsecond-scale time steps (<code class="docutils literal notranslate"><span class="pre">1e-6</span> <span class="pre">s</span></code>).</p>
+</section>
+<section id="level-2-current-balance-formulation-solver-options">
+<h4>Level 2 — Current-Balance Formulation &amp; Solver Options<a class="headerlink" href="#level-2-current-balance-formulation-solver-options" title="Link to this heading"></a></h4>
+<p>VeraGrid formulates EMT networks using the <strong><code class="docutils literal notranslate"><span class="pre">CurrentBalance</span></code></strong> problem type, enforcing instantaneous Kirchhoff current balance at every phase node alongside device differential equations:</p>
+<div class="math">
+<p><img src="../_images/math/0cb823709f583ea4f3404a96900d25458d477984.svg" alt="\dot{x} = f(x, y, u), \qquad 0 = g_{\text{KCL}}(x, y, u)"/></p>
+</div><p>Through <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code>, you select:</p>
 <ul class="simple">
-<li><p>a static network model,</p></li>
-<li><p>a consistent operating point used for initialization,</p></li>
-<li><p>EMT dynamic models assigned to the relevant devices,</p></li>
-<li><p>optional EMT events,</p></li>
-<li><p>one initialization workflow, one integration method, and one solver backend.</p></li>
+<li><p><strong>Integration method</strong>: <code class="docutils literal notranslate"><span class="pre">DAE_Trapezoidal</span></code>, <code class="docutils literal notranslate"><span class="pre">DAE_BackEuler</span></code>, or <code class="docutils literal notranslate"><span class="pre">DAE_bdf2</span></code>.</p></li>
+<li><p><strong>Initialization method</strong>: <code class="docutils literal notranslate"><span class="pre">Explicit</span></code>, <code class="docutils literal notranslate"><span class="pre">ConsistentNewton</span></code>, <code class="docutils literal notranslate"><span class="pre">PseudoTransient</span></code>, or <code class="docutils literal notranslate"><span class="pre">Auto</span></code> (seeded from the steady-state power flow).</p></li>
+<li><p><strong>Solver type (<code class="docutils literal notranslate"><span class="pre">EmtSolverTypes</span></code>)</strong>: <code class="docutils literal notranslate"><span class="pre">symbolic</span></code>, <code class="docutils literal notranslate"><span class="pre">structuralAD</span></code>, <code class="docutils literal notranslate"><span class="pre">structuralCompiled</span></code>, or <code class="docutils literal notranslate"><span class="pre">automatic</span></code>.</p></li>
 </ul>
-<p>The practical EMT workflow is:</p>
+</section>
+<section id="level-3-common-pitfalls-best-practices">
+<h4>Level 3 — Common Pitfalls &amp; Best Practices<a class="headerlink" href="#level-3-common-pitfalls-best-practices" title="Link to this heading"></a></h4>
+<ul class="simple">
+<li><p><strong>Time step vs. fastest dynamic</strong>: EMT typically requires microsecond steps (<code class="docutils literal notranslate"><span class="pre">1e-6</span> <span class="pre">s</span></code> to <code class="docutils literal notranslate"><span class="pre">50e-6</span> <span class="pre">s</span></code>); verify sensitive switching or wave transients with a smaller step.</p></li>
+<li><p><strong>Apply editor changes before creating events</strong>: <code class="docutils literal notranslate"><span class="pre">EMT</span> <span class="pre">Events</span></code> and <code class="docutils literal notranslate"><span class="pre">EMT</span> <span class="pre">Plots</span></code> read the last <em>saved</em> EMT device models.</p></li>
+<li><p><strong>Line representation</strong>: Use the <strong>Pi line</strong> template for lumped-parameter studies or the <strong>Bergeron line model</strong> when traveling-wave propagation matters; use a <strong>Tower</strong> template for unbalanced geometry.</p></li>
+<li><p><strong>Always check <code class="docutils literal notranslate"><span class="pre">well_initialized</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>, and <code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code></strong> for each <code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code> before interpreting waveforms.</p></li>
+</ul>
+</section>
+</section>
+</section>
+<hr class="docutils" />
+<section id="when-to-use-emt">
+<h2>When to use EMT<a class="headerlink" href="#when-to-use-emt" title="Link to this heading"></a></h2>
+<p>EMT is appropriate for:</p>
+<ul class="simple">
+<li><p>switching and protection-driven transients;</p></li>
+<li><p>converter inner-loop and modulation interactions;</p></li>
+<li><p>detailed line or transformer transients;</p></li>
+<li><p>phase-domain and unbalanced behaviour;</p></li>
+<li><p>fast control interactions and waveform distortion.</p></li>
+</ul>
+<p>Use <a class="reference internal" href="rms_simulations.html"><span class="std std-doc">RMS simulation</span></a> when the main interest is electromechanical or outer-control behaviour. Shared DAE and initialization concepts are described in <a class="reference internal" href="dynamic_theory.html"><span class="std std-doc">Dynamic simulation theory</span></a>, and the EMT comparison with STAMP is collected in <a class="reference internal" href="dynamic_benchmarks.html"><span class="std std-doc">Dynamic simulation benchmarks</span></a>.</p>
+</section>
+<section id="emt-workflow-gui-settings">
+<h2>EMT workflow &amp; GUI settings<a class="headerlink" href="#emt-workflow-gui-settings" title="Link to this heading"></a></h2>
 <ol class="arabic simple">
-<li><p>Build or import the grid model.</p></li>
-<li><p>Run a static study to obtain a consistent operating point.</p></li>
-<li><p>Assign EMT models to the devices that need waveform-level representation.</p></li>
-<li><p>Configure EMT events such as switching or parameter changes.</p></li>
-<li><p>Select EMT options such as total simulation time, time step, tolerance, solver type, and initialization method.</p></li>
-<li><p>Run the simulation and inspect voltages, currents, state variables, and event responses.</p></li>
+<li><p>Build or import the static network.</p></li>
+<li><p>Run and inspect the required power-flow operating point.</p></li>
+<li><p>Assign saved EMT models to the participating devices.</p></li>
+<li><p>Create at least one EMT event group (<code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code>); an empty group represents the base case.</p></li>
+<li><p>Add optional step or ramp events (<code class="docutils literal notranslate"><span class="pre">EmtEvent</span></code>).</p></li>
+<li><p>Prepare persistent plot groups in <strong>EMT Plots</strong> if required.</p></li>
+<li><p>Configure the EMT settings and run the simulation.</p></li>
+<li><p>Check initialization, convergence, and phase-domain trajectories for every scenario.</p></li>
 </ol>
-</section>
 <section id="emt-settings">
-<h2>EMT settings<a class="headerlink" href="#emt-settings" title="Link to this heading"></a></h2>
-<p>The EMT workflow is driven through <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> and <code class="docutils literal notranslate"><span class="pre">EmtSimulationDriver</span></code>.</p>
-<p>The main user-facing <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> fields are:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">solver_type</span></code>: EMT backend to use.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">integration_method</span></code>: the standard workflow uses <code class="docutils literal notranslate"><span class="pre">DynamicIntegrationMethod.DaeTrapezoidal</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">initialization_method</span></code>: EMT initialization workflow.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">problem_type</span></code>: internal EMT formulation.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code>: EMT integration step.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">simulation_time</span></code>: total EMT simulation horizon.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tolerance</span></code>: numerical tolerance.</p></li>
-</ul>
-<p>Advanced <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> fields also expose:</p>
-<ul class="simple">
-<li><p>initialization Newton controls,</p></li>
-<li><p>pseudo-transient initialization controls,</p></li>
-<li><p>sparse-solver settings,</p></li>
-<li><p>Newton diagnostics and stabilization settings,</p></li>
-<li><p>compiled solver warmup policy.</p></li>
-</ul>
-<p>As a practical rule, EMT time steps are typically in the microsecond range.</p>
+<h3>EMT settings<a class="headerlink" href="#emt-settings" title="Link to this heading"></a></h3>
+<p>The <strong>EMT Dynamics</strong> page shows the main settings on the left. The <strong>Advanced settings</strong> button opens a second column with the solver controls. Every GUI value maps to one <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> field, and the GUI defaults are the <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> defaults, so a GUI run and a script run with default options solve the same problem.</p>
+<section id="main-settings">
+<h4>Main settings<a class="headerlink" href="#main-settings" title="Link to this heading"></a></h4>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Integration</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration_method</span></code></p></td>
+<td><p>trapezoid (<code class="docutils literal notranslate"><span class="pre">DaeTrapezoidal</span></code>)</p></td>
+<td><p>Time-integration method. See the method guide below.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Initialization</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">initialization_method</span></code></p></td>
+<td><p>auto (<code class="docutils literal notranslate"><span class="pre">Auto</span></code>)</p></td>
+<td><p>How the periodic steady state is built from the power flow before <img class="math" src="../_images/math/5acac9b3df0b015ff738cfad84e0647c1ef8e31d.svg" alt="t = 0"/>. See the initialization guide below.</p></td>
+</tr>
+<tr class="row-even"><td><p>Problem</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">problem_type</span></code></p></td>
+<td><p>standard (<code class="docutils literal notranslate"><span class="pre">CurrentBalance</span></code>)</p></td>
+<td><p>Phase-domain current-balance formulation. It is the only EMT formulation offered.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-6</span></code></p></td>
+<td><p>Newton residual tolerance of each time step. Entered as an exponent: <code class="docutils literal notranslate"><span class="pre">6</span></code> means <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Simulation time</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">simulation_time</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.02</span> <span class="pre">s</span></code></p></td>
+<td><p>Total simulated time.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Time step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5e-6</span> <span class="pre">s</span></code></p></td>
+<td><p>Fixed integration step. Use an integer number of steps per fundamental period, for example 4000 steps for 50 Hz.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Integration method guide</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Use it when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>trapezoid</p></td>
+<td><p>Default. Second order and non-damping (A-stable): the reference choice for EMT, as it keeps the amplitude of oscillations. It can show non-physical ringing after switching; procedural logic steps restart with one implicit Euler step.</p></td>
+</tr>
+<tr class="row-odd"><td><p>implicit euler</p></td>
+<td><p>First order and strongly damping (L-stable). Use it to suppress numerical ringing or to check whether an oscillation is numerical, knowing that it also damps real high-frequency content.</p></td>
+</tr>
+<tr class="row-even"><td><p>bdf2</p></td>
+<td><p>Second order and damping (L-stable). A compromise between trapezoid accuracy and implicit Euler robustness. The first step is an implicit Euler step.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Initialization method guide</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Use it when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>explicit</p></td>
+<td><p>Each device solves its own initialization equations. The periodic steady state is not verified.</p></td>
+<td><p>Every model has complete initialization equations. Fastest.</p></td>
+</tr>
+<tr class="row-odd"><td><p>consistent newton</p></td>
+<td><p>Explicit initialization, then a damped Newton solve of the reduced system. If it fails, the explicit start is kept and the failure is reported in the log.</p></td>
+<td><p>The explicit start is close but not exactly consistent.</p></td>
+</tr>
+<tr class="row-even"><td><p>pseudo-transient</p></td>
+<td><p>Each device is relaxed to its periodic steady state with a pseudo-transient continuation, with terminal voltages fixed at the power-flow values, and the assembled system is checked at four phases of the cycle. Explicit initialization is skipped, and the run stops if the check fails.</p></td>
+<td><p>Models without complete initialization equations. Requires a balanced power flow.</p></td>
+</tr>
+<tr class="row-odd"><td><p>auto</p></td>
+<td><p>Default. Explicit initialization; devices without a complete explicit seed get the device pseudo-transient and the four-phase check; otherwise, the reduced Newton and then the reduced pseudo-transient run. If both fail, the explicit start is kept and reported.</p></td>
+<td><p>Mixed or unknown models. The safest choice.</p></td>
+</tr>
+</tbody>
+</table>
 </section>
-<section id="emt-events">
-<h2>EMT events<a class="headerlink" href="#emt-events" title="Link to this heading"></a></h2>
-<p>EMT events are used to modify the system during the simulation. Typical examples are:</p>
-<ul class="simple">
-<li><p>load-impedance changes,</p></li>
-<li><p>source or converter reference changes,</p></li>
-<li><p>switching actions,</p></li>
-<li><p>faults,</p></li>
-<li><p>time-varying parameter changes.</p></li>
-</ul>
-<p>In VeraGrid, EMT events are organized through:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code>: one simulation scenario,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">EmtEvent</span></code>: one runtime parameter change inside that scenario.</p></li>
-</ul>
+<section id="advanced-settings">
+<h4>Advanced settings<a class="headerlink" href="#advanced-settings" title="Link to this heading"></a></h4>
+<p>All advanced defaults are suitable for normal studies. Change them only to diagnose or to tune a difficult case.</p>
+<p><strong>Solver</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Jacobian backend</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">solver_type</span></code></p></td>
+<td><p>structural AD (<code class="docutils literal notranslate"><span class="pre">StructuralAD</span></code>)</p></td>
+<td><p>How the Jacobian is built. <code class="docutils literal notranslate"><span class="pre">symbolic</span></code>: symbolic differentiation, little setup. <code class="docutils literal notranslate"><span class="pre">structural</span> <span class="pre">AD</span></code>: sparse structural automatic differentiation with vectorized kernels; the general-purpose default. <code class="docutils literal notranslate"><span class="pre">structural</span> <span class="pre">compiled</span></code>: compiled kernels with reusable buffers; more setup, fastest per step, best for long runs and grids with many repeated models. <code class="docutils literal notranslate"><span class="pre">automatic</span> <span class="pre">AD</span></code>: sparse forward-mode automatic differentiation with graph colouring.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Sparse solver</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sparse_solver</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLU_Numba</span></code></p></td>
+<td><p>Sparse LU factorization for systems with more than 100 unknowns; smaller systems use dense LU. <code class="docutils literal notranslate"><span class="pre">CLU_Numba</span></code> and <code class="docutils literal notranslate"><span class="pre">SuperLU</span></code> are always available; <code class="docutils literal notranslate"><span class="pre">KLU</span></code>, <code class="docutils literal notranslate"><span class="pre">CLU</span></code> and <code class="docutils literal notranslate"><span class="pre">Pardiso</span></code> need their native libraries. An unavailable choice is reported and SuperLU is used.</p></td>
+</tr>
+<tr class="row-even"><td><p>Compiled warm-up</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">compiled_warmup_policy</span></code></p></td>
+<td><p>adaptive</p></td>
+<td><p>Enabled only with <strong>structural compiled</strong>. <code class="docutils literal notranslate"><span class="pre">adaptive</span></code> compiles the machine-code kernels before the run when it has at least 100 steps; <code class="docutils literal notranslate"><span class="pre">full</span></code> always compiles them; <code class="docutils literal notranslate"><span class="pre">off</span></code> never does and runs the Python kernels. Compiled kernels are cached, so the compile cost is paid once.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Initialization</strong></p>
+<p>The pseudo-transient settings are enabled with pseudo-transient and auto, and <strong>Newton backtracking</strong> with consistent newton and auto.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Newton tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_newton_tol</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-8</span></code></p></td>
+<td><p>Residual tolerance of the initialization Newton and pseudo-transient solvers.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Newton max. iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_newton_max_iter</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">20</span></code></p></td>
+<td><p>Iterations of the initialization Newton. It is also the Newton iteration limit of every time step.</p></td>
+</tr>
+<tr class="row-even"><td><p>Newton backtracking</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_newton_backtracking</span></code></p></td>
+<td><p>On</p></td>
+<td><p>Halves the initialization Newton step until the residual decreases.</p></td>
+</tr>
+<tr class="row-odd"><td><p>PTC initial pseudo-time step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_ptc_dtau0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
+<td><p>First pseudo-time step of the pseudo-transient continuation. Lower it if the continuation diverges at the start.</p></td>
+</tr>
+<tr class="row-even"><td><p>PTC min. pseudo-time step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_ptc_dtau_min</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-6</span></code></p></td>
+<td><p>Smallest pseudo-time step.</p></td>
+</tr>
+<tr class="row-odd"><td><p>PTC max. pseudo-time step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_ptc_dtau_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10.0</span></code></p></td>
+<td><p>Largest pseudo-time step.</p></td>
+</tr>
+<tr class="row-even"><td><p>PTC max. iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_ptc_max_iter</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">60</span></code></p></td>
+<td><p>Pseudo-transient iterations. Raise it if the continuation is still converging when it stops.</p></td>
+</tr>
+<tr class="row-odd"><td><p>PTC backward Euler residual</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_ptc_backward_euler_residual</span></code></p></td>
+<td><p>Off</p></td>
+<td><p>Uses a backward Euler pseudo-time residual in the reduced pseudo-transient instead of the default direct form.</p></td>
+</tr>
+<tr class="row-even"><td><p>Allow state equilibrium</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_allow_state_equilibrium</span></code></p></td>
+<td><p>On</p></td>
+<td><p>States without an initialization equation use their equilibrium equation <img class="math" src="../_images/math/eb5e546c79039e8477f9b10b11f0977e0f9d6da9.svg" alt="f(x)=0"/>. Reduced Newton and pseudo-transient only.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Fix power-flow bus voltages</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_fix_pf_bus_voltages</span></code></p></td>
+<td><p>Off</p></td>
+<td><p>Keeps the bus voltages at the power-flow values. Reduced Newton and pseudo-transient only.</p></td>
+</tr>
+<tr class="row-even"><td><p>Fix seeded states</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_fix_seeded_states</span></code></p></td>
+<td><p>On</p></td>
+<td><p>Keeps already seeded states fixed; when off, they become unknowns that start from the seed. Reduced Newton and pseudo-transient only.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Newton robustness</strong></p>
+<p>These settings act on the Newton solve of every time step. Enabling any of them switches to a slower diagnostic solve path, so keep them off unless a run fails to converge.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Backtracking</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">newton_enable_backtracking</span></code></p></td>
+<td><p>Off</p></td>
+<td><p>Tries step fractions 1, β, β², … and accepts the first that lowers the residual. If none does, the full step is applied.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Backtracking factor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">newton_backtracking_beta</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
+<td><p>Reduction factor β of each backtracking trial.</p></td>
+</tr>
+<tr class="row-even"><td><p>Backtracking min. step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">newton_backtracking_min_alpha</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-4</span></code></p></td>
+<td><p>Smallest step fraction tried.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Backtracking max. iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">newton_backtracking_max_iter</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">6</span></code></p></td>
+<td><p>Reductions tried per Newton step.</p></td>
+</tr>
+<tr class="row-even"><td><p>Fallback solver</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">newton_enable_fallback</span></code></p></td>
+<td><p>Off</p></td>
+<td><p>When the LU solve fails or returns non-finite values, solves the Newton system by least squares instead.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>FMI</strong></p>
+<p>Used only when the grid contains FMU models in Model Exchange mode, with the same meaning as the RMS FMI settings.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Event time tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_state_event_time_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-9</span> <span class="pre">s</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. event iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_state_event_max_iterations</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">32</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Newton absolute tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_newton_absolute_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-8</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Newton relative tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_newton_relative_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-8</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Newton max. iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_newton_max_iterations</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">20</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. continuous states</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_max_continuous_states</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">128</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Max. evaluations per step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_max_runtime_evaluations_per_step</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">100000</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Diagnostic and expert fields such as <code class="docutils literal notranslate"><span class="pre">verbose</span></code>, <code class="docutils literal notranslate"><span class="pre">init_dense_threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">init_periodic_samples</span></code>, the <code class="docutils literal notranslate"><span class="pre">newton_index1_*</span></code> and condition-number diagnostics, and the external sparse-solver plugin are available only through <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code>.</p>
 </section>
-<section id="gui-example">
-<h2>GUI example<a class="headerlink" href="#gui-example" title="Link to this heading"></a></h2>
-<p>The following compact example is adapted from <a class="reference internal" href="EMT_practical_session.html"><span class="std std-doc">EMT_practical_session.md</span></a>, omitting the generic platform introduction.</p>
-<section id="example-objective">
-<h3>Example objective<a class="headerlink" href="#example-objective" title="Link to this heading"></a></h3>
-<p>Build a 2-bus EMT model with:</p>
-<ul class="simple">
-<li><p>one generator,</p></li>
-<li><p>one load,</p></li>
-<li><p>one line,</p></li>
-<li><p>one EMT event group that changes load resistance over time.</p></li>
-</ul>
-<p>System sketch:</p>
-<p><img alt="Two-bus EMT example" src="../_images/system_model.png" /></p>
 </section>
-<section id="static-network-data">
-<h3>Static network data<a class="headerlink" href="#static-network-data" title="Link to this heading"></a></h3>
+</section>
+<section id="events">
+<h2>Events<a class="headerlink" href="#events" title="Link to this heading"></a></h2>
+<p>An <code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code> is one complete scenario. An <code class="docutils literal notranslate"><span class="pre">EmtEvent</span></code> changes one eligible model parameter using either a step or a ramp (typical targets include load impedances, source references, gates, switching controls, and fault parameters). Create and edit scenarios in the <strong>EMT Events</strong> page of the <a class="reference internal" href="dynamic_editor.html"><span class="std std-doc">dynamic workspace</span></a>.</p>
+</section>
+<hr class="docutils" />
+<section id="guided-gui-tutorial-two-bus-three-phase-emt-model">
+<h2>Guided GUI Tutorial: Two-Bus Three-Phase EMT Model<a class="headerlink" href="#guided-gui-tutorial-two-bus-three-phase-emt-model" title="Link to this heading"></a></h2>
+<p>This hands-on tutorial builds a 2-bus, 3-phase system (Thevenin generator, overhead tower line, and 3-phase resistive load) in the VeraGrid GUI, configures step and ramp resistance-change events, runs the EMT driver, and inspects the phase-domain waveforms.</p>
+<section id="system-model-per-unit-bases">
+<h3>System model &amp; per-unit bases<a class="headerlink" href="#system-model-per-unit-bases" title="Link to this heading"></a></h3>
+<p><img alt="Two-bus EMT model" src="../_images/system_model.png" /></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Quantity</p></th>
+<th class="head text-right"><p>Value</p></th>
+<th class="head"><p>Comment</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>System base power, <code class="docutils literal notranslate"><span class="pre">Sbase</span></code></p></td>
+<td class="text-right"><p>100 MVA</p></td>
+<td><p>Common base for the exercise</p></td>
+</tr>
+<tr class="row-odd"><td><p>Nominal frequency, <code class="docutils literal notranslate"><span class="pre">f</span></code></p></td>
+<td class="text-right"><p>50 Hz</p></td>
+<td><p>Used for <code class="docutils literal notranslate"><span class="pre">omega_base</span> <span class="pre">=</span> <span class="pre">2*pi*f</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>AC nominal voltage</p></td>
+<td class="text-right"><p>10 kV</p></td>
+<td><p>Buses 0 and 1</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="device-simulation-parameters">
+<span id="emt-device-parameters"></span><h3>Device &amp; simulation parameters<a class="headerlink" href="#device-simulation-parameters" title="Link to this heading"></a></h3>
+<section id="grid-bus-and-simulation-settings">
+<h4>Grid, bus, and simulation settings<a class="headerlink" href="#grid-bus-and-simulation-settings" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -261,100 +527,76 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Grid</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Sbase</span></code></p></td>
-<td class="text-right"><p>100 MVA</p></td>
-</tr>
-<tr class="row-odd"><td><p>Grid</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">freq</span></code></p></td>
-<td class="text-right"><p>50 Hz</p></td>
-</tr>
-<tr class="row-even"><td><p>Bus 0</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">is_slack</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Sbase</span></code> / <code class="docutils literal notranslate"><span class="pre">freq</span></code></p></td>
+<td class="text-right"><p>100 MVA / 50 Hz</p></td>
 </tr>
 <tr class="row-odd"><td><p>Bus 0</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
-<td class="text-right"><p>10 kV</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">is_dc</span></code> / <code class="docutils literal notranslate"><span class="pre">is_slack</span></code> / <code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">False</span></code> / <code class="docutils literal notranslate"><span class="pre">True</span></code> / 10 kV</p></td>
 </tr>
 <tr class="row-even"><td><p>Bus 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">is_slack</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Bus 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
-<td class="text-right"><p>10 kV</p></td>
-</tr>
-<tr class="row-even"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vset</span></code></p></td>
-<td class="text-right"><p>1.0 p.u.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Snom</span></code></p></td>
-<td class="text-right"><p>100 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">r1</span></code></p></td>
-<td class="text-right"><p>0.001</p></td>
-</tr>
-<tr class="row-odd"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">x1</span></code></p></td>
-<td class="text-right"><p>1.7</p></td>
-</tr>
-<tr class="row-even"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">P</span></code></p></td>
-<td class="text-right"><p>1 MVA</p></td>
-</tr>
-<tr class="row-odd"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Pa</span></code></p></td>
-<td class="text-right"><p>0.33333 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Pb</span></code></p></td>
-<td class="text-right"><p>0.33333 MVA</p></td>
-</tr>
-<tr class="row-odd"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Pc</span></code></p></td>
-<td class="text-right"><p>0.33333 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q</span></code></p></td>
-<td class="text-right"><p>0.0 MVA</p></td>
-</tr>
-<tr class="row-odd"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Qa</span></code></p></td>
-<td class="text-right"><p>0.0 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Qb</span></code></p></td>
-<td class="text-right"><p>0.0 MVA</p></td>
-</tr>
-<tr class="row-odd"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Qc</span></code></p></td>
-<td class="text-right"><p>0.0 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Load</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">conn</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">Y</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">is_dc</span></code> / <code class="docutils literal notranslate"><span class="pre">is_slack</span></code> / <code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">False</span></code> / <code class="docutils literal notranslate"><span class="pre">False</span></code> / 10 kV</p></td>
 </tr>
 </tbody>
 </table>
-<p>The practical session uses a tower-based line definition:</p>
-<table class="docutils align-default">
+<table class="docutils align-default" id="emt-simulation-settings">
 <thead>
-<tr class="row-odd"><th class="head"><p>Tower parameter</p></th>
-<th class="head"><p>Value</p></th>
+<tr class="row-odd"><th class="head"><p>Simulation Setting</p></th>
+<th class="head text-right"><p>Value</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Voltage</p></td>
-<td><p>10 kV</p></td>
+<tr class="row-even"><td><p>Integration</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">DAE_Trapezoidal</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Wire</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">-_ACSR_0.902</span></code></p></td>
+<tr class="row-odd"><td><p>Initialisation</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">Explicit</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Solver</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">Structural</span> <span class="pre">Compiled</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Tolerance</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-4</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Simulation time</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.06</span> <span class="pre">s</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Time step</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-6</span> <span class="pre">s</span></code></p></td>
 </tr>
 </tbody>
 </table>
-<p>Wire placement:</p>
+</section>
+<section id="static-device-parameters">
+<h4>Static device parameters<a class="headerlink" href="#static-device-parameters" title="Link to this heading"></a></h4>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Device</p></th>
+<th class="head"><p>Parameter</p></th>
+<th class="head text-right"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Generator 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Vset</span></code> / <code class="docutils literal notranslate"><span class="pre">Snom</span></code> / <code class="docutils literal notranslate"><span class="pre">r1</span></code> / <code class="docutils literal notranslate"><span class="pre">x1</span></code></p></td>
+<td class="text-right"><p>1.0 p.u. / 100 MVA / 0.001 / 1.7</p></td>
+</tr>
+<tr class="row-odd"><td><p>Load</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P</span></code> / <code class="docutils literal notranslate"><span class="pre">Pa</span></code> / <code class="docutils literal notranslate"><span class="pre">Pb</span></code> / <code class="docutils literal notranslate"><span class="pre">Pc</span></code></p></td>
+<td class="text-right"><p>1 MVA / 0.33333 MVA / 0.33333 MVA / 0.33333 MVA</p></td>
+</tr>
+<tr class="row-even"><td><p>Load</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Q</span></code> / <code class="docutils literal notranslate"><span class="pre">Qa</span></code> / <code class="docutils literal notranslate"><span class="pre">Qb</span></code> / <code class="docutils literal notranslate"><span class="pre">Qc</span></code> / <code class="docutils literal notranslate"><span class="pre">conn</span></code></p></td>
+<td class="text-right"><p>0.0 MVA / 0.0 / 0.0 / 0.0 / <code class="docutils literal notranslate"><span class="pre">Y</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Tower</p></td>
+<td><p>Voltage / Wire</p></td>
+<td class="text-right"><p>10 kV / <code class="docutils literal notranslate"><span class="pre">-_ACSR_0.902</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tower wire composition</strong></p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head text-right"><p>X (m)</p></th>
@@ -378,65 +620,21 @@
 </tbody>
 </table>
 </section>
-<section id="emt-simulation-settings">
-<h3>EMT simulation settings<a class="headerlink" href="#emt-simulation-settings" title="Link to this heading"></a></h3>
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Parameter</p></th>
-<th class="head"><p>Value</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Integration</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">DAE_Trapezoidal</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Initialisation</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Explicit</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p>Solver</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Structural</span> <span class="pre">Compiled</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Tolerance</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">1e-4</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p>Simulation time</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.06</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Time step</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">1e-6</span></code></p></td>
-</tr>
-</tbody>
-</table>
-</section>
-<section id="emt-dynamic-model-assignment">
-<h3>EMT dynamic-model assignment<a class="headerlink" href="#emt-dynamic-model-assignment" title="Link to this heading"></a></h3>
-<p>For this example:</p>
+<section id="dynamic-device-models">
+<h4>Dynamic device models<a class="headerlink" href="#dynamic-device-models" title="Link to this heading"></a></h4>
 <ul class="simple">
-<li><p>the generator can use a complete generator EMT template or a manually assembled generator/exciter/governor/stabiliser chain,</p></li>
-<li><p>the line typically uses an EMT Pi line or, for wave-transmission detail, a Bergeron line model,</p></li>
-<li><p>the load uses an R load model.</p></li>
+<li><p><strong>Generator:</strong> Use the <strong>complete generator EMT template</strong>, build from generator/exciter/governor/stabilizer blocks, or use the <strong>Thevenin equivalent</strong> generator for simplified studies.</p></li>
+<li><p><strong>Line:</strong> Use the <strong>Pi line</strong> template for standard studies (or <strong>Bergeron line model</strong> to capture traveling-wave propagation).</p></li>
+<li><p><strong>Load:</strong> Select the <strong>R load</strong> template (3-phase <code class="docutils literal notranslate"><span class="pre">Y</span></code> configuration inherited from the static load).</p></li>
 </ul>
-<p>In the GUI there are two main ways to assign dynamic models:</p>
-<ol class="arabic simple">
-<li><p>Assign an <code class="docutils literal notranslate"><span class="pre">emt_template</span></code> from the device properties or from the default catalogue.</p></li>
-<li><p>Open the EMT editor and build the model graphically from blocks.</p></li>
-</ol>
-<p>The editor workflow is preferred when the parameters, equations, or controller structure must be inspected and tuned.</p>
-<p>When opening the EMT editor, the grid connection blocks are already present. For AC devices, the phase terminals appear explicitly.</p>
-<p><img alt="EMT editor initial blocks" src="../_images/emt_editor_initial_blocks.png" /></p>
-<p>Example generator model using a Thevenin-equivalent representation:</p>
-<p><img alt="Generator Thevenin model" src="../_images/generator_thevenin_model.png" /></p>
-<p>The practical session also shows a more detailed generator build:</p>
-<p><img alt="Full converter example" src="../_images/full_generator_example.png" /></p>
 </section>
-<section id="emt-event-example">
-<h3>EMT event example<a class="headerlink" href="#emt-event-example" title="Link to this heading"></a></h3>
-<p>The practical-session event set is:</p>
+<section id="emt-events">
+<span id="emt-events-section"></span><h4>EMT events<a class="headerlink" href="#emt-events" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Event</p></th>
 <th class="head"><p>Device</p></th>
-<th class="head text-right"><p>Time interval (s)</p></th>
+<th class="head text-right"><p>Time (s)</p></th>
 <th class="head"><p>Parameter</p></th>
 <th class="head text-right"><p>New value</p></th>
 <th class="head"><p>Transition</p></th>
@@ -446,182 +644,203 @@
 <tr class="row-even"><td><p>Decrease load</p></td>
 <td><p>Load</p></td>
 <td class="text-right"><p>0.02</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">R_A</span></code></p></td>
-<td class="text-right"><p>200</p></td>
-<td><p>Step</p></td>
-</tr>
-<tr class="row-odd"><td><p>Decrease load</p></td>
-<td><p>Load</p></td>
-<td class="text-right"><p>0.02</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">R_B</span></code></p></td>
-<td class="text-right"><p>200</p></td>
-<td><p>Step</p></td>
-</tr>
-<tr class="row-even"><td><p>Decrease load</p></td>
-<td><p>Load</p></td>
-<td class="text-right"><p>0.02</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">R_C</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">R_A_Shunt_R_3ph</span></code>, <code class="docutils literal notranslate"><span class="pre">R_B_Shunt_R_3ph</span></code>, <code class="docutils literal notranslate"><span class="pre">R_C_Shunt_R_3ph</span></code></p></td>
 <td class="text-right"><p>200</p></td>
 <td><p>Step</p></td>
 </tr>
 <tr class="row-odd"><td><p>Increase load</p></td>
 <td><p>Load</p></td>
-<td class="text-right"><p>0.04-0.05</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">R_A</span></code></p></td>
-<td class="text-right"><p>300</p></td>
-<td><p>Ramp</p></td>
-</tr>
-<tr class="row-even"><td><p>Increase load</p></td>
-<td><p>Load</p></td>
-<td class="text-right"><p>0.04-0.05</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">R_B</span></code></p></td>
-<td class="text-right"><p>300</p></td>
-<td><p>Ramp</p></td>
-</tr>
-<tr class="row-odd"><td><p>Increase load</p></td>
-<td><p>Load</p></td>
-<td class="text-right"><p>0.04-0.05</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">R_C</span></code></p></td>
+<td class="text-right"><p>0.04–0.05</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">R_A_Shunt_R_3ph</span></code>, <code class="docutils literal notranslate"><span class="pre">R_B_Shunt_R_3ph</span></code>, <code class="docutils literal notranslate"><span class="pre">R_C_Shunt_R_3ph</span></code></p></td>
 <td class="text-right"><p>300</p></td>
 <td><p>Ramp</p></td>
 </tr>
 </tbody>
 </table>
-<p>From the GUI, event scenarios are created by adding an <code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code> and then attaching <code class="docutils literal notranslate"><span class="pre">EmtEvent</span></code> objects to the selected device.</p>
 </section>
 </section>
-<section id="emt-results">
-<h2>EMT results<a class="headerlink" href="#emt-results" title="Link to this heading"></a></h2>
-<p>The EMT dynamic results are stored in <code class="docutils literal notranslate"><span class="pre">EmtResults</span></code>.</p>
-<section id="registered-result-properties">
-<h3>Registered Result Properties<a class="headerlink" href="#registered-result-properties" title="Link to this heading"></a></h3>
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Property</p></th>
-<th class="head"><p>Type</p></th>
-<th class="head"><p>Description</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">time_array</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">DateVec</span></code></p></td>
-<td><p>Ordered simulation time samples.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">values</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vec</span></code></p></td>
-<td><p>Simulated EMT state and algebraic variable values.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">diff_values</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vec</span></code></p></td>
-<td><p>Simulated EMT differential-variable trajectories.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">emt_events_group_names</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">StrVec</span></code></p></td>
-<td><p>Ordered declared EMT event-group names.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">emt_events_group_idtags</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">StrVec</span></code></p></td>
-<td><p>Ordered declared EMT event-group identifiers.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">BoolVec</span></code></p></td>
-<td><p>Mask indicating which declared event groups actually produced simulation data.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">well_initialized</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">BoolVec</span></code></p></td>
-<td><p>Initialization status per event group.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">converged</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">BoolVec</span></code></p></td>
-<td><p>Convergence status per event group.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dynamic_metadata_json</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">StrVec</span></code></p></td>
-<td><p>Serialized metadata used to reconstruct variable and device bindings.</p></td>
-</tr>
-</tbody>
-</table>
-<p>In practice, users normally inspect:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">results.time_array</span></code>,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">results.values</span></code>,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">results.diff_values</span></code>,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">results.converged</span></code>,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">results.well_initialized</span></code>.</p></li>
-</ul>
-</section>
-</section>
-<section id="api">
-<h2>API<a class="headerlink" href="#api" title="Link to this heading"></a></h2>
-<p>The EMT scripting workflow is:</p>
+<section id="step-1-static-model-construction-tower-configuration">
+<h3>Step 1 — Static model construction &amp; tower configuration<a class="headerlink" href="#step-1-static-model-construction-tower-configuration" title="Link to this heading"></a></h3>
+<p id="emt-static-model-construction"><img alt="Static model built in VeraGrid" src="../_images/static_model_built.png" /></p>
 <ol class="arabic simple">
-<li><p>Build or load the grid.</p></li>
-<li><p>Assign EMT templates to the dynamic devices.</p></li>
-<li><p>Run a power flow or other consistent static initialization step.</p></li>
-<li><p>Configure <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code>.</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">EmtSimulationDriver</span></code>.</p></li>
-<li><p>Read <code class="docutils literal notranslate"><span class="pre">EmtResults</span></code>.</p></li>
+<li><p>Drag buses from the left <strong>Library</strong> bar onto the diagram, and right-click each bus to add injections (<code class="docutils literal notranslate"><span class="pre">Generator</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">Load</span></code>).</p></li>
 </ol>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
+<p><img alt="Add injection menu" src="../_images/add_injection_menu.png" /></p>
+<ol class="arabic simple" start="2">
+<li><p>(If modeling VSCs or DC lines, mark DC buses with <code class="docutils literal notranslate"><span class="pre">is_dc</span> <span class="pre">=</span> <span class="pre">True</span></code> in <strong>Properties</strong> before connecting.) Enter all static parameters from <a class="reference internal" href="#emt-device-parameters"><span class="std std-ref">Device &amp; simulation parameters</span></a>.</p></li>
+<li><p>Configure the line either by entering balanced <code class="docutils literal notranslate"><span class="pre">R</span></code>, <code class="docutils literal notranslate"><span class="pre">X</span></code>, <code class="docutils literal notranslate"><span class="pre">B</span></code> directly or by building an unbalanced <strong>Tower</strong> template:</p>
+<ul class="simple">
+<li><p>Press <strong>Add default catalogue</strong> in the main toolbar to load default wires, towers, and RMS/EMT templates.</p></li>
+</ul>
+</li>
+</ol>
+<p><img alt="Add default catalogue" src="../_images/add_default_catalogue.png" /></p>
+<ul class="simple">
+<li><p>Open <strong>Database → Catalogue → Towers</strong>, click <code class="docutils literal notranslate"><span class="pre">+</span></code> (or edit an existing tower), select wire <code class="docutils literal notranslate"><span class="pre">-_ACSR_0.902</span></code>, enter the three phase positions, and set voltage <code class="docutils literal notranslate"><span class="pre">10</span> <span class="pre">kV</span></code>.</p></li>
+</ul>
+<p><img alt="Tower editor" src="../_images/tower_editor.png" /></p>
+<ul class="simple">
+<li><p>Double-click the line on the diagram, open <strong>Line editor</strong>, select the tower template, load values, and click <strong>Accept</strong>.</p></li>
+</ul>
+<p><img alt="Line editor" src="../_images/line_editor.png" /></p>
+<ol class="arabic simple" start="4">
+<li><p>Run <strong>Power Flow</strong> from the top toolbar to confirm the static operating point:</p></li>
+</ol>
+<p><img alt="Power flow result" src="../_images/power_flow_result.png" /></p>
+</section>
+<section id="step-2-dynamic-model-construction">
+<h3>Step 2 — Dynamic model construction<a class="headerlink" href="#step-2-dynamic-model-construction" title="Link to this heading"></a></h3>
+<p>Assign EMT models via the <code class="docutils literal notranslate"><span class="pre">emt_template</span></code> property (from the catalogue) or open the <strong>EMT Editor</strong> from the selected device:</p>
+<p><img alt="Open EMT editor menu" src="../_images/open_emt_editor_menu.png" /></p>
+<p><img alt="EMT editor with initial connection blocks" src="../_images/emt_editor_initial_blocks.png" /></p>
+<ol class="arabic simple">
+<li><p>Keep the initial grid-connection blocks (which expose the applicable phases and neutral) and drag source, line, load, or controller blocks from the library.</p></li>
+<li><p>Inspect <strong>Block Properties</strong> (<strong>General options</strong>, <strong>DAE model</strong>, <strong>Runtime logic</strong>, and equation/LaTeX/PDF preview).</p></li>
+<li><p>Connect all ports, validate the graph, and save the editor tab so the circuit updates before configuring events or plots.</p></li>
+</ol>
+<p><img alt="Example EMT Thevenin generator" src="../_images/generator_thevenin_model.png" /></p>
+<p><img alt="Full converter example" src="../_images/full_generator_example.png" /></p>
+</section>
+<section id="step-3-events-plot-preparation">
+<h3>Step 3 — Events &amp; plot preparation<a class="headerlink" href="#step-3-events-plot-preparation" title="Link to this heading"></a></h3>
+<ol class="arabic simple">
+<li><p>Open <strong>EMT Events</strong> in the dynamic workspace and create an <code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code> named <code class="docutils literal notranslate"><span class="pre">load_resistance_change</span></code>.</p></li>
+<li><p>Drag <code class="docutils literal notranslate"><span class="pre">R_A_Shunt_R_3ph</span></code>, <code class="docutils literal notranslate"><span class="pre">R_B_Shunt_R_3ph</span></code>, and <code class="docutils literal notranslate"><span class="pre">R_C_Shunt_R_3ph</span></code> from the left parameter tree into the group and configure the <code class="docutils literal notranslate"><span class="pre">0.02</span> <span class="pre">s</span></code> steps (<code class="docutils literal notranslate"><span class="pre">200</span></code>) and <code class="docutils literal notranslate"><span class="pre">0.04–0.05</span> <span class="pre">s</span></code> ramps (<code class="docutils literal notranslate"><span class="pre">300</span></code>) from <a class="reference internal" href="#emt-events-section"><span class="std std-ref">EMT events</span></a>.</p></li>
+</ol>
+<p><img alt="EMT event editor" src="../_images/emt_event_editor.png" /></p>
+<p><img alt="Populated EMT events" src="../_images/events_added_in_events_editor.png" /></p>
+<ol class="arabic simple" start="3">
+<li><p>Open <strong>EMT Plots</strong>, create a time-series plot group, and add the three phase voltages, currents, and load resistances (use an <strong>X-Y group</strong> only when plotting one signal against another).</p></li>
+</ol>
+</section>
+<section id="step-4-simulation-inspecting-gui-results">
+<h3>Step 4 — Simulation &amp; inspecting GUI results<a class="headerlink" href="#step-4-simulation-inspecting-gui-results" title="Link to this heading"></a></h3>
+<ol class="arabic simple">
+<li><p>Open the EMT dynamic simulation command, verify the settings in <span class="xref std std-ref">emt-simulation-settings</span>, and start the driver.</p></li>
+</ol>
+<p><img alt="EMT simulation menu" src="../_images/emt_simulation_menu.png" /></p>
+<ol class="arabic simple" start="2">
+<li><p>Open <strong>Results → EMT Dynamic</strong> and select <code class="docutils literal notranslate"><span class="pre">load_resistance_change</span></code>:</p>
+<ul class="simple">
+<li><p>Double-click a variable to plot its waveform, open your <strong>EMT Plots</strong> group to compare phases, or select a row to inspect numerical samples.</p></li>
+<li><p>Verify initialization, convergence, and that waveforms respond at <code class="docutils literal notranslate"><span class="pre">0.02</span> <span class="pre">s</span></code> and <code class="docutils literal notranslate"><span class="pre">0.04–0.05</span> <span class="pre">s</span></code>.</p></li>
+</ul>
+</li>
+</ol>
+<p><img alt="EMT dynamic results" src="../_images/emt_dynamic_results.png" /></p>
+<p><img alt="EMT dynamic load resistance plot" src="../_images/plot_for_Rloads.png" /></p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="results-from-the-api">
+<h2>Results from the API<a class="headerlink" href="#results-from-the-api" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">EmtResults</span></code> separates ordinary variables and their derivative trajectories:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>values.shape      = (time samples, exported variables, event groups)
+diff_values.shape = (time samples, differential variables, event groups)
+</pre></div>
+</div>
+<p>The result object also provides:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">time_array</span></code>: common time samples;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">variables</span></code> and <code class="docutils literal notranslate"><span class="pre">diff_variables</span></code>: exported symbolic variables;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">uid2idx_vars</span></code> and <code class="docutils literal notranslate"><span class="pre">uid2idx_diff</span></code>: UID-to-column mappings;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">devices_vars_info</span></code>: variables grouped by owning device;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">emt_events_group_names</span></code>: scenario labels;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code>: availability mask per scenario;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">well_initialized</span></code> and <code class="docutils literal notranslate"><span class="pre">converged</span></code>: status per scenario;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get_vars_data(var_list,</span> <span class="pre">group_idx)</span></code>: selected trajectories for one scenario.</p></li>
+</ul>
+<p>Always check <code class="docutils literal notranslate"><span class="pre">has_event_group_results[group_idx]</span></code> before slicing <code class="docutils literal notranslate"><span class="pre">results.values[:,</span> <span class="pre">:,</span> <span class="pre">group_idx]</span></code>.</p>
+</section>
+<section id="complete-python-api-example">
+<h2>Complete Python API Example<a class="headerlink" href="#complete-python-api-example" title="Link to this heading"></a></h2>
+<p>This script constructs a compact two-bus three-phase EMT case with an empty base-case <code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.api</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.line</span><span class="w"> </span><span class="kn">import</span> <span class="n">Line</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Injections.generator</span><span class="w"> </span><span class="kn">import</span> <span class="n">Generator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Injections.load</span><span class="w"> </span><span class="kn">import</span> <span class="n">Load</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.line</span><span class="w"> </span><span class="kn">import</span> <span class="n">Line</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span><span class="p">,</span> <span class="n">EmtInitializationMethod</span><span class="p">,</span> <span class="n">EmtSolverTypes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtSimulationDriver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtResults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.load_RLC_emt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_shunt_r_emt_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.pi_line_emt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_pi_line_emt_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">get_generator_thevenin_rl_emt_template_with_ref</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.load_RLC_emt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_shunt_r_emt_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.block</span><span class="w"> </span><span class="kn">import</span> <span class="n">Block</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.templates_common_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_emt_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span><span class="p">,</span> <span class="n">EmtInitializationMethod</span><span class="p">,</span> <span class="n">EmtSolverTypes</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowOptions</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtOptions</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtSimulationDriver</span>
+<span class="n">grid</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">fbase</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.api</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vg</span>
-
-<span class="n">grid</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">fbase</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
-
-<span class="n">bus0</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus0&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">bus1</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus1&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
+<span class="n">bus0</span><span class="p">:</span> <span class="n">Bus</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus0&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">bus1</span><span class="p">:</span> <span class="n">Bus</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus1&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
 
-<span class="n">line</span> <span class="o">=</span> <span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;line 0-1&quot;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.02</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.08</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>
+<span class="n">line</span><span class="p">:</span> <span class="n">Line</span> <span class="o">=</span> <span class="n">Line</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Line 0-1&quot;</span><span class="p">,</span>
+    <span class="n">bus_from</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span>
+    <span class="n">bus_to</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
+    <span class="n">r</span><span class="o">=</span><span class="mf">0.02</span><span class="p">,</span>
+    <span class="n">x</span><span class="o">=</span><span class="mf">0.08</span><span class="p">,</span>
+    <span class="n">b</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">rate</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
 
-<span class="n">gen</span> <span class="o">=</span> <span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Gen1&quot;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">Snom</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">r1</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">x1</span><span class="o">=</span><span class="mf">1.7</span><span class="p">)</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">gen</span><span class="p">)</span>
+<span class="n">generator</span><span class="p">:</span> <span class="n">Generator</span> <span class="o">=</span> <span class="n">Generator</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Gen1&quot;</span><span class="p">,</span>
+    <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">vset</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">Snom</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span>
+    <span class="n">r1</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
+    <span class="n">x1</span><span class="o">=</span><span class="mf">1.7</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span>
 
-<span class="n">load</span> <span class="o">=</span> <span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Load1&quot;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+<span class="n">load</span><span class="p">:</span> <span class="n">Load</span> <span class="o">=</span> <span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Load1&quot;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">load</span><span class="p">)</span>
 
-<span class="n">gen_emt</span> <span class="o">=</span> <span class="n">get_generator_thevenin_rl_emt_template_with_ref</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
-<span class="n">line_emt</span> <span class="o">=</span> <span class="n">get_pi_line_emt_template</span><span class="p">(</span>
+<span class="n">generator_model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">get_generator_thevenin_rl_emt_template_with_ref</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
+<span class="n">line_model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">get_pi_line_emt_template</span><span class="p">(</span>
     <span class="n">vf</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">,</span>
     <span class="n">phN</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">phA</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">phB</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">phC</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">block</span>
-<span class="n">load_emt</span> <span class="o">=</span> <span class="n">get_shunt_r_emt_template</span><span class="p">(</span>
+<span class="n">load_model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">get_shunt_r_emt_template</span><span class="p">(</span>
     <span class="n">vf</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">,</span>
     <span class="n">phA</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">phB</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">phC</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">block</span>
 
-<span class="n">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">gen</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">gen_emt</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
-<span class="n">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">line</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">line_emt</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
-<span class="n">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">load</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">load_emt</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
+<span class="n">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">generator</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">generator_model</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
+<span class="n">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">line</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">line_model</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
+<span class="n">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">load</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">load_model</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
 
-<span class="n">load</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">set_parameter_in_model</span><span class="p">(</span><span class="n">var_name</span><span class="o">=</span><span class="s2">&quot;R_A&quot;</span><span class="p">,</span> <span class="n">new_value</span><span class="o">=</span><span class="mf">200.0</span><span class="p">)</span>
+<span class="n">load</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">set_parameter_in_model</span><span class="p">(</span>
+    <span class="n">var_name</span><span class="o">=</span><span class="s2">&quot;R_A_Shunt_R_3ph&quot;</span><span class="p">,</span>
+    <span class="n">new_value</span><span class="o">=</span><span class="mf">200.0</span><span class="p">,</span>
+<span class="p">)</span>
 
-<span class="n">pf_options</span> <span class="o">=</span> <span class="n">PowerFlowOptions</span><span class="p">(</span><span class="n">solver_type</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">SolverType</span><span class="o">.</span><span class="n">NR</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<span class="n">pf_results</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">power_flow</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">pf_options</span><span class="p">)</span>
+<span class="n">base_case</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">EmtEventsGroup</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">EmtEventsGroup</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Base case&quot;</span><span class="p">)</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_emt_events_group</span><span class="p">(</span><span class="n">base_case</span><span class="p">)</span>
 
-<span class="n">emt_options</span> <span class="o">=</span> <span class="n">EmtOptions</span><span class="p">(</span>
+<span class="n">power_flow_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span> <span class="o">=</span> <span class="n">PowerFlowOptions</span><span class="p">(</span>
+    <span class="n">solver_type</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">SolverType</span><span class="o">.</span><span class="n">NR</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">power_flow_results</span><span class="p">:</span> <span class="n">PowerFlowResults</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">power_flow</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">power_flow_options</span><span class="p">)</span>
+
+<span class="n">emt_options</span><span class="p">:</span> <span class="n">EmtOptions</span> <span class="o">=</span> <span class="n">EmtOptions</span><span class="p">(</span>
     <span class="n">time_step</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span>
     <span class="n">simulation_time</span><span class="o">=</span><span class="mf">0.02</span><span class="p">,</span>
     <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span>
@@ -631,26 +850,40 @@
     <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="n">driver</span> <span class="o">=</span> <span class="n">EmtSimulationDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">emt_options</span><span class="p">,</span> <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">)</span>
+<span class="n">driver</span><span class="p">:</span> <span class="n">EmtSimulationDriver</span> <span class="o">=</span> <span class="n">EmtSimulationDriver</span><span class="p">(</span>
+    <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+    <span class="n">options</span><span class="o">=</span><span class="n">emt_options</span><span class="p">,</span>
+    <span class="n">pf_results</span><span class="o">=</span><span class="n">power_flow_results</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="n">driver</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 
-<span class="n">results</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">results</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">well_initialized</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">diff_values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">results</span><span class="p">:</span> <span class="n">EmtResults</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">results</span>
+<span class="k">if</span> <span class="n">results</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">group_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">has_event_group_results</span><span class="p">[</span><span class="n">group_index</span><span class="p">]:</span>
+        <span class="n">scenario_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">values</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">group_index</span><span class="p">]</span>
+        <span class="n">scenario_derivatives</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">diff_values</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">group_index</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">[</span><span class="n">group_index</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">well_initialized</span><span class="p">[</span><span class="n">group_index</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">scenario_values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">scenario_derivatives</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;The base-case scenario did not produce results.&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;The EMT driver did not create a result object.&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>To add disturbances programmatically, create <code class="docutils literal notranslate"><span class="pre">EmtEvent</span></code> objects inside an <code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code> instead of changing the model’s stored base parameters.</p>
 </section>
-<section id="practical-notes">
-<h2>Practical notes<a class="headerlink" href="#practical-notes" title="Link to this heading"></a></h2>
+<section id="practical-checks">
+<h2>Practical checks<a class="headerlink" href="#practical-checks" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p>Start from a validated static model before attempting EMT.</p></li>
-<li><p>Keep the model scope tight, because EMT cost grows quickly.</p></li>
-<li><p>Use the simplest solver/backend setup that resolves the phenomenon of interest.</p></li>
-<li><p>Prefer EMT only when waveform-level or phase-domain fidelity is required.</p></li>
-<li><p>For the broad mathematical and architectural background of the dynamic engine, see <a class="reference internal" href="dynamic_simulations.html"><span class="std std-doc">Dynamic simulations</span></a>.</p></li>
-<li><p>For local stability around a settled periodic EMT trajectory, see <a class="reference internal" href="small_signal_stability_emt.html"><span class="std std-doc">EMT Small-Signal stability: Floquet analysis</span></a>.</p></li>
+<li><p>Validate the static operating point before initializing EMT.</p></li>
+<li><p>Save model-editor changes before opening Events or Plots.</p></li>
+<li><p>Create at least one event group, including for an undisturbed base-case check.</p></li>
+<li><p>Check <code class="docutils literal notranslate"><span class="pre">well_initialized</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>, and <code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code> per group.</p></li>
+<li><p>Reduce the time step when assessing numerical sensitivity.</p></li>
+<li><p>For periodic-orbit stability, see <a class="reference internal" href="small_signal_stability_emt.html"><span class="std std-doc">EMT Small-Signal stability: Floquet analysis</span></a>.</p></li>
 </ul>
 </section>
 </section>
@@ -659,8 +892,8 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="small_signal_stability_rms.html" class="btn btn-neutral float-left" title="🔍 Small-Signal Stability Analysis" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="small_signal_stability_emt.html" class="btn btn-neutral float-right" title="🧬 EMT Small-Signal stability: Floquet analysis" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="rms_simulations.html" class="btn btn-neutral float-left" title="⏱️ RMS simulations" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="small_signal_stability_rms.html" class="btn btn-neutral float-right" title="🔍 Small-Signal Stability Analysis" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

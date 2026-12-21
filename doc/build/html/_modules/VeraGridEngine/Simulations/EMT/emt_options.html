@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.emt_options &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.emt_options &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -141,8 +147,11 @@
         <span class="s2">&quot;init_ptc_dtau_min&quot;</span><span class="p">,</span>
         <span class="s2">&quot;init_ptc_dtau_max&quot;</span><span class="p">,</span>
         <span class="s2">&quot;init_ptc_max_iter&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;init_ptc_backward_euler_residual&quot;</span><span class="p">,</span>
         <span class="s2">&quot;init_allow_state_equilibrium&quot;</span><span class="p">,</span>
         <span class="s2">&quot;init_fix_pf_bus_voltages&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;init_fix_seeded_states&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;init_periodic_samples&quot;</span><span class="p">,</span>
         <span class="s2">&quot;newton_compute_dense_cond&quot;</span><span class="p">,</span>
         <span class="s2">&quot;newton_enable_fallback&quot;</span><span class="p">,</span>
         <span class="s2">&quot;newton_enable_index1_check&quot;</span><span class="p">,</span>
@@ -187,8 +196,11 @@
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_ptc_dtau_min&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_ptc_dtau_max&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_ptc_max_iter&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_ptc_backward_euler_residual&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_allow_state_equilibrium&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_fix_pf_bus_voltages&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_fix_seeded_states&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;init_periodic_samples&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;newton_compute_dense_cond&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;newton_enable_fallback&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">&quot;newton_enable_index1_check&quot;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
@@ -233,6 +245,7 @@
                  <span class="n">init_ptc_dtau_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">,</span>
                  <span class="n">init_ptc_dtau_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e1</span><span class="p">,</span>
                  <span class="n">init_ptc_max_iter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">60</span><span class="p">,</span>
+                 <span class="n">init_ptc_backward_euler_residual</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                  <span class="n">init_allow_state_equilibrium</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
                  <span class="n">init_fix_pf_bus_voltages</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                  <span class="n">newton_compute_dense_cond</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -249,7 +262,7 @@
                  <span class="n">newton_backtracking_min_alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-4</span><span class="p">,</span>
                  <span class="n">newton_backtracking_max_iter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">6</span><span class="p">,</span>
                  <span class="n">compiled_warmup_policy</span><span class="p">:</span> <span class="n">StructuralCompiledWarmupPolicy</span> <span class="o">=</span> <span class="n">StructuralCompiledWarmupPolicy</span><span class="o">.</span><span class="n">Adaptive</span><span class="p">,</span>
-                 <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">=</span> <span class="n">SparseSolver</span><span class="o">.</span><span class="n">SuperLU</span><span class="p">,</span>
+                 <span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">external_sparse_solver_directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
                  <span class="n">external_sparse_solver_plugin_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
                  <span class="n">allow_internal_sparse_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
@@ -259,13 +272,24 @@
                  <span class="n">fmi_me_newton_relative_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span>
                  <span class="n">fmi_me_newton_max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
                  <span class="n">fmi_me_max_continuous_states</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">128</span><span class="p">,</span>
-                 <span class="n">fmi_me_max_runtime_evaluations_per_step</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                 <span class="n">fmi_me_max_runtime_evaluations_per_step</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100000</span><span class="p">,</span>
+                 <span class="n">init_fix_seeded_states</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+                 <span class="n">init_periodic_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        EmtOptions</span>
 <span class="sd">        :param time_step: time step of the simulations (s)</span>
 <span class="sd">        :param simulation_time: simulation time (s)</span>
 <span class="sd">        :param tolerance: Integration tolerance</span>
 <span class="sd">        :param verbose: Verbosity level</span>
+<span class="sd">        :param init_fix_seeded_states: Keep seeded differential states fixed in the global</span>
+<span class="sd">            reduced initializer. If False, use their values as starting guesses and solve</span>
+<span class="sd">            their initialization equations (or equilibrium equations when allowed).</span>
+<span class="sd">            These instantaneous equations do not impose periodic steady state and may</span>
+<span class="sd">            contain dependent seed assignments. Does not change Explicit or device-local PTC.</span>
+<span class="sd">        :param init_periodic_samples: Zero uses instantaneous initialization. An odd value</span>
+<span class="sd">            &gt;= 9 selects independent cycle constraints for native Newton/global PTC,</span>
+<span class="sd">            releasing all states and bus voltages regardless of init_fix_seeded_states.</span>
+<span class="sd">            Currently validated for smooth autonomous synchronous-machine Kundur models.</span>
 <span class="sd">        :param fmi_state_event_time_tolerance: Absolute FMI ME event-time tolerance in seconds.</span>
 <span class="sd">        :param fmi_state_event_max_iterations: Maximum FMI ME event bisections.</span>
 <span class="sd">        :param fmi_me_newton_absolute_tolerance: Absolute scale used by the FMI ME Newton residual.</span>
@@ -294,8 +318,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">init_ptc_dtau_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">init_ptc_dtau_min</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">init_ptc_dtau_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">init_ptc_dtau_max</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">init_ptc_max_iter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">init_ptc_max_iter</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">init_ptc_backward_euler_residual</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">init_ptc_backward_euler_residual</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">init_allow_state_equilibrium</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">init_allow_state_equilibrium</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">init_fix_pf_bus_voltages</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">init_fix_pf_bus_voltages</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">init_fix_seeded_states</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">init_fix_seeded_states</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">init_periodic_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">init_periodic_samples</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">newton_compute_dense_cond</span> <span class="o">=</span> <span class="n">newton_compute_dense_cond</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">newton_enable_fallback</span> <span class="o">=</span> <span class="n">newton_enable_fallback</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">newton_enable_index1_check</span> <span class="o">=</span> <span class="n">newton_enable_index1_check</span>
@@ -310,7 +337,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">newton_backtracking_min_alpha</span> <span class="o">=</span> <span class="n">newton_backtracking_min_alpha</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">newton_backtracking_max_iter</span> <span class="o">=</span> <span class="n">newton_backtracking_max_iter</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">compiled_warmup_policy</span><span class="p">:</span> <span class="n">StructuralCompiledWarmupPolicy</span> <span class="o">=</span> <span class="n">compiled_warmup_policy</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">=</span> <span class="n">sparse_solver</span>
+        <span class="c1"># None selects CLU_Numba by default (pure-Numba KLU-style LU with no optional dependencies).</span>
+        <span class="k">if</span> <span class="n">sparse_solver</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">sparse_solver</span><span class="p">:</span> <span class="n">SparseSolver</span> <span class="o">=</span> <span class="n">SparseSolver</span><span class="o">.</span><span class="n">CLU_Numba</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">sparse_solver</span> <span class="o">=</span> <span class="n">sparse_solver</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">external_sparse_solver_directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">external_sparse_solver_directory</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">external_sparse_solver_plugin_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">external_sparse_solver_plugin_name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">allow_internal_sparse_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">allow_internal_sparse_fallback</span>

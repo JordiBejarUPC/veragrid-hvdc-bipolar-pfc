@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
@@ -39,9 +43,9 @@ def test_generator_control_mode_profile_returns_profile_and_snapshot_values() ->
         dtype=object,
     )
 
-    assert gen.get_control_mode_prof_at(0) == GeneratorControlMode.V
-    assert gen.get_control_mode_prof_at(1) == GeneratorControlMode.QVDroop
-    assert gen.get_control_mode_prof_at(None) == GeneratorControlMode.Q
+    assert gen.get_control_mode_prof_at(0, scn_idx=0) == GeneratorControlMode.V
+    assert gen.get_control_mode_prof_at(1, scn_idx=0) == GeneratorControlMode.QVDroop
+    assert gen.get_control_mode_prof_at(None, scn_idx=0) == GeneratorControlMode.Q
 
 
 def test_generator_control_mode_profile_is_used_by_compiler() -> None:
@@ -54,8 +58,8 @@ def test_generator_control_mode_profile_is_used_by_compiler() -> None:
     )
     grid.add_generator(bus=bus, api_obj=generator)
 
-    numerical_circuit_t0 = compile_numerical_circuit_at(circuit=grid, t_idx=0)
-    numerical_circuit_t1 = compile_numerical_circuit_at(circuit=grid, t_idx=1)
+    numerical_circuit_t0 = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=0)
+    numerical_circuit_t1 = compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=1)
 
     assert numerical_circuit_t0.generator_data.control_mode_int[0] == GeneratorControlMode.V.idx()
     assert numerical_circuit_t1.generator_data.control_mode_int[0] == GeneratorControlMode.QVDroop.idx()

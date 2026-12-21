@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "label": "battery_rl",
+      "Ri": 0.0062500000931322575,
+      "Li": 0.012500000186264515,
+      "lf_code": 0,
+      "inc_code": 0,
+      "sim_code": 0,
+      "indices": [
+        2,
+        403,
+        0,
+        1
+      ],
+      "samples": 403
+    },
+    {
+      "label": "battery_ideal",
+      "Ri": 0.0,
+      "Li": 0.0,
+      "lf_code": 0,
+      "inc_code": 0,
+      "sim_code": 0,
+      "indices": [
+        2,
+        403,
+        0,
+        1
+      ],
+      "samples": 403
+    },
+    {
+      "label": "battery_pure_inductance",
+      "Ri": 0.0,
+      "Li": 0.012500000186264515,
+      "lf_code": 0,
+      "inc_code": 0,
+      "sim_code": 0,
+      "indices": [
+        2,
+        403,
+        0,
+        1
+      ],
+      "samples": 403
+    },
+    {
+      "label": "battery_resistive",
+      "Ri": 0.0062500000931322575,
+      "Li": 0.0,
+      "lf_code": 0,
+      "inc_code": 0,
+      "sim_code": 0,
+      "indices": [
+        2,
+        403,
+        0,
+        1
+      ],
+      "samples": 403
+    }
+  ]
+}

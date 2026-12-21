@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 
 ################################################################################
 ## Form generated from reading UI file 'server_file_dialogue.ui'
@@ -80,7 +84,7 @@ class Ui_ServerFileDialog(object):
 
         self.mainSplitter = QSplitter(ServerFileDialog)
         self.mainSplitter.setObjectName(u"mainSplitter")
-        self.mainSplitter.setOrientation(Qt.Horizontal)
+        self.mainSplitter.setOrientation(Qt.Orientation.Horizontal)
         self.filesTreeView = QTreeView(self.mainSplitter)
         self.filesTreeView.setObjectName(u"filesTreeView")
         self.filesTreeView.setAlternatingRowColors(True)

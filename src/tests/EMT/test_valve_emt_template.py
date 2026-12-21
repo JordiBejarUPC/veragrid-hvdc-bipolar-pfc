@@ -6,21 +6,24 @@
 from typing import Dict, List, Tuple
 
 import numpy as np
+import pytest
 
 import VeraGridEngine.api as gce
-import VeraGridEngine.Templates as tem
+import VeraGridEngine.Templates.Emt as tem
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import BoundaryUpdateWrapper, JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
+from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_emt_template
-from VeraGridEngine.Templates.Emt.dc_load_emt_template import get_dc_load_emt_template
-from VeraGridEngine.Templates.Emt.converter_emt_template import get_emt_ideal_converter
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
-from VeraGridEngine.Templates.Emt.valve_emt_template import get_valve_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.dc_line.dc_line_emt_template import get_dc_line_emt_template
+from VeraGridEngine.Templates.Emt.dc_line.dc_load_emt_template import get_dc_load_emt_template
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import get_emt_ideal_converter
+from VeraGridEngine.Templates.Emt.converters.converter_emt_multilinear_template import get_emt_ideal_converter_multilinear
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.common.valve_emt_template import get_valve_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -452,55 +455,7 @@ def _build_default_emt_options() -> gce.EmtOptions:
     )
 
 
-def _run_power_flow(grid: gce.MultiCircuit) -> Tuple[object, object]:
-    """
-    Run the balanced and three-phase PF used to seed EMT initialization.
-
-    :param grid: Circuit under test.
-    :return: Tuple ``(pf_results, pf_results_3ph)``.
-    """
-    pf_options: PowerFlowOptions = PowerFlowOptions(
-        solver_type=SolverType.NR,
-        verbose=False,
-        retry_with_other_methods=True,
-        max_iter=100,
-        tolerance=1e-6,
-        control_q=True,
-        control_taps_modules=False,
-        control_taps_phase=False,
-        orthogonalize_controls=False,
-    )
-    pf_results: object = gce.power_flow(grid=grid, options=pf_options)
-
-    pf_options_3ph: PowerFlowOptions = PowerFlowOptions(
-        solver_type=SolverType.NR,
-        retry_with_other_methods=False,
-        verbose=0,
-        initialize_with_existing_solution=True,
-        tolerance=1e-6,
-        max_iter=25,
-        control_q=False,
-        control_taps_modules=True,
-        control_taps_phase=True,
-        control_remote_voltage=True,
-        orthogonalize_controls=True,
-        apply_temperature_correction=True,
-        branch_impedance_tolerance_mode=gce.BranchImpedanceMode.Specified,
-        distributed_slack=False,
-        ignore_single_node_islands=False,
-        trust_radius=1.0,
-        backtracking_parameter=0.05,
-        use_stored_guess=False,
-        initialize_angles=False,
-        generate_report=False,
-    )
-    power_flow_3ph: PowerFlowDriver3Ph = PowerFlowDriver3Ph(grid, pf_options_3ph)
-    power_flow_3ph.run()
-    pf_results_3ph: object = power_flow_3ph.results
-    return pf_results, pf_results_3ph
-
-
-def _run_balanced_power_flow(grid: gce.MultiCircuit) -> object:
+def _run_balanced_power_flow(grid: gce.MultiCircuit) -> PowerFlowResults:
     """
     Run only the balanced PF used by the lightweight runtime valve/DC-line tests.
 
@@ -512,13 +467,13 @@ def _run_balanced_power_flow(grid: gce.MultiCircuit) -> object:
         verbose=False,
         retry_with_other_methods=True,
         max_iter=100,
-        tolerance=1e-6,
+        tolerance=1e-10,
         control_q=True,
         control_taps_modules=False,
         control_taps_phase=False,
         orthogonalize_controls=False,
     )
-    return gce.power_flow(grid=grid, options=pf_options)
+    return gce.power_flow(grid=grid, options=pf_options, scn_idx=0)
 
 
 def _find_var_in_block_by_name(name: str, block: Block) -> Var | None:
@@ -590,6 +545,10 @@ def _build_demo_branch_circuit(
         bus_from=bus_dc_from,
         bus_to=bus_ac,
         rate=100.0,
+        # Match the lossless ideal EMT converter used by these runtime cases.
+        alpha1=0.0,
+        alpha2=0.0,
+        alpha3=0.0,
         control1=ConverterControlType.Qac,
         control2=ConverterControlType.Vm_dc,
         control1_val=0.0,
@@ -613,7 +572,8 @@ def _build_demo_branch_circuit(
 
 
 def _assign_dc_line_runtime_models(grid: gce.MultiCircuit, generator: gce.Generator, vsc: gce.VSC,
-                                   dc_branch: gce.DcLine, dc_load: gce.Load) -> None:
+                                   dc_branch: gce.DcLine, dc_load: gce.Load,
+                                   multilinear: bool = False) -> None:
     """
     Attach EMT models to the runtime DC-line test case.
 
@@ -622,10 +582,14 @@ def _assign_dc_line_runtime_models(grid: gce.MultiCircuit, generator: gce.Genera
     :param vsc: AC/DC converter.
     :param dc_branch: DC line branch.
     :param dc_load: DC load.
+    :param multilinear: Use the multilinear ideal converter variant.
     :return: None.
     """
     generator_model = get_generator_thevenin_rl_emt_template_with_ref(vf=grid.var_factory).block
-    vsc_model = get_emt_ideal_converter(vf=grid.var_factory, name=vsc.name).block
+    if multilinear:
+        vsc_model = get_emt_ideal_converter_multilinear(vf=grid.var_factory, name=vsc.name).block
+    else:
+        vsc_model = get_emt_ideal_converter(vf=grid.var_factory, name=vsc.name).block
     dc_line_model = get_dc_line_emt_template(vf=grid.var_factory, name=dc_branch.name).block
     dc_load_model = get_dc_load_emt_template(vf=grid.var_factory, name="dc_load_runtime_case").block
 
@@ -1158,7 +1122,11 @@ def test_valve_template_initializes_mode_from_dc_power_flow_seed() -> None:
     for bus in grid.buses:
         get_bus_emt_template(grid, bus)
 
-    pf_results, pf_results_3ph = _run_power_flow(grid)
+    pf_results = _run_balanced_power_flow(grid)
+    power_flow_3ph: PowerFlowDriver3Ph = PowerFlowDriver3Ph(
+        grid, PowerFlowOptions(tolerance=1e-8, control_q=False, retry_with_other_methods=False))
+    power_flow_3ph.run()
+    assert power_flow_3ph.results.converged
 
     gen_mdl = get_generator_thevenin_rl_emt_template_with_ref(vf=grid.var_factory).block
     vsc_mdl = get_emt_ideal_converter(vf=grid.var_factory, name=vsc.name).block
@@ -1181,7 +1149,7 @@ def test_valve_template_initializes_mode_from_dc_power_flow_seed() -> None:
         grid=grid,
         options=_build_default_emt_options(),
         pf_results=pf_results,
-        pf_results_3Ph=pf_results_3ph,
+        pf_results_3ph=power_flow_3ph.results,
     )
 
     mode_idx: int = _get_runtime_param_index_by_name(problem, "path_mode")
@@ -1193,10 +1161,12 @@ def test_valve_template_initializes_mode_from_dc_power_flow_seed() -> None:
     assert problem.boundary_update is not None
 
 
-def test_dc_line_runtime_case_responds_to_load_step() -> None:
+@pytest.mark.parametrize("multilinear", [False, True])
+def test_dc_line_runtime_case_responds_to_load_step(multilinear: bool) -> None:
     """
     Verify that the EMT DC-line runtime case reacts to one scheduled DC load step.
 
+    :param multilinear: Exercise the multilinear ideal converter variant.
     :return: None.
     """
     grid, _, bus_dc_from, bus_dc_to, generator, vsc, dc_branch, dc_load = _build_demo_branch_circuit(
@@ -1207,14 +1177,14 @@ def test_dc_line_runtime_case_responds_to_load_step() -> None:
     for bus in grid.buses:
         get_bus_emt_template(grid, bus)
 
-    _assign_dc_line_runtime_models(grid, generator, vsc, dc_branch, dc_load)
+    _assign_dc_line_runtime_models(grid, generator, vsc, dc_branch, dc_load, multilinear=multilinear)
     pf_results = _run_balanced_power_flow(grid)
 
     problem = EmtProblemDae(
         grid=grid,
         options=_build_default_emt_options(),
         pf_results=pf_results,
-        pf_results_3Ph=None,
+        pf_results_3ph=None,
     )
     solver = _create_symbolic_solver(problem, simulation_time_s=3.0e-3, time_step_s=1.0e-5)
 
@@ -1253,10 +1223,12 @@ def test_dc_line_runtime_case_responds_to_load_step() -> None:
     )
 
 
-def test_dc_line_runtime_case_matches_pf_initialization() -> None:
+@pytest.mark.parametrize("multilinear", [False, True])
+def test_dc_line_runtime_case_matches_pf_initialization(multilinear: bool) -> None:
     """
     Verify that the EMT DC-line initial condition matches the balanced PF operating point.
 
+    :param multilinear: Exercise the multilinear ideal converter variant.
     :return: None.
     """
     grid, _, bus_dc_from, bus_dc_to, generator, vsc, dc_branch, dc_load = _build_demo_branch_circuit(
@@ -1267,14 +1239,14 @@ def test_dc_line_runtime_case_matches_pf_initialization() -> None:
     for bus in grid.buses:
         get_bus_emt_template(grid, bus)
 
-    _assign_dc_line_runtime_models(grid, generator, vsc, dc_branch, dc_load)
+    _assign_dc_line_runtime_models(grid, generator, vsc, dc_branch, dc_load, multilinear=multilinear)
     pf_results = _run_balanced_power_flow(grid)
 
     problem = EmtProblemDae(
         grid=grid,
         options=_build_default_emt_options(),
         pf_results=pf_results,
-        pf_results_3Ph=None,
+        pf_results_3ph=None,
     )
 
     x0 = problem.get_x0()
@@ -1315,7 +1287,7 @@ def test_igbt_runtime_case_follows_gate_schedule() -> None:
         grid=grid,
         options=_build_default_emt_options(),
         pf_results=pf_results,
-        pf_results_3Ph=None,
+        pf_results_3ph=None,
     )
     solver = _create_symbolic_solver(problem, simulation_time_s=4.0e-3, time_step_s=1.0e-5)
 

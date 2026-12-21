@@ -1,0 +1,16 @@
+case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
+data/ieee/IEEETestCases/NEVTestCase/NEVMASTER.DSS,partial_import_and_faults,236,95,5,24,216,0,0.08766043200012064,0.08633884799928637,0.17834761099948082,2.008263485997304,189,192,1.3726,ckt4-load,132.57,,100.137,,113.323,,,,,"Reference controls may change taps; native controls are not applied. OpenDSS fault study uses an admittance load solution; VeraGrid uses the three-phase power-flow solution and phase-domain faults. 216 import warnings; 203 unsupported/skipped findings. 13:31:37 Warning: Transformer phase shift, grounding details and regulator controls may differ from OpenDSS substation | 13:31:37 Warning: Unsupported OpenDSS object reactor.neutral | 13:31:37 Warning: Unsupported OpenDSS object reactor.subground ckt3-12 LLLG abc: 13:31:38 Information: Elapsed total (s)   
+13:31:38 Information: Elapsed total (s)  0.0747 
+ ckt3-12 LG a: 13:31:38 Information: Elapsed total (s)   
+13:31:38 Information: Elapsed total (s)  0.0741 
+ ckt3-12 LG b: 13:31:38 Information: Elapsed total (s)   
+13:31:38 Information: Elapsed total (s)  0.0738 
+ ckt3-12 LG c: 13:31:38 Information: Elapsed total (s)   
+13:31:38 Information: Elapsed total (s)  0.0727 
+ ckt3-12 LL ab: 13:31:38 Information: Elapsed total (s)   
+13:31:38 Information: Elapsed total (s)  0.0727 
+ ckt3-12 LL bc: 13:31:38 Information: Elapsed total (s)   
+13:31:38 Information: Elapsed total (s)  0.0724 
+ ckt3-12 LL ca: 13:31:38 Information: Elapsed total (s)   
+13:31:38 Information: Elapsed total (s)  0.0715 
+ ckt4-load LLLG abc: complex division by zero ckt4-load LG a: complex division by zero ckt4-load LG b: complex division by zero ckt4-load LG c: complex division by zero ckt4-load LL ab: complex division by zero ckt4-load LL bc: complex division by zero ckt4-load LL ca: complex division by zero"

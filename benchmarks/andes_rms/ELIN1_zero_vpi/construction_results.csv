@@ -1,0 +1,6 @@
+vpi,result,state_count_or_error
+-1.0,constructed,5
+-0.01,constructed,5
+0.0,UnboundLocalError,cannot access local variable 'required_limited_output' where it is not associated with a value
+0.01,constructed,5
+1.0,constructed,5

@@ -1,0 +1,811 @@
+{
+  "native_job_id": "ae591d06927d43f48a7677e930faefe8",
+  "step_s": 0.0005,
+  "cases": [
+    {
+      "label": "reactive_reference",
+      "event": {
+        "kind": "parameter",
+        "time_s": 0.1,
+        "variable": "SP_QPID",
+        "value": 0.14,
+        "object": "Common_Model_ PPC_FINAL"
+      },
+      "runs": [
+        {
+          "mode": "baseline",
+          "step_s": 0.0005,
+          "initialized": true,
+          "converged": true,
+          "finite": true,
+          "samples": 2001,
+          "final_time_s": 1.0,
+          "seconds": 8.357780391000006,
+          "runtime_states": 25,
+          "diagnostics": [
+            {
+              "message": "Generator Z2 response omitted: export both r2 and x2.",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": ""
+            },
+            {
+              "message": "DGS native equipment constructed and assembled",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": "275"
+            },
+            {
+              "message": "DGS dynamic template conversion completed",
+              "device": "",
+              "value": "templates=4, failed=0"
+            },
+            {
+              "message": "DGS dynamic device assignment completed",
+              "device": "",
+              "value": "activated=1, failed=0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: g -> g; API=2.4541237113402063; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: b -> b; API=-5.521778350515464; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: g -> g; API=97.82289199092044; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: b -> b; API=-57.10377634401089; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0008819108384146; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=4.63728038762445; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-4.181317472849975; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0004309879577346133; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: shunt_g_pu -> gsh; API=1.8069753466729294e-19; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=9.999999999999998e-11; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-99999.99999999999; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_C_34.5_Planta",
+              "value": "DGS shunt RMS shell: b -> b; API=0.005000000000000001; template=0.4"
+            },
+            {
+              "message": "Total time explicit initialization",
+              "device": "",
+              "value": "0.22888063200002762"
+            }
+          ],
+          "file": "reactive_reference_baseline_veragrid_0.0005.csv",
+          "passed": true
+        },
+        {
+          "mode": "disturbance",
+          "step_s": 0.0005,
+          "initialized": true,
+          "converged": false,
+          "finite": true,
+          "samples": 201,
+          "final_time_s": 0.1,
+          "seconds": 2.932804297000075,
+          "runtime_states": 25,
+          "diagnostics": [
+            {
+              "message": "Generator Z2 response omitted: export both r2 and x2.",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": ""
+            },
+            {
+              "message": "DGS native equipment constructed and assembled",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": "275"
+            },
+            {
+              "message": "DGS dynamic template conversion completed",
+              "device": "",
+              "value": "templates=4, failed=0"
+            },
+            {
+              "message": "DGS dynamic device assignment completed",
+              "device": "",
+              "value": "activated=1, failed=0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: g -> g; API=2.4541237113402063; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: b -> b; API=-5.521778350515464; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: g -> g; API=97.82289199092044; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: b -> b; API=-57.10377634401089; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0008819108384146; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=4.63728038762445; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-4.181317472849975; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0004309879577346133; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: shunt_g_pu -> gsh; API=1.8069753466729294e-19; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=9.999999999999998e-11; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-99999.99999999999; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_C_34.5_Planta",
+              "value": "DGS shunt RMS shell: b -> b; API=0.005000000000000001; template=0.4"
+            },
+            {
+              "message": "Total time explicit initialization",
+              "device": "",
+              "value": "0.1407656589999533"
+            },
+            {
+              "message": "RMS Newton correction budget exhausted at 0.1005 s (macro step 201); the failed step is omitted.",
+              "device": "BackEulerImplicitIntegration",
+              "value": "0.0009097324978342494"
+            }
+          ],
+          "file": "reactive_reference_disturbance_veragrid_0.0005.csv",
+          "passed": false
+        }
+      ],
+      "error": "VeraGrid trajectory did not finish successfully",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/pablo/.codex/worktrees/dgs-native-validation/VeraGrid/trunk/power_factory_validation/dgs_contract_variants/compare_genstat_trajectories.py\", line 181, in main\n    raise ValueError('VeraGrid trajectory did not finish successfully')\nValueError: VeraGrid trajectory did not finish successfully\n"
+    },
+    {
+      "label": "voltage_dip",
+      "event": {
+        "kind": "three_phase_fault",
+        "time_s": 0.1,
+        "clear_s": 0.2,
+        "r_ohm": 0.0,
+        "x_ohm": 8.0,
+        "bus": "PC_AMD_34.5",
+        "bus_kv": 34.5
+      },
+      "runs": [
+        {
+          "mode": "baseline",
+          "step_s": 0.0005,
+          "initialized": true,
+          "converged": true,
+          "finite": true,
+          "samples": 2001,
+          "final_time_s": 1.0,
+          "seconds": 4.158459175999951,
+          "runtime_states": 25,
+          "diagnostics": [
+            {
+              "message": "Generator Z2 response omitted: export both r2 and x2.",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": ""
+            },
+            {
+              "message": "DGS native equipment constructed and assembled",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": "275"
+            },
+            {
+              "message": "DGS dynamic template conversion completed",
+              "device": "",
+              "value": "templates=4, failed=0"
+            },
+            {
+              "message": "DGS dynamic device assignment completed",
+              "device": "",
+              "value": "activated=1, failed=0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: g -> g; API=2.4541237113402063; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: b -> b; API=-5.521778350515464; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: g -> g; API=97.82289199092044; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: b -> b; API=-57.10377634401089; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0008819108384146; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=4.63728038762445; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-4.181317472849975; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0004309879577346133; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: shunt_g_pu -> gsh; API=1.8069753466729294e-19; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=9.999999999999998e-11; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-99999.99999999999; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_C_34.5_Planta",
+              "value": "DGS shunt RMS shell: b -> b; API=0.005000000000000001; template=0.4"
+            },
+            {
+              "message": "Total time explicit initialization",
+              "device": "",
+              "value": "0.10366382100005467"
+            }
+          ],
+          "file": "voltage_dip_baseline_veragrid_0.0005.csv",
+          "passed": true
+        },
+        {
+          "mode": "disturbance",
+          "step_s": 0.0005,
+          "initialized": true,
+          "converged": false,
+          "finite": true,
+          "samples": 201,
+          "final_time_s": 0.1,
+          "seconds": 2.1639718299998094,
+          "runtime_states": 25,
+          "diagnostics": [
+            {
+              "message": "Generator Z2 response omitted: export both r2 and x2.",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": ""
+            },
+            {
+              "message": "DGS native equipment constructed and assembled",
+              "device": "AMD_PV_Converter_CT_EQ",
+              "value": "275"
+            },
+            {
+              "message": "DGS dynamic template conversion completed",
+              "device": "",
+              "value": "templates=4, failed=0"
+            },
+            {
+              "message": "DGS dynamic device assignment completed",
+              "device": "",
+              "value": "activated=1, failed=0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: g -> g; API=2.4541237113402063; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: b -> b; API=-5.521778350515464; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "SDL source impedance",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: g -> g; API=97.82289199092044; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: b -> b; API=-57.10377634401089; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_CT_EQ",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0008819108384146; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=4.63728038762445; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-4.181317472849975; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0004309879577346133; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LA_AMD",
+              "value": "DGS passive branch RMS shell: shunt_g_pu -> gsh; API=1.8069753466729294e-19; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: g -> g; API=9.999999999999998e-11; template=5"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: b -> b; API=-99999.99999999999; template=-12"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "LS_AMD",
+              "value": "DGS passive branch RMS shell: bsh -> bsh; API=1e-20; template=0.03"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (1)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (2)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (3)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": g -> g; API=0.1130646164282887; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": b -> b; API=-0.8066510045122993; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": gFe -> gFe; API=7e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trafo_AMD_EQ (4)",
+              "value": ": bsh -> bmu; API=-5.398666502016959e-05; template=0.0"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "Trajectory fault",
+              "value": "Trajectory fault RMS: b -> b; API=0.0; template=0.4"
+            },
+            {
+              "message": "API-object initial value overrides the model-template fallback.",
+              "device": "AMD_C_34.5_Planta",
+              "value": "DGS shunt RMS shell: b -> b; API=0.005000000000000001; template=0.4"
+            },
+            {
+              "message": "Total time explicit initialization",
+              "device": "",
+              "value": "0.10077088699995329"
+            },
+            {
+              "message": "RMS Newton correction budget exhausted at 0.1005 s (macro step 201); the failed step is omitted.",
+              "device": "BackEulerImplicitIntegration",
+              "value": "0.00039008587862903593"
+            }
+          ],
+          "file": "voltage_dip_disturbance_veragrid_0.0005.csv",
+          "passed": false
+        }
+      ],
+      "error": "VeraGrid trajectory did not finish successfully",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/pablo/.codex/worktrees/dgs-native-validation/VeraGrid/trunk/power_factory_validation/dgs_contract_variants/compare_genstat_trajectories.py\", line 181, in main\n    raise ValueError('VeraGrid trajectory did not finish successfully')\nValueError: VeraGrid trajectory did not finish successfully\n"
+    }
+  ]
+}

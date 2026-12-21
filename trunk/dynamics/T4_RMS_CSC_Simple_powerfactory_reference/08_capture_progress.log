@@ -1,0 +1,18 @@
+Opening PowerFactory engine
+PowerFactory engine ready
+Locating previously imported private T4 project
+Importing PFD
+Activating project
+Imported native case {'iopt_sim': 'rms', 'iopt_net': 'rst', 'tstart': -1.0, 'dtgrd': 0.001, 'iopt_adapt': 0, 'dtmin': None, 'dtmax': None, 'tstop': 5.0}
+Running load flow
+Timeout (0:00:45)!
+Thread 0x000035e8 (most recent call first):
+  File "C:\ProgramData\eRoots\ComputeGateway\jobs\78ea81a5060c476f8bd87a264a491525\input\scripts\capture.py", line 135 in main
+  File "C:\ProgramData\eRoots\ComputeGateway\jobs\78ea81a5060c476f8bd87a264a491525\input\scripts\capture.py", line 199 in <module>
+ComInc done, executing ComSim
+ComSim code 0
+Exporting all samples using ComRes
+Timeout (0:00:45)!
+Thread 0x000035e8 (most recent call first):
+  File "C:\ProgramData\eRoots\ComputeGateway\jobs\78ea81a5060c476f8bd87a264a491525\input\scripts\capture.py", line 179 in main
+  File "C:\ProgramData\eRoots\ComputeGateway\jobs\78ea81a5060c476f8bd87a264a491525\input\scripts\capture.py", line 199 in <module>

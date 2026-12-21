@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import copy
@@ -132,6 +136,7 @@ class FmuTemplate(PointerDeviceParent):
         result._device_idtag = self._device_idtag
         result._device_name = self._device_name
         result._device = self._device
+        result._pointer_dev_tpes = self._pointer_dev_tpes.copy()
         result._tpe = self._tpe
 
         result._domain = self._domain

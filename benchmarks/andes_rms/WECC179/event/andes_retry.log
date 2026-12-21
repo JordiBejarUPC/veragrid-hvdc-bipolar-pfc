@@ -1,0 +1,9 @@
+GENROU (vf range) out of typical upper limit.
+
+   idx     | values | limit
+-----------+--------+------
+ GENROU_16 | 5.369  | 5
+ GENROU_26 | 5.103  | 5
+
+
+success: True converged: True busted: False samples: 2000 maximum difference: 9.999999999998899e-05

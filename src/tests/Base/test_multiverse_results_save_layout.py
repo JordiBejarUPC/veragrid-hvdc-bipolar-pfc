@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from pathlib import Path
@@ -6,6 +10,7 @@ import zipfile
 import numpy as np
 
 import VeraGridEngine.api as vg
+from VeraGridEngine.enumerations import EngineType
 from VeraGridEngine.IO.file_save import FileSavingOptions
 from VeraGridEngine.IO.file_save import save_veragrid_multiverse
 from VeraGridEngine.IO.veragrid.zip_interface import get_session_tree
@@ -49,6 +54,8 @@ def test_multiverse_scenario_results_are_saved_under_scenario_sessions_folder(tm
         grid=child.circuit,
         options=InvestmentsEvaluationOptions(max_eval=2),
         problem=None,
+        engine=EngineType.VeraGrid,
+        scn_idx=0,
     )
     driver.results = InvestmentsEvaluationResults(
         f_names=np.array(["capex"], dtype=str),
@@ -100,7 +107,7 @@ def test_multiverse_save_uses_active_sessions_payload_for_rms_results(tmp_path: 
     assert len(multiverse.current_node.drivers) == 0
 
     file_name = tmp_path / "multiverse_rms_results.veragrid"
-    options = FileSavingOptions(sessions_data=[driver.get_save_data()])
+    options = FileSavingOptions(sessions_data=[driver.get_save_data()], scn_idx=0)
 
     save_veragrid_multiverse(
         file_name=str(file_name),

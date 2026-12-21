@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
@@ -5,6 +9,8 @@ from __future__ import annotations
 from typing import Sequence
 
 import numpy as np
+
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiSampleSource
 
 
 class JMartiFrequencySamples:
@@ -22,6 +28,7 @@ class JMartiFrequencySamples:
         "_y_per_length",
         "_line_length_m",
         "_phase_labels",
+        "_sample_source",
     )
 
     def __init__(self,
@@ -29,7 +36,8 @@ class JMartiFrequencySamples:
                  z_per_length: np.ndarray,
                  y_per_length: np.ndarray,
                  line_length_m: float,
-                 phase_labels: Sequence[str]) -> None:
+                 phase_labels: Sequence[str],
+                 sample_source: JMartiSampleSource = JMartiSampleSource.Unspecified) -> None:
         """
         Build one validated JMARTI frequency-sample container.
 
@@ -38,6 +46,7 @@ class JMartiFrequencySamples:
         :param y_per_length: Shunt admittance matrices with shape ``(nf, np, np)``.
         :param line_length_m: Physical line length in meters.
         :param phase_labels: Ordered phase labels associated with the matrices.
+        :param sample_source: Effective acquisition category; unspecified for manual data.
         :return: None.
         """
         self._frequency_hz: np.ndarray = np.asarray(frequency_hz, dtype=np.float64)
@@ -45,6 +54,7 @@ class JMartiFrequencySamples:
         self._y_per_length: np.ndarray = np.asarray(y_per_length, dtype=np.complex128)
         self._line_length_m: float = float(line_length_m)
         self._phase_labels: tuple[str, ...] = tuple(str(label) for label in phase_labels)
+        self._sample_source: JMartiSampleSource = sample_source
 
         validate_jmarti_frequency_samples(self)
 
@@ -112,6 +122,13 @@ class JMartiFrequencySamples:
         """
         return int(len(self._phase_labels))
 
+    def get_sample_source(self) -> JMartiSampleSource:
+        """Return the effective acquisition route without retaining source objects.
+
+        :return: Acquisition category, not a physical-validity claim.
+        """
+        return self._sample_source
+
 
 def validate_jmarti_frequency_samples(samples: JMartiFrequencySamples) -> None:
     """
@@ -129,6 +146,12 @@ def validate_jmarti_frequency_samples(samples: JMartiFrequencySamples) -> None:
     sample_count: int = int(frequency_hz.size)
     phase_count: int = int(len(phase_labels))
     sample_index: int
+
+    # Keep imported metadata typed without inferring it from the numerical matrices.
+    if isinstance(samples.get_sample_source(), JMartiSampleSource):
+        pass
+    else:
+        raise ValueError("JMARTI sample_source must be a JMartiSampleSource")
 
     # Stage 1: validate the global dimensions of the sampled data.
     if sample_count >= 2:
@@ -190,7 +213,8 @@ def build_jmarti_frequency_samples(frequency_hz: Sequence[float],
                                    z_per_length: np.ndarray,
                                    y_per_length: np.ndarray,
                                    line_length_m: float,
-                                   phase_labels: Sequence[str]) -> JMartiFrequencySamples:
+                                   phase_labels: Sequence[str],
+                                   sample_source: JMartiSampleSource = JMartiSampleSource.Unspecified) -> JMartiFrequencySamples:
     """
     Build one validated JMARTI frequency-sample container.
 
@@ -199,6 +223,7 @@ def build_jmarti_frequency_samples(frequency_hz: Sequence[float],
     :param y_per_length: Shunt admittance matrices with shape ``(nf, np, np)``.
     :param line_length_m: Physical line length in meters.
     :param phase_labels: Ordered phase labels associated with the matrices.
+    :param sample_source: Effective acquisition category, defaulting to unspecified.
     :return: Validated frequency-sample container.
     """
     return JMartiFrequencySamples(
@@ -207,6 +232,7 @@ def build_jmarti_frequency_samples(frequency_hz: Sequence[float],
         y_per_length=y_per_length,
         line_length_m=line_length_m,
         phase_labels=phase_labels,
+        sample_source=sample_source,
     )
 
 
@@ -236,4 +262,5 @@ def build_jmarti_frequency_subset(samples: JMartiFrequencySamples,
         y_per_length=samples.get_y_per_length()[selected_mask, :, :],
         line_length_m=samples.get_line_length_m(),
         phase_labels=samples.get_phase_labels(),
+        sample_source=samples.get_sample_source(),
     )

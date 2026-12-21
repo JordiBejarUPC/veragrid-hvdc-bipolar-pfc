@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # MIT License
 #
 # Copyright (c) 2021-2022 Yunosuke Ohsugi
@@ -82,15 +86,9 @@ def enable_hi_dpi() -> None:
     from VeraGrid.ThirdParty.qdarktheme.qtpy.QtCore import Qt
     from VeraGrid.ThirdParty.qdarktheme.qtpy.QtGui import QGuiApplication
 
-    # if hasattr(Qt.ApplicationAttribute, "AA_UseHighDpiPixmaps"):
-    #     QGuiApplication.setAttribute(Qt.ApplicationAttribute.AA_UseHighDpiPixmaps)  # type: ignore
-    # if hasattr(Qt.ApplicationAttribute, "AA_EnableHighDpiScaling"):
-    #     QGuiApplication.setAttribute(Qt.ApplicationAttribute.AA_EnableHighDpiScaling)  # type: ignore
     if hasattr(Qt, "HighDpiScaleFactorRoundingPolicy"):
         os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "1"
-        QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
-            Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
-        )
+        QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
 
 
 def stop_sync() -> None:

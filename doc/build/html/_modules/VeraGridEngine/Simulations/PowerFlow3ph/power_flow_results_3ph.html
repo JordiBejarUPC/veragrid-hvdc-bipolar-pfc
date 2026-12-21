@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -141,6 +147,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">PowerFlowResults3Ph</span><span class="p">(</span><span class="n">ResultsTemplate</span><span class="p">):</span>
 
     <span class="n">LOCAL_RESULTS_DECLARATIONS</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;snapshot_signature&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">StrVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;bus_names&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">StrVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;branch_names&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">StrVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;hvdc_names&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">StrVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
@@ -199,6 +206,17 @@
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;loading_hvdc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;losses_vsc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Pfp_vsc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Pfn_vsc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Vdc_vsc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;voltage_dc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;Sf_dc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;St_dc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;If_dc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;It_dc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;losses_dc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;loading_dc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;lcc_firing_angle&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;lcc_overlap_angle&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;St_vsc_A&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">CxVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;St_vsc_B&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">CxVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;St_vsc_C&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">CxVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
@@ -208,6 +226,7 @@
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;It_vsc_C&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">CxVec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;loading_vsc&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;gen_q_A&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+        <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;gen_q_total&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;gen_q_B&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;gen_q_C&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
         <span class="n">ResultsProperty</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;battery_q_A&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">Vec</span><span class="p">,</span> <span class="n">old_names</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">expandable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
@@ -221,6 +240,7 @@
     <span class="p">)</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">&quot;snapshot_signature&quot;</span><span class="p">,</span>
         <span class="s2">&quot;n&quot;</span><span class="p">,</span>
         <span class="s2">&quot;m&quot;</span><span class="p">,</span>
         <span class="s2">&quot;n_hvdc&quot;</span><span class="p">,</span>
@@ -282,6 +302,17 @@
         <span class="s2">&quot;Pt_hvdc_C&quot;</span><span class="p">,</span>
         <span class="s2">&quot;loading_hvdc&quot;</span><span class="p">,</span>
         <span class="s2">&quot;Pfp_vsc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;Pfn_vsc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;Vdc_vsc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;voltage_dc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;Sf_dc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;St_dc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;If_dc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;It_dc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;losses_dc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;loading_dc&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;lcc_firing_angle&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;lcc_overlap_angle&quot;</span><span class="p">,</span>
         <span class="s2">&quot;St_vsc_A&quot;</span><span class="p">,</span>
         <span class="s2">&quot;St_vsc_B&quot;</span><span class="p">,</span>
         <span class="s2">&quot;St_vsc_C&quot;</span><span class="p">,</span>
@@ -292,6 +323,7 @@
         <span class="s2">&quot;losses_vsc&quot;</span><span class="p">,</span>
         <span class="s2">&quot;loading_vsc&quot;</span><span class="p">,</span>
         <span class="s2">&quot;gen_q_A&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;gen_q_total&quot;</span><span class="p">,</span>
         <span class="s2">&quot;gen_q_B&quot;</span><span class="p">,</span>
         <span class="s2">&quot;gen_q_C&quot;</span><span class="p">,</span>
         <span class="s2">&quot;battery_q_A&quot;</span><span class="p">,</span>
@@ -344,6 +376,7 @@
             <span class="n">name</span><span class="o">=</span><span class="s1">&#39;Power flow&#39;</span><span class="p">,</span>
             <span class="n">available_results</span><span class="o">=</span><span class="p">{</span>
                 <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusResults</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleABC</span><span class="p">,</span>
                     <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleA</span><span class="p">,</span>
                     <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleB</span><span class="p">,</span>
                     <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleC</span><span class="p">,</span>
@@ -487,6 +520,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">n_sh</span> <span class="o">=</span> <span class="n">n_sh</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n_load</span> <span class="o">=</span> <span class="n">n_load</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">snapshot_signature</span><span class="p">:</span> <span class="n">StrVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s1">&#39;&#39;</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">bus_names</span><span class="p">:</span> <span class="n">StrVec</span> <span class="o">=</span> <span class="n">bus_names</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">branch_names</span><span class="p">:</span> <span class="n">StrVec</span> <span class="o">=</span> <span class="n">branch_names</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_names</span><span class="p">:</span> <span class="n">StrVec</span> <span class="o">=</span> <span class="n">hvdc_names</span>
@@ -553,6 +587,17 @@
 
         <span class="c1"># VSC</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">Pfp_vsc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>  <span class="c1"># DC</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Pfn_vsc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Vdc_vsc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">voltage_dc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Sf_dc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">St_dc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">If_dc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">It_dc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">losses_dc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">loading_dc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lcc_firing_angle</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lcc_overlap_angle</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_B</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
@@ -569,6 +614,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">loading_vsc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_vsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">gen_q_A</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_gen</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gen_q_total</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_gen</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gen_q_B</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_gen</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gen_q_C</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_gen</span><span class="p">)</span>
 
@@ -665,9 +711,14 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">Sbus_B</span><span class="p">[</span><span class="n">b_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Scalc</span><span class="p">[</span><span class="n">i_b</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">Sbus_C</span><span class="p">[</span><span class="n">b_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Scalc</span><span class="p">[</span><span class="n">i_c</span><span class="p">]</span>
 
-        <span class="c1"># TODO: taps are 3-phase too</span>
-        <span class="c1"># self.tap_module[br_idx] = results.tap_module</span>
-        <span class="c1"># self.tap_angle[br_idx] = results.tap_angle</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tap_module</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">br_idx</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span><span class="p">[</span><span class="n">br_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tap_module</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">4</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tap_angle</span><span class="p">[</span><span class="n">br_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tap_angle</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">4</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tap_module</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">br_idx</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span><span class="p">[</span><span class="n">br_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tap_module</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tap_angle</span><span class="p">[</span><span class="n">br_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tap_angle</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Three-phase tap result dimensions do not match the branch island&quot;</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">Sf_A</span><span class="p">[</span><span class="n">br_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">ka</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">Sf_B</span><span class="p">[</span><span class="n">br_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf</span><span class="p">[</span><span class="n">kb</span><span class="p">]</span>
@@ -697,32 +748,32 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">losses_C</span><span class="p">[</span><span class="n">br_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">losses</span><span class="p">[</span><span class="n">kc</span><span class="p">]</span>
 
         <span class="c1"># Hvdc</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Pf_hvdc_A</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_a</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Pf_hvdc_B</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_b</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Pf_hvdc_C</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_c</span><span class="p">]</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">Pt_hvdc_A</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_a</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Pt_hvdc_B</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_b</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Pt_hvdc_C</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_c</span><span class="p">]</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">losses_hvdc</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">losses_hvdc</span><span class="o">.</span><span class="n">real</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">loading_hvdc</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">loading_hvdc</span><span class="o">.</span><span class="n">real</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">hvdc_idx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">Pf_hvdc_A</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_a</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">Pf_hvdc_B</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_b</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">Pf_hvdc_C</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Sf_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_c</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">Pt_hvdc_A</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_a</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">Pt_hvdc_B</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_b</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">Pt_hvdc_C</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_hvdc</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">hvdc_c</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">losses_hvdc</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">losses_hvdc</span><span class="o">.</span><span class="n">real</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">loading_hvdc</span><span class="p">[</span><span class="n">hvdc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">loading_hvdc</span><span class="o">.</span><span class="n">real</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="c1"># VSC</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">Pfp_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Pfp_vsc</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_A</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_vsc</span><span class="p">[</span><span class="n">vsc_a</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_B</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_vsc</span><span class="p">[</span><span class="n">vsc_b</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_C</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_vsc</span><span class="p">[</span><span class="n">vsc_a</span><span class="p">]</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">If_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">If_vsc</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">It_vsc_A</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">It_vsc</span><span class="p">[</span><span class="n">vsc_a</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">It_vsc_B</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">It_vsc</span><span class="p">[</span><span class="n">vsc_b</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">It_vsc_C</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">It_vsc</span><span class="p">[</span><span class="n">vsc_a</span><span class="p">]</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">losses_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">losses_vsc</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">loading_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">loading_vsc</span></div>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vsc_idx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">Pfp_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">Pfp_vsc</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_A</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_vsc</span><span class="p">[</span><span class="n">vsc_a</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_B</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_vsc</span><span class="p">[</span><span class="n">vsc_b</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">St_vsc_C</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">St_vsc</span><span class="p">[</span><span class="n">vsc_c</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">If_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">If_vsc</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">It_vsc_A</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">It_vsc</span><span class="p">[</span><span class="n">vsc_a</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">It_vsc_B</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">It_vsc</span><span class="p">[</span><span class="n">vsc_b</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">It_vsc_C</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">It_vsc</span><span class="p">[</span><span class="n">vsc_c</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">losses_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">losses_vsc</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">loading_vsc</span><span class="p">[</span><span class="n">vsc_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">loading_vsc</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="PowerFlowResults3Ph.get_report_dataframe">
@@ -992,32 +1043,6 @@
         <span class="k">return</span> <span class="n">df_bus</span><span class="p">,</span> <span class="n">df_branch</span></div>
 
 
-<div class="viewcode-block" id="PowerFlowResults3Ph.compare">
-<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.html#VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph.PowerFlowResults3Ph.compare">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">compare</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">&quot;PowerFlowResults3Ph&quot;</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">Logger</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Compare this results with another</span>
-<span class="sd">        :param other: PowerFlowResults</span>
-<span class="sd">        :param tol: absolute comparison tolerance</span>
-<span class="sd">        :return: all ok?, Logger</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">()</span>
-        <span class="n">all_ok</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="k">for</span> <span class="n">prop_name</span><span class="p">,</span> <span class="n">prp</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data_variables</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-
-            <span class="k">if</span> <span class="n">prp</span><span class="o">.</span><span class="n">tpe</span> <span class="ow">in</span> <span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">]:</span>
-                <span class="n">a</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop_name</span><span class="p">)</span>
-                <span class="n">b</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">prop_name</span><span class="p">)</span>
-
-                <span class="n">ok</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span>
-
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="p">:</span>
-                    <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">&quot;Difference&quot;</span><span class="p">,</span> <span class="n">device_property</span><span class="o">=</span><span class="n">prop_name</span><span class="p">)</span>
-                    <span class="n">all_ok</span> <span class="o">=</span> <span class="kc">False</span>
-
-        <span class="k">return</span> <span class="n">all_ok</span><span class="p">,</span> <span class="n">logger</span></div>
-
-
 <div class="viewcode-block" id="PowerFlowResults3Ph.mdl">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.html#VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph.PowerFlowResults3Ph.mdl">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">mdl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">result_type</span><span class="p">:</span> <span class="n">ResultTypes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ResultsTable</span><span class="p">:</span>
@@ -1027,7 +1052,18 @@
 <span class="sd">        :return: ResultsTable instance</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="k">if</span> <span class="n">result_type</span> <span class="o">==</span> <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleA</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">result_type</span> <span class="o">==</span> <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleABC</span><span class="p">:</span>
+
+            <span class="k">return</span> <span class="n">ResultsTable</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">voltage_A</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">voltage_B</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">voltage_C</span><span class="p">))),</span>
+                                <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_names</span><span class="p">,</span>
+                                <span class="n">idx_device_type</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span><span class="p">,</span>
+                                <span class="n">columns</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s1">&#39;A&#39;</span><span class="p">,</span> <span class="s1">&#39;B&#39;</span><span class="p">,</span> <span class="s1">&#39;C&#39;</span><span class="p">]),</span>
+                                <span class="n">cols_device_type</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">NoDevice</span><span class="p">,</span>
+                                <span class="n">title</span><span class="o">=</span><span class="n">result_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                                <span class="n">ylabel</span><span class="o">=</span><span class="s1">&#39;(p.u.)&#39;</span><span class="p">,</span>
+                                <span class="n">units</span><span class="o">=</span><span class="s1">&#39;(p.u.)&#39;</span><span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">result_type</span> <span class="o">==</span> <span class="n">ResultTypes</span><span class="o">.</span><span class="n">BusVoltageModuleA</span><span class="p">:</span>
 
             <span class="k">return</span> <span class="n">ResultsTable</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">voltage_A</span><span class="p">),</span>
                                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_names</span><span class="p">,</span>

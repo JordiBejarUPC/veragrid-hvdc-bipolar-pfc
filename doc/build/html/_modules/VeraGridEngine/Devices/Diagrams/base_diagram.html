@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Diagrams.base_diagram &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>VeraGridEngine.Devices.Diagrams.base_diagram &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -111,7 +117,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">TypeGuard</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Diagrams.graphic_location</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphicLocation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Diagrams.map_location</span><span class="w"> </span><span class="kn">import</span> <span class="n">MapLocation</span>
@@ -127,6 +133,42 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Fluid.fluid_path</span><span class="w"> </span><span class="kn">import</span> <span class="n">FluidPath</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.transformer3w</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transformer3W</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.transformerNw</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformerNW</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.branch_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">BranchParent</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_fluid_node</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TypeGuard</span><span class="p">[</span><span class="n">FluidNode</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Narrow an API object to ``FluidNode`` without creating a runtime import cycle.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">FluidNodeDevice</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_transformer_3w</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TypeGuard</span><span class="p">[</span><span class="n">Transformer3W</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Narrow an API object to ``Transformer3W`` without creating a runtime import cycle.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer3WDevice</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_transformer_nw</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TypeGuard</span><span class="p">[</span><span class="n">TransformerNW</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Narrow an API object to ``TransformerNW`` without creating a runtime import cycle.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">TransformerNwDevice</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_bus</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TypeGuard</span><span class="p">[</span><span class="n">Bus</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Narrow an API object to ``Bus`` without creating a runtime import cycle.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_bus_bar</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TypeGuard</span><span class="p">[</span><span class="n">BusBar</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Narrow an API object to ``BusBar`` without creating a runtime import cycle.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusBarDevice</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_fluid_path</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TypeGuard</span><span class="p">[</span><span class="n">FluidPath</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Narrow an API object to ``FluidPath`` without creating a runtime import cycle.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">FluidPathDevice</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_electrical_branch</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TypeGuard</span><span class="p">[</span><span class="n">BranchParent</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Narrow a non-fluid branch API object to ``BranchParent`` without a runtime import cycle.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">device_type</span> <span class="o">!=</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">FluidPathDevice</span>
 
 
 <div class="viewcode-block" id="get_layout_anchor">
@@ -141,19 +183,19 @@
     <span class="n">anchor</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">=</span> <span class="n">api_object</span>
 
     <span class="c1"># Fluid nodes are placed using the electrical bus they are attached to.</span>
-    <span class="k">if</span> <span class="n">api_object</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">FluidNodeDevice</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">_is_fluid_node</span><span class="p">(</span><span class="n">api_object</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">api_object</span><span class="o">.</span><span class="n">bus</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">anchor</span> <span class="o">=</span> <span class="n">api_object</span><span class="o">.</span><span class="n">bus</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">anchor</span> <span class="o">=</span> <span class="n">api_object</span>
 
     <span class="c1"># Multi-winding transformers are placed using their internal anchor bus.</span>
-    <span class="k">elif</span> <span class="n">api_object</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer3WDevice</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">_is_transformer_3w</span><span class="p">(</span><span class="n">api_object</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">anchor</span> <span class="o">=</span> <span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">anchor</span> <span class="o">=</span> <span class="n">api_object</span>
-    <span class="k">elif</span> <span class="n">api_object</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">TransformerNwDevice</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">_is_transformer_nw</span><span class="p">(</span><span class="n">api_object</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">anchor</span> <span class="o">=</span> <span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span>
         <span class="k">else</span><span class="p">:</span>
@@ -180,11 +222,11 @@
     <span class="n">voltage_kv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
 
     <span class="c1"># Buses already expose the nominal voltage directly.</span>
-    <span class="k">if</span> <span class="n">anchor</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">_is_bus</span><span class="p">(</span><span class="n">anchor</span><span class="p">):</span>
         <span class="n">voltage_kv</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">anchor</span><span class="o">.</span><span class="n">Vnom</span><span class="p">)</span>
 
     <span class="c1"># Bus bars obtain the voltage from their voltage level when that data exists.</span>
-    <span class="k">elif</span> <span class="n">anchor</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusBarDevice</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">_is_bus_bar</span><span class="p">(</span><span class="n">anchor</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">anchor</span><span class="o">.</span><span class="n">voltage_level</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">voltage_kv</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">anchor</span><span class="o">.</span><span class="n">voltage_level</span><span class="o">.</span><span class="n">Vnom</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -210,7 +252,7 @@
     <span class="n">anchor</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">=</span> <span class="n">get_layout_anchor</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">api_object</span><span class="p">)</span>
     <span class="n">is_slack</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
-    <span class="k">if</span> <span class="n">anchor</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">_is_bus</span><span class="p">(</span><span class="n">anchor</span><span class="p">):</span>
         <span class="n">is_slack</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">anchor</span><span class="o">.</span><span class="n">is_slack</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">is_slack</span> <span class="o">=</span> <span class="kc">False</span>
@@ -231,7 +273,7 @@
     <span class="n">anchor</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">=</span> <span class="n">get_layout_anchor</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">api_object</span><span class="p">)</span>
     <span class="n">is_dc</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
-    <span class="k">if</span> <span class="n">anchor</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">_is_bus</span><span class="p">(</span><span class="n">anchor</span><span class="p">):</span>
         <span class="n">is_dc</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">anchor</span><span class="o">.</span><span class="n">is_dc</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">is_dc</span> <span class="o">=</span> <span class="kc">False</span>
@@ -252,12 +294,12 @@
     <span class="n">anchor</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span> <span class="o">=</span> <span class="n">get_layout_anchor</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">api_object</span><span class="p">)</span>
     <span class="n">substation_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
 
-    <span class="k">if</span> <span class="n">anchor</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusDevice</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">_is_bus</span><span class="p">(</span><span class="n">anchor</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">anchor</span><span class="o">.</span><span class="n">substation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">substation_name</span> <span class="o">=</span> <span class="n">anchor</span><span class="o">.</span><span class="n">substation</span><span class="o">.</span><span class="n">name</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">substation_name</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
-    <span class="k">elif</span> <span class="n">anchor</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">BusBarDevice</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">_is_bus_bar</span><span class="p">(</span><span class="n">anchor</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">anchor</span><span class="o">.</span><span class="n">voltage_level</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">anchor</span><span class="o">.</span><span class="n">voltage_level</span><span class="o">.</span><span class="n">substation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">substation_name</span> <span class="o">=</span> <span class="n">anchor</span><span class="o">.</span><span class="n">voltage_level</span><span class="o">.</span><span class="n">substation</span><span class="o">.</span><span class="n">name</span>
         <span class="k">else</span><span class="p">:</span>
@@ -312,14 +354,28 @@
     <span class="n">target_voltage_kv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
 
     <span class="c1"># Fluid links use fluid nodes as endpoints, which in turn derive the voltage from their bus.</span>
-    <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">FluidPathDevice</span><span class="p">:</span>
-        <span class="n">source_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
-        <span class="n">target_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">target</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">_is_fluid_path</span><span class="p">(</span><span class="n">branch</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">source_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">source_voltage_kv</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">target_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">target</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">target_voltage_kv</span> <span class="o">=</span> <span class="mf">0.0</span>
 
     <span class="c1"># Electrical branches expose bus_from and bus_to directly.</span>
+    <span class="k">elif</span> <span class="n">_is_electrical_branch</span><span class="p">(</span><span class="n">branch</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">source_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">source_voltage_kv</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">target_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">target_voltage_kv</span> <span class="o">=</span> <span class="mf">0.0</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">source_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="p">)</span>
-        <span class="n">target_voltage_kv</span> <span class="o">=</span> <span class="n">get_layout_voltage_kv</span><span class="p">(</span><span class="n">api_object</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="p">)</span>
+        <span class="k">pass</span>
 
     <span class="k">return</span> <span class="n">source_voltage_kv</span><span class="p">,</span> <span class="n">target_voltage_kv</span></div>
 
@@ -380,7 +436,7 @@
 
 <span class="sd">        :param name: Diagram name</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">name</span>
 
         <span class="c1"># device_type: {device uuid: {x, y, h, w, r}}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">locations</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">GraphicLocation</span><span class="p">,</span> <span class="n">MapLocation</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
@@ -510,6 +566,8 @@
                                                         <span class="n">longitude</span><span class="o">=</span><span class="n">location</span><span class="p">[</span><span class="s1">&#39;longitude&#39;</span><span class="p">],</span>
                                                         <span class="n">altitude</span><span class="o">=</span><span class="n">location</span><span class="p">[</span><span class="s1">&#39;altitude&#39;</span><span class="p">],</span>
                                                         <span class="n">draw_labels</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;draw_labels&#39;</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+                                                        <span class="n">label_offset_x</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;label_offset_x&#39;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
+                                                        <span class="n">label_offset_y</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;label_offset_y&#39;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
                                                         <span class="n">api_object</span><span class="o">=</span><span class="n">api_object</span><span class="p">)</span></div>
 </div>
 
@@ -571,7 +629,7 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span> <span class="o">=</span> <span class="n">idtag</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;_&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;-&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">name</span>
 
         <span class="c1"># device_type: {device uuid: {x, y, h, w, r}}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">PointsGroup</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
@@ -882,7 +940,7 @@
         <span class="k">if</span> <span class="s1">&#39;idtag&#39;</span> <span class="ow">in</span> <span class="n">data</span> <span class="ow">and</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;idtag&#39;</span><span class="p">]:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;idtag&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;_&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;-&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;name&#39;</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;name&#39;</span><span class="p">])</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">use_flow_based_width</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;use_flow_based_width&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">min_branch_width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;min_branch_width&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -975,7 +1033,7 @@
                 <span class="n">add_node_layout_data</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span> <span class="n">node_index</span><span class="o">=</span><span class="n">node_count</span><span class="p">,</span> <span class="n">api_object</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="p">)</span>
                 <span class="n">graph_node_dictionary</span><span class="p">[</span><span class="n">idtag</span><span class="p">]</span> <span class="o">=</span> <span class="n">node_count</span>
 
-                <span class="k">if</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">_is_transformer_3w</span><span class="p">(</span><span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="p">)</span> <span class="ow">and</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="c1"># the electrical bus location is the same</span>
                     <span class="n">graph_node_dictionary</span><span class="p">[</span><span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span><span class="o">.</span><span class="n">idtag</span><span class="p">]</span> <span class="o">=</span> <span class="n">node_count</span>
 
@@ -989,7 +1047,7 @@
                 <span class="n">add_node_layout_data</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span> <span class="n">node_index</span><span class="o">=</span><span class="n">node_count</span><span class="p">,</span> <span class="n">api_object</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="p">)</span>
                 <span class="n">graph_node_dictionary</span><span class="p">[</span><span class="n">idtag</span><span class="p">]</span> <span class="o">=</span> <span class="n">node_count</span>
 
-                <span class="k">if</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">_is_transformer_nw</span><span class="p">(</span><span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="p">)</span> <span class="ow">and</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="c1"># the electrical bus location is the same</span>
                     <span class="n">graph_node_dictionary</span><span class="p">[</span><span class="n">location</span><span class="o">.</span><span class="n">api_object</span><span class="o">.</span><span class="n">bus0</span><span class="o">.</span><span class="n">idtag</span><span class="p">]</span> <span class="o">=</span> <span class="n">node_count</span>
 
@@ -1000,6 +1058,7 @@
         <span class="k">for</span> <span class="n">dev_type</span> <span class="ow">in</span> <span class="p">[</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">,</span>
                          <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer2WDevice</span><span class="p">,</span>
                          <span class="n">DeviceType</span><span class="o">.</span><span class="n">WindingDevice</span><span class="p">,</span>
+                         <span class="n">DeviceType</span><span class="o">.</span><span class="n">SeriesReactanceDevice</span><span class="p">,</span>
                          <span class="n">DeviceType</span><span class="o">.</span><span class="n">UpfcDevice</span><span class="p">]:</span>
 
             <span class="n">groups</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">dev_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -1007,7 +1066,7 @@
             <span class="k">if</span> <span class="n">groups</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">idtag</span><span class="p">,</span> <span class="n">location</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">locations</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
                     <span class="n">branch</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span>
-                    <span class="k">if</span> <span class="n">branch</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">_is_electrical_branch</span><span class="p">(</span><span class="n">branch</span><span class="p">):</span>
                         <span class="k">if</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                             <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                             <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -1036,16 +1095,17 @@
             <span class="k">if</span> <span class="n">groups</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">idtag</span><span class="p">,</span> <span class="n">location</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">locations</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
                     <span class="n">branch</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span>
-                    <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                    <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">_is_electrical_branch</span><span class="p">(</span><span class="n">branch</span><span class="p">)</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                        <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                        <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
-                                               <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
-                                               <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
-                                               <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
-                                               <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
-                                               <span class="n">raw_impedance</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">())</span>
+                        <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
+                                                   <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
+                                                   <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+                                                   <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
+                                                   <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
+                                                   <span class="n">raw_impedance</span><span class="o">=</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">())</span>
 
         <span class="k">for</span> <span class="n">dev_type</span> <span class="ow">in</span> <span class="p">[</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">HVDCLineDevice</span><span class="p">]:</span>
 
@@ -1054,34 +1114,36 @@
             <span class="k">if</span> <span class="n">groups</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">idtag</span><span class="p">,</span> <span class="n">location</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">locations</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
                     <span class="n">branch</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span>
-                    <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                    <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">_is_electrical_branch</span><span class="p">(</span><span class="n">branch</span><span class="p">)</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                        <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                        <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
-                                               <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
-                                               <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
-                                               <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
-                                               <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
-                                               <span class="n">raw_impedance</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">(),</span> <span class="mf">0.01</span><span class="p">))</span>
+                        <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
+                                                   <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
+                                                   <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+                                                   <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
+                                                   <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
+                                                   <span class="n">raw_impedance</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">(),</span> <span class="mf">0.01</span><span class="p">))</span>
 
-        <span class="k">for</span> <span class="n">dev_type</span> <span class="ow">in</span> <span class="p">[</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">VscDevice</span><span class="p">]:</span>
+        <span class="k">for</span> <span class="n">dev_type</span> <span class="ow">in</span> <span class="p">(</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">VscDevice</span><span class="p">,</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LccDevice</span><span class="p">):</span>
 
             <span class="n">groups</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">dev_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="n">groups</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">idtag</span><span class="p">,</span> <span class="n">location</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">locations</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
                     <span class="n">branch</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span>
-                    <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                    <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">_is_electrical_branch</span><span class="p">(</span><span class="n">branch</span><span class="p">)</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                        <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                        <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
-                                               <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
-                                               <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
-                                               <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
-                                               <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
-                                               <span class="n">raw_impedance</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">(),</span> <span class="mf">0.01</span><span class="p">))</span>
+                        <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
+                                                   <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
+                                                   <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+                                                   <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
+                                                   <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
+                                                   <span class="n">raw_impedance</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">(),</span> <span class="mf">0.01</span><span class="p">))</span>
 
         <span class="k">for</span> <span class="n">dev_type</span> <span class="ow">in</span> <span class="p">[</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">SwitchDevice</span><span class="p">]:</span>
 
@@ -1090,16 +1152,17 @@
             <span class="k">if</span> <span class="n">groups</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">idtag</span><span class="p">,</span> <span class="n">location</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">locations</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
                     <span class="n">branch</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span>
-                    <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                    <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">_is_electrical_branch</span><span class="p">(</span><span class="n">branch</span><span class="p">)</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                        <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                        <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
-                                               <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
-                                               <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
-                                               <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
-                                               <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
-                                               <span class="n">raw_impedance</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">(),</span> <span class="mf">0.001</span><span class="p">))</span>
+                        <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
+                                                   <span class="n">from_idx</span><span class="o">=</span><span class="n">f</span><span class="p">,</span>
+                                                   <span class="n">to_idx</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+                                                   <span class="n">branch</span><span class="o">=</span><span class="n">branch</span><span class="p">,</span>
+                                                   <span class="n">dev_tpe</span><span class="o">=</span><span class="n">dev_type</span><span class="p">,</span>
+                                                   <span class="n">raw_impedance</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">get_weight</span><span class="p">(),</span> <span class="mf">0.001</span><span class="p">))</span>
 
         <span class="c1"># Add fluid branches -------------------------------------------------------------------------------------------</span>
         <span class="k">for</span> <span class="n">dev_type</span> <span class="ow">in</span> <span class="p">[</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">FluidPathDevice</span><span class="p">]:</span>
@@ -1109,8 +1172,9 @@
             <span class="k">if</span> <span class="n">groups</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">idtag</span><span class="p">,</span> <span class="n">location</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">locations</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
                     <span class="n">branch</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">api_object</span>
-                    <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                    <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">_is_fluid_path</span><span class="p">(</span><span class="n">branch</span><span class="p">)</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">branch</span><span class="o">.</span><span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">f</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                        <span class="n">t</span> <span class="o">=</span> <span class="n">graph_node_dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
                     <span class="k">if</span> <span class="n">f</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                         <span class="n">add_branch_layout_edge</span><span class="p">(</span><span class="n">graph</span><span class="o">=</span><span class="n">graph</span><span class="p">,</span>
@@ -1187,10 +1251,8 @@
 <span class="sd">    :param obj_dict: Optional target circuit object dictionary used to rebind pointers.</span>
 <span class="sd">    :return: Copied diagrams or DiagramTree.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">diagrams</span><span class="p">,</span> <span class="s2">&quot;copy&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">callable</span><span class="p">(</span><span class="n">diagrams</span><span class="o">.</span><span class="n">copy</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">diagrams</span><span class="p">,</span> <span class="s2">&quot;folders&quot;</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">diagrams</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">diagrams</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">obj_dict</span><span class="o">=</span><span class="n">obj_dict</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">diagrams</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">diagram</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">obj_dict</span><span class="o">=</span><span class="n">obj_dict</span><span class="p">)</span> <span class="k">for</span> <span class="n">diagram</span> <span class="ow">in</span> <span class="n">diagrams</span><span class="p">]</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">diagram</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">obj_dict</span><span class="o">=</span><span class="n">obj_dict</span><span class="p">)</span> <span class="k">for</span> <span class="n">diagram</span> <span class="ow">in</span> <span class="n">diagrams</span><span class="p">]</span></div>
 

@@ -30,23 +30,41 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Utils.MIP.mip_interface_template import AbstractLpModel
 
 
-def make_highs_solver(mip: bool, show_logs: bool) -> HiGHS:
+def make_highs_solver(mip: bool, show_logs: bool, presolve: str | None = None) -> HiGHS:
     """
     Build a PuLP HiGHS solver with conservative macOS settings.
 
     The macOS highspy wheel can crash in HiGHS worker/IPM code paths under
     Python 3.14. Linux keeps the default HiGHS settings.
+
+    :param mip: True when the problem contains integer or binary variables
+    :param show_logs: True to print solver logs to stdout
+    :param presolve: Optional HiGHS presolve mode override (e.g. ``"off"``)
+    :return: Configured PuLP HiGHS solver instance
     """
     if platform.system() == "Darwin":
-        return HiGHS(
-            mip=mip,
-            msg=show_logs,
-            threads=1,
-            solver="simplex",
-            parallel="off",
-        )
+        if presolve is not None:
+            return HiGHS(
+                mip=mip,
+                msg=show_logs,
+                threads=1,
+                solver="simplex",
+                parallel="off",
+                presolve=presolve,
+            )
+        else:
+            return HiGHS(
+                mip=mip,
+                msg=show_logs,
+                threads=1,
+                solver="simplex",
+                parallel="off",
+            )
     else:
-        return HiGHS(mip=mip, msg=show_logs)
+        if presolve is not None:
+            return HiGHS(mip=mip, msg=show_logs, presolve=presolve)
+        else:
+            return HiGHS(mip=mip, msg=show_logs)
 
 
 def get_optimal_status():
@@ -99,16 +117,6 @@ def get_model_constraint_items(model: pulp.LpProblem) -> List[tuple[str, LpCst]]
         return [(cst.name, cst) for cst in constraints()]
 
     return list(constraints.items())
-
-
-def get_model_constraint_by_name(model: pulp.LpProblem, name: str) -> LpCst | None:
-    """
-    Return a constraint by name for both PuLP 3 and PuLP 4.
-    """
-    if hasattr(model, "get_constraint_by_name"):
-        return model.get_constraint_by_name(name)
-
-    return model.constraints.get(name)
 
 
 def make_pulp_expression(value: LpExp | Real) -> LpExp:
@@ -165,6 +173,9 @@ def get_pulp_available_mip_solvers() -> List[str]:
             solvers2.append(MIPSolvers.CUOPT.value)
         elif slv == 'COPT_CMD' or slv == 'COPT':
             solvers2.append(MIPSolvers.COPT.value)
+        elif slv == 'CPSAT':
+            # CP-SAT is not exposed as a VeraGrid MIP solver.
+            pass
         else:
             print(f"PuLP solver not recognized {slv}")
 
@@ -205,7 +216,7 @@ class PulpLpModel(AbstractLpModel):
     """
     LPModel implementation for PuLP
     """
-    __slots__ = ("model",)
+    __slots__ = ("model", "symbolic_vars")
 
     OPTIMAL = get_optimal_status()
     INFEASIBLE = get_infeasible_status()
@@ -222,6 +233,9 @@ class PulpLpModel(AbstractLpModel):
         self.solver_type: MIPSolvers = solver_type
 
         self.model = pulp.LpProblem("myProblem", pulp.LpMinimize)
+
+        # Keep symbolic handles available to a persistent native solver session.
+        self.symbolic_vars: Any = None
 
         self.relaxed_slacks = list()
 
@@ -296,9 +310,7 @@ class PulpLpModel(AbstractLpModel):
         if isinstance(cst, bool):
             return 0
         else:
-            self.model.addConstraint(constraint=cst, name=name)
-            cst_name = name or getattr(cst, "name", "")
-            added_cst = get_model_constraint_by_name(self.model, cst_name) if cst_name else None
+            added_cst = self.model.addConstraint(constraint=cst, name=name)
             return added_cst if added_cst is not None else cst
 
     @staticmethod
@@ -330,24 +342,27 @@ class PulpLpModel(AbstractLpModel):
         elif self.solver_type == MIPSolvers.SCIP:
 
             solver = SCIP_CMD(mip=self.model.isMIP(), msg=show_logs)
-            if solver.available() is not True:
-                solver = SCIP_PY(mip=self.model.isMIP(), msg=show_logs)
+            if solver.available():
+                return solver
             else:
-                self.logger.add_error("No version of SCIP (cmd or python package was available)")
-                solver = make_highs_solver(mip=self.model.isMIP(), show_logs=show_logs)
+                solver = SCIP_PY(mip=self.model.isMIP(), msg=show_logs)
+            if not solver.available():
+                raise pulp.PulpSolverError("SCIP was selected, but no SCIP solver is available")
+            else:
+                pass
             return solver
 
         elif self.solver_type == MIPSolvers.CBC:
             bundled_cbc = getattr(pulp, "PULP_CBC_CMD", None)
             if bundled_cbc is not None:
                 solver = bundled_cbc(mip=self.model.isMIP(), msg=show_logs)
-                if solver.available() is not None:
+                if solver.available():
                     return solver
                 else:
                     pass
 
             solver = COIN_CMD(mip=self.model.isMIP(), msg=show_logs)
-            if solver.available() is not None:
+            if solver.available():
                 return solver
             else:
                 raise pulp.PulpSolverError("CBC was selected, but no CBC executable is available")
@@ -357,38 +372,50 @@ class PulpLpModel(AbstractLpModel):
 
         elif self.solver_type == MIPSolvers.CPLEX:
             solver = CPLEX_CMD(mip=self.model.isMIP(), msg=show_logs)
-            if solver.available() is not True:
-                solver = CPLEX_PY(mip=self.model.isMIP(), msg=show_logs)
+            if solver.available():
+                return solver
             else:
-                self.logger.add_error("No version of Cplex (cmd or python package was available)")
-                solver = make_highs_solver(mip=self.model.isMIP(), show_logs=show_logs)
+                solver = CPLEX_PY(mip=self.model.isMIP(), msg=show_logs)
+            if not solver.available():
+                raise pulp.PulpSolverError("CPLEX was selected, but no CPLEX solver is available")
+            else:
+                pass
             return solver
 
         elif self.solver_type == MIPSolvers.GUROBI:
             solver = GUROBI(mip=self.model.isMIP(), msg=show_logs)
-            if solver.available() is not True:
-                solver = GUROBI_CMD(mip=self.model.isMIP(), msg=show_logs)
+            if solver.available():
+                return solver
             else:
-                self.logger.add_error("No version of Gurobi (cmd or python package was available)")
-                solver = make_highs_solver(mip=self.model.isMIP(), show_logs=show_logs)
+                solver = GUROBI_CMD(mip=self.model.isMIP(), msg=show_logs)
+            if not solver.available():
+                raise pulp.PulpSolverError("Gurobi was selected, but no Gurobi solver is available")
+            else:
+                pass
             return solver
 
         elif self.solver_type == MIPSolvers.XPRESS:
             solver = XPRESS_CMD(mip=self.model.isMIP(), msg=show_logs)
-            if solver.available() is not True:
-                solver = XPRESS_PY(mip=self.model.isMIP(), msg=show_logs)
+            if solver.available():
+                return solver
             else:
-                self.logger.add_error("No version of Xpress (cmd or python package was available)")
-                solver = make_highs_solver(mip=self.model.isMIP(), show_logs=show_logs)
+                solver = XPRESS_PY(mip=self.model.isMIP(), msg=show_logs)
+            if not solver.available():
+                raise pulp.PulpSolverError("Xpress was selected, but no Xpress solver is available")
+            else:
+                pass
             return solver
 
         elif self.solver_type == MIPSolvers.COPT:
             solver = COPT_CMD(mip=self.model.isMIP(), msg=show_logs)
-            if solver.available() is not True:
-                solver = COPT(mip=self.model.isMIP(), msg=show_logs)
+            if solver.available():
+                return solver
             else:
-                self.logger.add_error("No version of Copt (cmd or python package was available)")
-                solver = make_highs_solver(mip=self.model.isMIP(), show_logs=show_logs)
+                solver = COPT(mip=self.model.isMIP(), msg=show_logs)
+            if not solver.available():
+                raise pulp.PulpSolverError("COPT was selected, but no COPT solver is available")
+            else:
+                pass
             return solver
 
         else:
@@ -411,6 +438,12 @@ class PulpLpModel(AbstractLpModel):
             solver = self.get_solver(show_logs=show_logs)
             self.logger.add_info(msg="PuLP solver", value=solver.__class__.__name__)
             status = normalize_solve_status(self.model.solve(solver=solver))
+            if status != self.OPTIMAL and self.solver_type == MIPSolvers.HIGHS and self.model.isMIP():
+                # Retry degenerate MIPs with presolve disabled while keeping macOS-safe settings and duals
+                solver_no_presolve = make_highs_solver(mip=True, show_logs=show_logs, presolve="off")
+                status = normalize_solve_status(self.model.solve(solver=solver_no_presolve))
+            else:
+                pass
         except pulp.PulpSolverError as e:
             self.logger.add_error(msg=str(e), )
             status = self.NOT_SOLVED
@@ -419,11 +452,10 @@ class PulpLpModel(AbstractLpModel):
             self.logger.add_error(msg=str(e), )
             status = self.NOT_SOLVED
         except IndexError as e:
-            print("Index error:")
-            print(e)
-            status = 1
+            self.logger.add_error(msg="Solver index error", value=str(e))
+            status = self.NOT_SOLVED
 
-        if status != self.OPTIMAL:
+        if status == self.INFEASIBLE:
             self.originally_infeasible = True
 
             if robust:
@@ -445,32 +477,29 @@ class PulpLpModel(AbstractLpModel):
                 # deep copy of the original model
                 debug_model = self.model.deepcopy()
 
-                # modify the original to detect the bad constraints
+                # Allow each inequality to move outward and each equality in both directions.
                 slacks = list()
+                cst_names = list()
                 debugging_f_obj = 0
                 for i, (cst_name, cst) in enumerate(get_model_constraint_items(debug_model)):
-                    # create a new slack var in the problem
-                    sl = add_pulp_variable(
-                        model=debug_model,
-                        name=f'Relax_{cst_name}',
-                        low_bound=0,
-                        up_bound=1e20,
-                        category=pulp.LpContinuous,
-                    )
-
-                    # add the variable to the new objective function
-                    debugging_f_obj += sl
-
-                    # add the variable to the current constraint
+                    cst_names.append(cst_name)
                     if cst.sense == pulp.LpConstraintLE:
-                        cst += sl
+                        directions = (-1,)
                     elif cst.sense == pulp.LpConstraintGE:
-                        cst -= sl
-                    else:  # equality
-                        cst += sl
-
-                    # store for later
-                    slacks.append((cst_name, sl))
+                        directions = (1,)
+                    else:
+                        directions = (-1, 1)
+                    for sign in directions:
+                        sl = add_pulp_variable(
+                            model=debug_model,
+                            name=f'Relax_{i}_{sign}',
+                            low_bound=0,
+                            up_bound=1e20,
+                            category=pulp.LpContinuous,
+                        )
+                        debugging_f_obj += sl
+                        cst += sign * sl
+                        slacks.append((i, cst_name, sign, sl))
 
                 # set the objective function as the summation of the new slacks
                 debug_model.setObjective(debugging_f_obj)
@@ -486,34 +515,27 @@ class PulpLpModel(AbstractLpModel):
 
                 if status_d == PulpLpModel.OPTIMAL:
 
-                    # pick the original objective function
-                    cst_slack_map = list()
-                    for i, (cst_name, sl) in enumerate(slacks):
-
-                        # get the debugging slack value
+                    # Apply only the relaxation directions used by the diagnostic solve.
+                    original_constraints = dict(get_model_constraint_items(self.model))
+                    for i, cst_name, sign, sl in slacks:
                         val = sl.value()
-
-                        if abs(val) > 1e-10:
-                            # add the slack in the main model
+                        if val is not None and val > 1e-10:
                             sl2 = add_pulp_variable(
                                 model=self.model,
-                                name=f'Relax_final_{cst_name}',
+                                name=f'Relax_final_{i}_{sign}',
                                 low_bound=0,
                                 up_bound=1e20,
                                 category=pulp.LpContinuous,
                             )
-                            self.relaxed_slacks.append((i, sl2, 0.0))  # the 0.0 value will be read later
-
-                            # add the slack to the original objective function
+                            self.relaxed_slacks.append((i, sl2, 0.0))
                             self.model.objective += sl2
-
-                            # alter the matching constraint
-                            cst = get_model_constraint_by_name(self.model, cst_name)
+                            cst = original_constraints.get(cst_name, None)
                             if cst is not None:
-                                cst += sl2
-
-                        # register the relation for later
-                        cst_slack_map.append(cst_name)
+                                cst += sign * sl2
+                            else:
+                                raise pulp.PulpSolverError(f"Constraint {cst_name} was not found")
+                        else:
+                            pass
 
                     # set the modified (original) objective function
                     self.model.setObjective(self.model.objective)
@@ -536,10 +558,9 @@ class PulpLpModel(AbstractLpModel):
 
                             # logg this
                             if abs(val) > 1e-10:
-                                relaxed_cst = get_model_constraint_by_name(self.model, cst_slack_map[i])
                                 self.logger.add_warning(
                                     msg="Relaxed problem",
-                                    device=relaxed_cst.name if relaxed_cst is not None else cst_slack_map[i],
+                                    device=cst_names[k],
                                     value=val
                                 )
 
@@ -599,7 +620,8 @@ class PulpLpModel(AbstractLpModel):
             return 0.0
 
         if isinstance(x, LpCst):
-            return x.pi
+            # Unsolved models and integer solves may have no row dual.
+            return float(x.pi) if x.pi is not None else 0.0
         elif isinstance(x, float):
             return x
         else:

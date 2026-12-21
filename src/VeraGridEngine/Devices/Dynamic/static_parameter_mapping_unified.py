@@ -4,17 +4,28 @@
 # SPDX-License-Identifier: MPL-2.0
 
 """
-Unified static API-object parameter mapping.
+Unified API-object parameter initialization mapping.
 
 This module contains the static-device to problem-parameter assignment layer
 shared by EMT and RMS problem builders. The contract is intentionally narrow:
 
-* ``Block.api_obj_mapping`` maps ``ParamPowerFlowReferenceType`` keys to
-  constant symbolic problem parameters.
+* Entries in ``Block.api_obj_mapping`` map ``ParamPowerFlowReferenceType``
+  keys to variables declared by the same block. ``Block.parameters`` declares
+  immutable values, ``Block.event_dict`` declares continuous event-capable
+  values and ``Block.mode_dict`` declares retained discrete values. The mapping
+  only selects the initial value source; it does not select the runtime role.
+* A successfully resolved API-object mapping is authoritative for
+  initialization. A concrete declaration in ``parameters`` or ``event_dict``
+  is only a fallback when no mapping is resolved. ``Const(None)`` declares
+  that the device-backed source is required.
+* Scheduled events may replace the initialized value of an ``event_dict``
+  target after initialization. They never change the precedence used to build
+  the initial problem.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
-* ``Block.event_dict`` is never written by this module. Runtime/event
-  parameters belong to explicit/native initialization and runtime event logic.
+* ``Block.parameters``, ``Block.event_dict`` and ``Block.mode_dict`` are never
+  written by this module. Resolved values are stored in the problem-side
+  mapping consumed by both RMS and EMT assembly.
 
 The unified mapper combines two strategies:
 
@@ -25,9 +36,9 @@ The unified mapper combines two strategies:
   the target dynamic model contract.
 
 The problem parser should call ``assign_static_api_object_mapping_for_device``
-after processing each device block. The dynamic model template chooses which
-static values it consumes by exposing only the desired enum keys in
-``api_obj_mapping``.
+for each device model root. The function recursively visits all blocks, and the
+dynamic model template chooses which static values it consumes by exposing only
+the desired enum keys in each owner block's ``api_obj_mapping``.
 """
 
 from __future__ import annotations
@@ -35,18 +46,19 @@ from __future__ import annotations
 from typing import Any, Dict, List, Set, Tuple, TYPE_CHECKING, Union
 
 import numpy as np
-
-from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Templates.Emt.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
+from VeraGridEngine.Devices.Injections.load import Load
+from VeraGridEngine.Templates.Emt.line.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var, Expr
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
     DeviceType,
+    DynamicSimulationMode,
     ExternalGridMode,
     ParamPowerFlowReferenceType,
     ShuntConnectionType,
@@ -59,325 +71,144 @@ if TYPE_CHECKING:
     import VeraGridEngine.Devices as dev
     from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 
-# devices_static_params_mapping: Dict[DeviceType, List[ParamPowerFlowReferenceType]] = {
-#     DeviceType.LoadDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.Pl0,
-#         ParamPowerFlowReferenceType.Ql0,
-#         ParamPowerFlowReferenceType.Pl0_A,
-#         ParamPowerFlowReferenceType.Pl0_B,
-#         ParamPowerFlowReferenceType.Pl0_C,
-#         ParamPowerFlowReferenceType.Ql0_A,
-#         ParamPowerFlowReferenceType.Ql0_B,
-#         ParamPowerFlowReferenceType.Ql0_C,
-#         ParamPowerFlowReferenceType.load_g_pu,
-#         ParamPowerFlowReferenceType.load_b_pu,
-#         ParamPowerFlowReferenceType.load_ga_pu,
-#         ParamPowerFlowReferenceType.load_gb_pu,
-#         ParamPowerFlowReferenceType.load_gc_pu,
-#         ParamPowerFlowReferenceType.load_ba_pu,
-#         ParamPowerFlowReferenceType.load_bb_pu,
-#         ParamPowerFlowReferenceType.load_bc_pu,
-#         ParamPowerFlowReferenceType.load_ir_pu,
-#         ParamPowerFlowReferenceType.load_ii_pu,
-#         ParamPowerFlowReferenceType.load_ira_pu,
-#         ParamPowerFlowReferenceType.load_irb_pu,
-#         ParamPowerFlowReferenceType.load_irc_pu,
-#         ParamPowerFlowReferenceType.load_iia_pu,
-#         ParamPowerFlowReferenceType.load_iib_pu,
-#         ParamPowerFlowReferenceType.load_iic_pu,
-#         ParamPowerFlowReferenceType.load_contract_power_pu,
-#         ParamPowerFlowReferenceType.Pl0,
-#         ParamPowerFlowReferenceType.g,
-#         ParamPowerFlowReferenceType.Pl0_A,
-#         ParamPowerFlowReferenceType.Pl0_B,
-#         ParamPowerFlowReferenceType.Pl0_C,
-#         ParamPowerFlowReferenceType.Ql0_A,
-#         ParamPowerFlowReferenceType.Ql0_B,
-#         ParamPowerFlowReferenceType.Ql0_C,
-#         ParamPowerFlowReferenceType.omega_base,
-#     ],
-#     DeviceType.StaticGeneratorDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.Pl0,
-#         ParamPowerFlowReferenceType.Ql0,
-#         ParamPowerFlowReferenceType.Pl0_A,
-#         ParamPowerFlowReferenceType.Pl0_B,
-#         ParamPowerFlowReferenceType.Pl0_C,
-#         ParamPowerFlowReferenceType.Ql0_A,
-#         ParamPowerFlowReferenceType.Ql0_B,
-#         ParamPowerFlowReferenceType.Ql0_C,
-#         ParamPowerFlowReferenceType.Pl0_A,
-#         ParamPowerFlowReferenceType.Pl0_B,
-#         ParamPowerFlowReferenceType.Pl0_C,
-#         ParamPowerFlowReferenceType.Ql0_A,
-#         ParamPowerFlowReferenceType.Ql0_B,
-#         ParamPowerFlowReferenceType.Ql0_C,
-#         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.static_generator_snom_mva,
-#     ],
-#     DeviceType.ExternalGridDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.Pl0,
-#         ParamPowerFlowReferenceType.Pl0_A,
-#         ParamPowerFlowReferenceType.Pl0_B,
-#         ParamPowerFlowReferenceType.Pl0_C,
-#         ParamPowerFlowReferenceType.Ql0_A,
-#         ParamPowerFlowReferenceType.Ql0_B,
-#         ParamPowerFlowReferenceType.Ql0_C,
-#         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.Ql0,
-#         ParamPowerFlowReferenceType.external_grid_vm_pu,
-#         ParamPowerFlowReferenceType.external_grid_va_rad,
-#         ParamPowerFlowReferenceType.external_grid_mode_code,
-#     ],
-#     DeviceType.ShuntDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.shunt_g_pu,
-#         ParamPowerFlowReferenceType.shunt_b_pu,
-#         ParamPowerFlowReferenceType.shunt_g0_pu,
-#         ParamPowerFlowReferenceType.shunt_b0_pu,
-#         ParamPowerFlowReferenceType.shunt_ga_pu,
-#         ParamPowerFlowReferenceType.shunt_gb_pu,
-#         ParamPowerFlowReferenceType.shunt_gc_pu,
-#         ParamPowerFlowReferenceType.shunt_ba_pu,
-#         ParamPowerFlowReferenceType.shunt_bb_pu,
-#         ParamPowerFlowReferenceType.shunt_bc_pu,
-#     ],
-#     DeviceType.ControllableShuntDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.shunt_g_pu,
-#         ParamPowerFlowReferenceType.shunt_b_pu,
-#         ParamPowerFlowReferenceType.shunt_g0_pu,
-#         ParamPowerFlowReferenceType.shunt_b0_pu,
-#         ParamPowerFlowReferenceType.shunt_ga_pu,
-#         ParamPowerFlowReferenceType.shunt_gb_pu,
-#         ParamPowerFlowReferenceType.shunt_gc_pu,
-#         ParamPowerFlowReferenceType.shunt_ba_pu,
-#         ParamPowerFlowReferenceType.shunt_bb_pu,
-#         ParamPowerFlowReferenceType.shunt_bc_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_step,
-#         ParamPowerFlowReferenceType.controllable_shunt_vset_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_vmin_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_vmax_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_gmin_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_gmax_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_bmin_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_bmax_pu,
-#         ParamPowerFlowReferenceType.controllable_shunt_control_mode_code,
-#     ],
-#     DeviceType.CurrentInjectionDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.current_injection_ir_pu,
-#         ParamPowerFlowReferenceType.current_injection_ii_pu,
-#         ParamPowerFlowReferenceType.current_injection_ira_pu,
-#         ParamPowerFlowReferenceType.current_injection_irb_pu,
-#         ParamPowerFlowReferenceType.current_injection_irc_pu,
-#         ParamPowerFlowReferenceType.current_injection_iia_pu,
-#         ParamPowerFlowReferenceType.current_injection_iib_pu,
-#         ParamPowerFlowReferenceType.current_injection_iic_pu,
-#     ],
-#     DeviceType.GeneratorDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.fn,
-#         ParamPowerFlowReferenceType.ws,
-#         ParamPowerFlowReferenceType.R1,
-#         ParamPowerFlowReferenceType.X1,
-#         ParamPowerFlowReferenceType.X0,
-#         ParamPowerFlowReferenceType.generator_p_pu,
-#         ParamPowerFlowReferenceType.generator_q_pu,
-#         ParamPowerFlowReferenceType.Pmin,
-#         ParamPowerFlowReferenceType.Pmax,
-#         ParamPowerFlowReferenceType.generator_qmin_pu,
-#         ParamPowerFlowReferenceType.generator_qmax_pu,
-#         ParamPowerFlowReferenceType.generator_power_factor,
-#         ParamPowerFlowReferenceType.generator_vset_pu,
-#         ParamPowerFlowReferenceType.generator_snom_mva,
-#         ParamPowerFlowReferenceType.generator_r0_pu,
-#         ParamPowerFlowReferenceType.generator_r2_pu,
-#         ParamPowerFlowReferenceType.generator_x2_pu,
-#         ParamPowerFlowReferenceType.generator_control_mode,
-#         ParamPowerFlowReferenceType.generator_enabled_dispatch,
-#         ParamPowerFlowReferenceType.generator_must_run,
-#         ParamPowerFlowReferenceType.generator_use_reactive_power_curve,
-#         ParamPowerFlowReferenceType.generator_device_sbase_mva,
-#         ParamPowerFlowReferenceType.freq,
-#     ],
-#     DeviceType.BatteryDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.injection_connection_type,
-#         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.fn,
-#         ParamPowerFlowReferenceType.ws,
-#         ParamPowerFlowReferenceType.R1,
-#         ParamPowerFlowReferenceType.X1,
-#         ParamPowerFlowReferenceType.X0,
-#         ParamPowerFlowReferenceType.generator_p_pu,
-#         ParamPowerFlowReferenceType.generator_q_pu,
-#         ParamPowerFlowReferenceType.Pmin,
-#         ParamPowerFlowReferenceType.Pmax,
-#         ParamPowerFlowReferenceType.generator_qmin_pu,
-#         ParamPowerFlowReferenceType.generator_qmax_pu,
-#         ParamPowerFlowReferenceType.generator_power_factor,
-#         ParamPowerFlowReferenceType.generator_vset_pu,
-#         ParamPowerFlowReferenceType.generator_snom_mva,
-#         ParamPowerFlowReferenceType.generator_r0_pu,
-#         ParamPowerFlowReferenceType.generator_r2_pu,
-#         ParamPowerFlowReferenceType.generator_x2_pu,
-#         ParamPowerFlowReferenceType.generator_control_mode,
-#         ParamPowerFlowReferenceType.generator_enabled_dispatch,
-#         ParamPowerFlowReferenceType.generator_must_run,
-#         ParamPowerFlowReferenceType.generator_use_reactive_power_curve,
-#         ParamPowerFlowReferenceType.generator_device_sbase_mva,
-#         ParamPowerFlowReferenceType.freq,
-#         ParamPowerFlowReferenceType.battery_enom_mwh,
-#         ParamPowerFlowReferenceType.battery_soc_0_pu,
-#         ParamPowerFlowReferenceType.battery_max_soc_pu,
-#         ParamPowerFlowReferenceType.battery_min_soc_pu,
-#         ParamPowerFlowReferenceType.battery_charge_efficiency_pu,
-#         ParamPowerFlowReferenceType.battery_discharge_efficiency_pu,
-#         ParamPowerFlowReferenceType.battery_charge_per_cycle_pu,
-#         ParamPowerFlowReferenceType.battery_discharge_per_cycle_pu,
-#     ],
-#     DeviceType.VscDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.branch_rate_mva,
-#         ParamPowerFlowReferenceType.branch_temp_base_deg_c,
-#         ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
-#         ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
-#         ParamPowerFlowReferenceType.Sbase,
-#         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.converter_control_mode_1,
-#         ParamPowerFlowReferenceType.converter_control_mode_2,
-#         ParamPowerFlowReferenceType.converter_control_target_1,
-#         ParamPowerFlowReferenceType.converter_control_target_2,
-#         ParamPowerFlowReferenceType.alpha1,
-#         ParamPowerFlowReferenceType.alpha2,
-#         ParamPowerFlowReferenceType.alpha3,
-#         ParamPowerFlowReferenceType.vsc_kdp_pu,
-#         ParamPowerFlowReferenceType.vsc_min_ac_voltage_pu,
-#     ],
-#     DeviceType.DCLineDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.branch_rate_mva,
-#         ParamPowerFlowReferenceType.branch_temp_base_deg_c,
-#         ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
-#         ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
-#         ParamPowerFlowReferenceType.g,
-#         ParamPowerFlowReferenceType.b,
-#         ParamPowerFlowReferenceType.bsh,
-#         ParamPowerFlowReferenceType.dc_line_r_pu,
-#         ParamPowerFlowReferenceType.dc_line_length_km,
-#     ],
-#     DeviceType.Transformer2WDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.branch_rate_mva,
-#         ParamPowerFlowReferenceType.branch_temp_base_deg_c,
-#         ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
-#         ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
-#         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.transformer_rated_power_mva,
-#         ParamPowerFlowReferenceType.transformer_winding1_rated_voltage_ll_kv,
-#         ParamPowerFlowReferenceType.transformer_winding2_rated_voltage_ll_kv,
-#         ParamPowerFlowReferenceType.transformer_connection_clock,
-#         ParamPowerFlowReferenceType.transformer_open_circuit_current_pct,
-#         ParamPowerFlowReferenceType.transformer_open_circuit_loss_kw,
-#         ParamPowerFlowReferenceType.transformer_short_circuit_voltage_pct,
-#         ParamPowerFlowReferenceType.transformer_short_circuit_resistance_pct,
-#         ParamPowerFlowReferenceType.transformer_short_circuit_loss_kw,
-#         ParamPowerFlowReferenceType.tap_module,
-#         ParamPowerFlowReferenceType.transformer_nominal_voltage_ratio,
-#         ParamPowerFlowReferenceType.transformer_total_voltage_ratio,
-#         ParamPowerFlowReferenceType.transformer_tap_ratio,
-#         ParamPowerFlowReferenceType.transformer_winding1_resistance_pu,
-#         ParamPowerFlowReferenceType.transformer_winding2_resistance_pu,
-#         ParamPowerFlowReferenceType.transformer_winding1_inductance_pu_s,
-#         ParamPowerFlowReferenceType.transformer_winding2_inductance_pu_s,
-#         ParamPowerFlowReferenceType.transformer_mutual_inductance_pu_s,
-#         ParamPowerFlowReferenceType.transformer_magnetizing_conductance_pu,
-#     ],
-#     DeviceType.WindingDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.branch_rate_mva,
-#         ParamPowerFlowReferenceType.branch_temp_base_deg_c,
-#         ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
-#         ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
-#         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.transformer_rated_power_mva,
-#         ParamPowerFlowReferenceType.transformer_winding1_rated_voltage_ll_kv,
-#         ParamPowerFlowReferenceType.transformer_winding2_rated_voltage_ll_kv,
-#         ParamPowerFlowReferenceType.transformer_connection_clock,
-#         ParamPowerFlowReferenceType.transformer_open_circuit_current_pct,
-#         ParamPowerFlowReferenceType.transformer_open_circuit_loss_kw,
-#         ParamPowerFlowReferenceType.transformer_short_circuit_voltage_pct,
-#         ParamPowerFlowReferenceType.transformer_short_circuit_resistance_pct,
-#         ParamPowerFlowReferenceType.transformer_short_circuit_loss_kw,
-#         ParamPowerFlowReferenceType.tap_module,
-#         ParamPowerFlowReferenceType.transformer_nominal_voltage_ratio,
-#         ParamPowerFlowReferenceType.transformer_total_voltage_ratio,
-#         ParamPowerFlowReferenceType.transformer_tap_ratio,
-#         ParamPowerFlowReferenceType.transformer_winding1_resistance_pu,
-#         ParamPowerFlowReferenceType.transformer_winding2_resistance_pu,
-#         ParamPowerFlowReferenceType.transformer_winding1_inductance_pu_s,
-#         ParamPowerFlowReferenceType.transformer_winding2_inductance_pu_s,
-#         ParamPowerFlowReferenceType.transformer_mutual_inductance_pu_s,
-#         ParamPowerFlowReferenceType.transformer_magnetizing_conductance_pu,
-#     ],
-#     DeviceType.LineDevice: [
-#         ParamPowerFlowReferenceType.device_active,
-#         ParamPowerFlowReferenceType.branch_rate_mva,
-#         ParamPowerFlowReferenceType.branch_temp_base_deg_c,
-#         ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
-#         ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
-#         ParamPowerFlowReferenceType.line_length_km,
-#     ],
-#     DeviceType.HVDCLineDevice: [],
-#     DeviceType.SeriesReactanceDevice: [],
-#     DeviceType.SwitchDevice: [],
-#     DeviceType.UpfcDevice: [],
-# }
 
+class StaticParameterMappingCandidate:
+    """Store the final value proposed by one API reference for one UID.
 
-def add_static_mapping_warning(
-        logger: Logger | None,
-        device_name: str,
-        message: str,
-        value: str,
-        expected_value: str,
-        device_property: str,
-) -> None:
+    :param parameter: Symbolic target associated with the candidate.
+    :param source_key: API-object reference that produced the value.
+    :param value: Latest value resolved for the source reference.
+    :param block_name: Owner block used in diagnostics.
     """
-    Add one diagnostic warning for a static mapping issue.
 
-    :param logger: Optional EMT logger.
-    :param device_name: Device name used in diagnostics.
-    :param message: Warning message.
-    :param value: Actual problematic value.
-    :param expected_value: Expected value or condition.
-    :param device_property: Device property involved in the warning.
-    :return: None.
+    __slots__ = (
+        "parameter",
+        "source_key",
+        "value",
+        "block_name",
+    )
+
+    def __init__(
+            self,
+            parameter: Var,
+            source_key: ParamPowerFlowReferenceType,
+            value: Const,
+            block_name: str,
+    ) -> None:
+        self.parameter: Var = parameter
+        self.source_key: ParamPowerFlowReferenceType = source_key
+        self.value: Const = value
+        self.block_name: str = block_name
+
+
+class StaticParameterMappingValues(dict[Var, Const]):
+    """Track resolved values and their API reference during one assembly.
+
+    The numerical mapping remains a normal ``dict`` for all existing device
+    helpers. The additional source index is problem-local and is never written
+    to a dynamic model or serialized file.
+
+    :param initial_values: Existing problem-side values without source metadata.
     """
-    if logger is None:
-        # The mapper can be used in small unit tests without a full EMT logger.
-        # In that case, invalid optional mappings are skipped silently.
-        pass
-    else:
-        logger.add_warning(
-            msg=message,
-            device=device_name,
+
+    __slots__ = ("_candidates",)
+
+    def __init__(self, initial_values: Dict[Var, Const]) -> None:
+        super().__init__(initial_values)
+        self._candidates: Dict[
+            Tuple[int, ParamPowerFlowReferenceType],
+            StaticParameterMappingCandidate,
+        ] = dict()
+
+    def record_candidate(
+            self,
+            parameter: Var,
+            source_key: ParamPowerFlowReferenceType,
+            value: Const,
+            block_name: str,
+    ) -> None:
+        """Record the latest layered value for one UID and API reference.
+
+        Repeated assignments from one reference replace only that reference's
+        intermediate candidate. Values from different references remain
+        separate until all generic and device-specific layers are complete.
+
+        :param parameter: Symbolic parameter receiving the candidate.
+        :param source_key: API-object reference producing the value.
+        :param value: Latest value resolved by that reference.
+        :param block_name: Owner block used in conflict diagnostics.
+        :return: None.
+        """
+        candidate_id: Tuple[int, ParamPowerFlowReferenceType] = (parameter.uid, source_key)
+        self._candidates[candidate_id] = StaticParameterMappingCandidate(
+            parameter=parameter,
+            source_key=source_key,
             value=value,
-            expected_value=expected_value,
-            device_class="EMT",
-            device_property=device_property,
+            block_name=block_name,
         )
+
+    def finalize_candidates(
+            self,
+            logger: Logger | None,
+            device_name: str,
+    ) -> None:
+        """Select final UID values and report incompatible API references.
+
+        The first semantic source for a UID remains authoritative when final
+        candidates disagree. A single warning is emitted after all layered
+        assignments have completed, so intermediate generic values never
+        create false conflicts.
+
+        :param logger: Optional driver logger or simulation-aware context.
+        :param device_name: Static device name used in diagnostics.
+        :return: None.
+        """
+        selected_candidates_by_uid: Dict[int, StaticParameterMappingCandidate] = dict()
+        reported_conflicts: Set[int] = set()
+        candidate_id: Tuple[int, ParamPowerFlowReferenceType]
+        candidate: StaticParameterMappingCandidate
+
+        for candidate_id, candidate in self._candidates.items():
+            parameter_uid: int = candidate_id[0]
+            selected_candidate: StaticParameterMappingCandidate | None = selected_candidates_by_uid.get(
+                parameter_uid,
+                None,
+            )
+
+            if selected_candidate is None:
+                selected_candidates_by_uid[parameter_uid] = candidate
+            elif selected_candidate.value.value == candidate.value.value:
+                # Different references with the same final value are
+                # idempotent and preserve the first target identity.
+                pass
+            elif parameter_uid in reported_conflicts:
+                # One contextual warning per UID is sufficient even if more
+                # than two semantic sources disagree.
+                pass
+            else:
+                if logger is not None:
+                    logger.add_warning(
+                        device=device_name,
+                        msg="Conflicting API-object initial values target the same symbolic parameter; later value skipped.",
+                        value=(
+                                f"uid={parameter_uid}; "
+                                + f"kept={selected_candidate.block_name}:{selected_candidate.source_key}:"
+                                + f"{selected_candidate.value.value}; "
+                                + f"skipped={candidate.block_name}:{candidate.source_key}:{candidate.value.value}"
+                        ),
+                        expected_value="Every mapping source for one symbolic UID must resolve to the same initial value.",
+                        device_property="model template api_obj_mapping",
+                        device_class="Dynamic parameter mapping",
+                    )
+                else:
+                    pass
+                reported_conflicts.add(parameter_uid)
+
+        # Replace intermediate last-write values with the selected final value
+        # for each symbolic identity before RMS or EMT consumes the mapping.
+        final_candidate: StaticParameterMappingCandidate
+        for final_candidate in selected_candidates_by_uid.values():
+            self[final_candidate.parameter] = final_candidate.value
 
 
 def assign_api_mapping_value_if_present(
@@ -389,62 +220,463 @@ def assign_api_mapping_value_if_present(
         problem_mapping: Dict[Var, Const] | None = None,
 ) -> bool:
     """
-    Assign one static API-object value to the problem-side mapping if exposed.
+    Assign one API-object initial value to the problem-side mapping if exposed.
 
     This function is the only low-level writer used by this module. It never
-    writes into ``mdl.event_dict`` or ``mdl.parameters`` because runtime
-    parameters and static parameter storage belong to the problem assembly path,
-    not to the symbolic model object itself.
+    writes into ``mdl.event_dict``, ``mdl.mode_dict`` or ``mdl.parameters``.
+    Those collections define whether the target is continuous runtime,
+    discrete runtime, or immutable; the problem-side mapping supplies only its
+    initial value. When the target also has a
+    concrete declaration, the final resolved API-object value is authoritative.
+    Repeated assignments from the same API reference may refine a generic
+    value with a device-specific value. Different references targeting one
+    symbolic UID are accepted only when they resolve to the same value.
 
-    :param mdl: EMT symbolic block receiving the static parameter.
-    :param key: Static API-object reference key.
-    :param value: Static numerical value to assign.
+    :param mdl: Symbolic block receiving the parameter initial value.
+    :param key: API-object reference key.
+    :param value: Numerical initial value to assign.
     :param logger: Optional logger used to report invalid mapping contracts.
     :param device_name: Device name used in diagnostics.
-    :param problem_mapping: mapping to save parameters values in RMS problem
+    :param problem_mapping: Problem-side mapping shared by RMS and EMT assembly.
     :return: ``True`` if the value was assigned, ``False`` otherwise.
     """
     assigned: bool = False
+    # TODO: is it necessary copy or not?
     api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = mdl.api_obj_mapping
 
-    # The mapping is optional: a model receives only the static parameters it
+    # The mapping is optional: a model receives only the parameter values it
     # explicitly requests by exposing the enum key.
     target: Var | None = api_obj_mapping.get(key, None)
 
     if target is None:
         assigned = False
     else:
-        event_dict: Dict[Var, Expr | Const] = mdl.event_dict
+        target_is_constant: bool = target in mdl.parameters
+        target_is_continuous_runtime: bool = target in mdl.event_dict
+        target_is_discrete_runtime: bool = target in mdl.mode_dict
+        declaration_count: int = (
+                int(target_is_constant)
+                + int(target_is_continuous_runtime)
+                + int(target_is_discrete_runtime)
+        )
 
-        if target in event_dict:
-            # A target present in event_dict means the model declared a
-            # runtime parameter as a static API-object parameter. That is
-            # a contract error unless the caller explicitly opted into
-            # seeding runtime parameters from static device data.
-            add_static_mapping_warning(
-                logger=logger,
-                device_name=device_name,
-                message="Static api_obj_mapping points to an event_dict parameter.",
-                value=str(key),
-                expected_value="api_obj_mapping target must be a constant parameter",
-                device_property="api_obj_mapping",
-            )
-            assigned = False
-        else:
-            # The static mapping declares the symbolic parameter target.
-            # Keep the canonical value in the flat problem-side mapping. EMT may
-            # temporarily mirror child parameters into wrapper roots during its
-            # own assembly path, but the shared mapper must not eagerly populate
-            # wrapper ``parameters`` because RMS recursively registers both root
-            # and child blocks and would otherwise observe duplicate constants.
-            resolved_value: Const = value if isinstance(value, Const) else Const(float(value))
-            if problem_mapping is not None:
-                problem_mapping[target] = resolved_value
+        if declaration_count > 1:
+            if logger is not None:
+                logger.add_warning(
+                    device=device_name,
+                    msg="Scripted model-template mapping conflict: API mapping target has multiple parameter roles; value skipped.",
+                    value=f"{mdl.name}: {key} -> {target.name}",
+                    expected_value=(
+                            "Declare the mapped variable in exactly one of Block.parameters, "
+                            + "Block.event_dict or Block.mode_dict."
+                    ),
+                    device_property="model template api_obj_mapping",
+                    device_class="Dynamic parameter mapping",
+                )
             else:
                 pass
-            assigned = True
+            assigned = False
+        elif declaration_count == 0:
+            # API mappings are owner-local. A wrapper must not borrow a target
+            # declared by a descendant because recursive discovery visits the
+            # actual owner in both RMS and EMT.
+            if logger is not None:
+                logger.add_warning(
+                    device=device_name,
+                    msg="Scripted model-template mapping conflict: API mapping target is not declared by the same block; value skipped.",
+                    value=f"{mdl.name}: {key} -> {target.name}",
+                    expected_value=(
+                            "Declare the mapped variable in the same block's parameters, "
+                            + "event_dict or mode_dict collection."
+                    ),
+                    device_property="model template api_obj_mapping",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
+            assigned = False
+        else:
+            # Keep the value in the flat problem-side mapping. The destination
+            # problem decides from the owner's declaration whether to register a
+            # constant parameter or an event-capable runtime parameter.
+            resolved_value: Const = value if isinstance(value, Const) else Const(float(value))
+            if problem_mapping is not None:
+                # Keep the established mapping current for helpers that inspect
+                # it during assembly. The tracked form also retains one final
+                # candidate per semantic source for deferred conflict checks.
+                problem_mapping[target] = resolved_value
+                if isinstance(problem_mapping, StaticParameterMappingValues):
+                    problem_mapping.record_candidate(
+                        parameter=target,
+                        source_key=key,
+                        value=resolved_value,
+                        block_name=str(mdl.name),
+                    )
+                else:
+                    pass
+                assigned = True
+            else:
+                # Calls without problem storage still validate that the target
+                # is owner-local, but have no destination to compare or write.
+                assigned = True
 
     return assigned
+
+
+def get_api_parameter_initial_value_by_uid(
+        parameter: Var,
+        problem_mapping: Dict[Var, Const],
+) -> Const | None:
+    """Return one resolved API-object initial value by symbolic UID.
+
+    Saved dynamic models may contain cloned ``Var`` instances which preserve
+    their canonical UID. Both RMS and EMT must therefore resolve the same
+    problem-side mapping by UID instead of relying only on Python identity.
+
+    :param parameter: Symbolic parameter whose initial value is requested.
+    :param problem_mapping: Values resolved from owner-local API mappings.
+    :return: Resolved constant, or ``None`` when the parameter has no mapping.
+    """
+    direct_value: Const | None = problem_mapping.get(parameter, None)
+
+    if direct_value is not None:
+        resolved_value: Const | None = direct_value
+    else:
+        resolved_value = None
+        mapped_parameter: Var
+        mapped_value: Const
+        for mapped_parameter, mapped_value in problem_mapping.items():
+            if resolved_value is None and mapped_parameter.uid == parameter.uid:
+                resolved_value = mapped_value
+            else:
+                pass
+
+    return resolved_value
+
+
+def get_api_mapping_keys_for_parameter(
+        root_block: Block,
+        parameter: Var,
+) -> List[ParamPowerFlowReferenceType]:
+    """Return every API-object reference that targets one symbolic parameter.
+
+    Dynamic models may expose the authoritative mapping on their wrapper root
+    or on a nested owner block. Searching the complete hierarchy gives RMS and
+    EMT the same ownership-aware context when an initial value cannot be
+    resolved.
+
+    :param root_block: Complete dynamic model assigned to the static device.
+    :param parameter: Symbolic parameter whose mapping references are requested.
+    :return: Mapping keys whose target has the same canonical UID.
+    """
+    mapping_keys: List[ParamPowerFlowReferenceType] = list()
+    candidate_block: Block
+    mapping_key: ParamPowerFlowReferenceType
+    mapping_target: Var | None
+
+    # UID equality is the persistence contract: saved models may reconstruct
+    # equivalent Var instances which do not share Python object identity.
+    for candidate_block in root_block.get_all_blocks():
+        for mapping_key, mapping_target in candidate_block.api_obj_mapping.items():
+            if mapping_target is None:
+                pass
+            elif mapping_target.uid == parameter.uid:
+                mapping_keys.append(mapping_key)
+            else:
+                pass
+
+    return mapping_keys
+
+
+def resolve_parameter_initial_expression(
+        parameter: Var,
+        declared_expression: Expr | Const,
+        problem_mapping: Dict[Var, Const],
+) -> Expr | Const:
+    """Select the authoritative initial expression for one parameter.
+
+    A resolved static-device mapping is authoritative over the model fallback.
+    The caller still decides whether the parameter is immutable, continuous
+    runtime, or discrete from the collection which declares it.
+
+    :param parameter: Symbolic parameter being initialized.
+    :param declared_expression: Fallback stored by the declaring block.
+    :param problem_mapping: Problem-local values resolved from API mappings.
+    :return: Mapped constant when available, otherwise the declared fallback.
+    """
+    mapped_expression: Const | None = get_api_parameter_initial_value_by_uid(
+        parameter=parameter,
+        problem_mapping=problem_mapping,
+    )
+
+    return declared_expression if mapped_expression is None else mapped_expression
+
+
+def resolve_constant_parameter_initial_value(
+        device: ALL_DEV_TYPES,
+        simulation_mode: DynamicSimulationMode,
+        root_block: Block,
+        owner_block: Block,
+        parameter: Var,
+        declared_value: Const,
+        problem_mapping: Dict[Var, Const],
+) -> Const:
+    """Resolve and validate one immutable dynamic-model parameter.
+
+    The same source precedence and contextual error are used for RMS and EMT.
+    A null immutable fallback is valid only when the problem-local API mapping
+    has supplied a concrete value.
+
+    :param device: Static device which owns the dynamic model.
+    :param simulation_mode: RMS or EMT domain requesting the value.
+    :param root_block: Complete dynamic model assigned to ``device``.
+    :param owner_block: Block which declares the immutable parameter.
+    :param parameter: Symbolic immutable parameter.
+    :param declared_value: Fallback stored in ``owner_block.parameters``.
+    :param problem_mapping: Problem-local values resolved from API mappings.
+    :return: Concrete constant which can be registered numerically.
+    :raises ValueError: If neither the mapping nor the declaration is concrete.
+    :raises TypeError: If the immutable declaration resolves to an expression.
+    """
+    resolved_expression: Expr | Const = resolve_parameter_initial_expression(
+        parameter=parameter,
+        declared_expression=declared_value,
+        problem_mapping=problem_mapping,
+    )
+
+    if isinstance(resolved_expression, Const):
+        resolved_value: Const = resolved_expression
+    else:
+        # Block.parameters is a constant-only contract. Keeping this validation
+        # here prevents the two simulation domains from accepting different
+        # representations of the same immutable declaration.
+        raise TypeError(
+            f"{simulation_mode.value} immutable parameter '{parameter.name}' "
+            + f"(uid={parameter.uid}) in block '{owner_block.name}' of "
+            + f"{device.device_type.value} '{device.name}' must resolve to Const."
+        )
+
+    if resolved_value.value is None:
+        mapping_keys: List[ParamPowerFlowReferenceType] = get_api_mapping_keys_for_parameter(
+            root_block=root_block,
+            parameter=parameter,
+        )
+        mapping_names: List[str] = list()
+        mapping_key: ParamPowerFlowReferenceType
+        for mapping_key in mapping_keys:
+            mapping_names.append(mapping_key.name)
+
+        if len(mapping_names) == 0:
+            mapping_diagnostic: str = "the parameter is not targeted by any api_obj_mapping entry"
+        else:
+            mapping_diagnostic = (
+                    "api_obj_mapping targets it through ["
+                    + ", ".join(mapping_names)
+                    + "], but the problem-local mapper produced no value"
+            )
+
+        raise ValueError(
+            f"Unresolved {simulation_mode.value} constant parameter "
+            + f"'{parameter.name}' (uid={parameter.uid}) in block '{owner_block.name}' of "
+            + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
+            + "A parameter declared in Block.parameters as Const(None) must be linked "
+            + "to a supported static-device property through api_obj_mapping."
+        )
+    else:
+        pass
+
+    return resolved_value
+
+
+def resolve_runtime_parameter_initial_expression(
+        device: ALL_DEV_TYPES,
+        simulation_mode: DynamicSimulationMode,
+        root_block: Block,
+        owner_block: Block,
+        parameter: Var,
+        declared_expression: Expr | Const,
+        problem_mapping: Dict[Var, Const],
+        allow_deferred_initialization: bool,
+) -> Expr | Const:
+    """Resolve and validate one event-capable parameter initial expression.
+
+    The mapping chooses the initial source only; membership in ``event_dict``
+    or ``mode_dict`` remains authoritative for mutability. A null result may be
+    retained only when the caller has an explicit later initialization owner,
+    such as power-flow seeding, mode logic, or the numerical initializer.
+
+    :param device: Static device which owns the dynamic model.
+    :param simulation_mode: RMS or EMT domain requesting the expression.
+    :param root_block: Complete dynamic model assigned to ``device``.
+    :param owner_block: Block which declares the runtime parameter.
+    :param parameter: Symbolic runtime parameter.
+    :param declared_expression: Fallback stored by the declaring block.
+    :param problem_mapping: Problem-local values resolved from API mappings.
+    :param allow_deferred_initialization: Whether a later explicit owner is
+        guaranteed to replace a null placeholder.
+    :return: Effective runtime initialization expression.
+    :raises ValueError: If an ordinary runtime parameter has no usable source.
+    """
+    effective_expression: Expr | Const = resolve_parameter_initial_expression(
+        parameter=parameter,
+        declared_expression=declared_expression,
+        problem_mapping=problem_mapping,
+    )
+
+    if isinstance(effective_expression, Const) and effective_expression.value is None:
+        if allow_deferred_initialization:
+            # The caller has identified a real later owner. The placeholder is
+            # retained without changing the parameter's runtime declaration.
+            pass
+        else:
+            mapping_keys: List[ParamPowerFlowReferenceType] = get_api_mapping_keys_for_parameter(
+                root_block=root_block,
+                parameter=parameter,
+            )
+            mapping_names: List[str] = list()
+            mapping_key: ParamPowerFlowReferenceType
+            for mapping_key in mapping_keys:
+                mapping_names.append(mapping_key.name)
+
+            if len(mapping_names) == 0:
+                mapping_diagnostic: str = "no api_obj_mapping entry targets the parameter"
+            else:
+                mapping_diagnostic = (
+                        "api_obj_mapping references ["
+                        + ", ".join(mapping_names)
+                        + "], but no concrete initial value was resolved"
+                )
+
+            raise ValueError(
+                f"Unresolved {simulation_mode.value} dynamic parameter "
+                + f"'{parameter.name}' (uid={parameter.uid}) in block '{owner_block.name}' of "
+                + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
+                + "Provide a numerical or symbolic value in the declaring Block.event_dict or Block.mode_dict, "
+                + "a supported api_obj_mapping source, or an explicit problem-owned seed."
+            )
+    else:
+        pass
+
+    return effective_expression
+
+
+def build_api_parameter_initial_values_by_uid(
+        problem_mapping: Dict[Var, Const],
+) -> Dict[int, Const]:
+    """Index resolved API-object initial values by symbolic UID.
+
+    EMT constructs flat parameter vectors from a complete block hierarchy. A
+    UID-indexed snapshot gives constant and event-capable parameters the same
+    lookup semantics used by RMS while avoiding repeated hierarchy scans.
+
+    :param problem_mapping: Values resolved from owner-local API mappings.
+    :return: Initial values indexed by canonical symbolic UID.
+    """
+    values_by_uid: Dict[int, Const] = dict()
+    mapped_parameter: Var
+    mapped_value: Const
+
+    for mapped_parameter, mapped_value in problem_mapping.items():
+        existing_value: Const | None = values_by_uid.get(mapped_parameter.uid, None)
+        if existing_value is None:
+            values_by_uid[mapped_parameter.uid] = mapped_value
+        elif existing_value.value == mapped_value.value:
+            pass
+        else:
+            raise ValueError(
+                "Conflicting API-object initial values resolve to symbolic uid="
+                + f"{mapped_parameter.uid}: {existing_value.value} and {mapped_value.value}."
+            )
+
+    return values_by_uid
+
+
+def report_api_mapping_overrides_for_block(
+        mdl: Block,
+        problem_mapping: Dict[Var, Const],
+        logger: Logger | None,
+        device_name: str,
+        reported_uids: Set[int],
+) -> None:
+    """Report concrete declarations replaced by final mapped values.
+
+    Reporting happens only after all generic and device-specific assignments
+    for the block have completed. The diagnostic therefore shows the value
+    that will actually be consumed by RMS or EMT assembly.
+
+    :param mdl: Owner block whose mapped declarations are inspected.
+    :param problem_mapping: Final problem-side values for the current device.
+    :param logger: Optional driver logger or simulation-aware context.
+    :param device_name: Static device name used in diagnostics.
+    :param reported_uids: Symbolic identities already reported for the device.
+    :return: None.
+    """
+    key: ParamPowerFlowReferenceType
+    target: Var | None
+
+    for key, target in mdl.api_obj_mapping.items():
+        if target is None:
+            pass
+        elif target.uid in reported_uids:
+            pass
+        else:
+            reported_uids.add(target.uid)
+            target_is_constant: bool = target in mdl.parameters
+            target_is_continuous_runtime: bool = target in mdl.event_dict
+            target_is_discrete_runtime: bool = target in mdl.mode_dict
+            declaration_count: int = (
+                    int(target_is_constant)
+                    + int(target_is_continuous_runtime)
+                    + int(target_is_discrete_runtime)
+            )
+
+            if declaration_count != 1:
+                # Invalid or mapping-only targets are diagnosed by the writer;
+                # there is no authoritative local fallback to compare here.
+                pass
+            else:
+                mapped_value: Const | None = get_api_parameter_initial_value_by_uid(
+                    parameter=target,
+                    problem_mapping=problem_mapping,
+                )
+                declared_value: Expr | Const
+                if target_is_constant:
+                    declared_value = mdl.parameters[target]
+                elif target_is_continuous_runtime:
+                    declared_value = mdl.event_dict[target]
+                else:
+                    declared_value = mdl.mode_dict[target]
+
+                declaration_is_overridden: bool = False
+                if mapped_value is None:
+                    pass
+                elif isinstance(declared_value, Const):
+                    if declared_value.value is None:
+                        pass
+                    elif declared_value.value == mapped_value.value:
+                        pass
+                    else:
+                        declaration_is_overridden = True
+                else:
+                    declaration_is_overridden = True
+
+                if declaration_is_overridden and mapped_value is not None and logger is not None:
+                    logger.add_info(
+                        device=device_name,
+                        msg="API-object initial value overrides the model-template fallback.",
+                        value=(
+                                f"{mdl.name}: {key} -> {target.name}; "
+                                + f"API={mapped_value.value}; template={declared_value}"
+                        ),
+                        expected_value=(
+                                "api_obj_mapping is authoritative during initialization; "
+                                + "remove the mapping to use the model-template declaration."
+                        ),
+                        device_property="model template api_obj_mapping",
+                        device_class="Dynamic parameter mapping",
+                    )
+                else:
+                    pass
 
 
 def api_mapping_has_any_key(
@@ -458,50 +690,13 @@ def api_mapping_has_any_key(
     :param keys: API-object enum keys to test.
     :return: ``True`` if any key is present in ``mdl.api_obj_mapping``.
     """
-    has_key: bool = False
-    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = mdl.api_obj_mapping
-
-    if isinstance(api_obj_mapping, dict):
-        key_index: int = 0
-
-        while key_index < len(keys):
-            key: ParamPowerFlowReferenceType = keys[key_index]
-
-            if key in api_obj_mapping:
-                # Do not break the loop: keeping the loop explicit avoids control
-                # flow surprises and follows the local style constraints.
-                has_key = True
-            else:
-                pass
-
-            key_index += 1
-    else:
-        has_key = False
-
-    return has_key
-
-
-def _float_or_zero(value: float | None) -> float:
-    """
-    Return one scalar value, replacing ``None`` with zero.
-
-    :param value: Optional scalar value.
-    :return: Float scalar with ``None`` mapped to ``0.0``.
-    """
-    out: float
-
-    if value is None:
-        out = 0.0
-    else:
-        out = float(value)
-
-    return out
+    return isinstance(mdl.api_obj_mapping, dict) and any(key in mdl.api_obj_mapping for key in keys)
 
 
 def _abc_values_are_meaningful(
-        phase_a: float | None,
-        phase_b: float | None,
-        phase_c: float | None,
+        phase_a: float,
+        phase_b: float,
+        phase_c: float,
 ) -> bool:
     """
     Return whether explicit ABC values should override balanced fallback.
@@ -516,48 +711,18 @@ def _abc_values_are_meaningful(
     :param phase_c: Phase-C scalar.
     :return: ``True`` when explicit phase values should be used.
     """
-    value_a: float = _float_or_zero(phase_a)
-    value_b: float = _float_or_zero(phase_b)
-    value_c: float = _float_or_zero(phase_c)
-    meaningful: bool
-
-    if abs(value_a) > 0.0:
-        meaningful = True
-    else:
-        if abs(value_b) > 0.0:
-            meaningful = True
-        else:
-            if abs(value_c) > 0.0:
-                meaningful = True
-            else:
-                meaningful = False
-
-    return meaningful
-
-
-def balanced_to_abc_power(total_value: float | None) -> np.ndarray:
-    """
-    Split one balanced total scalar equally into explicit ABC values.
-
-    :param total_value: Balanced total scalar.
-    :return: ABC array with one third of the total in each phase.
-    """
-    total_scalar: float = _float_or_zero(total_value)
-    phase_scalar: float = total_scalar / 3.0
-    phase_values: np.ndarray = np.zeros(3, dtype=np.float64)
-
-    phase_values[0] = phase_scalar
-    phase_values[1] = phase_scalar
-    phase_values[2] = phase_scalar
-
-    return phase_values
+    return (
+        abs(phase_a) > 0.0
+        or abs(phase_b) > 0.0
+        or abs(phase_c) > 0.0
+    )
 
 
 def _resolve_explicit_or_balanced_abc_values(
-        phase_a: float | None,
-        phase_b: float | None,
-        phase_c: float | None,
-        total_value: float | None,
+        phase_a: float,
+        phase_b: float,
+        phase_c: float,
+        total_value: float,
 ) -> np.ndarray:
     """
     Resolve one ABC quantity from explicit phase values or from a balanced total.
@@ -568,16 +733,10 @@ def _resolve_explicit_or_balanced_abc_values(
     :param total_value: Balanced total scalar used as fallback.
     :return: Explicit ABC array.
     """
-    phase_values: np.ndarray = np.zeros(3, dtype=np.float64)
-
     if _abc_values_are_meaningful(phase_a=phase_a, phase_b=phase_b, phase_c=phase_c):
-        phase_values[0] = _float_or_zero(phase_a)
-        phase_values[1] = _float_or_zero(phase_b)
-        phase_values[2] = _float_or_zero(phase_c)
+        return np.array((phase_a, phase_b, phase_c), dtype=np.float64)
     else:
-        phase_values = balanced_to_abc_power(total_value=total_value)
-
-    return phase_values
+        return np.full(3, total_value / 3.0, dtype=np.float64)
 
 
 def abc_to_nabc(phase_values_abc: np.ndarray) -> np.ndarray:
@@ -589,99 +748,193 @@ def abc_to_nabc(phase_values_abc: np.ndarray) -> np.ndarray:
     """
     phase_values_nabc: np.ndarray = np.zeros(4, dtype=np.float64)
 
-    phase_values_nabc[0] = 0.0
-    phase_values_nabc[1] = float(phase_values_abc[0])
-    phase_values_nabc[2] = float(phase_values_abc[1])
-    phase_values_nabc[3] = float(phase_values_abc[2])
+    phase_values_nabc[1:] = phase_values_abc
 
     return phase_values_nabc
 
 
-def get_load_power_phase_values_pu_abc(load: Union[dev.Load|dev.StaticGenerator],
-                                       grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def get_load_power_phase_values_pu_abc(load: Union[dev.Load | dev.StaticGenerator],
+                                       Sbase: float, t_idx: int | None = None,
+                                       scn_idx: int = 0) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC active/reactive load powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC active/reactive load powers in p.u. on ``Sbase``.
 
     Explicit phase values are used when they are meaningfully populated.
     Otherwise, the balanced total values are split equally among phases.
 
     :param load: Load-like static device.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Pair ``(p_abc_pu, q_abc_pu)``.
     """
+    # Only Load balanced totals use the kW flag; explicit phases remain MW/MVAr.
+    unit_scale: float = 1000.0 if isinstance(load, Load) and load.use_kw else 1.0
     p_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=load.Pa,
-        phase_b=load.Pb,
-        phase_c=load.Pc,
-        total_value=load.P,
+        phase_a=load.get_Pa_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=load.get_Pb_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=load.get_Pc_at(t=t_idx, scn_idx=scn_idx),
+        total_value=load.get_P_at(t=t_idx, scn_idx=scn_idx) / unit_scale,
     )
     q_mvar_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=load.Qa,
-        phase_b=load.Qb,
-        phase_c=load.Qc,
-        total_value=load.Q,
+        phase_a=load.get_Qa_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=load.get_Qb_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=load.get_Qc_at(t=t_idx, scn_idx=scn_idx),
+        total_value=load.get_Q_at(t=t_idx, scn_idx=scn_idx) / unit_scale,
     )
-    p_pu_abc: np.ndarray = p_mw_abc / float(grid.Sbase)
-    q_pu_abc: np.ndarray = q_mvar_abc / float(grid.Sbase)
+    p_pu_abc: np.ndarray = p_mw_abc / Sbase
+    q_pu_abc: np.ndarray = q_mvar_abc / Sbase
 
     return p_pu_abc, q_pu_abc
 
 
-def get_load_impedance_phase_values_pu_abc(load: dev.Load, grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def get_load_impedance_phase_values_pu_abc(
+        load: dev.Load, Sbase: float,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
+) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC ZIP-impedance powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC ZIP-impedance powers in p.u. on ``Sbase``.
 
     :param load: Load-like static device exposing ``G``/``B`` totals and
         ``G1``/``G2``/``G3`` plus ``B1``/``B2``/``B3`` phase values.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Pair ``(g_abc_pu, b_abc_pu)``.
     """
     g_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=load.G1,
-        phase_b=load.G2,
-        phase_c=load.G3,
-        total_value=load.G,
+        phase_a=load.get_G1_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=load.get_G2_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=load.get_G3_at(t=t_idx, scn_idx=scn_idx),
+        total_value=load.get_G_at(t=t_idx, scn_idx=scn_idx),
     )
     b_mvar_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=load.B1,
-        phase_b=load.B2,
-        phase_c=load.B3,
-        total_value=load.B,
+        phase_a=load.get_B1_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=load.get_B2_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=load.get_B3_at(t=t_idx, scn_idx=scn_idx),
+        total_value=load.get_B_at(t=t_idx, scn_idx=scn_idx),
     )
-    g_pu_abc: np.ndarray = g_mw_abc / float(grid.Sbase)
-    b_pu_abc: np.ndarray = b_mvar_abc / float(grid.Sbase)
+    g_pu_abc: np.ndarray = g_mw_abc / Sbase
+    b_pu_abc: np.ndarray = b_mvar_abc / Sbase
 
     return g_pu_abc, b_pu_abc
 
 
-def get_load_current_phase_values_pu_abc(load: dev.Load, grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def get_load_current_phase_values_pu_abc(
+        load: dev.Load, Sbase: float,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
+) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC ZIP-current powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC ZIP-current powers in p.u. on ``Sbase``.
 
     :param load: Load-like static device exposing ``Ir``/``Ii`` totals and
         ``Ir1``/``Ir2``/``Ir3`` plus ``Ii1``/``Ii2``/``Ii3`` phase values.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Pair ``(ir_abc_pu, ii_abc_pu)``.
     """
     ir_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=load.Ir1,
-        phase_b=load.Ir2,
-        phase_c=load.Ir3,
-        total_value=load.Ir,
+        phase_a=load.get_Ir1_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=load.get_Ir2_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=load.get_Ir3_at(t=t_idx, scn_idx=scn_idx),
+        total_value=load.get_Ir_at(t=t_idx, scn_idx=scn_idx),
     )
     ii_mvar_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=load.Ii1,
-        phase_b=load.Ii2,
-        phase_c=load.Ii3,
-        total_value=load.Ii,
+        phase_a=load.get_Ii1_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=load.get_Ii2_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=load.get_Ii3_at(t=t_idx, scn_idx=scn_idx),
+        total_value=load.get_Ii_at(t=t_idx, scn_idx=scn_idx),
     )
-    ir_pu_abc: np.ndarray = ir_mw_abc / float(grid.Sbase)
-    ii_pu_abc: np.ndarray = ii_mvar_abc / float(grid.Sbase)
+    ir_pu_abc: np.ndarray = ir_mw_abc / Sbase
+    ii_pu_abc: np.ndarray = ii_mvar_abc / Sbase
 
     return ir_pu_abc, ii_pu_abc
 
 
-def get_shunt_phase_values_pu_abc(shunt: dev.Shunt, grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def _resolve_pf3_load_phase_triplet(
+        phase_values: np.ndarray,
+        total_value: complex,
+        connection: ShuntConnectionType,
+) -> np.ndarray:
+    """
+    Resolve one complex ZIP component of a Load as the three-phase PF stamps it.
+
+    This mirrors the connection predicate of ``get_load_data`` in
+    ``circuit_to_data``: a GroundedStar uses its explicit phases when any of
+    them is nonzero and otherwise splits the total equally; a FloatingStar
+    stamps its explicit phases only when all three are nonzero; NeutralStar
+    and Delta stamp their explicit phases (or delta branches) as they are.
+
+    :param phase_values: Explicit complex values of phases (or branches) A, B and C.
+    :param total_value: Complex balanced total of the component.
+    :param connection: Load connection.
+    :return: Complex values of phases (or branches) A, B and C.
+    """
+    if connection == ShuntConnectionType.GroundedStar:
+        if np.any(phase_values != 0.0):
+            return phase_values
+        else:
+            return np.full(3, total_value / 3.0, dtype=np.complex128)
+    elif connection == ShuntConnectionType.FloatingStar:
+        if np.all(phase_values != 0.0):
+            return phase_values
+        else:
+            return np.zeros(3, dtype=np.complex128)
+    else:
+        return phase_values
+
+
+def get_load_pf3_phase_components_pu_abc(
+        load: Load, Sbase: float,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Return the per-phase ZIP components of a Load exactly as the three-phase PF consumes them.
+
+    Each component is resolved with the connection predicate of the PF3 load
+    compiler (see :func:`_resolve_pf3_load_phase_triplet`). The PF3 compiler
+    does not apply ``use_kw`` to Load data, so neither does this function.
+    The consumed power of a phase (or delta branch) at the branch voltage
+    magnitude ``m`` is ``S + m conj(I) + m^2 conj(Y)`` for a star and
+    ``S + m conj(I)/sqrt(3) + m^2 conj(Y)/3`` for a delta branch.
+
+    :param load: Static Load.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
+    :return: Complex ``(S, I, Y)`` of phases (or branches) A, B and C in p.u. on ``Sbase``.
+    """
+    # Gather the explicit phase values of each component in the PF3 order.
+    explicit_power: np.ndarray = np.array((load.get_Sa_at(t_idx, scn_idx=scn_idx),
+                                           load.get_Sb_at(t_idx, scn_idx=scn_idx),
+                                           load.get_Sc_at(t_idx, scn_idx=scn_idx)), dtype=np.complex128)
+    explicit_current: np.ndarray = np.array((load.get_I1_at(t_idx, scn_idx=scn_idx),
+                                             load.get_I2_at(t_idx, scn_idx=scn_idx),
+                                             load.get_I3_at(t_idx, scn_idx=scn_idx)), dtype=np.complex128)
+    explicit_admittance: np.ndarray = np.array((load.get_Y1_at(t_idx, scn_idx=scn_idx),
+                                                load.get_Y2_at(t_idx, scn_idx=scn_idx),
+                                                load.get_Y3_at(t_idx, scn_idx=scn_idx)), dtype=np.complex128)
+
+    # Each component is resolved independently, as the PF3 compiler does.
+    power: np.ndarray = _resolve_pf3_load_phase_triplet(
+        phase_values=explicit_power, total_value=load.get_S_at(t_idx, scn_idx=scn_idx), connection=load.conn)
+    current: np.ndarray = _resolve_pf3_load_phase_triplet(
+        phase_values=explicit_current, total_value=load.get_I_at(t_idx, scn_idx=scn_idx), connection=load.conn)
+    admittance: np.ndarray = _resolve_pf3_load_phase_triplet(
+        phase_values=explicit_admittance, total_value=load.get_Y_at(t_idx, scn_idx=scn_idx), connection=load.conn)
+
+    return power / Sbase, current / Sbase, admittance / Sbase
+
+
+def get_shunt_phase_values_pu_abc(
+        shunt: dev.Shunt, Sbase: float,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
+) -> Tuple[np.ndarray, np.ndarray]:
     """
     Return explicit ABC shunt conductance/susceptance powers in p.u.
 
@@ -689,52 +942,58 @@ def get_shunt_phase_values_pu_abc(shunt: dev.Shunt, grid: MultiCircuit) -> Tuple
     balanced totals are split equally among phases.
 
     :param shunt: Shunt-like static device.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Pair ``(g_abc_pu, b_abc_pu)``.
     """
     g_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=shunt.Ga,
-        phase_b=shunt.Gb,
-        phase_c=shunt.Gc,
-        total_value=shunt.G,
+        phase_a=shunt.get_Ga_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=shunt.get_Gb_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=shunt.get_Gc_at(t=t_idx, scn_idx=scn_idx),
+        total_value=shunt.get_G_at(t=t_idx, scn_idx=scn_idx),
     )
     b_mvar_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=shunt.Ba,
-        phase_b=shunt.Bb,
-        phase_c=shunt.Bc,
-        total_value=shunt.B,
+        phase_a=shunt.get_Ba_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=shunt.get_Bb_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=shunt.get_Bc_at(t=t_idx, scn_idx=scn_idx),
+        total_value=shunt.get_B_at(t=t_idx, scn_idx=scn_idx),
     )
-    g_pu_abc: np.ndarray = g_mw_abc / float(grid.Sbase)
-    b_pu_abc: np.ndarray = b_mvar_abc / float(grid.Sbase)
+    g_pu_abc: np.ndarray = g_mw_abc / Sbase
+    b_pu_abc: np.ndarray = b_mvar_abc / Sbase
 
     return g_pu_abc, b_pu_abc
 
 
 def get_current_injection_phase_values_pu_abc(
         current_injection: dev.CurrentInjection,
-        grid: MultiCircuit,
+        Sbase: float,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC current-injection powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC current-injection powers in p.u. on ``Sbase``.
 
     :param current_injection: Current-injection static device.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Pair ``(ir_abc_pu, ii_abc_pu)``.
     """
     ir_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=current_injection.Ir1,
-        phase_b=current_injection.Ir2,
-        phase_c=current_injection.Ir3,
-        total_value=current_injection.Ir,
+        phase_a=current_injection.get_Ir1_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=current_injection.get_Ir2_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=current_injection.get_Ir3_at(t=t_idx, scn_idx=scn_idx),
+        total_value=current_injection.get_Ir_at(t=t_idx, scn_idx=scn_idx),
     )
     ii_mvar_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
-        phase_a=current_injection.Ii1,
-        phase_b=current_injection.Ii2,
-        phase_c=current_injection.Ii3,
-        total_value=current_injection.Ii,
+        phase_a=current_injection.get_Ii1_at(t=t_idx, scn_idx=scn_idx),
+        phase_b=current_injection.get_Ii2_at(t=t_idx, scn_idx=scn_idx),
+        phase_c=current_injection.get_Ii3_at(t=t_idx, scn_idx=scn_idx),
+        total_value=current_injection.get_Ii_at(t=t_idx, scn_idx=scn_idx),
     )
-    ir_pu_abc: np.ndarray = ir_mw_abc / float(grid.Sbase)
-    ii_pu_abc: np.ndarray = ii_mvar_abc / float(grid.Sbase)
+    ir_pu_abc: np.ndarray = ir_mw_abc / Sbase
+    ii_pu_abc: np.ndarray = ii_mvar_abc / Sbase
 
     return ir_pu_abc, ii_pu_abc
 
@@ -851,139 +1110,12 @@ def build_device_direct_dyn_ref_keys(device: ALL_DEV_TYPES) -> List[ParamPowerFl
     return direct_keys
 
 
-def _get_direct_phase_property_value(device: ALL_DEV_TYPES, property_name: str) -> float:
-    """
-    Return one explicit phase-property value without reflection.
-
-    The unified mapper keeps the automatic direct-mapping stage, but the
-    repository rules forbid reflective access such as ``getattr``. This helper
-    therefore resolves every supported phase property through explicit branches
-    so the mapping remains refactorable and statically inspectable.
-
-    :param device: Static device instance.
-    :param property_name: Static property name.
-    :return: Numerical property value.
-    """
-    value: float
-
-    if property_name == "Pa":
-        value = float(device.Pa)
-    else:
-        if property_name == "Pb":
-            value = float(device.Pb)
-        else:
-            if property_name == "Pc":
-                value = float(device.Pc)
-            else:
-                if property_name == "Qa":
-                    value = float(device.Qa)
-                else:
-                    if property_name == "Qb":
-                        value = float(device.Qb)
-                    else:
-                        if property_name == "Qc":
-                            value = float(device.Qc)
-                        else:
-                            if property_name == "G1":
-                                value = float(device.G1)
-                            else:
-                                if property_name == "G2":
-                                    value = float(device.G2)
-                                else:
-                                    if property_name == "G3":
-                                        value = float(device.G3)
-                                    else:
-                                        if property_name == "B1":
-                                            value = float(device.B1)
-                                        else:
-                                            if property_name == "B2":
-                                                value = float(device.B2)
-                                            else:
-                                                if property_name == "B3":
-                                                    value = float(device.B3)
-                                                else:
-                                                    if property_name == "Ir1":
-                                                        value = float(device.Ir1)
-                                                    else:
-                                                        if property_name == "Ir2":
-                                                            value = float(device.Ir2)
-                                                        else:
-                                                            if property_name == "Ir3":
-                                                                value = float(device.Ir3)
-                                                            else:
-                                                                if property_name == "Ii1":
-                                                                    value = float(device.Ii1)
-                                                                else:
-                                                                    if property_name == "Ii2":
-                                                                        value = float(device.Ii2)
-                                                                    else:
-                                                                        if property_name == "Ii3":
-                                                                            value = float(device.Ii3)
-                                                                        else:
-                                                                            if property_name == "Ga":
-                                                                                value = float(device.Ga)
-                                                                            else:
-                                                                                if property_name == "Gb":
-                                                                                    value = float(device.Gb)
-                                                                                else:
-                                                                                    if property_name == "Gc":
-                                                                                        value = float(device.Gc)
-                                                                                    else:
-                                                                                        if property_name == "Ba":
-                                                                                            value = float(device.Ba)
-                                                                                        else:
-                                                                                            if property_name == "Bb":
-                                                                                                value = float(device.Bb)
-                                                                                            else:
-                                                                                                if property_name == "Bc":
-                                                                                                    value = float(device.Bc)
-                                                                                                else:
-                                                                                                    value = 0.0
-
-    return value
-
-
-def _get_direct_total_property_value(device: ALL_DEV_TYPES, total_property_name: str) -> float:
-    """
-    Return one explicit total-property value without reflection.
-
-    The phase fallback path needs the balanced total associated with one phase
-    property. Resolving it explicitly avoids dynamic attribute access while
-    keeping the historical balanced fallback semantics identical.
-
-    :param device: Static device instance.
-    :param total_property_name: Total-property name.
-    :return: Numerical property value.
-    """
-    value: float
-
-    if total_property_name == "P":
-        value = float(device.P)
-    else:
-        if total_property_name == "Q":
-            value = float(device.Q)
-        else:
-            if total_property_name == "G":
-                value = float(device.G)
-            else:
-                if total_property_name == "B":
-                    value = float(device.B)
-                else:
-                    if total_property_name == "Ir":
-                        value = float(device.Ir)
-                    else:
-                        if total_property_name == "Ii":
-                            value = float(device.Ii)
-                        else:
-                            value = 0.0
-
-    return value
-
-
 def _resolve_direct_phase_power_value(
         device: ALL_DEV_TYPES,
         property_name: str,
-        grid: MultiCircuit,
+        Sbase: float,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> float:
     """
     Resolve one direct phase value with balanced fallback preserved.
@@ -997,7 +1129,9 @@ def _resolve_direct_phase_power_value(
 
     :param device: Static device instance.
     :param property_name: Static phase-property name.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Per-unit phase quantity.
     """
     total_property_name: str | None = None
@@ -1005,151 +1139,128 @@ def _resolve_direct_phase_power_value(
 
     if property_name == "Pa":
         total_property_name = "P"
+    elif property_name == "Pb":
+        total_property_name = "P"
+    elif property_name == "Pc":
+        total_property_name = "P"
+    elif property_name == "Qa":
+        total_property_name = "Q"
+    elif property_name == "Qb":
+        total_property_name = "Q"
+    elif property_name == "Qc":
+        total_property_name = "Q"
+    elif property_name == "G1":
+        total_property_name = "G"
+    elif property_name == "G2":
+        total_property_name = "G"
+    elif property_name == "G3":
+        total_property_name = "G"
+    elif property_name == "B1":
+        total_property_name = "B"
+    elif property_name == "B2":
+        total_property_name = "B"
+    elif property_name == "B3":
+        total_property_name = "B"
+    elif property_name == "Ir1":
+        total_property_name = "Ir"
+    elif property_name == "Ir2":
+        total_property_name = "Ir"
+    elif property_name == "Ir3":
+        total_property_name = "Ir"
+    elif property_name == "Ii1":
+        total_property_name = "Ii"
+    elif property_name == "Ii2":
+        total_property_name = "Ii"
+    elif property_name == "Ii3":
+        total_property_name = "Ii"
+    elif property_name == "Ga":
+        total_property_name = "G"
+    elif property_name == "Gb":
+        total_property_name = "G"
+    elif property_name == "Gc":
+        total_property_name = "G"
+    elif property_name == "Ba":
+        total_property_name = "B"
+    elif property_name == "Bb":
+        total_property_name = "B"
+    elif property_name == "Bc":
+        total_property_name = "B"
     else:
-        if property_name == "Pb":
-            total_property_name = "P"
-        else:
-            if property_name == "Pc":
-                total_property_name = "P"
-            else:
-                if property_name == "Qa":
-                    total_property_name = "Q"
-                else:
-                    if property_name == "Qb":
-                        total_property_name = "Q"
-                    else:
-                        if property_name == "Qc":
-                            total_property_name = "Q"
-                        else:
-                            if property_name == "G1":
-                                total_property_name = "G"
-                            else:
-                                if property_name == "G2":
-                                    total_property_name = "G"
-                                else:
-                                    if property_name == "G3":
-                                        total_property_name = "G"
-                                    else:
-                                        if property_name == "B1":
-                                            total_property_name = "B"
-                                        else:
-                                            if property_name == "B2":
-                                                total_property_name = "B"
-                                            else:
-                                                if property_name == "B3":
-                                                    total_property_name = "B"
-                                                else:
-                                                    if property_name == "Ir1":
-                                                        total_property_name = "Ir"
-                                                    else:
-                                                        if property_name == "Ir2":
-                                                            total_property_name = "Ir"
-                                                        else:
-                                                            if property_name == "Ir3":
-                                                                total_property_name = "Ir"
-                                                            else:
-                                                                if property_name == "Ii1":
-                                                                    total_property_name = "Ii"
-                                                                else:
-                                                                    if property_name == "Ii2":
-                                                                        total_property_name = "Ii"
-                                                                    else:
-                                                                        if property_name == "Ii3":
-                                                                            total_property_name = "Ii"
-                                                                        else:
-                                                                            if property_name == "Ga":
-                                                                                total_property_name = "G"
-                                                                            else:
-                                                                                if property_name == "Gb":
-                                                                                    total_property_name = "G"
-                                                                                else:
-                                                                                    if property_name == "Gc":
-                                                                                        total_property_name = "G"
-                                                                                    else:
-                                                                                        if property_name == "Ba":
-                                                                                            total_property_name = "B"
-                                                                                        else:
-                                                                                            if property_name == "Bb":
-                                                                                                total_property_name = "B"
-                                                                                            else:
-                                                                                                if property_name == "Bc":
-                                                                                                    total_property_name = "B"
-                                                                                                else:
-                                                                                                    total_property_name = None
+        total_property_name = None
 
     if total_property_name is None:
         explicit_phase_is_meaningful = True
+    elif property_name in ("Pa", "Pb", "Pc"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="Pa", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="Pb", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="Pc", t_idx=t_idx, scn_idx=scn_idx),
+        )
+    elif property_name in ("Qa", "Qb", "Qc"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="Qa", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="Qb", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="Qc", t_idx=t_idx, scn_idx=scn_idx),
+        )
+    elif property_name in ("G1", "G2", "G3"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="G1", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="G2", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="G3", t_idx=t_idx, scn_idx=scn_idx),
+        )
+    elif property_name in ("B1", "B2", "B3"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="B1", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="B2", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="B3", t_idx=t_idx, scn_idx=scn_idx),
+        )
+    elif property_name in ("Ir1", "Ir2", "Ir3"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="Ir1", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="Ir2", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="Ir3", t_idx=t_idx, scn_idx=scn_idx),
+        )
+    elif property_name in ("Ii1", "Ii2", "Ii3"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="Ii1", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="Ii2", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="Ii3", t_idx=t_idx, scn_idx=scn_idx),
+        )
+    elif property_name in ("Ga", "Gb", "Gc"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="Ga", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="Gb", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="Gc", t_idx=t_idx, scn_idx=scn_idx),
+        )
+    elif property_name in ("Ba", "Bb", "Bc"):
+        explicit_phase_is_meaningful = _abc_values_are_meaningful(
+            phase_a=device.get_value_by_name(prop_name="Ba", t_idx=t_idx, scn_idx=scn_idx),
+            phase_b=device.get_value_by_name(prop_name="Bb", t_idx=t_idx, scn_idx=scn_idx),
+            phase_c=device.get_value_by_name(prop_name="Bc", t_idx=t_idx, scn_idx=scn_idx),
+        )
     else:
-        if property_name in ("Pa", "Pb", "Pc"):
-            explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                phase_a=float(device.Pa),
-                phase_b=float(device.Pb),
-                phase_c=float(device.Pc),
-            )
-        else:
-            if property_name in ("Qa", "Qb", "Qc"):
-                explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                    phase_a=float(device.Qa),
-                    phase_b=float(device.Qb),
-                    phase_c=float(device.Qc),
-                )
-            else:
-                if property_name in ("G1", "G2", "G3"):
-                    explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                        phase_a=float(device.G1),
-                        phase_b=float(device.G2),
-                        phase_c=float(device.G3),
-                    )
-                else:
-                    if property_name in ("B1", "B2", "B3"):
-                        explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                            phase_a=float(device.B1),
-                            phase_b=float(device.B2),
-                            phase_c=float(device.B3),
-                        )
-                    else:
-                        if property_name in ("Ir1", "Ir2", "Ir3"):
-                            explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                                phase_a=float(device.Ir1),
-                                phase_b=float(device.Ir2),
-                                phase_c=float(device.Ir3),
-                            )
-                        else:
-                            if property_name in ("Ii1", "Ii2", "Ii3"):
-                                explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                                    phase_a=float(device.Ii1),
-                                    phase_b=float(device.Ii2),
-                                    phase_c=float(device.Ii3),
-                                )
-                            else:
-                                if property_name in ("Ga", "Gb", "Gc"):
-                                    explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                                        phase_a=float(device.Ga),
-                                        phase_b=float(device.Gb),
-                                        phase_c=float(device.Gc),
-                                    )
-                                else:
-                                    if property_name in ("Ba", "Bb", "Bc"):
-                                        explicit_phase_is_meaningful = _abc_values_are_meaningful(
-                                            phase_a=float(device.Ba),
-                                            phase_b=float(device.Bb),
-                                            phase_c=float(device.Bc),
-                                        )
-                                    else:
-                                        explicit_phase_is_meaningful = True
+        explicit_phase_is_meaningful = True
 
     if explicit_phase_is_meaningful:
-        return _get_direct_phase_property_value(device=device, property_name=property_name) / float(grid.Sbase)
+        return device.get_value_by_name(prop_name=property_name, t_idx=t_idx, scn_idx=scn_idx) / Sbase
     else:
-        return (_get_direct_total_property_value(device=device, total_property_name=str(total_property_name)) / 3.0) / float(grid.Sbase)
+        # Preserve phase MW and other ZIP/device units; normalize only Load P/Q totals.
+        unit_scale: float = 1000.0 if (
+                isinstance(device, Load) and device.use_kw and total_property_name in ("P", "Q")
+        ) else 1.0
+
+        return (device.get_value_by_name(prop_name=str(total_property_name), t_idx=t_idx, scn_idx=scn_idx)
+                / (3.0 * Sbase * unit_scale))
 
 
 def resolve_direct_dyn_ref_value(
-        grid: MultiCircuit,
+        Sbase: float,
         device: ALL_DEV_TYPES,
         key: ParamPowerFlowReferenceType,
         property_name: str,
         raw_value: Any,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> float | None:
     """
     Resolve one direct property-backed static assignment value.
@@ -1160,11 +1271,13 @@ def resolve_direct_dyn_ref_value(
     aliases intentionally return ``None`` so the historical explicit code path
     remains responsible for them.
 
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :param device: Static device instance.
     :param key: Dynamic reference requested by the template.
     :param property_name: Static property name declared in the schema.
     :param raw_value: Static property value read from the device.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Direct numerical value or ``None`` when explicit logic must handle it.
     """
     # Optional physical properties use ``None`` to declare absent evidence.
@@ -1172,10 +1285,7 @@ def resolve_direct_dyn_ref_value(
     # device-specific fallback remains responsible for the reduced model.
     if raw_value is None:
         return None
-    else:
-        pass
-
-    if key == ParamPowerFlowReferenceType.g or key == ParamPowerFlowReferenceType.b:
+    elif key == ParamPowerFlowReferenceType.g or key == ParamPowerFlowReferenceType.b:
         # Branch-like devices may expose scalar g/b template keys whose meaning
         # depends on the target dynamic model contract. For RMS phasor line
         # templates these are derived series admittance terms, not direct copies
@@ -1183,11 +1293,7 @@ def resolve_direct_dyn_ref_value(
         # device-specific mapper keeps the automatic dyn-ref path restricted to
         # genuinely direct assignments.
         return None
-    else:
-        pass
-
-    if key in (
-            ParamPowerFlowReferenceType.device_active,
+    elif key in (
             ParamPowerFlowReferenceType.branch_rate_mva,
             ParamPowerFlowReferenceType.branch_temp_base_deg_c,
             ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
@@ -1206,160 +1312,149 @@ def resolve_direct_dyn_ref_value(
         # The unified mapper therefore leaves them to the explicit per-device
         # handlers so the historical solver-specific meaning is preserved.
         return None
-    else:
-        pass
-
-    if key == ParamPowerFlowReferenceType.device_active:
+    elif key == ParamPowerFlowReferenceType.device_active:
         return 1.0 if bool(raw_value) else 0.0
+    elif key == ParamPowerFlowReferenceType.injection_connection_type:
+        return shunt_connection_code(raw_value)
+    elif key == ParamPowerFlowReferenceType.external_grid_mode_code:
+        return external_grid_mode_code(raw_value)
+    elif key == ParamPowerFlowReferenceType.controllable_shunt_control_mode_code:
+        return controllable_shunt_mode_code(raw_value)
+    elif key == ParamPowerFlowReferenceType.converter_control_mode_1:
+        return converter_control_code(raw_value)
+    elif key == ParamPowerFlowReferenceType.converter_control_mode_2:
+        return converter_control_code(raw_value)
+    elif key == ParamPowerFlowReferenceType.generator_control_mode:
+        return 1.0 if bool(device.is_controlled) else 0.0
+    elif key in (
+            ParamPowerFlowReferenceType.generator_enabled_dispatch,
+            ParamPowerFlowReferenceType.generator_must_run,
+            ParamPowerFlowReferenceType.generator_use_reactive_power_curve,
+    ):
+        return 1.0 if bool(raw_value) else 0.0
+    elif key in (
+            ParamPowerFlowReferenceType.Pl0,
+            ParamPowerFlowReferenceType.Ql0,
+            ParamPowerFlowReferenceType.load_g_pu,
+            ParamPowerFlowReferenceType.load_b_pu,
+            ParamPowerFlowReferenceType.load_ir_pu,
+            ParamPowerFlowReferenceType.load_ii_pu,
+            ParamPowerFlowReferenceType.load_contract_power_pu,
+            ParamPowerFlowReferenceType.current_injection_ir_pu,
+            ParamPowerFlowReferenceType.current_injection_ii_pu,
+            ParamPowerFlowReferenceType.shunt_g_pu,
+            ParamPowerFlowReferenceType.shunt_b_pu,
+            ParamPowerFlowReferenceType.shunt_g0_pu,
+            ParamPowerFlowReferenceType.shunt_b0_pu,
+            ParamPowerFlowReferenceType.generator_p_pu,
+            ParamPowerFlowReferenceType.generator_q_pu,
+            ParamPowerFlowReferenceType.Pmin,
+            ParamPowerFlowReferenceType.Pmax,
+            ParamPowerFlowReferenceType.generator_qmin_pu,
+            ParamPowerFlowReferenceType.generator_qmax_pu,
+            ParamPowerFlowReferenceType.controllable_shunt_gmin_pu,
+            ParamPowerFlowReferenceType.controllable_shunt_gmax_pu,
+            ParamPowerFlowReferenceType.controllable_shunt_bmin_pu,
+            ParamPowerFlowReferenceType.controllable_shunt_bmax_pu,
+    ):
+        return float(raw_value) / Sbase
+    elif key in (
+            ParamPowerFlowReferenceType.Pl0_A,
+            ParamPowerFlowReferenceType.Pl0_B,
+            ParamPowerFlowReferenceType.Pl0_C,
+            ParamPowerFlowReferenceType.Ql0_A,
+            ParamPowerFlowReferenceType.Ql0_B,
+            ParamPowerFlowReferenceType.Ql0_C,
+            ParamPowerFlowReferenceType.load_ga_pu,
+            ParamPowerFlowReferenceType.load_gb_pu,
+            ParamPowerFlowReferenceType.load_gc_pu,
+            ParamPowerFlowReferenceType.load_ba_pu,
+            ParamPowerFlowReferenceType.load_bb_pu,
+            ParamPowerFlowReferenceType.load_bc_pu,
+            ParamPowerFlowReferenceType.load_ira_pu,
+            ParamPowerFlowReferenceType.load_irb_pu,
+            ParamPowerFlowReferenceType.load_irc_pu,
+            ParamPowerFlowReferenceType.load_iia_pu,
+            ParamPowerFlowReferenceType.load_iib_pu,
+            ParamPowerFlowReferenceType.load_iic_pu,
+            ParamPowerFlowReferenceType.current_injection_ira_pu,
+            ParamPowerFlowReferenceType.current_injection_irb_pu,
+            ParamPowerFlowReferenceType.current_injection_irc_pu,
+            ParamPowerFlowReferenceType.current_injection_iia_pu,
+            ParamPowerFlowReferenceType.current_injection_iib_pu,
+            ParamPowerFlowReferenceType.current_injection_iic_pu,
+            ParamPowerFlowReferenceType.shunt_ga_pu,
+            ParamPowerFlowReferenceType.shunt_gb_pu,
+            ParamPowerFlowReferenceType.shunt_gc_pu,
+            ParamPowerFlowReferenceType.shunt_ba_pu,
+            ParamPowerFlowReferenceType.shunt_bb_pu,
+            ParamPowerFlowReferenceType.shunt_bc_pu,
+    ):
+        return _resolve_direct_phase_power_value(
+            device=device,
+            property_name=property_name,
+            Sbase=Sbase,
+            t_idx=t_idx,
+            scn_idx=scn_idx,
+        )
+    elif key in (
+            ParamPowerFlowReferenceType.R1,
+            ParamPowerFlowReferenceType.X1,
+            ParamPowerFlowReferenceType.X0,
+            ParamPowerFlowReferenceType.generator_power_factor,
+            ParamPowerFlowReferenceType.generator_vset_pu,
+            ParamPowerFlowReferenceType.generator_snom_mva,
+            ParamPowerFlowReferenceType.generator_r0_pu,
+            ParamPowerFlowReferenceType.generator_r2_pu,
+            ParamPowerFlowReferenceType.generator_x2_pu,
+            ParamPowerFlowReferenceType.battery_enom_mwh,
+            ParamPowerFlowReferenceType.battery_soc_0_pu,
+            ParamPowerFlowReferenceType.battery_max_soc_pu,
+            ParamPowerFlowReferenceType.battery_min_soc_pu,
+            ParamPowerFlowReferenceType.battery_charge_efficiency_pu,
+            ParamPowerFlowReferenceType.battery_discharge_efficiency_pu,
+            ParamPowerFlowReferenceType.battery_discharge_per_cycle_pu,
+            ParamPowerFlowReferenceType.branch_rate_mva,
+            ParamPowerFlowReferenceType.branch_temp_base_deg_c,
+            ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
+            ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
+            ParamPowerFlowReferenceType.alpha1,
+            ParamPowerFlowReferenceType.alpha2,
+            ParamPowerFlowReferenceType.alpha3,
+            ParamPowerFlowReferenceType.converter_control_target_1,
+            ParamPowerFlowReferenceType.converter_control_target_2,
+            ParamPowerFlowReferenceType.vsc_kdp_pu,
+            ParamPowerFlowReferenceType.vsc_min_ac_voltage_pu,
+            ParamPowerFlowReferenceType.dc_line_r_pu,
+            ParamPowerFlowReferenceType.dc_line_l_pu_seconds,
+            ParamPowerFlowReferenceType.dc_line_length_km,
+            ParamPowerFlowReferenceType.transformer_rated_power_mva,
+            ParamPowerFlowReferenceType.transformer_winding1_rated_voltage_ll_kv,
+            ParamPowerFlowReferenceType.transformer_winding2_rated_voltage_ll_kv,
+            ParamPowerFlowReferenceType.transformer_connection_clock,
+            ParamPowerFlowReferenceType.transformer_open_circuit_current_pct,
+            ParamPowerFlowReferenceType.transformer_open_circuit_loss_kw,
+            ParamPowerFlowReferenceType.transformer_short_circuit_voltage_pct,
+            ParamPowerFlowReferenceType.transformer_short_circuit_loss_kw,
+            ParamPowerFlowReferenceType.tap_module,
+            ParamPowerFlowReferenceType.static_generator_snom_mva,
+            ParamPowerFlowReferenceType.external_grid_vm_pu,
+            ParamPowerFlowReferenceType.external_grid_va_rad,
+            ParamPowerFlowReferenceType.controllable_shunt_step,
+            ParamPowerFlowReferenceType.controllable_shunt_vset_pu,
+            ParamPowerFlowReferenceType.controllable_shunt_vmin_pu,
+            ParamPowerFlowReferenceType.controllable_shunt_vmax_pu,
+            ParamPowerFlowReferenceType.line_length_km,
+            ParamPowerFlowReferenceType.r,
+            ParamPowerFlowReferenceType.l,
+            ParamPowerFlowReferenceType.g,
+            ParamPowerFlowReferenceType.b,
+            ParamPowerFlowReferenceType.bsh,
+            ParamPowerFlowReferenceType.gFe,
+    ):
+        return float(raw_value)
     else:
-        if key == ParamPowerFlowReferenceType.injection_connection_type:
-            return shunt_connection_code(raw_value)
-        else:
-            if key == ParamPowerFlowReferenceType.external_grid_mode_code:
-                return external_grid_mode_code(raw_value)
-            else:
-                if key == ParamPowerFlowReferenceType.controllable_shunt_control_mode_code:
-                    return controllable_shunt_mode_code(raw_value)
-                else:
-                    if key == ParamPowerFlowReferenceType.converter_control_mode_1:
-                        return converter_control_code(raw_value)
-                    else:
-                        if key == ParamPowerFlowReferenceType.converter_control_mode_2:
-                            return converter_control_code(raw_value)
-                        else:
-                            if key == ParamPowerFlowReferenceType.generator_control_mode:
-                                return 1.0 if bool(device.is_controlled) else 0.0
-                            else:
-                                if key in (
-                                        ParamPowerFlowReferenceType.generator_enabled_dispatch,
-                                        ParamPowerFlowReferenceType.generator_must_run,
-                                        ParamPowerFlowReferenceType.generator_use_reactive_power_curve,
-                                ):
-                                    return 1.0 if bool(raw_value) else 0.0
-                                else:
-                                    if key in (
-                                            ParamPowerFlowReferenceType.Pl0,
-                                            ParamPowerFlowReferenceType.Ql0,
-                                            ParamPowerFlowReferenceType.load_g_pu,
-                                            ParamPowerFlowReferenceType.load_b_pu,
-                                            ParamPowerFlowReferenceType.load_ir_pu,
-                                            ParamPowerFlowReferenceType.load_ii_pu,
-                                            ParamPowerFlowReferenceType.load_contract_power_pu,
-                                            ParamPowerFlowReferenceType.current_injection_ir_pu,
-                                            ParamPowerFlowReferenceType.current_injection_ii_pu,
-                                            ParamPowerFlowReferenceType.shunt_g_pu,
-                                            ParamPowerFlowReferenceType.shunt_b_pu,
-                                            ParamPowerFlowReferenceType.shunt_g0_pu,
-                                            ParamPowerFlowReferenceType.shunt_b0_pu,
-                                            ParamPowerFlowReferenceType.generator_p_pu,
-                                            ParamPowerFlowReferenceType.generator_q_pu,
-                                            ParamPowerFlowReferenceType.Pmin,
-                                            ParamPowerFlowReferenceType.Pmax,
-                                            ParamPowerFlowReferenceType.generator_qmin_pu,
-                                            ParamPowerFlowReferenceType.generator_qmax_pu,
-                                            ParamPowerFlowReferenceType.controllable_shunt_gmin_pu,
-                                            ParamPowerFlowReferenceType.controllable_shunt_gmax_pu,
-                                            ParamPowerFlowReferenceType.controllable_shunt_bmin_pu,
-                                            ParamPowerFlowReferenceType.controllable_shunt_bmax_pu,
-                                    ):
-                                        return float(raw_value) / float(grid.Sbase)
-                                    else:
-                                        if key in (
-                                                ParamPowerFlowReferenceType.Pl0_A,
-                                                ParamPowerFlowReferenceType.Pl0_B,
-                                                ParamPowerFlowReferenceType.Pl0_C,
-                                                ParamPowerFlowReferenceType.Ql0_A,
-                                                ParamPowerFlowReferenceType.Ql0_B,
-                                                ParamPowerFlowReferenceType.Ql0_C,
-                                                ParamPowerFlowReferenceType.load_ga_pu,
-                                                ParamPowerFlowReferenceType.load_gb_pu,
-                                                ParamPowerFlowReferenceType.load_gc_pu,
-                                                ParamPowerFlowReferenceType.load_ba_pu,
-                                                ParamPowerFlowReferenceType.load_bb_pu,
-                                                ParamPowerFlowReferenceType.load_bc_pu,
-                                                ParamPowerFlowReferenceType.load_ira_pu,
-                                                ParamPowerFlowReferenceType.load_irb_pu,
-                                                ParamPowerFlowReferenceType.load_irc_pu,
-                                                ParamPowerFlowReferenceType.load_iia_pu,
-                                                ParamPowerFlowReferenceType.load_iib_pu,
-                                                ParamPowerFlowReferenceType.load_iic_pu,
-                                                ParamPowerFlowReferenceType.current_injection_ira_pu,
-                                                ParamPowerFlowReferenceType.current_injection_irb_pu,
-                                                ParamPowerFlowReferenceType.current_injection_irc_pu,
-                                                ParamPowerFlowReferenceType.current_injection_iia_pu,
-                                                ParamPowerFlowReferenceType.current_injection_iib_pu,
-                                                ParamPowerFlowReferenceType.current_injection_iic_pu,
-                                                ParamPowerFlowReferenceType.shunt_ga_pu,
-                                                ParamPowerFlowReferenceType.shunt_gb_pu,
-                                                ParamPowerFlowReferenceType.shunt_gc_pu,
-                                                ParamPowerFlowReferenceType.shunt_ba_pu,
-                                                ParamPowerFlowReferenceType.shunt_bb_pu,
-                                                ParamPowerFlowReferenceType.shunt_bc_pu,
-                                        ):
-                                            return _resolve_direct_phase_power_value(
-                                                device=device,
-                                                property_name=property_name,
-                                                grid=grid,
-                                            )
-                                        else:
-                                            if key in (
-                                                    ParamPowerFlowReferenceType.R1,
-                                                    ParamPowerFlowReferenceType.X1,
-                                                    ParamPowerFlowReferenceType.X0,
-                                                    ParamPowerFlowReferenceType.generator_power_factor,
-                                                    ParamPowerFlowReferenceType.generator_vset_pu,
-                                                    ParamPowerFlowReferenceType.generator_snom_mva,
-                                                    ParamPowerFlowReferenceType.generator_r0_pu,
-                                                    ParamPowerFlowReferenceType.generator_r2_pu,
-                                                    ParamPowerFlowReferenceType.generator_x2_pu,
-                                                    ParamPowerFlowReferenceType.battery_enom_mwh,
-                                                    ParamPowerFlowReferenceType.battery_soc_0_pu,
-                                                    ParamPowerFlowReferenceType.battery_max_soc_pu,
-                                                    ParamPowerFlowReferenceType.battery_min_soc_pu,
-                                                    ParamPowerFlowReferenceType.battery_charge_efficiency_pu,
-                                                    ParamPowerFlowReferenceType.battery_discharge_efficiency_pu,
-                                                    ParamPowerFlowReferenceType.battery_discharge_per_cycle_pu,
-                                                    ParamPowerFlowReferenceType.branch_rate_mva,
-                                                    ParamPowerFlowReferenceType.branch_temp_base_deg_c,
-                                                    ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
-                                                    ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
-                                                    ParamPowerFlowReferenceType.alpha1,
-                                                    ParamPowerFlowReferenceType.alpha2,
-                                                    ParamPowerFlowReferenceType.alpha3,
-                                                    ParamPowerFlowReferenceType.converter_control_target_1,
-                                                    ParamPowerFlowReferenceType.converter_control_target_2,
-                                                    ParamPowerFlowReferenceType.vsc_kdp_pu,
-                                                    ParamPowerFlowReferenceType.vsc_min_ac_voltage_pu,
-                                                    ParamPowerFlowReferenceType.dc_line_r_pu,
-                                                    ParamPowerFlowReferenceType.dc_line_l_pu_seconds,
-                                                    ParamPowerFlowReferenceType.dc_line_length_km,
-                                                    ParamPowerFlowReferenceType.transformer_rated_power_mva,
-                                                    ParamPowerFlowReferenceType.transformer_winding1_rated_voltage_ll_kv,
-                                                    ParamPowerFlowReferenceType.transformer_winding2_rated_voltage_ll_kv,
-                                                    ParamPowerFlowReferenceType.transformer_connection_clock,
-                                                    ParamPowerFlowReferenceType.transformer_open_circuit_current_pct,
-                                                    ParamPowerFlowReferenceType.transformer_open_circuit_loss_kw,
-                                                    ParamPowerFlowReferenceType.transformer_short_circuit_voltage_pct,
-                                                    ParamPowerFlowReferenceType.transformer_short_circuit_loss_kw,
-                                                    ParamPowerFlowReferenceType.tap_module,
-                                                    ParamPowerFlowReferenceType.static_generator_snom_mva,
-                                                    ParamPowerFlowReferenceType.external_grid_vm_pu,
-                                                    ParamPowerFlowReferenceType.external_grid_va_rad,
-                                                    ParamPowerFlowReferenceType.controllable_shunt_step,
-                                                    ParamPowerFlowReferenceType.controllable_shunt_vset_pu,
-                                                    ParamPowerFlowReferenceType.controllable_shunt_vmin_pu,
-                                                    ParamPowerFlowReferenceType.controllable_shunt_vmax_pu,
-                                                    ParamPowerFlowReferenceType.line_length_km,
-                                                    ParamPowerFlowReferenceType.r,
-                                                    ParamPowerFlowReferenceType.l,
-                                                    ParamPowerFlowReferenceType.g,
-                                                    ParamPowerFlowReferenceType.b,
-                                                    ParamPowerFlowReferenceType.bsh,
-                                                    ParamPowerFlowReferenceType.gFe,
-                                            ):
-                                                return float(raw_value)
-                                            else:
-                                                return None
+        return None
 
 
 def assign_direct_dyn_ref_properties_for_device(
@@ -1368,6 +1463,8 @@ def assign_direct_dyn_ref_properties_for_device(
         mdl: Block,
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> Set[ParamPowerFlowReferenceType]:
     """
     Automatically assign the direct property-backed dynamic references.
@@ -1382,60 +1479,54 @@ def assign_direct_dyn_ref_properties_for_device(
     :param mdl: Dynamic block receiving constants.
     :param problem_mapping: Dictionary that stores each parameter with their value.
     :param logger: Optional logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Set of keys assigned automatically.
     """
-    direct_keys_by_device_type: Dict[DeviceType, List[ParamPowerFlowReferenceType]] | None = None
-    direct_keys: List[ParamPowerFlowReferenceType] | None = None
+
     dyn_ref_to_prop: Dict[ParamPowerFlowReferenceType, "GCProp"] = build_device_dyn_ref_property_lookup(device=device)
     assigned_keys: Set[ParamPowerFlowReferenceType] = set()
     key: ParamPowerFlowReferenceType
 
-    if isinstance(grid, MultiCircuit):
-        direct_keys_by_device_type = grid.get_devices_static_params_mapping()
-    else:
-        direct_keys_by_device_type = None
+    direct_keys_by_device_type: Dict[
+        DeviceType, List[ParamPowerFlowReferenceType]] = grid.get_devices_static_params_mapping()
 
-    if direct_keys_by_device_type is None:
-        direct_keys = build_device_direct_dyn_ref_keys(device=device)
-    else:
-        direct_keys = direct_keys_by_device_type.get(device.device_type, None)
+    direct_keys = direct_keys_by_device_type.get(device.device_type, None)
 
     if direct_keys is None:
         return assigned_keys
     else:
-        pass
 
-    for key in direct_keys:
-        prop: GCProp | None = dyn_ref_to_prop.get(key, None)
+        for key in direct_keys:
+            prop: GCProp | None = dyn_ref_to_prop.get(key, None)
 
-        if prop is None:
-            pass
-        else:
-            raw_value: Any = device.get_property_value(prop=prop, t_idx=None)
-            resolved_value: float | None = resolve_direct_dyn_ref_value(
-                grid=grid,
-                device=device,
-                key=key,
-                property_name=prop.name,
-                raw_value=raw_value,
-            )
-
-            if resolved_value is None:
+            if prop is None:
                 pass
             else:
-                if assign_api_mapping_value_if_present(
-                        mdl=mdl,
-                        key=key,
-                        value=resolved_value,
-                        logger=logger,
-                        device_name=str(device.name),
-                        problem_mapping=problem_mapping,
-                ):
+                raw_value: Any = device.get_property_value(prop=prop, t_idx=t_idx, scn_idx=scn_idx)
+                resolved_value: float | None = resolve_direct_dyn_ref_value(
+                    Sbase=grid.Sbase,
+                    device=device,
+                    key=key,
+                    property_name=prop.name,
+                    raw_value=raw_value,
+                    t_idx=t_idx,
+                    scn_idx=scn_idx,
+                )
+
+                if resolved_value is None:
+                    pass
+                elif assign_api_mapping_value_if_present(mdl=mdl,
+                                                       key=key,
+                                                       value=resolved_value,
+                                                       logger=logger,
+                                                       device_name=str(device.name),
+                                                       problem_mapping=problem_mapping):
                     assigned_keys.add(key)
                 else:
                     pass
 
-    return assigned_keys
+        return assigned_keys
 
 
 def assign_static_api_object_mapping_for_device(
@@ -1444,20 +1535,99 @@ def assign_static_api_object_mapping_for_device(
         mdl: Block,
         problem_mapping: Dict[Var, Const] | None = None,
         logger: Logger | None = None,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
+) -> None:
+    """Resolve device-backed initial values for a complete block hierarchy.
+
+    Both RMS and EMT call this public entry point once for each device model.
+    Recursion is kept here so every descendant is treated by the same
+    owner-local mapping rules and wrappers never need to duplicate a child's
+    ``api_obj_mapping`` entries.
+
+    :param grid: Static network model containing system base values.
+    :param device: Static grid device associated with the dynamic model.
+    :param mdl: Root block of the RMS or EMT model hierarchy.
+    :param problem_mapping: Destination for resolved initial values.
+    :param logger: Optional driver logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
+    :return: None.
+    """
+    destination_mapping: Dict[Var, Const]
+    if problem_mapping is None:
+        destination_mapping = dict()
+    else:
+        destination_mapping = problem_mapping
+
+    # Source metadata exists only while this device hierarchy is assembled.
+    # The caller still receives the established plain Var-to-Const contract.
+    tracked_mapping: StaticParameterMappingValues = StaticParameterMappingValues(
+        initial_values=destination_mapping,
+    )
+    model_blocks: List[Block] = mdl.get_all_blocks()
+    block: Block
+    for block in model_blocks:
+        _assign_static_api_object_mapping_for_block(
+            grid=grid,
+            device=device,
+            mdl=block,
+            problem_mapping=tracked_mapping,
+            logger=logger,
+            t_idx=t_idx,
+            scn_idx=scn_idx,
+        )
+
+    # Compare only the final candidate produced by each API reference. This
+    # separates legitimate same-reference refinement from true source clashes.
+    tracked_mapping.finalize_candidates(
+        logger=logger,
+        device_name=str(device.name),
+    )
+
+    # Diagnostics are emitted after every assignment layer has completed so
+    # they always display the final effective value consumed by the problem.
+    reported_uids: Set[int] = set()
+    for block in model_blocks:
+        report_api_mapping_overrides_for_block(
+            mdl=block,
+            problem_mapping=tracked_mapping,
+            logger=logger,
+            device_name=str(device.name),
+            reported_uids=reported_uids,
+        )
+
+    if problem_mapping is None:
+        pass
+    else:
+        problem_mapping.clear()
+        problem_mapping.update(tracked_mapping)
+
+
+def _assign_static_api_object_mapping_for_block(
+        grid: MultiCircuit,
+        device: ALL_DEV_TYPES,
+        mdl: Block,
+        problem_mapping: Dict[Var, Const] | None = None,
+        logger: Logger | None = None,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
-    Assign static API-object parameters for one EMT device block.
+    Assign API-object parameter initial values for one dynamic-model block.
 
     The dispatcher is generic with respect to RMS/EMT templates. A template receives
     values only for the ``ParamPowerFlowReferenceType`` keys it exposes in
     ``mdl.api_obj_mapping``. Adding a new EMT model for an already-supported
-    ``DeviceType`` should not require modifying ``EmtProblemDae``.
+    ``DeviceType`` should not require modifying either problem builder.
 
     :param grid: Static network model containing base values.
     :param device: Static grid device owning the EMT model.
-    :param mdl: EMT block receiving static parameter constants.
-    :param problem_mapping: Dictionary that stores each parameter with their value.
-    :param logger: Optional logger used for diagnostics.
+    :param mdl: Owner block requesting device-backed initial values.
+    :param problem_mapping: Dictionary that stores each parameter with its initial value.
+    :param logger: Optional driver logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
     direct_assigned_keys: Set[ParamPowerFlowReferenceType] = set()
@@ -1467,216 +1637,250 @@ def assign_static_api_object_mapping_for_device(
     else:
         pass
 
+    # Grid bases are available to any device declaring these static mappings.
+    for reference, value in (
+            (ParamPowerFlowReferenceType.freq, grid.fBase),
+            (ParamPowerFlowReferenceType.omega_base, 2.0 * np.pi * grid.fBase),
+            (ParamPowerFlowReferenceType.ws, 2.0 * np.pi * grid.fBase),
+    ):
+        assign_api_mapping_value_if_present(
+            mdl=mdl,
+            key=reference,
+            value=value,
+            logger=logger,
+            device_name=str(device.name),
+            problem_mapping=problem_mapping,
+        )
+
     direct_assigned_keys = assign_direct_dyn_ref_properties_for_device(
         grid=grid,
         device=device,
         mdl=mdl,
         problem_mapping=problem_mapping,
         logger=logger,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
     )
 
     api_obj_mapping: Dict = mdl.api_obj_mapping
 
-    if isinstance(api_obj_mapping, dict):
-        if len(api_obj_mapping) == 0:
-            pass
-        else:
-            # The dispatch is based on the static device type, not on the EMT
-            # template name. The template only selects a subset of keys.
-            device_type: DeviceType = device.device_type
+    if len(api_obj_mapping) > 0:
+        # The dispatch is based on the static device type, not on the EMT
+        # template name. The template only selects a subset of keys.
+        device_type: DeviceType = device.device_type
 
-            if device_type == DeviceType.LoadDevice:
-                assign_load_static_api_mapping(
-                    grid=grid,
-                    load=device,
+        if device_type == DeviceType.LoadDevice:
+            assign_load_static_api_mapping(
+                grid=grid,
+                load=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+        elif device_type == DeviceType.StaticGeneratorDevice:
+            assign_static_generator_static_api_mapping(
+                grid=grid,
+                static_generator=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+        elif device_type == DeviceType.ExternalGridDevice:
+            assign_external_grid_static_api_mapping(
+                grid=grid,
+                external_grid=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+            )
+        elif device_type == DeviceType.ShuntDevice:
+            assign_shunt_static_api_mapping(
+                Sbase=grid.Sbase,
+                shunt=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+        elif device_type == DeviceType.ControllableShuntDevice:
+            assign_controllable_shunt_static_api_mapping(
+                Sbase=grid.Sbase,
+                controllable_shunt=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+        elif device_type == DeviceType.CurrentInjectionDevice:
+            assign_current_injection_static_api_mapping(
+                grid=grid,
+                current_injection=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+            )
+        elif device_type == DeviceType.GeneratorDevice:
+            assign_generator_static_api_mapping(
+                grid=grid,
+                generator=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+        elif device_type == DeviceType.BatteryDevice:
+            assign_battery_static_api_mapping(
+                grid=grid,
+                battery=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+        elif device_type == DeviceType.VscDevice:
+            assign_vsc_static_api_mapping(
+                grid=grid,
+                vsc=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+            )
+        elif device_type == DeviceType.DCLineDevice:
+            if isinstance(device, DcLine):
+                assign_dc_line_static_api_mapping(
+                    Sbase=grid.Sbase,
+                    dc_line=device,
                     mdl=mdl,
                     problem_mapping=problem_mapping,
                     logger=logger,
                     direct_assigned_keys=direct_assigned_keys,
                 )
-            elif device_type == DeviceType.StaticGeneratorDevice:
-                assign_static_generator_static_api_mapping(
-                    grid=grid,
-                    static_generator=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.ExternalGridDevice:
-                assign_external_grid_static_api_mapping(
-                    grid=grid,
-                    external_grid=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.ShuntDevice:
-                assign_shunt_static_api_mapping(
-                    grid=grid,
-                    shunt=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.ControllableShuntDevice:
-                assign_controllable_shunt_static_api_mapping(
-                    grid=grid,
-                    controllable_shunt=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.CurrentInjectionDevice:
-                assign_current_injection_static_api_mapping(
-                    grid=grid,
-                    current_injection=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.GeneratorDevice:
-                assign_generator_static_api_mapping(
-                    grid=grid,
-                    generator=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.BatteryDevice:
-                assign_battery_static_api_mapping(
-                    grid=grid,
-                    battery=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.VscDevice:
-                assign_vsc_static_api_mapping(
-                    grid=grid,
-                    vsc=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.DCLineDevice:
-                if isinstance(device, DcLine):
-                    assign_dc_line_static_api_mapping(
-                        grid=grid,
-                        dc_line=device,
-                        mdl=mdl,
-                        problem_mapping=problem_mapping,
-                        logger=logger,
-                        direct_assigned_keys=direct_assigned_keys,
-                    )
-                else:
-                    add_static_mapping_warning(
-                        logger=logger,
-                        device_name=str(device.name),
-                        message="DCLineDevice static mapping skipped because the object type is not DcLine.",
-                        value=str(device_type),
-                        expected_value="DcLine instance",
-                        device_property="device_type",
-                    )
-            elif device_type == DeviceType.Transformer2WDevice:
-                if isinstance(device, Transformer2W):
-                    assign_transformer2w_static_api_mapping(
-                        grid=grid,
-                        transformer=device,
-                        mdl=mdl,
-                        problem_mapping=problem_mapping,
-                        logger=logger,
-                        direct_assigned_keys=direct_assigned_keys,
-                    )
-                else:
-                    add_static_mapping_warning(
-                        logger=logger,
-                        device_name=str(device.name),
-                        message="Transformer2WDevice static mapping skipped because the object type is not Transformer2W.",
-                        value=str(device_type),
-                        expected_value="Transformer2W instance",
-                        device_property="device_type",
-                    )
-            elif device_type == DeviceType.WindingDevice:
-                if isinstance(device, Transformer2W):
-                    assign_transformer2w_static_api_mapping(
-                        grid=grid,
-                        transformer=device,
-                        mdl=mdl,
-                        problem_mapping=problem_mapping,
-                        logger=logger,
-                        direct_assigned_keys=direct_assigned_keys,
-                    )
-                else:
-                    add_static_mapping_warning(
-                        logger=logger,
-                        device_name=str(device.name),
-                        message="WindingDevice static mapping skipped because the object type is not Transformer2W-compatible.",
-                        value=str(device_type),
-                        expected_value="Transformer2W-compatible instance",
-                        device_property="device_type",
-                    )
-            elif device_type == DeviceType.LineDevice:
-                assign_line_static_api_mapping(
-                    grid=grid,
-                    line=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.HVDCLineDevice:
-                assign_hvdc_line_static_api_mapping(
-                    hvdc_line=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                )
-            elif device_type == DeviceType.SeriesReactanceDevice:
-                assign_series_reactance_static_api_mapping(
-                    series_reactance=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                )
-            elif device_type == DeviceType.SwitchDevice:
-                assign_switch_static_api_mapping(
-                    switch=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
-                    direct_assigned_keys=direct_assigned_keys,
-                )
-            elif device_type == DeviceType.UpfcDevice:
-                assign_upfc_static_api_mapping(
-                    upfc=device,
-                    mdl=mdl,
-                    problem_mapping=problem_mapping,
-                    logger=logger,
+            elif logger is not None:
+                logger.add_warning(
+                    device=str(device.name),
+                    msg="DCLineDevice static mapping skipped because the object type is not DcLine.",
+                    value=str(device_type),
+                    expected_value="DcLine instance",
+                    device_property="device_type",
+                    device_class="Dynamic parameter mapping",
                 )
             else:
-                # Compatibility fallback: older branch-like models may expose
-                # line matrix keys even if their device_type is more generic.
-                # The fallback activates only when the EMT template explicitly
-                # requests line-matrix keys.
-                if api_mapping_has_any_key(mdl=mdl, keys=get_all_line_matrix_keys()):
-                    assign_line_static_api_mapping(
-                        grid=grid,
-                        line=device,
-                        mdl=mdl,
-                        problem_mapping=problem_mapping,
-                        logger=logger,
-                        direct_assigned_keys=direct_assigned_keys,
-                    )
-                else:
-                    pass
+                pass
+        elif device_type == DeviceType.Transformer2WDevice:
+            if isinstance(device, Transformer2W):
+                assign_transformer2w_static_api_mapping(
+                    grid=grid,
+                    transformer=device,
+                    mdl=mdl,
+                    problem_mapping=problem_mapping,
+                    logger=logger,
+                    direct_assigned_keys=direct_assigned_keys,
+                    t_idx=t_idx,
+                    scn_idx=scn_idx,
+                )
+            elif logger is not None:
+                logger.add_warning(
+                    device=str(device.name),
+                    msg="Transformer2WDevice static mapping skipped because the object type is not Transformer2W.",
+                    value=str(device_type),
+                    expected_value="Transformer2W instance",
+                    device_property="device_type",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
+        elif device_type == DeviceType.WindingDevice:
+            if isinstance(device, Transformer2W):
+                assign_transformer2w_static_api_mapping(
+                    grid=grid,
+                    transformer=device,
+                    mdl=mdl,
+                    problem_mapping=problem_mapping,
+                    logger=logger,
+                    direct_assigned_keys=direct_assigned_keys,
+                    t_idx=t_idx,
+                    scn_idx=scn_idx,
+                )
+            elif logger is not None:
+                logger.add_warning(
+                    device=str(device.name),
+                    msg="WindingDevice static mapping skipped because the object type is not Transformer2W-compatible.",
+                    value=str(device_type),
+                    expected_value="Transformer2W-compatible instance",
+                    device_property="device_type",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
+        elif device_type == DeviceType.LineDevice:
+            assign_line_static_api_mapping(
+                grid=grid,
+                line=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+            )
+        elif device_type == DeviceType.HVDCLineDevice:
+            assign_hvdc_line_static_api_mapping(
+                hvdc_line=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+            )
+        elif device_type == DeviceType.SeriesReactanceDevice:
+            assign_series_reactance_static_api_mapping(
+                series_reactance=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+            )
+        elif device_type == DeviceType.SwitchDevice:
+            assign_switch_static_api_mapping(
+                switch=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+                direct_assigned_keys=direct_assigned_keys,
+            )
+        elif device_type == DeviceType.UpfcDevice:
+            assign_upfc_static_api_mapping(
+                upfc=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+            )
+        # Compatibility fallback: older branch-like models may expose
+        # line matrix keys even if their device_type is more generic.
+        # The fallback activates only when the EMT template explicitly
+        # requests line-matrix keys.
+        elif api_mapping_has_any_key(mdl=mdl, keys=get_all_line_matrix_keys()):
+            assign_line_static_api_mapping(
+                grid=grid,
+                line=device,
+                mdl=mdl,
+                problem_mapping=problem_mapping,
+                logger=logger,
+            )
+        else:
+            pass
+
     else:
         pass
 
@@ -1729,18 +1933,17 @@ def xfmr_connection_matrix(winding_tpe: WindingType) -> np.ndarray:
             WindingType.FloatingStar,
     ):
         matrix = np.eye(3, dtype=float)
+    elif winding_tpe == WindingType.Delta:
+        matrix = np.array(
+            [
+                [1.0, 0.0, -1.0],
+                [-1.0, 1.0, 0.0],
+                [0.0, -1.0, 1.0],
+            ],
+            dtype=float,
+        ) / np.sqrt(3.0)
     else:
-        if winding_tpe == WindingType.Delta:
-            matrix = np.array(
-                [
-                    [1.0, 0.0, -1.0],
-                    [-1.0, 1.0, 0.0],
-                    [0.0, -1.0, 1.0],
-                ],
-                dtype=float,
-            ) / np.sqrt(3.0)
-        else:
-            matrix = np.eye(3, dtype=float)
+        matrix = np.eye(3, dtype=float)
 
     return matrix
 
@@ -1757,25 +1960,24 @@ def xfmr_phase_permutation_matrix(clock: int) -> np.ndarray:
 
     if shift == 0:
         matrix = np.eye(3, dtype=float)
+    elif shift == 1:
+        matrix = np.array(
+            [
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 1.0],
+                [1.0, 0.0, 0.0],
+            ],
+            dtype=float,
+        )
     else:
-        if shift == 1:
-            matrix = np.array(
-                [
-                    [0.0, 1.0, 0.0],
-                    [0.0, 0.0, 1.0],
-                    [1.0, 0.0, 0.0],
-                ],
-                dtype=float,
-            )
-        else:
-            matrix = np.array(
-                [
-                    [0.0, 0.0, 1.0],
-                    [1.0, 0.0, 0.0],
-                    [0.0, 1.0, 0.0],
-                ],
-                dtype=float,
-            )
+        matrix = np.array(
+            [
+                [0.0, 0.0, 1.0],
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+            ],
+            dtype=float,
+        )
 
     return matrix
 
@@ -1926,20 +2128,31 @@ def compute_transformer_equivalent_circuit_values(
     :param eps_value: Numerical guard constant.
     :return: Tuple ``(r1, r2, l1, l2, mutual_inductance, g_core)``.
     """
+    # An additive epsilon on an ordinary tap ratio perturbs the large
+    # magnetizing inductance enough to change the much smaller leakage term.
+    # Guard only genuinely near-zero ratios.
+    ratio_eff: float = total_voltage_ratio if abs(total_voltage_ratio) > eps_value else (eps_value if total_voltage_ratio >= 0.0 else -eps_value)
+    ratio_square_eff: float = ratio_eff * ratio_eff
     r1_value: float = 0.5 * transformer_r_pu
-    r2_value: float = 0.5 * transformer_r_pu / (total_voltage_ratio_square + eps_value)
+    r2_value: float = 0.5 * transformer_r_pu / ratio_square_eff
     leakage_l_primary: float = 0.5 * transformer_x_pu / (omega_base + eps_value)
-    leakage_l_secondary: float = leakage_l_primary / (total_voltage_ratio_square + eps_value)
+    leakage_l_secondary: float = leakage_l_primary / ratio_square_eff
     x_magnetizing: float
 
     if abs(transformer_b_pu) > eps_value:
         x_magnetizing = 1.0 / abs(transformer_b_pu)
     else:
-        x_magnetizing = max(1000.0, 100.0 * max(abs(transformer_x_pu), 1.0))
+        # A zero static shunt susceptance means that the PF model has no
+        # magnetizing branch.  Keep a finite value for the coupled-winding
+        # matrix, but make the approximation electrically negligible.  The
+        # former 1000 pu fallback injected 0.001 pu of unmodelled magnetizing
+        # current and produced a deterministic 0.2 MW peak-to-peak power ripple
+        # on a 100 MVA base immediately after EMT initialization.
+        x_magnetizing = max(1.0e7, 1.0e6 * max(abs(transformer_x_pu), 1.0))
 
     magnetizing_l_primary: float = x_magnetizing / (omega_base + eps_value)
-    magnetizing_l_secondary: float = magnetizing_l_primary / (total_voltage_ratio_square + eps_value)
-    mutual_inductance: float = magnetizing_l_primary / (total_voltage_ratio + eps_value)
+    magnetizing_l_secondary: float = magnetizing_l_primary / ratio_square_eff
+    mutual_inductance: float = magnetizing_l_primary / ratio_eff
     l1_value: float = leakage_l_primary + magnetizing_l_primary
     l2_value: float = leakage_l_secondary + magnetizing_l_secondary
     g_core: float = transformer_g_pu
@@ -2055,6 +2268,41 @@ def get_line_c_keys() -> List[List[ParamPowerFlowReferenceType]]:
     return keys
 
 
+def get_line_g_keys() -> List[List[ParamPowerFlowReferenceType]]:
+    """Return physical per-terminal shunt-conductance keys in fixed NABC order.
+
+    :return: Four rows of physical conductance API references, including coupling.
+    """
+    keys: List[List[ParamPowerFlowReferenceType]] = list([
+        list([
+            ParamPowerFlowReferenceType.Gnn,
+            ParamPowerFlowReferenceType.Gna,
+            ParamPowerFlowReferenceType.Gnb,
+            ParamPowerFlowReferenceType.Gnc,
+        ]),
+        list([
+            ParamPowerFlowReferenceType.Gan,
+            ParamPowerFlowReferenceType.Gaa,
+            ParamPowerFlowReferenceType.Gab,
+            ParamPowerFlowReferenceType.Gac,
+        ]),
+        list([
+            ParamPowerFlowReferenceType.Gbn,
+            ParamPowerFlowReferenceType.Gba,
+            ParamPowerFlowReferenceType.Gbb,
+            ParamPowerFlowReferenceType.Gbc,
+        ]),
+        list([
+            ParamPowerFlowReferenceType.Gcn,
+            ParamPowerFlowReferenceType.Gca,
+            ParamPowerFlowReferenceType.Gcb,
+            ParamPowerFlowReferenceType.Gcc,
+        ]),
+    ])
+
+    return keys
+
+
 def flatten_matrix_keys(
         matrix_keys: List[List[ParamPowerFlowReferenceType]],
 ) -> List[ParamPowerFlowReferenceType]:
@@ -2081,7 +2329,7 @@ def flatten_matrix_keys(
 
 def get_all_line_matrix_keys() -> List[ParamPowerFlowReferenceType]:
     """
-    Return every line R, Linv and C API-object key.
+    Return every line R, Linv, C and physical G API-object key.
 
     :return: Flat list of all line matrix mapping keys.
     """
@@ -2090,6 +2338,7 @@ def get_all_line_matrix_keys() -> List[ParamPowerFlowReferenceType]:
         get_line_r_keys(),
         get_line_linv_keys(),
         get_line_c_keys(),
+        get_line_g_keys(),
     ])
     matrix_index: int = 0
 
@@ -2140,16 +2389,18 @@ def build_uncoupled_line_static_matrices(
     """
     Build uncoupled fallback line matrices.
 
-    This fallback uses the physical branch quantities directly when no
-    tower/template matrix is available.
+    This fallback consumes the line's total positive-sequence ``R``, ``X`` and
+    ``B`` values, which are already expressed in per unit. It converts the
+    frequency-domain reactance and susceptance into the time-domain EMT
+    inductance and half-line capacitance coefficients.
 
     :param line: Line-like branch device.
     :param omega_base: Base angular frequency.
     :return: Tuple ``(R, L, C)`` in EMT per-unit form.
     """
-    r_value: float = float(line.R)
-    x_value: float = float(line.X)
-    b_value: float = float(line.B)
+    r_value: float = line.R
+    x_value: float = line.X
+    b_value: float = line.B
 
     r_full: np.ndarray = np.zeros((3, 3), dtype=np.float64)
     x_full: np.ndarray = np.zeros((3, 3), dtype=np.float64)
@@ -2171,23 +2422,25 @@ def build_uncoupled_line_static_matrices(
 def build_line_static_matrices(
         grid: MultiCircuit,
         line: dev.Line,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
-    Build line R, L and C matrices in EMT per-unit form.
+    Build line R, L, C and physical G matrices in EMT per-unit form.
 
     :param grid: Static network model.
     :param line: Line-like branch device.
-    :return: Tuple ``(R, L, C)`` in reduced active-phase coordinates.
+    :return: Tuple ``(R, L, C, G)`` in reduced active-phase coordinates. C and
+        physical G are per-terminal half-shunts; R and L are total series values.
     """
-    frequency_base: float = float(grid.fBase)
+    frequency_base: float = grid.fBase
     omega_base: float = 2.0 * np.pi * frequency_base
-    voltage_base: float = float(line.bus_from.Vnom) * 1.0e3
-    sbase_va: float = float(grid.Sbase) * 1.0e6
+    voltage_base: float = line.bus_from.Vnom * 1.0e3
+    sbase_va: float = grid.Sbase * 1.0e6
     zbase: float = (voltage_base * voltage_base) / sbase_va
     ybase: float = 1.0 / zbase
     r_full: np.ndarray
     l_full: np.ndarray
     c_full: np.ndarray
+    g_full: np.ndarray
     z_phys: np.ndarray | None = None
     y_phys: np.ndarray | None = None
 
@@ -2199,7 +2452,7 @@ def build_line_static_matrices(
     # because all of those paths can populate ``ys`` and ``ysh`` consistently.
     z_phys, y_phys = build_physical_line_matrices_from_stored_admittances(
         line=line,
-        sbase_mva=float(grid.Sbase),
+        sbase_mva=grid.Sbase,
     )
 
     if z_phys is None or y_phys is None:
@@ -2227,6 +2480,8 @@ def build_line_static_matrices(
         l_full = x_full / (omega_base + 1.0e-20)
         bsh_full: np.ndarray = np.imag(ysh_pu)
         c_full = (bsh_full / (omega_base + 1.0e-20)) / 2.0
+        # Stored real shunts use the same historical scale as static compilation.
+        g_full = np.real(ysh_pu) * 1.0e-6 / 2.0
     else:
         z_pu = z_phys / zbase
         y_pu = y_phys / ybase
@@ -2235,23 +2490,23 @@ def build_line_static_matrices(
         l_full = x_full / (omega_base + 1.0e-20)
         bsh_full = np.imag(y_pu)
         c_full = (bsh_full / (omega_base + 1.0e-20)) / 2.0
+        # The canonical conversion already recovered total physical admittance.
+        g_full = np.real(y_pu) / 2.0
 
     active_indices: List[int] = get_line_active_global_indices(line)
     matrix_size: int = int(r_full.shape[0])
 
     if matrix_size == len(active_indices):
-        return r_full, l_full, c_full
-    else:
-        pass
-
-    if matrix_size == 4:
+        return r_full, l_full, c_full, g_full
+    elif matrix_size == 4:
         reduced_selector: np.ndarray = np.array(active_indices, dtype=int)
         r_reduced: np.ndarray = r_full[np.ix_(reduced_selector, reduced_selector)]
         l_reduced: np.ndarray = l_full[np.ix_(reduced_selector, reduced_selector)]
         c_reduced: np.ndarray = c_full[np.ix_(reduced_selector, reduced_selector)]
-        return r_reduced, l_reduced, c_reduced
+        g_reduced: np.ndarray = g_full[np.ix_(reduced_selector, reduced_selector)]
+        return r_reduced, l_reduced, c_reduced, g_reduced
     else:
-        return r_full, l_full, c_full
+        return r_full, l_full, c_full, g_full
 
 
 def validate_line_static_matrices(
@@ -2259,6 +2514,7 @@ def validate_line_static_matrices(
         r_full: np.ndarray,
         l_full: np.ndarray,
         c_full: np.ndarray,
+        g_full: np.ndarray,
         n_active: int,
         logger: Logger | None,
 ) -> bool:
@@ -2269,6 +2525,7 @@ def validate_line_static_matrices(
     :param r_full: Reduced resistance matrix.
     :param l_full: Reduced inductance matrix.
     :param c_full: Reduced capacitance matrix.
+    :param g_full: Reduced per-terminal physical conductance matrix.
     :param n_active: Number of active physical phases.
     :param logger: Optional logger.
     :return: ``True`` if all matrices match the active-phase shape.
@@ -2278,40 +2535,65 @@ def validate_line_static_matrices(
     device_name: str = str(line.name)
 
     if r_full.shape != expected_shape:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because R matrix shape is inconsistent.",
-            value=str(r_full.shape),
-            expected_value=str(expected_shape),
-            device_property="line_static_matrix_shape",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because R matrix shape is inconsistent.",
+                value=str(r_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
         valid = False
     else:
         pass
 
     if l_full.shape != expected_shape:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because L matrix shape is inconsistent.",
-            value=str(l_full.shape),
-            expected_value=str(expected_shape),
-            device_property="line_static_matrix_shape",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because L matrix shape is inconsistent.",
+                value=str(l_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
         valid = False
     else:
         pass
 
     if c_full.shape != expected_shape:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because C matrix shape is inconsistent.",
-            value=str(c_full.shape),
-            expected_value=str(expected_shape),
-            device_property="line_static_matrix_shape",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because C matrix shape is inconsistent.",
+                value=str(c_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
+        valid = False
+    else:
+        pass
+
+    if g_full.shape != expected_shape:
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line physical conductance mapping skipped because G matrix shape is inconsistent.",
+                value=str(g_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
         valid = False
     else:
         pass
@@ -2329,9 +2611,9 @@ def assign_common_injection_static_api_mapping(
     """
     Assign static parameters inherited from ``InjectionParent``.
 
-    ``injection_use_kw`` is a static boolean flag and
     ``injection_connection_type`` is a stable numeric encoding of the static
-    connection enum.
+    connection enum. The inherited ``device_active`` property follows the
+    common direct ``GCProp.dyn_ref`` path used by every device family.
 
     :param grid: Static network model.
     :param device: Injection-like static device.
@@ -2341,15 +2623,6 @@ def assign_common_injection_static_api_mapping(
     :return: None.
     """
     device_name: str = str(device.name)
-
-    assign_api_mapping_value_if_present(
-        mdl=mdl,
-        key=ParamPowerFlowReferenceType.device_active,
-        value=1.0 if bool(device.active) else 0.0,
-        logger=logger,
-        device_name=device_name,
-        problem_mapping=problem_mapping,
-    )
 
     assign_api_mapping_value_if_present(
         mdl=mdl,
@@ -2368,7 +2641,11 @@ def assign_common_branch_static_api_mapping(
         logger: Logger | None,
 ) -> None:
     """
-    Assign static parameters inherited from ``BranchParent``.
+    Assign contract-sensitive static parameters inherited from ``BranchParent``.
+
+    The inherited ``device_active`` property follows the common direct
+    ``GCProp.dyn_ref`` path. This handler is reserved for branch properties
+    whose conversion remains explicit in the shared RMS/EMT mapper.
 
     :param device: Branch-like static device.
     :param mdl: EMT block receiving constants.
@@ -2380,16 +2657,8 @@ def assign_common_branch_static_api_mapping(
 
     assign_api_mapping_value_if_present(
         mdl=mdl,
-        key=ParamPowerFlowReferenceType.device_active,
-        value=1.0 if bool(device.active) else 0.0,
-        logger=logger,
-        device_name=device_name,
-        problem_mapping=problem_mapping,
-    )
-    assign_api_mapping_value_if_present(
-        mdl=mdl,
         key=ParamPowerFlowReferenceType.branch_rate_mva,
-        value=float(device.rate),
+        value=device.rate,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2397,7 +2666,7 @@ def assign_common_branch_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.branch_temp_base_deg_c,
-        value=float(device.temp_base),
+        value=device.temp_base,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2405,7 +2674,7 @@ def assign_common_branch_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
-        value=float(device.temp_oper),
+        value=device.temp_oper,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2413,13 +2682,14 @@ def assign_common_branch_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.branch_alpha_per_deg_c,
-        value=float(device.alpha),
+        value=device.alpha,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
     )
 
 
+# TODO Generalize unit settings for global
 def assign_load_static_api_mapping(
         grid: MultiCircuit,
         load: dev.Load,
@@ -2427,27 +2697,32 @@ def assign_load_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
     Assign static load parameters exposed by ``mdl.api_obj_mapping``.
 
     :param grid: Static network model.
     :param load: Load device.
-    :param mdl: Load EMT block.
+    :param mdl: Load RMS/EMT block.
     :param problem_mapping: Dictionary that stores each parameter with their value.
     :param logger: Optional logger.
+    :param direct_assigned_keys: References already supplied by the dispatcher.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
     device_name: str = str(load.name)
-    sbase: float = float(grid.Sbase)
+    sbase: float = grid.Sbase
 
     if load.bus.is_dc:
         # DC loads follow the same ZIP semantics as the generic load device.
         # The constant-power term stays in ``Pl0`` and the impedance term stays
         # in ``g`` so the EMT and RMS representations preserve the user-declared
         # physical meaning instead of silently rewriting one term into another.
-        dc_p_value: float = float(load.P) / sbase
-        dc_g_value: float = float(load.G) / sbase
+        dc_p_value: float = load.get_P_at(t=t_idx, scn_idx=scn_idx) / sbase
+        dc_g_value: float = load.get_G_at(t=t_idx, scn_idx=scn_idx) / sbase
 
         assign_api_mapping_value_if_present(
             mdl=mdl,
@@ -2466,13 +2741,22 @@ def assign_load_static_api_mapping(
             problem_mapping=problem_mapping,
         )
     else:
-        omega_base: float = 2.0 * np.pi * float(grid.fBase)
+        omega_base: float = 2.0 * np.pi * grid.fBase
+        # Balanced AC references represent generation-positive per-unit power.
+        # Normalize source units without changing the physical Load fields.
+        unit_scale: float = 1000.0 if load.use_kw else 1.0
+        if load.get_active_at(t=t_idx, scn_idx=scn_idx):
+            ac_p_value: float = -load.get_P_at(t=t_idx, scn_idx=scn_idx) / (sbase * unit_scale)
+            ac_q_value: float = -load.get_Q_at(t=t_idx, scn_idx=scn_idx) / (sbase * unit_scale)
+        else:
+            # This is the initial runtime baseline, not a continuous clamp:
+            # later explicit events may replace these set-points.
+            ac_p_value = 0.0
+            ac_q_value = 0.0
         assign_api_mapping_value_if_present(
             mdl=mdl,
             key=ParamPowerFlowReferenceType.Pl0,
-            # RMS network injections use generation-positive signs, whereas
-            # the static Load API stores consumed P/Q as positive values.
-            value=-float(load.P) / sbase,
+            value=ac_p_value,
             logger=logger,
             device_name=device_name,
             problem_mapping=problem_mapping,
@@ -2480,7 +2764,7 @@ def assign_load_static_api_mapping(
         assign_api_mapping_value_if_present(
             mdl=mdl,
             key=ParamPowerFlowReferenceType.Ql0,
-            value=-float(load.Q) / sbase,
+            value=ac_q_value,
             logger=logger,
             device_name=device_name,
             problem_mapping=problem_mapping,
@@ -2502,6 +2786,8 @@ def assign_static_generator_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
     Assign static StaticGenerator parameters exposed by ``mdl.api_obj_mapping``.
@@ -2510,14 +2796,16 @@ def assign_static_generator_static_api_mapping(
     :param static_generator: Static-generator device.
     :param mdl: EMT block.
     :param logger: Optional logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
     device_name: str = str(static_generator.name)
-    omega_base: float = 2.0 * np.pi * float(grid.fBase)
+    omega_base: float = 2.0 * np.pi * grid.fBase
     phase_p_pu_abc: np.ndarray
     phase_q_pu_abc: np.ndarray
 
-    phase_p_pu_abc, phase_q_pu_abc = get_load_power_phase_values_pu_abc(load=static_generator, grid=grid)
+    phase_p_pu_abc, phase_q_pu_abc = get_load_power_phase_values_pu_abc(load=static_generator, Sbase=grid.Sbase, t_idx=t_idx, scn_idx=scn_idx)
 
     assign_common_injection_static_api_mapping(
         grid=grid,
@@ -2529,7 +2817,7 @@ def assign_static_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.Pl0,
-        value=float(static_generator.P) / float(grid.Sbase),
+        value=static_generator.get_P_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2537,7 +2825,7 @@ def assign_static_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.Ql0,
-        value=float(static_generator.Q) / float(grid.Sbase),
+        value=static_generator.get_Q_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2601,7 +2889,7 @@ def assign_static_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.static_generator_snom_mva,
-        value=float(static_generator.Snom),
+        value=static_generator.Snom,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2625,7 +2913,7 @@ def assign_external_grid_static_api_mapping(
     :param logger: Optional logger.
     :return: None.
     """
-    omega_base: float = 2.0 * np.pi * float(grid.fBase)
+    omega_base: float = 2.0 * np.pi * grid.fBase
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.omega_base,
@@ -2637,20 +2925,24 @@ def assign_external_grid_static_api_mapping(
 
 
 def assign_shunt_static_api_mapping(
-        grid: MultiCircuit,
+        Sbase: float,
         shunt: dev.Shunt,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
     Assign static Shunt parameters exposed by ``mdl.api_obj_mapping``.
 
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :param shunt: Shunt device.
     :param mdl: EMT block.
     :param logger: Optional logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
     _ = direct_assigned_keys
@@ -2661,18 +2953,23 @@ def assign_shunt_static_api_mapping(
     # values become system-per-unit conductance and susceptance.
     device_name: str = str(shunt.name)
     for key, value in (
-            (ParamPowerFlowReferenceType.g, float(shunt.G) / float(grid.Sbase)),
-            (ParamPowerFlowReferenceType.b, float(shunt.B) / float(grid.Sbase)),
+            (ParamPowerFlowReferenceType.g, shunt.get_G_at(t=t_idx, scn_idx=scn_idx) / Sbase),
+            (ParamPowerFlowReferenceType.b, shunt.get_B_at(t=t_idx, scn_idx=scn_idx) / Sbase),
     ):
-        target: Var | None = mdl.api_obj_mapping.get(key, None)
-        if target is not None:
-            problem_mapping[target] = Const(value)
+        assign_api_mapping_value_if_present(
+            mdl=mdl,
+            key=key,
+            value=value,
+            logger=logger,
+            device_name=device_name,
+            problem_mapping=problem_mapping,
+        )
 
     # Also support templates using the unambiguous shunt-specific references.
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.shunt_g_pu,
-        value=float(shunt.G) / float(grid.Sbase),
+        value=shunt.get_G_at(t=t_idx, scn_idx=scn_idx) / Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2680,7 +2977,7 @@ def assign_shunt_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.shunt_b_pu,
-        value=float(shunt.B) / float(grid.Sbase),
+        value=shunt.get_B_at(t=t_idx, scn_idx=scn_idx) / Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2688,31 +2985,37 @@ def assign_shunt_static_api_mapping(
 
 
 def assign_controllable_shunt_static_api_mapping(
-        grid: MultiCircuit,
+        Sbase: float,
         controllable_shunt: dev.ControllableShunt,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
     Assign static ControllableShunt parameters exposed by ``mdl.api_obj_mapping``.
 
     :param problem_mapping:
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :param controllable_shunt: Controllable shunt device.
     :param mdl: EMT block.
     :param logger: Optional logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
     device_name: str = str(controllable_shunt.name)
     assign_shunt_static_api_mapping(
-        grid=grid,
+        Sbase=Sbase,
         shunt=controllable_shunt,
         mdl=mdl,
         problem_mapping=problem_mapping,
         logger=logger,
         direct_assigned_keys=direct_assigned_keys,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
     )
 
 
@@ -2733,10 +3036,7 @@ def assign_current_injection_static_api_mapping(
     :param logger: Optional logger.
     :return: None.
     """
-    if direct_assigned_keys is None:
-        pass
-    else:
-        pass
+    pass
 
 
 def assign_generator_static_api_mapping(
@@ -2746,6 +3046,8 @@ def assign_generator_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
     Assign static generator parameters exposed by ``mdl.api_obj_mapping``.
@@ -2755,10 +3057,12 @@ def assign_generator_static_api_mapping(
     :param generator: Generator device.
     :param mdl: Generator EMT block.
     :param logger: Optional logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
     device_name: str = str(generator.name)
-    omega_base: float = 2.0 * np.pi * float(grid.fBase)
+    omega_base: float = 2.0 * np.pi * grid.fBase
 
     assign_common_injection_static_api_mapping(
         grid=grid,
@@ -2770,16 +3074,17 @@ def assign_generator_static_api_mapping(
 
     assign_api_mapping_value_if_present(
         mdl=mdl,
-        key=ParamPowerFlowReferenceType.omega_base,
-        value=omega_base,
+        key=ParamPowerFlowReferenceType.Sbase,
+        value=grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
     )
+
     assign_api_mapping_value_if_present(
         mdl=mdl,
-        key=ParamPowerFlowReferenceType.fn,
-        value=float(grid.fBase),
+        key=ParamPowerFlowReferenceType.omega_base,
+        value=omega_base,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2795,7 +3100,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_p_pu,
-        value=float(generator.P) / float(grid.Sbase),
+        value=generator.get_P_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2803,7 +3108,27 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_q_pu,
-        value=float(generator.Q) / float(grid.Sbase),
+        value=generator.get_Q_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
+    # Compatibility for archives produced before the DGS ElmSym fallback was
+    # changed to generator_p_pu/generator_q_pu.  The old fallback used the
+    # generic fixed-injection Pl0/Ql0 contract.  Assignment remains opt-in:
+    # normal generator templates expose neither key and are unaffected.
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.Pl0,
+        value=generator.get_P_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.Ql0,
+        value=generator.get_Q_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2811,7 +3136,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.Pmin,
-        value=float(generator.Pmin) / float(grid.Sbase),
+        value=generator.get_Pmin_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2819,7 +3144,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.Pmax,
-        value=float(generator.Pmax) / float(grid.Sbase),
+        value=generator.get_Pmax_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2827,7 +3152,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_qmin_pu,
-        value=float(generator.Qmin) / float(grid.Sbase),
+        value=generator.get_Qmin_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2835,7 +3160,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_qmax_pu,
-        value=float(generator.Qmax) / float(grid.Sbase),
+        value=generator.get_Qmax_at(t=t_idx, scn_idx=scn_idx) / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2843,7 +3168,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_power_factor,
-        value=float(generator.Pf),
+        value=generator.get_Pf_at(t=t_idx, scn_idx=scn_idx),
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2851,7 +3176,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_vset_pu,
-        value=float(generator.Vset),
+        value=generator.get_Vset_at(t=t_idx, scn_idx=scn_idx),
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2859,7 +3184,15 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_snom_mva,
-        value=float(generator.Snom),
+        value=generator.Snom,
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.pv_rated_power_pu,
+        value=generator.Snom / grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2867,7 +3200,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_r0_pu,
-        value=float(generator.R0),
+        value=generator.R0,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2875,7 +3208,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_r2_pu,
-        value=float(generator.R2),
+        value=generator.R2,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2883,7 +3216,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_x2_pu,
-        value=float(generator.X2),
+        value=generator.X2,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2899,7 +3232,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_enabled_dispatch,
-        value=1.0 if bool(generator.enabled_dispatch) else 0.0,
+        value=1.0 if bool(generator.get_enabled_dispatch_at(t=t_idx, scn_idx=scn_idx)) else 0.0,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2907,7 +3240,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_must_run,
-        value=1.0 if bool(generator.must_run) else 0.0,
+        value=1.0 if bool(generator.get_must_run_at(t=t_idx, scn_idx=scn_idx)) else 0.0,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2923,15 +3256,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_device_sbase_mva,
-        value=float(generator.Sbase),
-        logger=logger,
-        device_name=device_name,
-        problem_mapping=problem_mapping,
-    )
-    assign_api_mapping_value_if_present(
-        mdl=mdl,
-        key=ParamPowerFlowReferenceType.freq,
-        value=float(generator.freq),
+        value=generator.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2939,7 +3264,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.R1,
-        value=float(generator.R1),
+        value=generator.R1,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2947,7 +3272,7 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.X1,
-        value=float(generator.X1),
+        value=generator.X1,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -2955,11 +3280,90 @@ def assign_generator_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.X0,
-        value=float(generator.X0),
+        value=generator.X0,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
     )
+
+    assign_thevenin_source_static_api_mapping(generator, mdl, problem_mapping, logger)
+
+
+def assign_thevenin_source_static_api_mapping(
+        generator: dev.Generator,
+        mdl: Block,
+        problem_mapping: Dict[Var, Const],
+        logger: Logger | None,
+) -> None:
+    """Resolve the grounded reciprocal source impedance contract.
+
+    Only source-specific aliases receive effective zero impedance. Generic
+    machine aliases and the physical Generator remain unchanged. Exact joint
+    ``1e-20`` defaults mean absent Z0/Z2; known invalid or incompatible data
+    leaves the required aliases unresolved for ordinary parameter validation.
+
+    :param generator: Physical device owning the impedance and connection data.
+    :param mdl: Owner block exposing the source-specific derived aliases.
+    :param problem_mapping: Runtime constants, independent of persisted data.
+    :param logger: Existing diagnostic destination, when supplied.
+    :return: None.
+    """
+    if (ParamPowerFlowReferenceType.thevenin_source_r0_pu in mdl.api_obj_mapping
+            or ParamPowerFlowReferenceType.thevenin_source_x0_pu in mdl.api_obj_mapping):
+        r1: float = generator.R1
+        x1: float = generator.X1
+        r0: float = generator.R0
+        x0: float = generator.X0
+        r2: float = generator.R2
+        x2: float = generator.X2
+        missing_zero: bool = r0 == 1.0e-20 and x0 == 1.0e-20
+        missing_negative: bool = r2 == 1.0e-20 and x2 == 1.0e-20
+        reason: str = ""
+        # Gate the whole family before resolving either derived parameter.
+        if not np.isfinite(r1) or r1 < 0.0 or not np.isfinite(x1) or x1 <= 0.0:
+            reason = "Thevenin ABC source requires finite R1 >= 0 and X1 > 0"
+        elif generator.conn != ShuntConnectionType.GroundedStar:
+            reason = "Thevenin ABC source supports only GroundedStar connection"
+        elif (not missing_negative
+              and (not np.isfinite(r2) or not np.isfinite(x2)
+                   or abs(complex(r2, x2) - complex(r1, x1)) > 1.0e-12)):
+            reason = "Thevenin ABC reciprocal source requires Z2 = Z1; independent Z2 requires a machine model"
+        elif not missing_zero and (not np.isfinite(r0) or r0 < 0.0 or not np.isfinite(x0) or x0 <= 0.0):
+            reason = "Thevenin ABC source requires finite R0 >= 0 and X0 > 0"
+        else:
+            pass
+
+        if reason:
+            if logger is not None:
+                logger.add_error(reason, device=generator.name)
+            else:
+                pass
+        else:
+            if missing_zero:
+                r0 = r1
+                x0 = x1
+                if logger is not None:
+                    logger.add_warning("Thevenin ABC source: absent Z0 defaults; using runtime Z0 = Z1",
+                                       device=generator.name)
+                else:
+                    pass
+            else:
+                pass
+            if missing_negative and logger is not None:
+                logger.add_warning("Thevenin ABC source: absent Z2 defaults; assuming reciprocal Z2 = Z1",
+                                   device=generator.name)
+            else:
+                pass
+            assign_api_mapping_value_if_present(
+                mdl=mdl, key=ParamPowerFlowReferenceType.thevenin_source_r0_pu,
+                value=r0, logger=logger, device_name=generator.name, problem_mapping=problem_mapping,
+            )
+            assign_api_mapping_value_if_present(
+                mdl=mdl, key=ParamPowerFlowReferenceType.thevenin_source_x0_pu,
+                value=x0, logger=logger, device_name=generator.name, problem_mapping=problem_mapping,
+            )
+    else:
+        pass
 
 
 def assign_battery_static_api_mapping(
@@ -2969,6 +3373,8 @@ def assign_battery_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
     Assign static Battery parameters exposed by ``mdl.api_obj_mapping``.
@@ -2978,6 +3384,8 @@ def assign_battery_static_api_mapping(
     :param battery: Battery device.
     :param mdl: EMT block.
     :param logger: Optional logger.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
     device_name: str = str(battery.name)
@@ -2988,11 +3396,13 @@ def assign_battery_static_api_mapping(
         problem_mapping=problem_mapping,
         logger=logger,
         direct_assigned_keys=direct_assigned_keys,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
     )
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_enom_mwh,
-        value=float(battery.Enom),
+        value=battery.Enom,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3000,7 +3410,7 @@ def assign_battery_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_soc_0_pu,
-        value=float(battery.soc_0),
+        value=battery.soc_0,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3008,7 +3418,7 @@ def assign_battery_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_max_soc_pu,
-        value=float(battery.max_soc),
+        value=battery.max_soc,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3016,7 +3426,7 @@ def assign_battery_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_min_soc_pu,
-        value=float(battery.min_soc),
+        value=battery.min_soc,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3024,7 +3434,7 @@ def assign_battery_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_charge_efficiency_pu,
-        value=float(battery.charge_efficiency),
+        value=battery.charge_efficiency,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3032,7 +3442,7 @@ def assign_battery_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_discharge_efficiency_pu,
-        value=float(battery.discharge_efficiency),
+        value=battery.discharge_efficiency,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3040,7 +3450,7 @@ def assign_battery_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_charge_per_cycle_pu,
-        value=float(battery.charge_per_cycle),
+        value=battery.charge_per_cycle,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3048,7 +3458,7 @@ def assign_battery_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.battery_discharge_per_cycle_pu,
-        value=float(battery.discharge_per_cycle),
+        value=battery.discharge_per_cycle,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3069,7 +3479,7 @@ def assign_vsc_static_api_mapping(
     Loss coefficients are static device data, unlike the operating-point losses
     and terminal powers that must be obtained from power-flow initialization.
 
-    :param problem_mapping: Destination for resolved constant parameters.
+    :param problem_mapping: Destination for resolved initial parameter values.
     :param grid: Static network model.
     :param vsc: VSC device.
     :param mdl: VSC RMS or EMT block exposing the requested static mappings.
@@ -3078,12 +3488,12 @@ def assign_vsc_static_api_mapping(
     :return: None.
     """
     device_name: str = str(vsc.name)
-    omega_base: float = 2.0 * np.pi * float(grid.fBase)
+    omega_base: float = 2.0 * np.pi * grid.fBase
 
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.Sbase,
-        value=float(grid.Sbase),
+        value=grid.Sbase,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3103,7 +3513,7 @@ def assign_vsc_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.alpha1,
-        value=float(vsc.alpha1),
+        value=vsc.alpha1,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3111,7 +3521,7 @@ def assign_vsc_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.alpha2,
-        value=float(vsc.alpha2),
+        value=vsc.alpha2,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3119,15 +3529,24 @@ def assign_vsc_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.alpha3,
-        value=float(vsc.alpha3),
+        value=vsc.alpha3,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
     )
 
+    # The converter rating (branch_rate_mva) is inherited from BranchParent,
+    # exactly as for lines, transformers and DC lines.
+    assign_common_branch_static_api_mapping(
+        device=vsc,
+        mdl=mdl,
+        problem_mapping=problem_mapping,
+        logger=logger,
+    )
+
 
 def assign_dc_line_static_api_mapping(
-        grid: MultiCircuit,
+        Sbase: float,
         dc_line: DcLine,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
@@ -3137,7 +3556,7 @@ def assign_dc_line_static_api_mapping(
     """
     Assign static DC-line parameters exposed by ``mdl.api_obj_mapping``.
 
-    :param grid: Circuit providing the system power base.
+    :param Sbase: System power base in MVA.
     :param dc_line: DC line device.
     :param mdl: DC line EMT block.
     :param logger: Optional logger.
@@ -3145,11 +3564,11 @@ def assign_dc_line_static_api_mapping(
     """
     device_name: str = str(dc_line.name)
     eps_value: float = 1.0e-12
-    resistance_value: float = float(dc_line.R_corrected)
+    resistance_value: float = dc_line.R_corrected
     conductance_value: float = 1.0 / max(abs(resistance_value), eps_value)
     dynamic_values: Tuple[float, float] = dc_line.get_dynamic_values_pu_seconds(
-        Sbase=float(grid.Sbase),
-        logger=logger if logger is not None else Logger(),
+        Sbase=Sbase,
+        logger=logger,
     )
 
     assign_common_branch_static_api_mapping(
@@ -3194,7 +3613,7 @@ def assign_dc_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.dc_line_l_pu_seconds,
-        value=float(dynamic_values[0]),
+        value=dynamic_values[0],
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3202,7 +3621,7 @@ def assign_dc_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.dc_line_length_km,
-        value=float(dc_line.length),
+        value=dc_line.length,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3216,6 +3635,8 @@ def assign_transformer2w_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
+        t_idx: int | None = None,
+        scn_idx: int = 0,
 ) -> None:
     """
     Assign static Transformer2W parameters exposed by ``mdl.api_obj_mapping``.
@@ -3225,10 +3646,24 @@ def assign_transformer2w_static_api_mapping(
     :param mdl: Transformer EMT block.
     :param logger: Optional logger.
     :param problem_mapping:
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: None.
     """
 
+    assign_api_mapping_value_if_present(
+        mdl=mdl, key=ParamPowerFlowReferenceType.Sbase, value=grid.Sbase,
+        logger=logger, device_name=str(transformer.name), problem_mapping=problem_mapping,
+    )
+
     vtap_f, vtap_t = transformer.get_virtual_taps()
+    # The series impedance at the operating tap position, scaled as the power-flow compiler does
+    # (apply_tap_impedance_correction): the stored R and X are the neutral-position reference.
+    correction_real: float
+    correction_imag: float
+    correction_real, correction_imag = transformer.tap_changer.get_impedance_correction()
+    series_r: float = transformer.R * correction_real
+    series_x: float = transformer.X * correction_imag
 
     assign_common_branch_static_api_mapping(
         device=transformer,
@@ -3239,7 +3674,7 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.r,
-        value=float(transformer.R),
+        value=series_r,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3247,24 +3682,31 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.x,
-        value=float(transformer.X),
+        value=series_x,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
     )
     needs_series_admittance: bool = (
-        ParamPowerFlowReferenceType.g in mdl.api_obj_mapping
-        or ParamPowerFlowReferenceType.b in mdl.api_obj_mapping
+            ParamPowerFlowReferenceType.g in mdl.api_obj_mapping
+            or ParamPowerFlowReferenceType.b in mdl.api_obj_mapping
     )
     if needs_series_admittance:
-        series_impedance_square: float = float(
-            transformer.R ** 2 + transformer.X ** 2
+        # PF compiles the operating-position impedance, including the native
+        # tap table. RMS must use that same impedance at its solved boundary.
+        correction_real: float
+        correction_imag: float
+        correction_real, correction_imag = transformer.tap_changer.get_impedance_correction()
+        series_resistance: float = transformer.R * correction_real
+        series_reactance: float = transformer.X * correction_imag
+        series_impedance_square: float = (
+            series_resistance ** 2 + series_reactance ** 2
         )
         if series_impedance_square > 1.0e-24:
             assign_api_mapping_value_if_present(
                 mdl=mdl,
                 key=ParamPowerFlowReferenceType.g,
-                value=float(transformer.R / series_impedance_square),
+                value=series_resistance / series_impedance_square,
                 logger=logger,
                 device_name=transformer.name,
                 problem_mapping=problem_mapping,
@@ -3272,26 +3714,28 @@ def assign_transformer2w_static_api_mapping(
             assign_api_mapping_value_if_present(
                 mdl=mdl,
                 key=ParamPowerFlowReferenceType.b,
-                value=float(-transformer.X / series_impedance_square),
+                value=-series_reactance / series_impedance_square,
                 logger=logger,
                 device_name=transformer.name,
                 problem_mapping=problem_mapping,
             )
-        else:
-            add_static_mapping_warning(
-                logger=logger,
-                device_name=str(transformer.name),
-                message="Transformer series admittance requires non-zero impedance.",
+        elif logger is not None:
+            logger.add_warning(
+                device=str(transformer.name),
+                msg="Transformer series admittance requires non-zero impedance.",
                 value=series_impedance_square,
                 expected_value="R squared plus X squared greater than 1e-24",
                 device_property="R/X",
+                device_class="Dynamic parameter mapping",
             )
+        else:
+            pass
     else:
         pass
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.bsh,
-        value=float(transformer.B),
+        value=transformer.B,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3299,7 +3743,7 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.gFe,
-        value=float(transformer.G),
+        value=transformer.G,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3308,7 +3752,7 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.vtap_f,
-        value=float(vtap_f),
+        value=vtap_f,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3317,7 +3761,7 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.vtap_t,
-        value=float(vtap_t),
+        value=vtap_t,
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3325,7 +3769,7 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.tap_module,
-        value=float(transformer.tap_module),
+        value=transformer.get_tap_module_at(t=t_idx, scn_idx=scn_idx),
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3333,7 +3777,17 @@ def assign_transformer2w_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.tap_phase,
-        value=float(transformer.tap_phase),
+        # RMS branch equations need the complete oriented phase shift already used by the PF admittance.
+        value=transformer.get_tap_phase_at(t=t_idx, scn_idx=scn_idx) + transformer.get_clock_phase(),
+        logger=logger,
+        device_name=transformer.name,
+        problem_mapping=problem_mapping,
+    )
+
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.transformer_clock_phase,
+        value=transformer.get_clock_phase(),
         logger=logger,
         device_name=transformer.name,
         problem_mapping=problem_mapping,
@@ -3341,31 +3795,31 @@ def assign_transformer2w_static_api_mapping(
 
     device_name: str = str(transformer.name)
     eps_value: float = 1.0e-12
-    omega_base: float = 2.0 * np.pi * float(grid.fBase)
-    sn_value: float = max(float(transformer.Sn), 1.0e-9)
-    pcu_kw_value: float = max(float(transformer.Pcu), 0.0)
-    pfe_kw_value: float = max(float(transformer.Pfe), 0.0)
-    i0_pct_value: float = max(float(transformer.I0), 0.0)
+    omega_base: float = 2.0 * np.pi * grid.fBase
+    sn_value: float = max(transformer.Sn, 1.0e-9)
+    pcu_kw_value: float = max(transformer.Pcu, 0.0)
+    pfe_kw_value: float = max(transformer.Pfe, 0.0)
+    i0_pct_value: float = max(transformer.I0, 0.0)
     hv_nominal_kv: float
     lv_nominal_kv: float
 
-    if transformer.HV is not None and float(transformer.HV) > eps_value:
-        hv_nominal_kv = float(transformer.HV)
+    if transformer.HV is not None and transformer.HV > eps_value:
+        hv_nominal_kv = transformer.HV
     else:
-        hv_nominal_kv = float(transformer.bus_from.Vnom)
+        hv_nominal_kv = transformer.bus_from.Vnom
 
-    if transformer.LV is not None and float(transformer.LV) > eps_value:
-        lv_nominal_kv = float(transformer.LV)
+    if transformer.LV is not None and transformer.LV > eps_value:
+        lv_nominal_kv = transformer.LV
     else:
-        lv_nominal_kv = float(transformer.bus_to.Vnom)
+        lv_nominal_kv = transformer.bus_to.Vnom
 
-    tap_module_value: float = float(transformer.tap_module)
+    tap_module_value: float = transformer.get_tap_module_at(t=t_idx, scn_idx=scn_idx)
     if abs(tap_module_value) <= eps_value:
         tap_module_value = 1.0
     else:
         pass
 
-    tap_phase_value: float = float(transformer.tap_phase)
+    tap_phase_value: float = transformer.get_tap_phase_at(t=t_idx, scn_idx=scn_idx)
 
     if abs(lv_nominal_kv) > eps_value:
         nominal_voltage_ratio: float = hv_nominal_kv / lv_nominal_kv
@@ -3374,13 +3828,13 @@ def assign_transformer2w_static_api_mapping(
 
     total_voltage_ratio: float = nominal_voltage_ratio * tap_module_value
     total_voltage_ratio_square: float = total_voltage_ratio * total_voltage_ratio
-    transformer_r_pu: float = float(transformer.R)
-    transformer_x_pu: float = float(transformer.X)
-    transformer_g_pu: float = float(transformer.G)
-    transformer_b_pu: float = float(transformer.B)
+    transformer_r_pu: float = series_r
+    transformer_x_pu: float = series_x
+    transformer_g_pu: float = transformer.G
+    transformer_b_pu: float = transformer.B
 
-    if float(transformer.Vsc) > 0.0:
-        vsc_pct_value: float = float(transformer.Vsc)
+    if transformer.Vsc > 0.0:
+        vsc_pct_value: float = transformer.Vsc
     else:
         vsc_pct_value = 100.0 * np.sqrt(
             max(
@@ -3517,14 +3971,17 @@ def assign_transformer2w_static_api_mapping(
 
     if transformer_equivalent_circuit_values_are_requested(mdl=mdl):
         if abs(tap_phase_value) > eps_value:
-            add_static_mapping_warning(
-                logger=logger,
-                device_name=device_name,
-                message="Transformer equivalent-circuit derived values skipped because tap_phase is non-zero.",
-                value=str(tap_phase_value),
-                expected_value="tap_phase close to zero",
-                device_property="tap_phase",
-            )
+            if logger is not None:
+                logger.add_warning(
+                    device=device_name,
+                    msg="Transformer equivalent-circuit derived values skipped because tap_phase is non-zero.",
+                    value=str(tap_phase_value),
+                    expected_value="tap_phase close to zero",
+                    device_property="tap_phase",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
         else:
             r1_value: float
             r2_value: float
@@ -3547,14 +4004,17 @@ def assign_transformer2w_static_api_mapping(
             determinant_value = l1_value * l2_value - mutual_inductance * mutual_inductance
 
             if determinant_value <= eps_value:
-                add_static_mapping_warning(
-                    logger=logger,
-                    device_name=device_name,
-                    message="Transformer equivalent-circuit derived inductance values skipped because the inductance matrix is non-physical.",
-                    value=str(determinant_value),
-                    expected_value="positive inductance matrix determinant",
-                    device_property="transformer_equivalent_circuit",
-                )
+                if logger is not None:
+                    logger.add_warning(
+                        device=device_name,
+                        msg="Transformer equivalent-circuit derived inductance values skipped because the inductance matrix is non-physical.",
+                        value=str(determinant_value),
+                        expected_value="positive inductance matrix determinant",
+                        device_property="transformer_equivalent_circuit",
+                        device_class="Dynamic parameter mapping",
+                    )
+                else:
+                    pass
             else:
                 assign_api_mapping_value_if_present(
                     mdl=mdl,
@@ -3631,7 +4091,6 @@ def assign_line_static_api_mapping(
         mdl: Block,
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
-        direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
     Assign static line R, Linv and C parameters exposed by ``api_obj_mapping``.
@@ -3649,6 +4108,20 @@ def assign_line_static_api_mapping(
     """
     device_name: str = str(line.name)
 
+    # Resolve only declared tap slots through the existing device owner. Legacy
+    # Blocks without those slots retain their saved equations and parameters.
+    virtual_tap_from: float
+    virtual_tap_to: float
+    virtual_tap_from, virtual_tap_to = line.get_virtual_taps()
+    assign_api_mapping_value_if_present(
+        mdl=mdl, key=ParamPowerFlowReferenceType.vtap_f, value=virtual_tap_from,
+        logger=logger, device_name=device_name, problem_mapping=problem_mapping,
+    )
+    assign_api_mapping_value_if_present(
+        mdl=mdl, key=ParamPowerFlowReferenceType.vtap_t, value=virtual_tap_to,
+        logger=logger, device_name=device_name, problem_mapping=problem_mapping,
+    )
+
     assign_common_branch_static_api_mapping(
         device=line,
         mdl=mdl,
@@ -3659,7 +4132,7 @@ def assign_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.g,
-        value=float(line.R / (line.R ** 2 + line.X ** 2)),
+        value=line.R / (line.R ** 2 + line.X ** 2),
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3667,7 +4140,7 @@ def assign_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.r,
-        value=float(line.R),
+        value=line.R,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3675,7 +4148,7 @@ def assign_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.l,
-        value=float(line.X),
+        value=line.X,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3683,7 +4156,7 @@ def assign_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.line_length_km,
-        value=float(line.length),
+        value=line.length,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3691,7 +4164,7 @@ def assign_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.b,
-        value=float(-line.X / (line.R ** 2 + line.X ** 2)),
+        value=-line.X / (line.R ** 2 + line.X ** 2),
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3699,29 +4172,53 @@ def assign_line_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.bsh,
-        value=float(line.B),
+        value=line.B,
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
+    # Unlike injection G, Line.G is already the total system per-unit shunt.
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.shunt_g_pu,
+        value=line.G,
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
     )
 
+    shunt_matrices_requested: bool = api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_g_keys()))
+    legacy_matrices_requested: bool = (
+            api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_r_keys()))
+            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_linv_keys()))
+            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_c_keys()))
+    )
+    if not shunt_matrices_requested and not legacy_matrices_requested:
+        return
+    else:
+        pass
+
     active_indices: List[int] = get_line_active_global_indices(line)
     n_active: int = len(active_indices)
 
     if n_active == 0:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because no physical phases are active.",
-            value="0 active phases",
-            expected_value="at least one active phase",
-            device_property="line_phases",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because no physical phases are active.",
+                value="0 active phases",
+                expected_value="at least one active phase",
+                device_property="line_phases",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
     else:
         r_full: np.ndarray
         l_full: np.ndarray
         c_full: np.ndarray
-        r_full, l_full, c_full = build_line_static_matrices(
+        g_full: np.ndarray
+        r_full, l_full, c_full, g_full = build_line_static_matrices(
             grid=grid,
             line=line,
         )
@@ -3731,11 +4228,34 @@ def assign_line_static_api_mapping(
             r_full=r_full,
             l_full=l_full,
             c_full=c_full,
+            g_full=g_full,
             n_active=n_active,
             logger=logger,
         )
 
-        if matrices_are_valid:
+        if matrices_are_valid and shunt_matrices_requested:
+            # Project physical shunts independently of unrequested series inversion.
+            # Inactive exposed slots remain zero in the fixed NABC contract.
+            g_keys: List[List[ParamPowerFlowReferenceType]] = get_line_g_keys()
+            g_nabc: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+            phase_selector: np.ndarray = np.array(active_indices, dtype=int)
+            g_nabc[np.ix_(phase_selector, phase_selector)] = g_full
+            g_row: int
+            g_col: int
+            for g_row in range(4):
+                for g_col in range(4):
+                    assign_api_mapping_value_if_present(
+                        mdl=mdl,
+                        key=g_keys[g_row][g_col],
+                        value=float(g_nabc[g_row, g_col]),
+                        logger=logger,
+                        device_name=device_name,
+                        problem_mapping=problem_mapping,
+                    )
+        else:
+            pass
+
+        if matrices_are_valid and legacy_matrices_requested:
             linv_full: np.ndarray
 
             try:
@@ -3746,14 +4266,17 @@ def assign_line_static_api_mapping(
                 linv_full = np.linalg.inv(l_full)
             except np.linalg.LinAlgError:
                 determinant_value: float = float(np.linalg.det(l_full))
-                add_static_mapping_warning(
-                    logger=logger,
-                    device_name=device_name,
-                    message="Line static mapping skipped because inductance matrix is singular.",
-                    value=str(determinant_value),
-                    expected_value="invertible inductance matrix",
-                    device_property="line_inductance_matrix",
-                )
+                if logger is not None:
+                    logger.add_warning(
+                        device=device_name,
+                        msg="Line static mapping skipped because inductance matrix is singular.",
+                        value=str(determinant_value),
+                        expected_value="invertible inductance matrix",
+                        device_property="line_inductance_matrix",
+                        device_class="Dynamic parameter mapping",
+                    )
+                else:
+                    pass
             else:
                 r_keys: List[List[ParamPowerFlowReferenceType]] = get_line_r_keys()
                 linv_keys: List[List[ParamPowerFlowReferenceType]] = get_line_linv_keys()
@@ -3852,10 +4375,7 @@ def assign_hvdc_line_static_api_mapping(
     :param logger: Optional logger.
     :return: None.
     """
-    if logger is None:
-        pass
-    else:
-        pass
+    pass
 
 
 def assign_series_reactance_static_api_mapping(
@@ -3864,20 +4384,47 @@ def assign_series_reactance_static_api_mapping(
         problem_mapping: Dict[Var, Const],
         logger: Logger | None,
 ) -> None:
-    """
-    Intentionally leave series-reactance static mapping as a no-op.
+    """Map a series reactor to its physical RMS series admittance.
 
-    Reachability exists in the EMT builder, but there is no established EMT
-    template/static-key contract for ``SeriesReactance`` yet.
-
-    :param series_reactance: Series-reactance device.
-    :param mdl: EMT block.
-    :param problem_mapping: Dictionary with static parameters and their values
-    :param logger: Optional logger.
+    :param series_reactance: Static reactor on the circuit per-unit base.
+    :param mdl: Symbolic block exposing the requested static parameters.
+    :param problem_mapping: Resolved parameter initial values.
+    :param logger: Optional initialization diagnostics.
     :return: None.
     """
-    if logger is None:
-        pass
+    device_name: str = str(series_reactance.name)
+    resistance: float = float(series_reactance.R)
+    reactance: float = float(series_reactance.X)
+    impedance_square: float = resistance * resistance + reactance * reactance
+    assign_common_branch_static_api_mapping(
+        device=series_reactance, mdl=mdl, problem_mapping=problem_mapping, logger=logger)
+    # Series reactors have no shunt admittance or nominal-voltage tap ratio.
+    # Populate only requested keys, preserving the shared mapper's ownership checks.
+    key: ParamPowerFlowReferenceType
+    value: float
+    for key, value in (
+            (ParamPowerFlowReferenceType.r, resistance),
+            (ParamPowerFlowReferenceType.l, reactance),
+            (ParamPowerFlowReferenceType.bsh, 0.0),
+            (ParamPowerFlowReferenceType.shunt_g_pu, 0.0),
+            (ParamPowerFlowReferenceType.vtap_f, 1.0),
+            (ParamPowerFlowReferenceType.vtap_t, 1.0)):
+        assign_api_mapping_value_if_present(
+            mdl=mdl, key=key, value=value, logger=logger,
+            device_name=device_name, problem_mapping=problem_mapping)
+    if impedance_square > 0.0:
+        for key, value in (
+                (ParamPowerFlowReferenceType.g, resistance / impedance_square),
+                (ParamPowerFlowReferenceType.b, -reactance / impedance_square)):
+            assign_api_mapping_value_if_present(
+                mdl=mdl, key=key, value=value, logger=logger,
+                device_name=device_name, problem_mapping=problem_mapping)
+    elif logger is not None and api_mapping_has_any_key(
+            mdl, list((ParamPowerFlowReferenceType.g, ParamPowerFlowReferenceType.b))):
+        # A zero-impedance branch needs the ideal-connector equations; a finite
+        # admittance fallback would silently change the physical circuit.
+        logger.add_error(msg="Zero-impedance series reactor requires an ideal connector model",
+                         device=device_name)
     else:
         pass
 
@@ -3905,8 +4452,8 @@ def assign_switch_static_api_mapping(
     :return: None.
     """
     device_name: str = str(switch.name)
-    resistance_value: float = float(switch.R)
-    reactance_value: float = float(switch.X)
+    resistance_value: float = switch.R
+    reactance_value: float = switch.X
     impedance_sq_value: float = resistance_value * resistance_value + reactance_value * reactance_value
     eps_value: float = 1.0e-12
     conductance_value: float
@@ -3960,7 +4507,4 @@ def assign_upfc_static_api_mapping(
     :param logger: Optional logger.
     :return: None.
     """
-    if logger is None:
-        pass
-    else:
-        pass
+    pass

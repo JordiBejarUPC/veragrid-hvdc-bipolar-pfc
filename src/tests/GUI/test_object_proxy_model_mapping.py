@@ -1,8 +1,13 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import sys
 from typing import List
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from VeraGrid.Gui.associations_model import AssociationsModel
 from VeraGrid.Gui.object_model import ObjectsModel
 from VeraGrid.Gui.object_column_filter_dialog import ObjectColumnFilterDialog, set_line_edit_clear_action
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
@@ -24,6 +29,34 @@ def get_qt_app() -> QtWidgets.QApplication:
         return app
 
 
+def test_associations_model_ignores_stale_header_section() -> None:
+    """
+    Check that replacing an association table model cannot index a stale header section.
+    """
+    _unused_application: QtWidgets.QApplication = get_qt_app()
+    view: QtWidgets.QTableView = QtWidgets.QTableView()
+    header: HeaderViewWithWordWrap = HeaderViewWithWordWrap(view)
+    bus: Bus = Bus(name="Association owner")
+    model: AssociationsModel = AssociationsModel(
+        objects=[bus],
+        associated_objects=list(),
+        gc_prop=bus.registered_properties["owners"],
+        table_view=view,
+        t_idx=None,
+        scn_idx=0,
+    )
+
+    view.setHorizontalHeader(header)
+    view.setModel(model)
+
+    assert model.headerData(
+        section=0,
+        orientation=QtCore.Qt.Orientation.Horizontal,
+        role=QtCore.Qt.ItemDataRole.DisplayRole,
+    ) is None
+    assert isinstance(header.sectionSizeFromContents(0), QtCore.QSize)
+
+
 def test_proxy_helpers_map_sorted_rows_to_source_objects() -> None:
     """
     Check that sorted proxy rows expose and edit the matching source object.
@@ -40,6 +73,7 @@ def test_proxy_helpers_map_sorted_rows_to_source_objects() -> None:
         objects=objects,
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -84,6 +118,7 @@ def test_proxy_exact_column_filter_preserves_edit_mapping() -> None:
         objects=objects,
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -137,6 +172,7 @@ def test_column_filter_dialog_uses_icon_only_buttons() -> None:
         objects=[bus],
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -198,6 +234,7 @@ def test_column_filter_dialog_cancel_clears_filter() -> None:
         objects=[zulu, alpha],
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )
@@ -248,6 +285,7 @@ def test_sorted_column_header_has_sort_indicator() -> None:
         objects=[zulu, alpha],
         property_list=properties,
         time_index=None,
+        scn_idx=0,
         parent=view,
         editable=True,
     )

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import sys
 
 from PySide6 import QtCore, QtWidgets
@@ -25,6 +29,7 @@ def test_object_model_returns_typed_enum_for_edit_role():
     model = ObjectsModel(objects=[generator],
                          property_list=[prop],
                          time_index=None,
+                         scn_idx=0,
                          parent=view,
                          editable=True)
 
@@ -49,6 +54,7 @@ def test_object_model_returns_hosted_device_for_raw_bus_cell() -> None:
     model: ObjectsModel = ObjectsModel(objects=[generator],
                                        property_list=[prop],
                                        time_index=None,
+                                       scn_idx=0,
                                        parent=view,
                                        editable=True)
 

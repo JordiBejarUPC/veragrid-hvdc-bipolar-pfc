@@ -1,0 +1,7 @@
+device,action,seconds
+rec,trip,0.2
+rec,open,0.2
+rec,close,0.4
+rec,trip,0.8
+rec,open,0.8
+rec,lockout,0.8

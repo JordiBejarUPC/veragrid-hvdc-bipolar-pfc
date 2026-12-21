@@ -1,0 +1,11 @@
+andes_variable,method,source,recomputed_max_abs_error,recorded_max_abs_error,recomputed_rmse,recorded_rmse
+LAW1_y ESST3A 2,"saved algebraic, ANDES interpolated",LAW1_y1,3.503554708483847e-05,3.503554708483847e-05,2.1398727836278684e-05,2.1398727836278684e-05
+LAW1_y ESST3A 3,"saved algebraic, ANDES interpolated",LAW1_y2,2.5338337762637053e-05,2.5338337762637053e-05,1.299859754665671e-05,1.299859754665671e-05
+LAW1_y ESST3A 4,"saved algebraic, ANDES interpolated",LAW1_y3,2.231777822880865e-05,2.231777822880865e-05,1.1375880969456277e-05,1.1375880969456277e-05
+LAW1_y ESST3A 5,"saved algebraic, ANDES interpolated",LAW1_y4,1.8103207114483766e-05,1.8103207114483766e-05,9.146436513293114e-06,9.146436513293114e-06
+L_y BusFreq 1,"offline meter replay, ANDES interpolated",VeraGrid meter replay driven by Va3,6.885661621347863e-06,6.885661621347863e-06,5.011984847008926e-06,5.011984847008926e-06
+WO_x BusFreq 1,"offline meter replay, ANDES interpolated",VeraGrid meter replay driven by Va3,6.854401961374056e-06,6.854401961374056e-06,4.973236845512903e-06,4.973236845512903e-06
+L_y BusFreq 2,"offline meter replay, ANDES interpolated",VeraGrid meter replay driven by Va1,6.233583401096983e-06,6.233583401096983e-06,4.349238697573169e-06,4.349238697573169e-06
+WO_x BusFreq 2,"offline meter replay, ANDES interpolated",VeraGrid meter replay driven by Va1,6.1616829281833756e-06,6.1616829281833756e-06,4.308871036898445e-06,4.308871036898445e-06
+L_y BusFreq 3,"offline meter replay, ANDES interpolated",VeraGrid meter replay driven by Va2,6.4662811294657375e-06,6.4662811294657375e-06,4.801914049382624e-06,4.801914049382624e-06
+WO_x BusFreq 3,"offline meter replay, ANDES interpolated",VeraGrid meter replay driven by Va2,6.413597061607004e-06,6.413597061607004e-06,4.761909900529876e-06,4.761909900529876e-06

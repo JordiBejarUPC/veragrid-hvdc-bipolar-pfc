@@ -6,23 +6,23 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>⏱️ RMS simulations &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>⏱️ RMS simulations &mdash; VeraGrid 7.0.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
-      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=ba3a54df" />
+      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=bf3fee60" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../_static/documentation_options.js?v=d81d3405"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="🔍 Small-Signal Stability Analysis" href="small_signal_stability_rms.html" />
-    <link rel="prev" title="🧲 Dynamic simulations" href="dynamic_simulations.html" /> 
+    <link rel="next" title="🔬 EMT simulations" href="emt_simulations.html" />
+    <link rel="prev" title="Dynamic simulation theory" href="dynamic_theory.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -35,6 +35,7 @@
           
           <a href="../index.html" class="icon icon-home">
             VeraGrid
+              <img src="../_static/veragrid-logo.svg" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -51,16 +52,23 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="file_operations.html">💾 File loading and saving</a></li>
+<li class="toctree-l1"><a class="reference internal" href="import.html">📥 Importing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">📤 Exporting data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="topology.html">🌵 Topology</a></li>
 <li class="toctree-l1"><a class="reference internal" href="clustering.html">🎳 Clustering</a></li>
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,58 +81,38 @@
 <li class="toctree-l1"><a class="reference internal" href="reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
-<li class="toctree-l2 current"><a class="current reference internal" href="#">⏱️ RMS simulations</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="small_signal_stability_rms.html">🔍 Small-Signal Stability Analysis</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#when-to-use-rms-simulation">When to use RMS simulation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#rms-workflow-in-veragrid">RMS workflow in VeraGrid</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#rms-settings">RMS settings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#rms-events">RMS events</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#gui-example">GUI example</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#example-objective">Example objective</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#static-network-data">Static network data</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#rms-simulation-settings">RMS simulation settings</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#rms-dynamic-model-assignment">RMS dynamic-model assignment</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#rms-event-example">RMS event example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="dynamic_theory.html">Dynamic simulation theory</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">⏱️ RMS simulations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#settings">Settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#zero-to-hero-guide-rms-simulations">0. Zero-to-Hero Guide: RMS Simulations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#when-to-use-rms">When to use RMS</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#rms-workflow-gui-settings">RMS workflow &amp; GUI settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#events">Events</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#guided-gui-tutorial-building-simulating-a-two-bus-rms-model">Guided GUI Tutorial: Building &amp; Simulating a Two-Bus RMS Model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results-from-the-api">Results from the API</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#complete-python-api-example">Complete Python API Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#practical-checks">Practical checks</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#rms-results">RMS results</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#registered-result-properties">Registered Result Properties</a></li>
+<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html">🔬 EMT simulations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dynamic_simulations.html#small-signal-stability">Small-signal stability</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#api">API</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#practical-notes">Practical notes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-model-library">4. Dynamic model library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#recommended-reading-paths">Recommended reading paths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#end-to-end-workflow">End-to-end workflow</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="emt_simulations.html">🔬 EMT simulations</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_model_library_index.html">📚 Dynamic model library</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#why-dynamic-simulations-are-different-from-static-simulations">Why dynamic simulations are different from static simulations</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#rms-and-emt">RMS and EMT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dae-formulation">DAE formulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#from-blocks-to-equations-in-veragrid">From blocks to equations in VeraGrid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#symbolic-numeric-approach">Symbolic-numeric approach</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-blocks-in-veragrid">Dynamic blocks in VeraGrid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#initialization">Initialization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#initialization-references">Initialization references</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#solvers-and-integration-methods">Solvers and integration methods</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#events-and-simulation-scenarios">Events and simulation scenarios</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#settings">Settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#results">Results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#api-workflow-overview">API workflow overview</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#rms-example-from-scripting">RMS example from scripting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#emt-example-from-scripting">EMT example from scripting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#working-with-templates-and-model-editors">Working with templates and model editors</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#importing-dynamic-models-from-external-tools">Importing dynamic models from external tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#benchmarks-and-validation">Benchmarks and validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#best-practices">Best practices</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#common-pitfalls">Common pitfalls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#references">References</a></li>
-</ul>
-</li>
+<li class="toctree-l1"><a class="reference internal" href="fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -154,98 +142,399 @@
              
   <section class="tex2jax_ignore mathjax_ignore" id="rms-simulations">
 <h1>⏱️ RMS simulations<a class="headerlink" href="#rms-simulations" title="Link to this heading"></a></h1>
-<p>Root-mean-square (RMS) simulation is VeraGrid’s phasor-domain dynamic-simulation workflow for electromechanical and controller time scales. It is the right tool when the objective is to study the time evolution of the system after a disturbance without resolving instantaneous electromagnetic waveforms inside each cycle.</p>
-<p>RMS simulation is usually the first dynamic study to run because it captures the global dynamic picture at moderate computational cost.</p>
-<p>The RMS model also provides the operating point and linearization used by VeraGrid’s Small-Signal stability analysis.</p>
-<div class="toctree-wrapper compound">
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="small_signal_stability_rms.html">🔍 Small-Signal Stability Analysis</a></li>
-</ul>
-</div>
-<section id="when-to-use-rms-simulation">
-<h2>When to use RMS simulation<a class="headerlink" href="#when-to-use-rms-simulation" title="Link to this heading"></a></h2>
-<p>Use RMS simulation when the study objective is mainly related to:</p>
+<section id="settings">
+<h2>Settings<a class="headerlink" href="#settings" title="Link to this heading"></a></h2>
+<p>Open <strong>Settings</strong> and select the corresponding page:</p>
+<p><strong>RMS Dynamics</strong></p>
+<p><img alt="RMS Dynamics settings" src="../_images/vg-setting-rms-dynamics.png" /></p>
+<p>Root-mean-square (RMS) simulation is VeraGrid’s phasor-domain workflow for electromechanical and controller time scales. It captures the system response without resolving the instantaneous waveform of every electrical cycle.</p>
+</section>
+<hr class="docutils" />
+<section id="zero-to-hero-guide-rms-simulations">
+<h2>0. Zero-to-Hero Guide: RMS Simulations<a class="headerlink" href="#zero-to-hero-guide-rms-simulations" title="Link to this heading"></a></h2>
+<p>This section takes you from phasor-domain dynamic intuition to configuring, initializing, and running an RMS simulation in VeraGrid.</p>
+<section id="conceptual-physical-foundations">
+<h3>0.1 Conceptual &amp; Physical Foundations<a class="headerlink" href="#conceptual-physical-foundations" title="Link to this heading"></a></h3>
+<section id="level-1-why-rms-simulation">
+<h4>Level 1 — Why RMS Simulation?<a class="headerlink" href="#level-1-why-rms-simulation" title="Link to this heading"></a></h4>
+<p>Static power flow captures only a single steady-state snapshot. To study how generator rotor angles, system frequency, and voltage/frequency controllers respond to load changes, faults, or switching over seconds, you must integrate the system’s dynamics over time. <strong>RMS simulation</strong> models the network using fundamental-frequency phasors, which allows millisecond-scale time steps (<code class="docutils literal notranslate"><span class="pre">1e-3</span> <span class="pre">s</span></code>) and makes system-wide stability studies fast.</p>
+</section>
+<section id="level-2-dae-formulation-initialization">
+<h4>Level 2 — DAE Formulation &amp; Initialization<a class="headerlink" href="#level-2-dae-formulation-initialization" title="Link to this heading"></a></h4>
+<p>VeraGrid assembles device models and the network into a coupled differential-algebraic equation (DAE) system:</p>
+<div class="math">
+<p><img src="../_images/math/7435633d6a04ea43d1952fe91d903a77e1ac35b1.svg" alt="\dot{x} = f(x, y, u), \qquad 0 = g(x, y, u)"/></p>
+</div><p>where <img class="math" src="../_images/math/888f7c323ac0341871e867220ae2d76467d74d6e.svg" alt="x"/> are dynamic states (rotor angle, speed, exciter/governor states), <img class="math" src="../_images/math/1b5e577d6216dca3af7d87aa122a0b9b360d6cb3.svg" alt="y"/> are algebraic network variables (bus voltages, power balances), and <img class="math" src="../_images/math/9b444cf6329a14140aee8ff5a06ff30772cc1c2f.svg" alt="u"/> are inputs/events. Before integrating from <img class="math" src="../_images/math/5acac9b3df0b015ff738cfad84e0647c1ef8e31d.svg" alt="t = 0"/>, VeraGrid initializes all states and algebraic variables from a solved steady-state <strong>power flow</strong> so that <img class="math" src="../_images/math/3a92ff847e6f171eee639a7c9c39b1ce4d0ac95a.svg" alt="\dot{x}(0) = 0"/> and <img class="math" src="../_images/math/9d961a81bc2c92aa46765552e376af1e4509e4ee.svg" alt="g(x(0), y(0), u(0)) = 0"/> (using <code class="docutils literal notranslate"><span class="pre">RmsInitializationMethod.Explicit</span></code> or <code class="docutils literal notranslate"><span class="pre">PseudoTransient</span></code>).</p>
+</section>
+<section id="level-3-common-pitfalls-best-practices">
+<h4>Level 3 — Common Pitfalls &amp; Best Practices<a class="headerlink" href="#level-3-common-pitfalls-best-practices" title="Link to this heading"></a></h4>
 <ul class="simple">
-<li><p>transient stability,</p></li>
-<li><p>rotor-angle stability,</p></li>
-<li><p>frequency evolution after an imbalance,</p></li>
-<li><p>AVR, governor, and PSS response,</p></li>
-<li><p>converter outer-loop response,</p></li>
-<li><p>dynamic performance after set-point changes, faults, or switching events,</p></li>
+<li><p><strong>Always validate the static power flow first</strong>: RMS initialization depends directly on the solved operating point.</p></li>
+<li><p><strong>Apply editor changes before creating events</strong>: <code class="docutils literal notranslate"><span class="pre">RMS</span> <span class="pre">Events</span></code> and <code class="docutils literal notranslate"><span class="pre">RMS</span> <span class="pre">Plots</span></code> read the last <em>saved</em> device models.</p></li>
+<li><p><strong>Include an empty <code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code> for base-case checks</strong>: Confirm flat-start stability (<img class="math" src="../_images/math/380ecbad47d46f10404826e350aed3f7a4ed96cc.svg" alt="\dot{x} \approx 0"/>) before adding disturbances.</p></li>
+<li><p><strong>Check <code class="docutils literal notranslate"><span class="pre">well_initialized</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>, and <code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code> per group</strong>: Never plot or interpret a slice without verifying all three flags.</p></li>
+</ul>
+</section>
+</section>
+</section>
+<hr class="docutils" />
+<section id="when-to-use-rms">
+<h2>When to use RMS<a class="headerlink" href="#when-to-use-rms" title="Link to this heading"></a></h2>
+<p>RMS is appropriate for:</p>
+<ul class="simple">
+<li><p>rotor-angle and transient-stability studies;</p></li>
+<li><p>system frequency and power-imbalance response;</p></li>
+<li><p>AVR, governor, PSS, and converter outer-loop dynamics;</p></li>
+<li><p>set-point, load, fault, and switching scenarios whose waveform detail is not essential;</p></li>
 <li><p>system-wide studies where computational efficiency matters.</p></li>
 </ul>
-<p>If waveform-level, phase-domain, or switching-level detail is required, move to <a class="reference internal" href="emt_simulations.html"><span class="std std-doc">EMT simulations</span></a>.</p>
+<p>Use <a class="reference internal" href="emt_simulations.html"><span class="std std-doc">EMT simulation</span></a> when instantaneous phase waveforms, switching detail, or fast inner-control interactions are required. The shared DAE and initialization concepts are described in <a class="reference internal" href="dynamic_theory.html"><span class="std std-doc">Dynamic simulation theory</span></a>, and cross-software validation is collected in <a class="reference internal" href="dynamic_benchmarks.html"><span class="std std-doc">Dynamic simulation benchmarks</span></a>.</p>
 </section>
-<section id="rms-workflow-in-veragrid">
-<h2>RMS workflow in VeraGrid<a class="headerlink" href="#rms-workflow-in-veragrid" title="Link to this heading"></a></h2>
-<p>In VeraGrid, an RMS simulation is built from:</p>
-<ul class="simple">
-<li><p>a static network model,</p></li>
-<li><p>a solved power flow used as operating-point reference,</p></li>
-<li><p>RMS dynamic models assigned to the relevant devices,</p></li>
-<li><p>optional RMS events,</p></li>
-<li><p>one initialization workflow and one integration method.</p></li>
-</ul>
-<p>The practical RMS workflow is:</p>
+<section id="rms-workflow-gui-settings">
+<h2>RMS workflow &amp; GUI settings<a class="headerlink" href="#rms-workflow-gui-settings" title="Link to this heading"></a></h2>
 <ol class="arabic simple">
-<li><p>Build or import the grid model.</p></li>
-<li><p>Run a power flow.</p></li>
-<li><p>Assign RMS models to the devices that need dynamic behaviour.</p></li>
-<li><p>Configure RMS events if the study includes disturbances or parameter changes.</p></li>
-<li><p>Select RMS options such as total simulation time, time step, tolerance, and integration method.</p></li>
-<li><p>Run the simulation and inspect the time trajectories.</p></li>
+<li><p>Build or import the static network.</p></li>
+<li><p>Run and inspect a power flow.</p></li>
+<li><p>Assign saved RMS models to the participating devices.</p></li>
+<li><p>Create at least one RMS event group (<code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code>); an empty group represents the base case.</p></li>
+<li><p>Add optional step or ramp events (<code class="docutils literal notranslate"><span class="pre">RmsEvent</span></code>).</p></li>
+<li><p>Prepare persistent plot groups in <strong>RMS Plots</strong> if required.</p></li>
+<li><p>Configure the RMS settings and run the simulation.</p></li>
+<li><p>Check initialization, convergence, and trajectories for every scenario.</p></li>
 </ol>
-</section>
 <section id="rms-settings">
-<h2>RMS settings<a class="headerlink" href="#rms-settings" title="Link to this heading"></a></h2>
-<p>The RMS workflow is driven through <code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> and <code class="docutils literal notranslate"><span class="pre">RmsSimulationDriver</span></code>.</p>
-<p>The main settings exposed through <code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> are:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">integration_method</span></code>: numerical integration method. The standard workflow uses <code class="docutils literal notranslate"><span class="pre">DynamicIntegrationMethod.DaeBackEuler</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">initialization_method</span></code>: initialization workflow, typically <code class="docutils literal notranslate"><span class="pre">RmsInitializationMethod.Explicit</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">problem_type</span></code>: internal RMS formulation.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code>: interval between numerical integration steps.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">simulation_time</span></code>: final simulation time.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tolerance</span></code>: numerical tolerance used by the simulation workflow.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">use_init_values</span></code>: whether stored initialization values should be reused when available.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">max_iter</span></code>: maximum number of nonlinear iterations inside the solver.</p></li>
-</ul>
-<p>As a practical rule, RMS time steps are usually in the millisecond range.</p>
+<h3>RMS settings<a class="headerlink" href="#rms-settings" title="Link to this heading"></a></h3>
+<p>The <strong>RMS Dynamics</strong> page shows the main settings on the left. The <strong>Advanced settings</strong> button opens a second column with the solver controls. Every GUI value maps to one <code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> field, and the GUI defaults are the <code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> defaults, so a GUI run and a script run with default options solve the same problem.</p>
+<section id="main-settings">
+<h4>Main settings<a class="headerlink" href="#main-settings" title="Link to this heading"></a></h4>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Integration</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration_method</span></code></p></td>
+<td><p>implicit euler (<code class="docutils literal notranslate"><span class="pre">DaeBackEuler</span></code>)</p></td>
+<td><p>Time-integration method. See the method guide below.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Initialization</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">initialization_method</span></code></p></td>
+<td><p>explicit (<code class="docutils literal notranslate"><span class="pre">Explicit</span></code>)</p></td>
+<td><p>How the dynamic state is built from the power flow before <img class="math" src="../_images/math/5acac9b3df0b015ff738cfad84e0647c1ef8e31d.svg" alt="t = 0"/>. See the initialization guide below.</p></td>
+</tr>
+<tr class="row-even"><td><p>Problem</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">problem_type</span></code></p></td>
+<td><p>standard (<code class="docutils literal notranslate"><span class="pre">PowerBalance</span></code>)</p></td>
+<td><p>Formulation of the DAE. <code class="docutils literal notranslate"><span class="pre">vectorized</span></code> (<code class="docutils literal notranslate"><span class="pre">PowerBalanceVectorized</span></code>) solves the same equations but evaluates identical models together, which is faster on grids with many identical devices. It does not locate logic events, and a failed device pseudo-transient initialization stops the run instead of keeping the declared values.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-6</span></code></p></td>
+<td><p>Absolute Newton residual tolerance of each step and of the consistent initialization. Entered as an exponent: <code class="docutils literal notranslate"><span class="pre">6</span></code> means <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Simulation time</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">simulation_time</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5</span> <span class="pre">s</span></code></p></td>
+<td><p>Total simulated time.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Time step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.001</span> <span class="pre">s</span></code></p></td>
+<td><p>Fixed step of the fixed-step methods. For the adaptive BDF methods, it is the output interval and the largest internal step.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Integration method guide</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Step</p></th>
+<th class="head"><p>Use it when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>implicit euler</p></td>
+<td><p>Fixed</p></td>
+<td><p>Default. First order and strongly damping (L-stable): numerical oscillations after faults and switching die out. The most robust choice, at the cost of some numerical damping of real oscillations.</p></td>
+</tr>
+<tr class="row-odd"><td><p>trapezoid</p></td>
+<td><p>Fixed</p></td>
+<td><p>Second order without numerical damping (A-stable). Better for accurate oscillation amplitudes and damping ratios, but it can show non-physical ringing after discontinuities.</p></td>
+</tr>
+<tr class="row-even"><td><p>midpoint</p></td>
+<td><p>Fixed</p></td>
+<td><p>Second order and non-damping, like trapezoid, with the equations evaluated at the middle of the step. Use it as a cross-check of trapezoid results.</p></td>
+</tr>
+<tr class="row-odd"><td><p>adaptive bdf1-2</p></td>
+<td><p>Adaptive</p></td>
+<td><p>Variable step with orders 1 and 2. Fewer steps in quiet periods. It uses only the BDF absolute and relative tolerances of the <strong>Adaptive BDF</strong> section; the other BDF settings do not apply to it.</p></td>
+</tr>
+<tr class="row-even"><td><p>adaptive bdf1-5</p></td>
+<td><p>Adaptive</p></td>
+<td><p>Variable step and variable order up to 5. The most efficient method for long, smooth studies. All the <strong>Adaptive BDF</strong> settings apply.</p></td>
+</tr>
+</tbody>
+</table>
+<p>The adaptive methods require the standard or vectorized problem. Procedural logic events (relays, latches, timers) are located inside the step only by the fixed-step methods with the standard problem (see <strong>Locate logic events</strong>).</p>
+<p><strong>Initialization method guide</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Use it when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>explicit</p></td>
+<td><p>Each device solves its own initialization equations from the power-flow voltages. No global consistency check follows.</p></td>
+<td><p>Default. Every model has complete initialization equations. Fastest.</p></td>
+</tr>
+<tr class="row-odd"><td><p>pseudo-transient</p></td>
+<td><p>Each device is relaxed to equilibrium with a pseudo-transient continuation. A whole-system consistency solve then follows, with the bus voltages fixed at the power-flow values.</p></td>
+<td><p>Models lack initialization equations, or the explicit start leaves residuals that make the first steps jump.</p></td>
+</tr>
+<tr class="row-even"><td><p>consistent newton</p></td>
+<td><p>Explicit device initialization, then a damped Newton solve of the whole system so all algebraic equations hold at <img class="math" src="../_images/math/5acac9b3df0b015ff738cfad84e0647c1ef8e31d.svg" alt="t = 0"/>.</p></td>
+<td><p>The explicit start is close but not exactly consistent.</p></td>
+</tr>
+<tr class="row-odd"><td><p>auto</p></td>
+<td><p>Explicit per device when the model is fully seeded, pseudo-transient otherwise; then consistent Newton, a reduced pseudo-transient retry, and finally a whole-system pseudo-transient. The run stops if none converges.</p></td>
+<td><p>Mixed or unknown models. The safest choice; slower than explicit.</p></td>
+</tr>
+</tbody>
+</table>
 </section>
-<section id="rms-events">
-<h2>RMS events<a class="headerlink" href="#rms-events" title="Link to this heading"></a></h2>
-<p>RMS events are used to alter the model during the simulation. Typical examples are:</p>
-<ul class="simple">
-<li><p>load steps,</p></li>
-<li><p>active- or reactive-power ramps,</p></li>
-<li><p>controller-reference changes,</p></li>
-<li><p>switching actions,</p></li>
-<li><p>study-specific parameter changes.</p></li>
-</ul>
-<p>In VeraGrid, events are organized through:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code>: one simulation scenario,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">RmsEvent</span></code>: one runtime parameter change inside that scenario.</p></li>
-</ul>
-<p>This allows multiple dynamic scenarios to be run on top of the same base grid.</p>
+<section id="advanced-settings">
+<h4>Advanced settings<a class="headerlink" href="#advanced-settings" title="Link to this heading"></a></h4>
+<p>All advanced defaults are suitable for normal studies. Change them only to diagnose or to tune a difficult case.</p>
+<p><strong>Newton</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Max. iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_iter</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1000</span></code></p></td>
+<td><p>Newton corrections allowed in each step, and in the consistent initialization. The adaptive BDF1-2 method caps it at 30.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Limit Newton correction</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">limit_newton_correction</span></code></p></td>
+<td><p>On</p></td>
+<td><p>Scales each Newton correction so no entry exceeds 1 p.u. It keeps faulted networks from jumping to the zero-voltage solution, but large legitimate moves take one iteration per p.u. Fixed-step methods only. Turn it off if a step exhausts <strong>Max. iterations</strong> with a small time step.</p></td>
+</tr>
+<tr class="row-even"><td><p>Sparse solver</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sparse_solver</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLU_Numba</span></code></p></td>
+<td><p>Sparse LU factorization of the Newton system. <code class="docutils literal notranslate"><span class="pre">CLU_Numba</span></code> and <code class="docutils literal notranslate"><span class="pre">SuperLU</span></code> are always available; <code class="docutils literal notranslate"><span class="pre">KLU</span></code>, <code class="docutils literal notranslate"><span class="pre">CLU</span></code> and <code class="docutils literal notranslate"><span class="pre">Pardiso</span></code> need their native libraries. An unavailable choice is reported and SuperLU is used.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Initialization</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Fix power-flow bus voltages</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">init_fix_pf_bus_voltages</span></code></p></td>
+<td><p>Off</p></td>
+<td><p>Keeps the bus voltages at the power-flow values during the whole-system consistency solve. Applies to consistent newton and auto (pseudo-transient always fixes them; explicit has no such solve). Use it when the solve drifts away from the power-flow operating point.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Events</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Locate logic events</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">locate_logic_events</span></code></p></td>
+<td><p>On</p></td>
+<td><p>Places a step boundary where a threshold read by procedural logic changes inside a step, so the logic acts right after the crossing instead of at the next step. Fixed-step methods with the standard problem only.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Logic event time tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">logic_event_time_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-6</span> <span class="pre">s</span></code></p></td>
+<td><p>Time between a located crossing and its step boundary.</p></td>
+</tr>
+<tr class="row-even"><td><p>Exclude de-energised AC buses</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">exclude_ac_deenergised_buses</span></code></p></td>
+<td><p>Off</p></td>
+<td><p>For an event-free power-balance start from an AC snapshot that marks de-energised buses with zero voltage, omits the injections on those buses and lists them in one warning. The reduced problem cannot take RMS events.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Adaptive BDF</strong></p>
+<p>Enabled only when an adaptive BDF method is selected. adaptive bdf1-2 uses only the two tolerances; adaptive bdf1-5 uses every setting.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Absolute tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_absolute_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-6</span></code></p></td>
+<td><p>Absolute scale of the local step-error estimate.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Relative tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_relative_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-3</span></code></p></td>
+<td><p>Relative scale of the local step-error estimate. Tighten it (for example to <code class="docutils literal notranslate"><span class="pre">1e-5</span></code>) for accurate damping studies.</p></td>
+</tr>
+<tr class="row-even"><td><p>Max. step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_max_step</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.01</span> <span class="pre">s</span></code></p></td>
+<td><p>Largest internal step. The effective limit is the smaller of this and <strong>Time step</strong>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Initial step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_initial_step</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>First internal step. <code class="docutils literal notranslate"><span class="pre">0</span></code> selects it automatically.</p></td>
+</tr>
+<tr class="row-even"><td><p>Min. step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_min_step</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Smallest permitted internal step. <code class="docutils literal notranslate"><span class="pre">0</span></code> means no lower limit. It cannot exceed <strong>Max. step</strong>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. order</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_max_order</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
+<td><p>Highest BDF order. Lower it to 2 for stiff cases with frequent discontinuities.</p></td>
+</tr>
+<tr class="row-even"><td><p>Max. steps</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_max_steps</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">100000</span></code></p></td>
+<td><p>Total accepted-step limit of the run.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. consecutive failures</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_max_failures</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10</span></code></p></td>
+<td><p>Consecutive error-test or Newton failures before the run stops.</p></td>
+</tr>
+<tr class="row-even"><td><p>Exclude algebraic variables from the error</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_suppress_algebraic</span></code></p></td>
+<td><p>Off</p></td>
+<td><p>Leaves algebraic variables out of the step-error norm. The algebraic equations are still solved. Useful when algebraic jumps force needlessly small steps.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Linear solver</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bdf_linear_solver</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sparse</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sparse</span></code> uses the <strong>Sparse solver</strong> setting, <code class="docutils literal notranslate"><span class="pre">dense</span></code> uses dense LU for small systems, <code class="docutils literal notranslate"><span class="pre">gmres</span></code> uses an iterative solver.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>FMI</strong></p>
+<p>Used only when the grid contains FMU models in Model Exchange mode; otherwise these settings have no effect.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Event time tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_state_event_time_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-9</span> <span class="pre">s</span></code></p></td>
+<td><p>Time accuracy of FMU state-event location.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. event iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_state_event_max_iterations</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">32</span></code></p></td>
+<td><p>Bisections allowed to locate one state event.</p></td>
+</tr>
+<tr class="row-even"><td><p>Newton absolute tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_newton_absolute_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-8</span></code></p></td>
+<td><p>Absolute scale of the FMU Newton residual.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Newton relative tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_newton_relative_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-8</span></code></p></td>
+<td><p>Relative scale of the FMU Newton residual.</p></td>
+</tr>
+<tr class="row-even"><td><p>Newton max. iterations</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_newton_max_iterations</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">20</span></code></p></td>
+<td><p>Newton updates per FMU step.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. continuous states</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_max_continuous_states</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">128</span></code></p></td>
+<td><p>Largest FMU state dimension accepted.</p></td>
+</tr>
+<tr class="row-even"><td><p>Max. evaluations per step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fmi_me_max_runtime_evaluations_per_step</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">100000</span></code></p></td>
+<td><p>FMU runtime-call budget of one step.</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">verbose</span></code>, <code class="docutils literal notranslate"><span class="pre">use_block_string_cache</span></code> and <code class="docutils literal notranslate"><span class="pre">block_string_cache_path</span></code> are available only through <code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code>. As a starting point, RMS studies use a millisecond-scale time step (<code class="docutils literal notranslate"><span class="pre">1e-3</span> <span class="pre">s</span></code>); repeat sensitive cases with a smaller step to check that the result has converged numerically.</p>
 </section>
-<section id="gui-example">
-<h2>GUI example<a class="headerlink" href="#gui-example" title="Link to this heading"></a></h2>
-<p>The following compact example is adapted from <a class="reference internal" href="RMS_practical_session.html"><span class="std std-doc">RMS_practical_session.md</span></a>, omitting the generic platform introduction.</p>
-<section id="example-objective">
-<h3>Example objective<a class="headerlink" href="#example-objective" title="Link to this heading"></a></h3>
-<p>Build a 2-bus RMS model with:</p>
-<ul class="simple">
-<li><p>one slack generator,</p></li>
-<li><p>one load,</p></li>
-<li><p>one line,</p></li>
-<li><p>one RMS event group with a step and a ramp applied to the load.</p></li>
-</ul>
-<p>System sketch:</p>
-<p><img alt="Two-bus RMS example" src="../_images/system_model.png" /></p>
 </section>
-<section id="static-network-data">
-<h3>Static network data<a class="headerlink" href="#static-network-data" title="Link to this heading"></a></h3>
+</section>
+<section id="events">
+<h2>Events<a class="headerlink" href="#events" title="Link to this heading"></a></h2>
+<p>An <code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code> is one complete scenario. An <code class="docutils literal notranslate"><span class="pre">RmsEvent</span></code> changes one eligible model parameter using either a step or a ramp. Multiple groups can reuse the same grid and dynamic models while representing different disturbances. Create and edit scenarios in the <strong>RMS Events</strong> page of the <a class="reference internal" href="dynamic_editor.html"><span class="std std-doc">dynamic workspace</span></a>.</p>
+</section>
+<hr class="docutils" />
+<section id="guided-gui-tutorial-building-simulating-a-two-bus-rms-model">
+<h2>Guided GUI Tutorial: Building &amp; Simulating a Two-Bus RMS Model<a class="headerlink" href="#guided-gui-tutorial-building-simulating-a-two-bus-rms-model" title="Link to this heading"></a></h2>
+<p>This hands-on tutorial builds a 2-bus system (one generator, one line, one load) in the VeraGrid GUI, assigns RMS device models, configures step and ramp load-change events, runs the RMS driver, and inspects the dynamic response.</p>
+<section id="system-model-per-unit-bases">
+<h3>System model &amp; per-unit bases<a class="headerlink" href="#system-model-per-unit-bases" title="Link to this heading"></a></h3>
+<p><img alt="Two-bus RMS model" src="../_images/static_grid_gen_load.png" /></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Quantity</p></th>
+<th class="head text-right"><p>Value</p></th>
+<th class="head"><p>Comment</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>System base power, <code class="docutils literal notranslate"><span class="pre">Sbase</span></code></p></td>
+<td class="text-right"><p>100 MVA</p></td>
+<td><p>Common base for the exercise</p></td>
+</tr>
+<tr class="row-odd"><td><p>Nominal frequency, <code class="docutils literal notranslate"><span class="pre">f</span></code></p></td>
+<td class="text-right"><p>50 Hz</p></td>
+<td><p>Used for <code class="docutils literal notranslate"><span class="pre">omega_base</span> <span class="pre">=</span> <span class="pre">2*pi*f</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>AC nominal voltage</p></td>
+<td class="text-right"><p>10 kV</p></td>
+<td><p>Buses 0 and 1</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="device-simulation-parameters">
+<span id="rms-device-parameters"></span><h3>Device &amp; simulation parameters<a class="headerlink" href="#device-simulation-parameters" title="Link to this heading"></a></h3>
+<section id="grid-bus-and-simulation-settings">
+<h4>Grid, bus, and simulation settings<a class="headerlink" href="#grid-bus-and-simulation-settings" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -263,73 +552,18 @@
 <td class="text-right"><p>50 Hz</p></td>
 </tr>
 <tr class="row-even"><td><p>Bus 0</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Is_slack</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Bus 0</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
-<td class="text-right"><p>10 kV</p></td>
-</tr>
-<tr class="row-even"><td><p>Bus 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Is_slack</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">is_dc</span></code> / <code class="docutils literal notranslate"><span class="pre">is_slack</span></code> / <code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">False</span></code> / <code class="docutils literal notranslate"><span class="pre">True</span></code> / 10 kV</p></td>
 </tr>
 <tr class="row-odd"><td><p>Bus 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
-<td class="text-right"><p>10 kV</p></td>
-</tr>
-<tr class="row-even"><td><p>Line 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">R</span></code></p></td>
-<td class="text-right"><p>0.029585 p.u.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Line 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">X</span></code></p></td>
-<td class="text-right"><p>0.071005 p.u.</p></td>
-</tr>
-<tr class="row-even"><td><p>Line 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">B</span></code></p></td>
-<td class="text-right"><p>0.03 p.u.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Line 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">rate</span></code></p></td>
-<td class="text-right"><p>900 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Load 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">P</span></code></p></td>
-<td class="text-right"><p>9.999999 MVA</p></td>
-</tr>
-<tr class="row-odd"><td><p>Load 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q</span></code></p></td>
-<td class="text-right"><p>0.999999 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vset</span></code></p></td>
-<td class="text-right"><p>1.0 p.u.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Snom</span></code></p></td>
-<td class="text-right"><p>900 MVA</p></td>
-</tr>
-<tr class="row-even"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">freq</span></code></p></td>
-<td class="text-right"><p>50 Hz</p></td>
-</tr>
-<tr class="row-odd"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">r1</span></code></p></td>
-<td class="text-right"><p>0.3</p></td>
-</tr>
-<tr class="row-even"><td><p>Generator 1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">x1</span></code></p></td>
-<td class="text-right"><p>0.86</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">is_dc</span></code> / <code class="docutils literal notranslate"><span class="pre">is_slack</span></code> / <code class="docutils literal notranslate"><span class="pre">Vnom</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">False</span></code> / <code class="docutils literal notranslate"><span class="pre">False</span></code> / 10 kV</p></td>
 </tr>
 </tbody>
 </table>
-</section>
-<section id="rms-simulation-settings">
-<h3>RMS simulation settings<a class="headerlink" href="#rms-simulation-settings" title="Link to this heading"></a></h3>
-<table class="docutils align-default">
+<table class="docutils align-default" id="rms-simulation-settings">
 <thead>
-<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<tr class="row-odd"><th class="head"><p>Simulation Setting</p></th>
 <th class="head text-right"><p>Value</p></th>
 </tr>
 </thead>
@@ -338,42 +572,113 @@
 <td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">DAE_BackEuler</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Initialization</p></td>
-<td class="text-right"><p>Explicit</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">Explicit</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>Tolerance</p></td>
 <td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-4</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Simulation time</p></td>
-<td class="text-right"><p>1 s</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">s</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>Time step</p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-3</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-3</span> <span class="pre">s</span></code></p></td>
 </tr>
 </tbody>
 </table>
 </section>
-<section id="rms-dynamic-model-assignment">
-<h3>RMS dynamic-model assignment<a class="headerlink" href="#rms-dynamic-model-assignment" title="Link to this heading"></a></h3>
-<p>For this example:</p>
-<ul class="simple">
-<li><p>the generator uses a complete generator RMS template,</p></li>
-<li><p>the line uses a line RMS template,</p></li>
-<li><p>the load uses a load RMS template.</p></li>
-</ul>
-<p>In the GUI there are two ways to assign these models:</p>
-<ol class="arabic simple">
-<li><p>Assign an <code class="docutils literal notranslate"><span class="pre">rms_template</span></code> from the device properties or from the default catalogue.</p></li>
-<li><p>Open the RMS editor and build the model graphically from blocks.</p></li>
-</ol>
-<p>The second workflow is the most flexible when parameters, equations, or control structure must be edited.</p>
-<p>When opening the RMS editor, the grid connection blocks are already present. The user then adds the dynamic blocks from the library and connects them to those terminals.</p>
-<p><img alt="RMS editor with initial blocks" src="../_images/rms_editor_initial_blocks.png" /></p>
-<p>Example final generator model:</p>
-<p><img alt="Final RMS generator model" src="../_images/rms_generator_model.png" /></p>
+<section id="static-device-parameters">
+<h4>Static device parameters<a class="headerlink" href="#static-device-parameters" title="Link to this heading"></a></h4>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Device</p></th>
+<th class="head"><p>Parameter</p></th>
+<th class="head text-right"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Generator 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Vset</span></code> / <code class="docutils literal notranslate"><span class="pre">Snom</span></code> / <code class="docutils literal notranslate"><span class="pre">freq</span></code></p></td>
+<td class="text-right"><p>1.0 p.u. / 900 MVA / 50 Hz</p></td>
+</tr>
+<tr class="row-odd"><td><p>Generator 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r1</span></code> / <code class="docutils literal notranslate"><span class="pre">x1</span></code></p></td>
+<td class="text-right"><p>0.3 / 0.86</p></td>
+</tr>
+<tr class="row-even"><td><p>Load 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">P</span></code> / <code class="docutils literal notranslate"><span class="pre">Q</span></code></p></td>
+<td class="text-right"><p>9.999999 MVA / 0.999999 MVA</p></td>
+</tr>
+<tr class="row-odd"><td><p>Line 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">R</span></code> / <code class="docutils literal notranslate"><span class="pre">X</span></code> / <code class="docutils literal notranslate"><span class="pre">B</span></code> / <code class="docutils literal notranslate"><span class="pre">rate</span></code></p></td>
+<td class="text-right"><p>0.029585 p.u. / 0.071005 p.u. / 0.03 p.u. / 900 MVA</p></td>
+</tr>
+</tbody>
+</table>
 </section>
-<section id="rms-event-example">
-<h3>RMS event example<a class="headerlink" href="#rms-event-example" title="Link to this heading"></a></h3>
-<p>The practical-session event set is:</p>
+<section id="dynamic-device-parameters">
+<span id="rms-dynamic-model-assignment"></span><h4>Dynamic device parameters<a class="headerlink" href="#dynamic-device-parameters" title="Link to this heading"></a></h4>
+<p>The <strong>Line</strong> and <strong>Load</strong> use their standard RMS templates with no parameter changes. <strong>Generator 1</strong> uses the <strong>complete generator RMS template</strong> with the following parameters:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Component</p></th>
+<th class="head"><p>Parameter</p></th>
+<th class="head text-right"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Exciter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AEz</span></code> / <code class="docutils literal notranslate"><span class="pre">BEz</span></code> / <code class="docutils literal notranslate"><span class="pre">Se_threshold</span></code></p></td>
+<td class="text-right"><p>0.02 / 1.50 / 1.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>Exciter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">EfeMaxPu</span></code> / <code class="docutils literal notranslate"><span class="pre">EfeMinPu</span></code> / <code class="docutils literal notranslate"><span class="pre">TolLi</span></code></p></td>
+<td class="text-right"><p>15.0 / -5.0 / 0.05</p></td>
+</tr>
+<tr class="row-even"><td><p>Exciter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">VaMaxPu</span></code> / <code class="docutils literal notranslate"><span class="pre">VaMinPu</span></code> / <code class="docutils literal notranslate"><span class="pre">VeMinPu</span></code> / <code class="docutils literal notranslate"><span class="pre">VfeMaxPu</span></code></p></td>
+<td class="text-right"><p>2.5 / -2.0 / -2.0 / 5</p></td>
+</tr>
+<tr class="row-odd"><td><p>Exciter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AEx</span></code> / <code class="docutils literal notranslate"><span class="pre">BEx</span></code> / <code class="docutils literal notranslate"><span class="pre">ToLLi</span></code> / <code class="docutils literal notranslate"><span class="pre">VeMinPu_submodel</span></code> / <code class="docutils literal notranslate"><span class="pre">VfeMaxPu_submodel</span></code></p></td>
+<td class="text-right"><p>0.02 / 0.01 / 0.05 / -5.1 / 5</p></td>
+</tr>
+<tr class="row-even"><td><p>Stabilizer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Ks</span></code> / <code class="docutils literal notranslate"><span class="pre">VPssMaxPu</span></code> / <code class="docutils literal notranslate"><span class="pre">VPssMinPu</span></code> / <code class="docutils literal notranslate"><span class="pre">SNom</span></code></p></td>
+<td class="text-right"><p>20 / 1 / -1 / 1</p></td>
+</tr>
+<tr class="row-odd"><td><p>GenQec</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fn</span></code> / <code class="docutils literal notranslate"><span class="pre">ws</span></code> / <code class="docutils literal notranslate"><span class="pre">M</span></code> / <code class="docutils literal notranslate"><span class="pre">D</span></code></p></td>
+<td class="text-right"><p>50 / 314.159 / 3.5 / 10</p></td>
+</tr>
+<tr class="row-even"><td><p>GenQec</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Rs</span></code> / <code class="docutils literal notranslate"><span class="pre">Ra</span></code> / <code class="docutils literal notranslate"><span class="pre">Xl</span></code></p></td>
+<td class="text-right"><p>0.003 / 0.003 / 0.15</p></td>
+</tr>
+<tr class="row-odd"><td><p>GenQec</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Xd</span></code> / <code class="docutils literal notranslate"><span class="pre">Xq</span></code> / <code class="docutils literal notranslate"><span class="pre">Xd_prime</span></code> / <code class="docutils literal notranslate"><span class="pre">Xq_prime</span></code> / <code class="docutils literal notranslate"><span class="pre">Xd_2prime</span></code> / <code class="docutils literal notranslate"><span class="pre">Xq_2prime</span></code></p></td>
+<td class="text-right"><p>1.8 / 1.7 / 0.3 / 0.55 / 0.25 / 0.35</p></td>
+</tr>
+<tr class="row-even"><td><p>GenQec</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Td0_prime</span></code> / <code class="docutils literal notranslate"><span class="pre">Tq0_prime</span></code> / <code class="docutils literal notranslate"><span class="pre">Td0_2prime</span></code> / <code class="docutils literal notranslate"><span class="pre">Tq0_2prime</span></code></p></td>
+<td class="text-right"><p>8 / 0.4 / 0.03 / 0.05</p></td>
+</tr>
+<tr class="row-odd"><td><p>GenQec</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">A</span></code> / <code class="docutils literal notranslate"><span class="pre">B</span></code> <em>(leave <code class="docutils literal notranslate"><span class="pre">Xd_prime_minus_Xl</span></code>, <code class="docutils literal notranslate"><span class="pre">Xq_prime_minus_Xl</span></code>, <code class="docutils literal notranslate"><span class="pre">Xdaux*</span></code>, <code class="docutils literal notranslate"><span class="pre">Xqaux*</span></code> default)</em></p></td>
+<td class="text-right"><p>5 / 1</p></td>
+</tr>
+<tr class="row-even"><td><p>Governor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Kp</span></code> / <code class="docutils literal notranslate"><span class="pre">Ki</span></code> / <code class="docutils literal notranslate"><span class="pre">p0</span></code> / <code class="docutils literal notranslate"><span class="pre">P0</span></code> / <code class="docutils literal notranslate"><span class="pre">omega_ref</span></code> <em>(leave <code class="docutils literal notranslate"><span class="pre">Pm_ref</span></code> default)</em></p></td>
+<td class="text-right"><p>-0.01 / -0.01 / 1 / 0.01 / 1</p></td>
+</tr>
+<tr class="row-odd"><td><p>Governor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">K</span></code> / <code class="docutils literal notranslate"><span class="pre">Pmax</span></code> / <code class="docutils literal notranslate"><span class="pre">Pmin</span></code> / <code class="docutils literal notranslate"><span class="pre">Uc</span></code> / <code class="docutils literal notranslate"><span class="pre">Uo</span></code> / <code class="docutils literal notranslate"><span class="pre">T_aux</span></code></p></td>
+<td class="text-right"><p>10 / 12 / -1 / -0.5 / 0.5 / 0</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="rms-events">
+<span id="rms-events-section"></span><h4>RMS events<a class="headerlink" href="#rms-events" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Event</p></th>
@@ -394,162 +699,196 @@
 </tr>
 <tr class="row-odd"><td><p>Increase load</p></td>
 <td><p>Load</p></td>
-<td class="text-right"><p>0.2-0.3 s</p></td>
+<td class="text-right"><p>0.2–0.3 s</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Pl0</span></code></p></td>
 <td class="text-right"><p>-0.1</p></td>
 <td><p>Ramp</p></td>
 </tr>
 </tbody>
 </table>
-<p>From the GUI, event scenarios are created by adding an <code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code> and then attaching <code class="docutils literal notranslate"><span class="pre">RmsEvent</span></code> objects to the selected device.</p>
 </section>
 </section>
-<section id="rms-results">
-<h2>RMS results<a class="headerlink" href="#rms-results" title="Link to this heading"></a></h2>
-<p>The RMS dynamic results are stored in <code class="docutils literal notranslate"><span class="pre">RmsResults</span></code>.</p>
-<section id="registered-result-properties">
-<h3>Registered Result Properties<a class="headerlink" href="#registered-result-properties" title="Link to this heading"></a></h3>
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Property</p></th>
-<th class="head"><p>Type</p></th>
-<th class="head"><p>Description</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">time_array</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">DateVec</span></code></p></td>
-<td><p>Ordered simulation time samples.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">values</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vec</span></code></p></td>
-<td><p>Simulated RMS variable values.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rms_events_group_names</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">StrVec</span></code></p></td>
-<td><p>Ordered declared RMS event-group names.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rms_events_group_idtags</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">StrVec</span></code></p></td>
-<td><p>Ordered declared RMS event-group identifiers.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">BoolVec</span></code></p></td>
-<td><p>Mask indicating which declared event groups actually produced simulation data.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">well_initialized</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">BoolVec</span></code></p></td>
-<td><p>Initialization status per event group.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">converged</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">BoolVec</span></code></p></td>
-<td><p>Convergence status per event group.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dynamic_metadata_json</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">StrVec</span></code></p></td>
-<td><p>Serialized metadata used to reconstruct variable and device bindings.</p></td>
-</tr>
-</tbody>
-</table>
-<p>In practice, users normally inspect:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">results.time_array</span></code>,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">results.values</span></code>,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">results.converged</span></code>,</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">results.well_initialized</span></code>.</p></li>
-</ul>
-</section>
-</section>
-<section id="api">
-<h2>API<a class="headerlink" href="#api" title="Link to this heading"></a></h2>
-<p>The RMS scripting workflow is:</p>
+<section id="step-1-static-model-construction-power-flow-check">
+<h3>Step 1 — Static model construction &amp; power-flow check<a class="headerlink" href="#step-1-static-model-construction-power-flow-check" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
-<li><p>Build or load the grid.</p></li>
-<li><p>Initialize RMS bus shells where required.</p></li>
-<li><p>Assign RMS templates to the dynamic devices.</p></li>
-<li><p>Run a power flow.</p></li>
-<li><p>Configure <code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code>.</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">RmsSimulationDriver</span></code>.</p></li>
-<li><p>Read <code class="docutils literal notranslate"><span class="pre">RmsResults</span></code>.</p></li>
+<li><p>Drag two buses from the left <strong>Library</strong> bar onto the canvas.</p></li>
+<li><p>Right-click each bus to add injections (<code class="docutils literal notranslate"><span class="pre">Generator</span> <span class="pre">1</span></code> on Bus 0, <code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">1</span></code> on Bus 1).</p></li>
 </ol>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
+<p><img alt="Add injection menu" src="../_images/add_devices_static.png" /></p>
+<ol class="arabic simple" start="3">
+<li><p>Drag a line connecting Bus 0 and Bus 1, and enter all static parameters from <a class="reference internal" href="#rms-device-parameters"><span class="std std-ref">Device &amp; simulation parameters</span></a>.</p></li>
+<li><p>Click <strong>Power Flow</strong> on the top toolbar to validate the static operating point before opening the dynamic workspace:</p></li>
+</ol>
+<p><img alt="RMS example power flow" src="../_images/powerflow.png" /></p>
+</section>
+<section id="step-2-dynamic-model-construction">
+<h3>Step 2 — Dynamic model construction<a class="headerlink" href="#step-2-dynamic-model-construction" title="Link to this heading"></a></h3>
+<p>Assign RMS models either by selecting an existing <code class="docutils literal notranslate"><span class="pre">rms_template</span></code> in the device properties (via the RMS template database), or by opening the <strong>RMS Editor</strong> tab in the dynamic workspace:</p>
+<p><img alt="RMS editor with initial connection blocks" src="../_images/rms_editor_initial_blocks.png" /></p>
+<ol class="arabic simple">
+<li><p>Keep the initial grid-connection blocks (the device’s network contract) and drag the required machine, exciter, governor, stabilizer, line, or load blocks from the library onto the canvas.</p></li>
+<li><p>Open <strong>Block Properties</strong> to inspect <strong>General options</strong> (ports, variables, parameters, operating-point bindings), <strong>DAE model</strong> (states, algebraic/derivative variables, equations, initialization expressions), and <strong>Runtime logic</strong>.</p></li>
+<li><p>Enter the parameters in <a class="reference internal" href="#rms-dynamic-model-assignment"><span class="std std-ref">Dynamic device parameters</span></a>, connect all ports, validate the graph, and save the editor tab so its working copy is applied to the circuit.</p></li>
+</ol>
+<p><img alt="Completed RMS generator model" src="../_images/rms_generator_model.png" /></p>
+</section>
+<section id="step-3-events-plot-preparation">
+<h3>Step 3 — Events &amp; plot preparation<a class="headerlink" href="#step-3-events-plot-preparation" title="Link to this heading"></a></h3>
+<ol class="arabic simple">
+<li><p>Open <strong>RMS Events</strong> in the dynamic workspace. Create an <code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code> named <code class="docutils literal notranslate"><span class="pre">load_change</span></code>.</p></li>
+<li><p>Expand <code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">1</span></code> in the left parameter tree, drag <code class="docutils literal notranslate"><span class="pre">Pl0</span></code> into <code class="docutils literal notranslate"><span class="pre">load_change</span></code>, and add the <code class="docutils literal notranslate"><span class="pre">0.1</span> <span class="pre">s</span></code> step (<code class="docutils literal notranslate"><span class="pre">-0.06</span></code>) and <code class="docutils literal notranslate"><span class="pre">0.2–0.3</span> <span class="pre">s</span></code> ramp (<code class="docutils literal notranslate"><span class="pre">-0.1</span></code>) from <a class="reference internal" href="#rms-events-section"><span class="std std-ref">RMS events</span></a>. (Optionally keep an empty event group as a base-case reference.)</p></li>
+<li><p>Open <strong>RMS Plots</strong>, create a time-series plot group, and drag the generator, bus, and load variables you want to compare into it.</p></li>
+</ol>
+</section>
+<section id="step-4-simulation-inspecting-gui-results">
+<h3>Step 4 — Simulation &amp; inspecting GUI results<a class="headerlink" href="#step-4-simulation-inspecting-gui-results" title="Link to this heading"></a></h3>
+<ol class="arabic simple">
+<li><p>Verify the settings in <span class="xref std std-ref">rms-simulation-settings</span> and launch the RMS dynamic simulation. Review the simulation log if initialization or convergence fails.</p></li>
+<li><p>Open <strong>Results → RMS Dynamic</strong> and select the <code class="docutils literal notranslate"><span class="pre">load_change</span></code> scenario:</p>
+<ul class="simple">
+<li><p>Double-click any variable in the device/variable tree to plot it against time.</p></li>
+<li><p>Open your persistent <strong>RMS Plots</strong> time-series group to compare multiple signals, or create an <strong>X-Y group</strong> to plot one signal against another.</p></li>
+<li><p>Select any row to inspect its numerical samples in the table.</p></li>
+</ul>
+</li>
+<li><p>Verify that <code class="docutils literal notranslate"><span class="pre">load_change</span></code> initialized and converged, and confirm the load response shifts at <code class="docutils literal notranslate"><span class="pre">0.1</span> <span class="pre">s</span></code> and evolves across <code class="docutils literal notranslate"><span class="pre">0.2–0.3</span> <span class="pre">s</span></code>.</p></li>
+</ol>
+</section>
+</section>
+<hr class="docutils" />
+<section id="results-from-the-api">
+<h2>Results from the API<a class="headerlink" href="#results-from-the-api" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">RmsResults.values</span></code> is a 3D array with shape <code class="docutils literal notranslate"><span class="pre">(number</span> <span class="pre">of</span> <span class="pre">time</span> <span class="pre">samples,</span> <span class="pre">number</span> <span class="pre">of</span> <span class="pre">exported</span> <span class="pre">variables,</span> <span class="pre">number</span> <span class="pre">of</span> <span class="pre">event</span> <span class="pre">groups)</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">time_array</span></code>: common time samples;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">variables</span></code>: exported symbolic variables in column order;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">uid2idx</span></code>: variable UID to <code class="docutils literal notranslate"><span class="pre">values</span></code> column mapping;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">devices_vars_info</span></code>: variables grouped by owning device;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rms_events_group_names</span></code>: scenario labels;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code>: availability mask per scenario;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">well_initialized</span></code> and <code class="docutils literal notranslate"><span class="pre">converged</span></code>: status per scenario;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get_vars_data(var_list,</span> <span class="pre">group_idx)</span></code>: selected variable trajectories for one scenario.</p></li>
+</ul>
+<p>Always check <code class="docutils literal notranslate"><span class="pre">has_event_group_results[group_idx]</span></code> before slicing <code class="docutils literal notranslate"><span class="pre">results.values[:,</span> <span class="pre">:,</span> <span class="pre">group_idx]</span></code>.</p>
+</section>
+<section id="complete-python-api-example">
+<h2>Complete Python API Example<a class="headerlink" href="#complete-python-api-example" title="Link to this heading"></a></h2>
+<p>This script constructs the same two-bus RMS case with an empty base-case <code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.api</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vg</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Injections.generator</span><span class="w"> </span><span class="kn">import</span> <span class="n">Generator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Injections.load</span><span class="w"> </span><span class="kn">import</span> <span class="n">Load</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsSimulationDriver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_complete_generator_template_rms</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.line_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_line_rms_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.load_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_load_rms_template</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.bus_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">initialize_bus_rms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.block</span><span class="w"> </span><span class="kn">import</span> <span class="n">Block</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.bus_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">initialize_bus_rms</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.templates_common_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_rms_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowOptions</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsOptions</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsSimulationDriver</span>
+<span class="n">grid</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">fbase</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.api</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vg</span>
-
-<span class="n">grid</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">MultiCircuit</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">fbase</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
-
-<span class="n">bus0</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus0&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">bus1</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus1&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
+<span class="n">bus0</span><span class="p">:</span> <span class="n">Bus</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus0&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">is_slack</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">bus1</span><span class="p">:</span> <span class="n">Bus</span> <span class="o">=</span> <span class="n">Bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Bus1&quot;</span><span class="p">,</span> <span class="n">Vnom</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus0</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_bus</span><span class="p">(</span><span class="n">bus1</span><span class="p">)</span>
 
+<span class="n">bus</span><span class="p">:</span> <span class="n">Bus</span>
 <span class="k">for</span> <span class="n">bus</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">buses</span><span class="p">:</span>
-    <span class="n">initialize_bus_rms</span><span class="p">(</span><span class="n">bus</span><span class="p">,</span> <span class="n">vf</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
+    <span class="n">initialize_bus_rms</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">,</span> <span class="n">vf</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
 
-<span class="n">line</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;line 0-1&quot;</span><span class="p">,</span> <span class="n">bus_from</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span> <span class="n">bus_to</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mf">0.029585</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mf">0.071005</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.03</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="mf">900.0</span><span class="p">)</span>
+<span class="n">line</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">Line</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">Line</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Line 0-1&quot;</span><span class="p">,</span>
+    <span class="n">bus_from</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span>
+    <span class="n">bus_to</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span>
+    <span class="n">r</span><span class="o">=</span><span class="mf">0.029585</span><span class="p">,</span>
+    <span class="n">x</span><span class="o">=</span><span class="mf">0.071005</span><span class="p">,</span>
+    <span class="n">b</span><span class="o">=</span><span class="mf">0.03</span><span class="p">,</span>
+    <span class="n">rate</span><span class="o">=</span><span class="mf">900.0</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
 
-<span class="n">load</span> <span class="o">=</span> <span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Load1&quot;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">9.999999</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.999999</span><span class="p">)</span>
+<span class="n">load</span><span class="p">:</span> <span class="n">Load</span> <span class="o">=</span> <span class="n">Load</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Load1&quot;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">9.999999</span><span class="p">,</span> <span class="n">Q</span><span class="o">=</span><span class="mf">0.999999</span><span class="p">)</span>
 <span class="n">grid</span><span class="o">.</span><span class="n">add_load</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus1</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">load</span><span class="p">)</span>
 
-<span class="n">gen</span> <span class="o">=</span> <span class="n">Generator</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Gen0&quot;</span><span class="p">,</span> <span class="n">P</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">vset</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">Snom</span><span class="o">=</span><span class="mf">900.0</span><span class="p">,</span> <span class="n">x1</span><span class="o">=</span><span class="mf">0.86138701</span><span class="p">,</span> <span class="n">r1</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="mf">50.0</span><span class="p">)</span>
-<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">gen</span><span class="p">)</span>
+<span class="n">generator</span><span class="p">:</span> <span class="n">Generator</span> <span class="o">=</span> <span class="n">Generator</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Gen0&quot;</span><span class="p">,</span>
+    <span class="n">P</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
+    <span class="n">vset</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">Snom</span><span class="o">=</span><span class="mf">900.0</span><span class="p">,</span>
+    <span class="n">x1</span><span class="o">=</span><span class="mf">0.86138701</span><span class="p">,</span>
+    <span class="n">r1</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
+    <span class="n">freq</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_generator</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus0</span><span class="p">,</span> <span class="n">api_obj</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span>
 
-<span class="n">gen_rms</span> <span class="o">=</span> <span class="n">get_complete_generator_template_rms</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
-<span class="n">line_rms</span> <span class="o">=</span> <span class="n">get_line_rms_template</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
-<span class="n">load_rms</span> <span class="o">=</span> <span class="n">get_load_rms_template</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
+<span class="n">generator_model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">get_complete_generator_template_rms</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
+<span class="n">line_model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">get_line_rms_template</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
+<span class="n">load_model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">get_load_rms_template</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span><span class="o">.</span><span class="n">block</span>
 
-<span class="n">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">gen</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">gen_rms</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
-<span class="n">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">line</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">line_rms</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
-<span class="n">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">load</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">load_rms</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
+<span class="n">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">generator</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">generator_model</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
+<span class="n">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">line</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">line_model</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
+<span class="n">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">load</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">load_model</span><span class="p">,</span> <span class="n">var_factory</span><span class="o">=</span><span class="n">grid</span><span class="o">.</span><span class="n">var_factory</span><span class="p">)</span>
 
-<span class="n">load</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">set_parameter_in_model</span><span class="p">(</span><span class="n">var_name</span><span class="o">=</span><span class="s2">&quot;Pl0&quot;</span><span class="p">,</span> <span class="n">new_value</span><span class="o">=-</span><span class="mf">0.10</span><span class="p">)</span>
+<span class="n">base_case</span><span class="p">:</span> <span class="n">vg</span><span class="o">.</span><span class="n">RmsEventsGroup</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">RmsEventsGroup</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Base case&quot;</span><span class="p">)</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_rms_events_group</span><span class="p">(</span><span class="n">base_case</span><span class="p">)</span>
 
-<span class="n">pf_options</span> <span class="o">=</span> <span class="n">PowerFlowOptions</span><span class="p">(</span><span class="n">solver_type</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">SolverType</span><span class="o">.</span><span class="n">NR</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<span class="n">pf_results</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">power_flow</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">pf_options</span><span class="p">)</span>
+<span class="n">power_flow_options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span> <span class="o">=</span> <span class="n">PowerFlowOptions</span><span class="p">(</span>
+    <span class="n">solver_type</span><span class="o">=</span><span class="n">vg</span><span class="o">.</span><span class="n">SolverType</span><span class="o">.</span><span class="n">NR</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">power_flow_results</span><span class="p">:</span> <span class="n">PowerFlowResults</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">power_flow</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">power_flow_options</span><span class="p">)</span>
 
-<span class="n">rms_options</span> <span class="o">=</span> <span class="n">RmsOptions</span><span class="p">(</span>
+<span class="n">rms_options</span><span class="p">:</span> <span class="n">RmsOptions</span> <span class="o">=</span> <span class="n">RmsOptions</span><span class="p">(</span>
     <span class="n">time_step</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
     <span class="n">simulation_time</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
     <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span>
     <span class="n">integration_method</span><span class="o">=</span><span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBackEuler</span><span class="p">,</span>
     <span class="n">initialization_method</span><span class="o">=</span><span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">,</span>
-    <span class="n">use_init_values</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+
     <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
     <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="n">driver</span> <span class="o">=</span> <span class="n">RmsSimulationDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">rms_options</span><span class="p">,</span> <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">)</span>
+<span class="n">driver</span><span class="p">:</span> <span class="n">RmsSimulationDriver</span> <span class="o">=</span> <span class="n">RmsSimulationDriver</span><span class="p">(</span>
+    <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+    <span class="n">options</span><span class="o">=</span><span class="n">rms_options</span><span class="p">,</span>
+    <span class="n">pf_results</span><span class="o">=</span><span class="n">power_flow_results</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="n">driver</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 
-<span class="n">results</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">results</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">well_initialized</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">results</span><span class="p">:</span> <span class="n">RmsResults</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">results</span>
+<span class="k">if</span> <span class="n">results</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">group_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">has_event_group_results</span><span class="p">[</span><span class="n">group_index</span><span class="p">]:</span>
+        <span class="n">scenario_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">values</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">group_index</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">converged</span><span class="p">[</span><span class="n">group_index</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">well_initialized</span><span class="p">[</span><span class="n">group_index</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">scenario_values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;The base-case scenario did not produce results.&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;The RMS driver did not create a result object.&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>To add disturbances programmatically, create <code class="docutils literal notranslate"><span class="pre">RmsEvent</span></code> objects inside an <code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code> rather than modifying the model’s stored base parameters.</p>
 </section>
-<section id="practical-notes">
-<h2>Practical notes<a class="headerlink" href="#practical-notes" title="Link to this heading"></a></h2>
+<section id="practical-checks">
+<h2>Practical checks<a class="headerlink" href="#practical-checks" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p>Always validate the static power-flow solution before running RMS.</p></li>
-<li><p>Use RMS first when the main interest is electromechanical or controller-level behaviour.</p></li>
-<li><p>Keep the dynamic model only as detailed as the study requires.</p></li>
-<li><p>For linearized modal analysis around one RMS operating point or one RMS trajectory point, see <a class="reference internal" href="small_signal_stability_rms.html"><span class="std std-doc">Small-Signal stability</span></a>.</p></li>
-<li><p>For the broad mathematical and architectural background of the dynamic engine, see <a class="reference internal" href="dynamic_simulations.html"><span class="std std-doc">Dynamic simulations</span></a>.</p></li>
+<li><p>Validate the power flow before initializing the RMS model.</p></li>
+<li><p>Save model-editor changes before opening Events or Plots.</p></li>
+<li><p>Create at least one event group, including for an undisturbed base-case check.</p></li>
+<li><p>Check <code class="docutils literal notranslate"><span class="pre">well_initialized</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>, and <code class="docutils literal notranslate"><span class="pre">has_event_group_results</span></code> per group.</p></li>
+<li><p>Reduce the time step when assessing numerical sensitivity.</p></li>
+<li><p>For modal analysis around an RMS operating point or trajectory point, see <a class="reference internal" href="small_signal_stability_rms.html"><span class="std std-doc">Small-Signal stability</span></a>.</p></li>
 </ul>
 </section>
 </section>
@@ -558,8 +897,8 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="dynamic_simulations.html" class="btn btn-neutral float-left" title="🧲 Dynamic simulations" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="small_signal_stability_rms.html" class="btn btn-neutral float-right" title="🔍 Small-Signal Stability Analysis" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="dynamic_theory.html" class="btn btn-neutral float-left" title="Dynamic simulation theory" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="emt_simulations.html" class="btn btn-neutral float-right" title="🔬 EMT simulations" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

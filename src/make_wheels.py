@@ -30,6 +30,18 @@ if __name__ == "__main__":
 
     if __VeraGridEngine_VERSION__ == __VeraGrid_VERSION__:  # both packages' versions must be exactly the same
         veragrid_extra_files: list[str] = list()
+        veragrid_engine_extra_files: list[str] = collect_extra_package_files(
+            pkg_name='VeraGridEngine',
+            relative_folder=os.path.join('data', 'fmu'),
+            suffixes=['.c', '.h'],
+        )
+        veragrid_engine_extra_files.extend(
+            collect_extra_package_files(
+                pkg_name='VeraGridEngine',
+                relative_folder=os.path.join('data', 'native_worker'),
+                suffixes=['.c', '.h'],
+            )
+        )
         veragrid_translation_files: list[str] = collect_extra_package_files(
             pkg_name='VeraGrid',
             relative_folder=os.path.join('Gui', 'translations'),
@@ -37,12 +49,8 @@ if __name__ == "__main__":
         )
 
         # Keep the runtime data files explicit because the custom wheel builder does not read MANIFEST.in.
-        veragrid_extra_files.append(os.path.join("data", "cables.csv"))
         veragrid_extra_files.append(os.path.join("data", "VeraGrid.ico"))
         veragrid_extra_files.append(os.path.join("data", "VeraGrid.svg"))
-        veragrid_extra_files.append(os.path.join("data", "sequence_lines.csv"))
-        veragrid_extra_files.append(os.path.join("data", "transformers.csv"))
-        veragrid_extra_files.append(os.path.join("data", "wires.csv"))
 
         # Add the translation assets explicitly so the handmade wheel includes them.
         veragrid_extra_files.extend(veragrid_translation_files)
@@ -96,7 +104,8 @@ if __name__ == "__main__":
                     requires_pyhon=_requires_pyhon,
                     description_content_type=_description_content_type,
                     provides_extra=_provides_extra,
-                    long_description=_long_description
+                    long_description=_long_description,
+                    extra_files=veragrid_engine_extra_files
                     )
 
         build_wheel(pkg_name='VeraGridServer',

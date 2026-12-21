@@ -1,0 +1,2 @@
+case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
+data/epri/EPRITestCircuits/ckt24/master_ckt24.dss,timed_out,0,0,0,0,0,0,0.0,0.0,0.0,0.0,0,0,,,,,,,,,,,,Case exceeded 20 seconds

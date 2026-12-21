@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 """Focused contracts for simulation-owned FMI Model Exchange integration."""
 
 from __future__ import annotations
@@ -11,48 +15,38 @@ import numpy as np
 import scipy.sparse as sp
 import pytest
 
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.importer.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.importer.emt_boundary import CompositeEmtBoundaryUpdater
-from VeraGridEngine.IO.fmu.importer.errors import FmuImportError, FmuModeError
-from VeraGridEngine.IO.fmu.importer.model_exchange import (
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.fmu_device_integration import CompositeEmtBoundaryUpdater
+from VeraGridEngine.IO.fmu.model_exchange import (
+    RmsFmuMeDeviceAdapter,
+    EmtFmuMeDeviceAdapter,
     FmuMeDomain,
     FmuMeDeviceAdapter,
     FmuMeSolverPolicy,
     _build_fmu_me_solver_policy,
     advance_rms_fmu_me_devices,
     build_fmu_me_device_spec,
-    _prepare_rms_fmu_me_state_event_retry,
+    prepare_rms_fmu_me_state_event_retry,
 )
-from VeraGridEngine.IO.fmu.importer.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.importer.runtime_coordinator import (
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.coordinator import (
     FmiThreeModelExchangeCoordinator,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_host import (
+from VeraGridEngine.IO.fmu.host import (
     FmiOneEventUpdate,
     FmiTwoEventUpdate,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
-from VeraGridEngine.IO.fmu.importer.runtime_worker_host import FmiThreeWorkerHostLimits
-from VeraGridEngine.IO.fmu.importer.runtime_protocol import (
+from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
+from VeraGridEngine.IO.fmu.worker_host import FmiThreeWorkerHostLimits
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
 )
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import (
-    BackEulerImplicitIntegrationVec,
-)
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import (
-    BackEulerImplicitIntegrationFullVec,
-)
-from VeraGridEngine.Simulations.Rms.numerical.midpoint import (
-    MidpointImplicitIntegration,
-)
-from VeraGridEngine.Simulations.Rms.numerical.trapezoidal import (
-    TrapezoidalImplicitIntegration,
-)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import (
     RmsProblemDaeVec,
@@ -63,7 +57,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized imp
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import (
     RmsProblemPhasor,
 )
-from VeraGridEngine.enumerations import DeviceType, DynamicIntegrationMethod, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import (DeviceType, DynamicIntegrationMethod, VarPowerFlowReferenceType,
+                                         ImplicitDiscretization)
 
 
 class _CurrentPointCouplingProblem:
@@ -72,7 +67,9 @@ class _CurrentPointCouplingProblem:
     __slots__ = (
         "_algebraic_eqs",
         "_variable_parameters_values",
+        "_constant_params",
         "_fmu_me_adapters",
+        "_fmu_cs_adapters",
         "algebraic_vars",
         "logger",
         "me_advance_snapshots",
@@ -90,6 +87,15 @@ class _CurrentPointCouplingProblem:
         "me_initialize_count",
         "cs_close_count",
         "me_close_count",
+        "derivative_rate",
+        "quadratic_rate",
+        "rate_change",
+        "initial_candidate_value",
+        "active_derivative_rate",
+        "gathered_state_value",
+        "jacobian_evaluations",
+        "residual_evaluations",
+        "last_update_time",
     )
 
     def __init__(
@@ -99,6 +105,10 @@ class _CurrentPointCouplingProblem:
         initial_event_time: float | None = None,
         corrected_event_time: float | None = None,
         initial_state_value: float | None = None,
+        derivative_rate: float = 1.0,
+        quadratic_rate: float = 0.0,
+        rate_change: tuple[float, float] | None = None,
+        initial_candidate_value: float = 1.0,
     ) -> None:
         """Initialize the bounded one-state solver contract.
 
@@ -108,12 +118,23 @@ class _CurrentPointCouplingProblem:
         :param corrected_event_time: Event exposed after a Newton correction.
         :param initial_state_value: Optional state value written by CS
             initialization.
+        :param derivative_rate: Constant term of the analytic state derivative.
+        :param quadratic_rate: Coefficient multiplying the squared state.
+        :param rate_change: Optional target time and replacement constant rate.
+        :param initial_candidate_value: Seed used to exercise finite-candidate guards.
         :return: None.
         """
 
         self._algebraic_eqs: list[object] = list()
         self._variable_parameters_values: np.ndarray = np.empty(0, dtype=float)
-        self._fmu_me_adapters: list[object] = list()
+        self._constant_params: np.ndarray | None = None
+        # This double owns the ME transactions (and CS when enabled), so the integrators must see active
+        # adapters and keep their fresh-Jacobian path.
+        self._fmu_me_adapters: list[object] = list((self,))
+        if enable_cs:
+            self._fmu_cs_adapters: list[object] = list((self,))
+        else:
+            self._fmu_cs_adapters = list()
         self.algebraic_vars: list[object] = list()
         self.logger: Mock = Mock()
         self.me_advance_snapshots: list[np.ndarray] = list()
@@ -131,6 +152,44 @@ class _CurrentPointCouplingProblem:
         self.me_initialize_count: int = 0
         self.cs_close_count: int = 0
         self.me_close_count: int = 0
+        # Keep the scalar oracle and gathered point in this existing test owner.
+        self.derivative_rate: float = derivative_rate
+        self.quadratic_rate: float = quadratic_rate
+        self.rate_change: tuple[float, float] | None = rate_change
+        self.initial_candidate_value: float = initial_candidate_value
+        self.active_derivative_rate: float = derivative_rate
+        self.gathered_state_value: float = initial_candidate_value
+        self.jacobian_evaluations: int = 0
+        self.residual_evaluations: int = 0
+        self.last_update_time: float = 0.0
+
+    @property
+    def variable_parameters_values(self) -> np.ndarray:
+        """Return runtime variable parameters."""
+        return self._variable_parameters_values
+
+    def set_variable_parameters_values(self, values: np.ndarray) -> None:
+        """Overwrite runtime variable parameters in place."""
+        self._variable_parameters_values[:] = values
+
+    @property
+    def constant_params(self) -> np.ndarray | None:
+        """Return constant parameters."""
+        return self._constant_params
+
+    @property
+    def fmu_me_adapters(self) -> list[object]:
+        """Return active FMU-ME adapters."""
+        return self._fmu_me_adapters
+
+    @property
+    def fmu_cs_adapters(self) -> list[object]:
+        """Return active FMU-CS adapters."""
+        return self._fmu_cs_adapters
+
+    def get_algebraic_eqs(self) -> list[object]:
+        """Return algebraic equations."""
+        return list(self._algebraic_eqs)
 
     def get_x0(self) -> np.ndarray:
         """Return the accepted initial state.
@@ -138,7 +197,7 @@ class _CurrentPointCouplingProblem:
         :return: One-state initial vector.
         """
 
-        return np.array([1.0], dtype=float)
+        return np.array((self.initial_candidate_value,), dtype=float)
 
     def get_all_vars_number(self) -> int:
         """Return the complete state-vector size.
@@ -155,6 +214,14 @@ class _CurrentPointCouplingProblem:
         """
 
         return 1
+
+    def get_diff_var_base_indices(self) -> np.ndarray:
+        """Map the sole derivative to the sole network state."""
+        return np.array((0,), dtype=np.intp)
+
+    def get_diff_var_orders(self) -> np.ndarray:
+        """Identify the sole derivative as first order."""
+        return np.array((1,), dtype=np.intp)
 
     def get_algebraic_var_number(self) -> int:
         """Return the algebraic-variable count.
@@ -239,6 +306,16 @@ class _CurrentPointCouplingProblem:
             pass
         else:
             raise AssertionError("Current-point equation update is invalid")
+        # Scheduled rates let rejection be exercised after accepted macro samples.
+        self.last_update_time = t
+        if self.rate_change is not None and t >= self.rate_change[0]:
+            self.active_derivative_rate = self.rate_change[1]
+        else:
+            self.active_derivative_rate = self.derivative_rate
+
+    def update_with_current_parameters(self, t: float, x_snapshot: np.ndarray) -> None:
+        """Apply the current parameter vector through the shared solver interface."""
+        self.update(t, x_snapshot, self._variable_parameters_values)
 
     def update_input_matrices_by_model(
         self,
@@ -253,7 +330,7 @@ class _CurrentPointCouplingProblem:
         """
 
         if x_snapshot.size == 1 and dx_snapshot.size == 1:
-            pass
+            self.gathered_state_value = float(x_snapshot[0])
         else:
             raise AssertionError("Current-point vector gather is invalid")
 
@@ -293,25 +370,35 @@ class _CurrentPointCouplingProblem:
         x_snapshot: np.ndarray,
         dx_snapshot: np.ndarray,
     ) -> np.ndarray:
-        """Return a constant derivative that forces one Newton correction.
+        """Evaluate the independent scalar constant-plus-quadratic derivative.
 
         :param x_snapshot: Current network snapshot.
         :param dx_snapshot: Current differential snapshot.
-        :return: Unit derivative.
+        :return: Analytic derivative at the supplied state.
         """
 
         if x_snapshot.size == 1 and dx_snapshot.size == 1:
-            return np.ones(1, dtype=float)
+            self.residual_evaluations += 1
+            derivative: float = (
+                self.active_derivative_rate
+                + self.quadratic_rate * float(x_snapshot[0]) * float(x_snapshot[0])
+            )
+            return np.array((derivative,), dtype=float)
         else:
             raise AssertionError("Current-point state residual is invalid")
 
     def rhs_state_vec(self) -> np.ndarray:
         """Return the gathered vectorized state derivative.
 
-        :return: Unit derivative.
+        :return: Analytic derivative at the most recently gathered state.
         """
 
-        return np.ones(1, dtype=float)
+        self.residual_evaluations += 1
+        derivative: float = (
+            self.active_derivative_rate
+            + self.quadratic_rate * self.gathered_state_value * self.gathered_state_value
+        )
+        return np.array((derivative,), dtype=float)
 
     def get_j11(
         self,
@@ -324,11 +411,13 @@ class _CurrentPointCouplingProblem:
         :param x_snapshot: Current network snapshot.
         :param dx_snapshot: Current differential snapshot.
         :param step_size: Positive local step size.
-        :return: One-by-one zero CSC matrix.
+        :return: One-by-one analytic derivative Jacobian in CSC storage.
         """
 
         if x_snapshot.size == 1 and dx_snapshot.size == 1 and step_size > 0.0:
-            return sp.csc_matrix((1, 1), dtype=float)
+            self.jacobian_evaluations += 1
+            derivative: float = 2.0 * self.quadratic_rate * float(x_snapshot[0])
+            return sp.csc_matrix(np.array(((derivative,),), dtype=float))
         else:
             raise AssertionError("Current-point J11 contract is invalid")
 
@@ -389,15 +478,46 @@ class _CurrentPointCouplingProblem:
         else:
             raise AssertionError("Current-point J22 contract is invalid")
 
+    def evaluate_rhs(self, x_snapshot: np.ndarray, dx_snapshot: np.ndarray):
+        """Implement the shared solver-facing equation interface."""
+        return self.rhs_state(x_snapshot, dx_snapshot), self.rhs_algebraic(x_snapshot, dx_snapshot)
+
+    def evaluate_equations(self, x_snapshot: np.ndarray, dx_snapshot: np.ndarray) -> np.ndarray:
+        """Return state and algebraic equations in solver row order."""
+        state, algebraic = self.evaluate_rhs(x_snapshot, dx_snapshot)
+        return np.r_[state, algebraic]
+
+    def has_fixed_equation_jacobian_pattern(self) -> bool:
+        """Keep this test double on the general Jacobian path."""
+        return False
+
+    def supports_derivative_jacobian_partials(self) -> bool:
+        """Use the existing four-block Jacobian implementation."""
+        return False
+
+    def get_sparse_solver_backend_provider(self):
+        """Use the integrator's default SuperLU provider."""
+        return None
+
+    def evaluate_jacobian_blocks(self, x_snapshot: np.ndarray,
+                                 dx_snapshot: np.ndarray, step_size: float):
+        """Return the equation Jacobian blocks at this trial."""
+        return (self.get_j11(x_snapshot, dx_snapshot, step_size),
+                self.get_j12(x_snapshot, dx_snapshot, step_size),
+                self.get_j21(x_snapshot, dx_snapshot, step_size),
+                self.get_j22(x_snapshot, dx_snapshot, step_size))
+
     def get_j11_vec(self, step_size: float) -> sp.csc_matrix:
         """Return the gathered vectorized J11 block.
 
         :param step_size: Positive local step size.
-        :return: One-by-one zero CSC matrix.
+        :return: One-by-one analytic derivative Jacobian in CSC storage.
         """
 
         if step_size > 0.0:
-            return sp.csc_matrix((1, 1), dtype=float)
+            self.jacobian_evaluations += 1
+            derivative: float = 2.0 * self.quadratic_rate * self.gathered_state_value
+            return sp.csc_matrix(np.array(((derivative,),), dtype=float))
         else:
             raise AssertionError("Current-point vector J11 is invalid")
 
@@ -622,6 +742,23 @@ class _CurrentPointCouplingProblem:
         else:
             pass
 
+    def resolve_manufacturer_native_boundary(
+        self,
+        t: float,
+        x: np.ndarray,
+    ) -> None:
+        """Validate the committed manufacturer-native solver boundary.
+
+        :param t: Converged boundary time.
+        :param x: Converged network state.
+        :return: None.
+        """
+
+        if math.isfinite(t) and x.size == 1:
+            self.operation_log.append("native_commit")
+        else:
+            raise AssertionError("Current-point native commit is invalid")
+
     def close_fmu_me_devices(self) -> None:
         """Close the synthetic ME owner.
 
@@ -777,7 +914,7 @@ def test_fmi_one_event_update_stops_on_termination_request() -> None:
     runtime_host: Mock = Mock()
     adapter.runtime_host = runtime_host
     adapter.fmi_three_coordinator = None
-    with pytest.raises(FmuImportError, match="requested simulation termination"):
+    with pytest.raises(RuntimeError, match="requested simulation termination"):
         adapter._settle_fmi_one_event(
             event_update=FmiOneEventUpdate(
                 iteration_converged=True,
@@ -1058,7 +1195,7 @@ def test_fmi_me_policy_rejects_unsupported_method_before_runtime() -> None:
     :return: None.
     """
 
-    with pytest.raises(FmuModeError, match="DaeBackEuler"):
+    with pytest.raises(RuntimeError, match="DaeBackEuler"):
         FmuMeSolverPolicy(
             integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
             absolute_tolerance=1.0e-8,
@@ -1079,7 +1216,7 @@ def test_fmi_me_runtime_budget_call_mapping() -> None:
     evaluation_budget.consume()
     evaluation_budget.consume()
     assert evaluation_budget.get_consumed_count() == 2
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         evaluation_budget.consume()
     assert evaluation_budget.get_consumed_count() == 2
 
@@ -1219,7 +1356,7 @@ def test_fmi_me_runtime_budget_call_mapping() -> None:
     assert retained_bound_readable_values == tuple()
     assert bound_coordinator.evaluate_probe.call_count == 2582
     assert retained_bound_budget.get_consumed_count() == 2582
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         retained_bound_budget.consume()
 
     # The FMI 3 retained candidate transaction adds exactly one charge after
@@ -1256,7 +1393,7 @@ def test_fmi_me_runtime_budget_call_mapping() -> None:
     default_operation_index: int
     for default_operation_index in range(100000):
         default_limit_budget.consume()
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         default_limit_budget.consume()
     raised_limit_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(100001)
     raised_operation_index: int
@@ -1792,7 +1929,7 @@ def test_backward_euler_rejects_nonfinite_singular_and_exhausted() -> None:
     nonfinite_adapter, nonfinite_coordinator = _build_mock_backward_euler_adapter()
     nonfinite_coordinator.evaluate_probe.side_effect = None
     nonfinite_coordinator.evaluate_probe.return_value = ((math.nan,), tuple())
-    with pytest.raises(FmuModeError, match="derivative vector"):
+    with pytest.raises(RuntimeError, match="derivative vector"):
         nonfinite_adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=1.0,
@@ -1810,7 +1947,7 @@ def test_backward_euler_rejects_nonfinite_singular_and_exhausted() -> None:
         ((1.0,), tuple()),
         ((1.0 + perturbation,), tuple()),
     ]
-    with pytest.raises(FmuModeError, match="Jacobian is singular"):
+    with pytest.raises(RuntimeError, match="Jacobian is singular"):
         singular_adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=1.0,
@@ -1837,7 +1974,7 @@ def test_backward_euler_rejects_nonfinite_singular_and_exhausted() -> None:
         ((1.0,), tuple()),
         ((0.0,), tuple()),
     ]
-    with pytest.raises(FmuModeError, match="iteration limit was exhausted"):
+    with pytest.raises(RuntimeError, match="iteration limit was exhausted"):
         exhausted_adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=1.0,
@@ -1874,7 +2011,7 @@ def test_backward_euler_state_and_shared_evaluation_bounds() -> None:
 
     coordinator.reset_mock()
     rejected_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(2)
-    with pytest.raises(FmuModeError, match="state count exceeds"):
+    with pytest.raises(RuntimeError, match="state count exceeds"):
         adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=0.1,
@@ -1891,9 +2028,44 @@ def test_backward_euler_state_and_shared_evaluation_bounds() -> None:
         owner_budget.consume()
     assert operation_index == 99999
     assert owner_budget.get_consumed_count() == 100000
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         owner_budget.consume()
     assert owner_budget.get_consumed_count() == 100000
+
+
+@pytest.mark.parametrize("event_time", (None, 0.5))
+def test_me_device_retry_restores_adapter_owned_state(event_time: float | None) -> None:
+    """Restore local outputs and EMT clock using the same runtime call budget.
+
+    :param event_time: Event arming request for a source or another device.
+    :return: None; reevaluation, extra calls or stale clock/output state fail.
+    """
+    budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(23)
+    restored: dict[VarPowerFlowReferenceType, float] = dict(((VarPowerFlowReferenceType.P, 4.0),))
+    rms: RmsFmuMeDeviceAdapter = object.__new__(RmsFmuMeDeviceAdapter)
+    emt: EmtFmuMeDeviceAdapter = object.__new__(EmtFmuMeDeviceAdapter)
+    adapter: RmsFmuMeDeviceAdapter | EmtFmuMeDeviceAdapter
+    for adapter in (rms, emt):
+        runtime: Mock = Mock(spec=FmuMeDeviceAdapter)
+        runtime.prepare_state_event_retry.return_value = (4.0,)
+        runtime.map_bound_output_values.return_value = restored
+        adapter.runtime_adapter = runtime
+        adapter.last_outputs = dict(((VarPowerFlowReferenceType.P, -99.0),))
+        if isinstance(adapter, EmtFmuMeDeviceAdapter):
+            adapter.last_time = 1.0
+            adapter.pending_previous_time = 0.0
+        else:
+            pass
+        assert adapter.prepare_state_event_retry(event_time, budget) == restored
+        assert adapter.last_outputs == restored and adapter.last_outputs is not restored
+        runtime.prepare_state_event_retry.assert_called_once_with(event_time=event_time, evaluation_budget=budget)
+        runtime.map_bound_output_values.assert_called_once_with((4.0,))
+        assert len(runtime.mock_calls) == 2
+        if isinstance(adapter, EmtFmuMeDeviceAdapter):
+            assert adapter.last_time == 0.0 and adapter.pending_previous_time is None
+        else:
+            pass
+    assert budget.get_consumed_count() == 0
 
 
 def test_fmi_me_budget_survives_localized_retry_rms() -> None:
@@ -1903,7 +2075,7 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
     """
 
     localized_times: tuple[float, float, float] = (0.5, 0.5000000001, 0.75)
-    wrappers: list[SimpleNamespace] = [SimpleNamespace()] * 3
+    wrappers: list[Mock] = [Mock()] * 3
     wrapper_index: int
     for wrapper_index in range(3):
         runtime_adapter: Mock = Mock()
@@ -1913,12 +2085,9 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
         runtime_adapter.prepare_state_event_retry.return_value = (1.0,)
         mapped_outputs: dict[VarPowerFlowReferenceType, float] = dict()
         mapped_outputs[VarPowerFlowReferenceType.P] = 1.0
-        runtime_adapter._map_bound_output_values.return_value = mapped_outputs
-        wrappers[wrapper_index] = SimpleNamespace(
-            runtime_adapter=runtime_adapter,
-            last_outputs=dict(),
-            apply_outputs=Mock(),
-        )
+        wrappers[wrapper_index] = Mock(spec=RmsFmuMeDeviceAdapter)
+        wrappers[wrapper_index].runtime_adapter = runtime_adapter
+        wrappers[wrapper_index].prepare_state_event_retry.return_value = mapped_outputs
     shared_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(100000)
     problem: SimpleNamespace = SimpleNamespace(
         _fmu_me_adapters=wrappers,
@@ -1927,7 +2096,7 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
         _fmu_me_evaluation_budget=shared_budget,
     )
 
-    retry_time: float | None = _prepare_rms_fmu_me_state_event_retry(
+    retry_time: float | None = prepare_rms_fmu_me_state_event_retry(
         problem=problem,
         state_event_time_tolerance=1.0e-9,
         state_event_max_iterations=40,
@@ -1935,13 +2104,10 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
 
     assert retry_time == pytest.approx(0.5)
     expected_event_times: tuple[float | None, ...] = (0.5, 0.5, None)
-    wrapper: SimpleNamespace
+    wrapper: Mock
     for wrapper_index in range(3):
         wrapper = wrappers[wrapper_index]
-        wrapper.runtime_adapter.prepare_state_event_retry.assert_called_once_with(
-            event_time=expected_event_times[wrapper_index],
-            evaluation_budget=shared_budget,
-        )
+        wrapper.prepare_state_event_retry.assert_called_once_with(expected_event_times[wrapper_index], shared_budget)
         wrapper.apply_outputs.assert_called_once()
 
 
@@ -1953,6 +2119,7 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
 
     problem: SimpleNamespace = SimpleNamespace(
         emt_boundary_update=Mock(),
+        commit_boundary=Mock(),
         options=SimpleNamespace(
             fmi_state_event_time_tolerance=1.0e-9,
             fmi_state_event_max_iterations=40,
@@ -1969,11 +2136,12 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
     me_runtime_adapter: Mock = Mock()
     me_runtime_adapter.get_pending_state_event_time.return_value = 0.5
     me_runtime_adapter.prepare_state_event_retry.return_value = (1.0,)
-    me_runtime_adapter._map_bound_output_values.return_value = me_outputs
+    me_runtime_adapter.map_bound_output_values.return_value = me_outputs
     me_adapter: Mock = Mock()
     me_adapter.last_time = 0.0
     me_adapter.pending_previous_time = 0.0
     me_adapter.runtime_adapter = me_runtime_adapter
+    me_adapter.prepare_state_event_retry.return_value = me_outputs
     me_adapter.advance.return_value = me_outputs
     updater: CompositeEmtBoundaryUpdater = CompositeEmtBoundaryUpdater(
         problem=problem,
@@ -1991,10 +2159,10 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
     assert retry_time == pytest.approx(0.5)
     me_adapter.advance.assert_called_once()
     cs_adapter.advance.assert_not_called()
-    me_runtime_adapter.prepare_state_event_retry.assert_called_once_with(
-        event_time=0.5,
-        evaluation_budget=updater.me_evaluation_budget,
-    )
+    me_adapter.prepare_state_event_retry.assert_called_once_with(0.5, updater.me_evaluation_budget)
+    problem.commit_boundary.assert_not_called()
+    updater.resolve_step(accepted=False, params=params)
+    problem.commit_boundary.assert_not_called()
 
     me_runtime_adapter.get_pending_state_event_time.return_value = None
     updater.update(
@@ -2003,6 +2171,10 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
         full_params=params,
     )
     cs_adapter.advance.assert_called_once()
+    problem.commit_boundary.assert_not_called()
+    committed_state: np.ndarray = np.zeros(1, dtype=float)
+    updater.commit_boundary(0.5, committed_state, params)
+    problem.commit_boundary.assert_called_once_with(0.5, committed_state, params)
 
     initial_adapter: Mock = Mock()
     initial_adapter.pending_previous_time = None
@@ -2048,7 +2220,7 @@ def test_state_event_localization_supports_one_transition_per_indicator() -> Non
     coordinator.reset_mock()
     preflight_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(100000)
     with pytest.raises(
-        FmuModeError,
+        RuntimeError,
         match="localization bound cannot meet its tolerance",
     ):
         adapter.get_pending_state_event_time(
@@ -2291,33 +2463,32 @@ def test_all_rms_integrators_use_co_simulation_step_boundary() -> None:
     :return: None.
     """
 
-    solver_types: tuple[type, ...] = (
-        BackEulerImplicitIntegration,
-        BackEulerImplicitIntegrationVec,
-        BackEulerImplicitIntegrationFullVec,
-        MidpointImplicitIntegration,
-        TrapezoidalImplicitIntegration,
+    discretizations: tuple[ImplicitDiscretization, ...] = (
+        ImplicitDiscretization.BackwardEuler,
+        ImplicitDiscretization.Midpoint,
+        ImplicitDiscretization.Trapezoidal,
     )
-    solver_type: type
-    for solver_type in solver_types:
+    discretization: ImplicitDiscretization
+    for discretization in discretizations:
         problem: _CurrentPointCouplingProblem = _CurrentPointCouplingProblem(
             enable_cs=True,
             cs_advance_result=True,
         )
-        solver = solver_type(
+        solver = BackEulerImplicitIntegration(
             problem=problem,
             t0=0.0,
             t_end=0.1,
             h=0.1,
             max_iter=4,
             tolerance=1.0e-10,
+            discretization=discretization,
         )
         ignored_result: tuple = solver.simulate()
         assert problem.cs_advance_count == 1
         assert problem.operation_log.count("cs") == 1
 
 
-def test_backward_euler_variants_refresh_me_from_current_network_iterate() -> None:
+def test_backward_euler_refresh_me_from_current_network_iterate() -> None:
     """Refresh ME from the corrected point before the next residual.
 
     :return: None.
@@ -2325,8 +2496,6 @@ def test_backward_euler_variants_refresh_me_from_current_network_iterate() -> No
 
     solver_types: tuple[type, ...] = (
         BackEulerImplicitIntegration,
-        BackEulerImplicitIntegrationVec,
-        BackEulerImplicitIntegrationFullVec,
     )
     solver_type: type
     for solver_type in solver_types:
@@ -2351,6 +2520,8 @@ def test_backward_euler_variants_refresh_me_from_current_network_iterate() -> No
         assert problem.me_advance_snapshots[0][0] == pytest.approx(1.0)
         assert problem.me_advance_snapshots[1][0] == pytest.approx(1.1)
         assert problem.resolve_acceptances == [True]
+        assert problem.operation_log.count("native_commit") == 1
+        assert problem.operation_log.index("native_commit") < problem.operation_log.index("close_me")
 
 
 def test_backward_euler_pure_me_and_pre_cs_events_retry_before_cs() -> None:
@@ -2375,6 +2546,7 @@ def test_backward_euler_pure_me_and_pre_cs_events_retry_before_cs() -> None:
     assert pure_me_problem.cs_advance_count == 0
     assert pure_me_problem.operation_log[:2] == ["me", "me"]
     assert pure_me_problem.resolve_acceptances == [True, True]
+    assert pure_me_problem.operation_log.count("native_commit") == 2
 
     pre_cs_problem: _CurrentPointCouplingProblem = _CurrentPointCouplingProblem(
         enable_cs=True,
@@ -2393,9 +2565,10 @@ def test_backward_euler_pure_me_and_pre_cs_events_retry_before_cs() -> None:
     assert pre_cs_problem.operation_log[:3] == ["me", "me", "cs"]
     assert pre_cs_problem.cs_advance_count == 2
     assert pre_cs_problem.resolve_acceptances == [True, True]
+    assert pre_cs_problem.operation_log.count("native_commit") == 2
 
 
-def test_backward_euler_variants_fail_closed_after_real_cs_advance() -> None:
+def test_backward_euler_fail_closed_after_real_cs_advance() -> None:
     """Reject an ME retry discovered after any real CS advancement.
 
     :return: None.
@@ -2406,8 +2579,6 @@ def test_backward_euler_variants_fail_closed_after_real_cs_advance() -> None:
     )
     solver_types: tuple[type, ...] = (
         BackEulerImplicitIntegration,
-        BackEulerImplicitIntegrationVec,
-        BackEulerImplicitIntegrationFullVec,
     )
     solver_type: type
     for solver_type in solver_types:
@@ -2426,8 +2597,12 @@ def test_backward_euler_variants_fail_closed_after_real_cs_advance() -> None:
         )
         with pytest.raises(RuntimeError, match=expected_message):
             solver.simulate()
+            assert converged is False
+            assert problem.resolve_acceptances == [False]
         assert problem.cs_advance_count == 1
+        assert len(problem.me_advance_snapshots) == 2
         assert problem.me_advance_snapshots[1][0] == pytest.approx(1.1)
+        assert problem.operation_log.count("native_commit") == 0
         assert problem.operation_log[-2:] == ["close_cs", "close_me"]
 
 
@@ -2657,7 +2832,7 @@ def test_fmi_two_me_spec_rejects_non_continuous_runtime_inputs(
             '<ModelStructure/></fmiModelDescription>'
         )
         (source / "modelDescription.xml").write_text(xml_text, encoding="utf-8")
-        with pytest.raises(FmuModeError, match="runtime input must be continuous input"):
+        with pytest.raises(RuntimeError, match="runtime input must be continuous input"):
             build_fmu_me_device_spec(
                 domain=FmuMeDomain.RMS,
                 config=FmuImportConfig(
@@ -2736,7 +2911,7 @@ def test_fmi_three_me_spec_rejects_non_continuous_runtime_inputs(
             '</ModelVariables><ModelStructure/></fmiModelDescription>'
         )
         (source / "modelDescription.xml").write_text(xml_text, encoding="utf-8")
-        with pytest.raises(FmuModeError, match="runtime input must be continuous input"):
+        with pytest.raises(RuntimeError, match="runtime input must be continuous input"):
             build_fmu_me_device_spec(
                 domain=FmuMeDomain.RMS,
                 config=FmuImportConfig(
@@ -2748,3 +2923,210 @@ def test_fmi_three_me_spec_rejects_non_continuous_runtime_inputs(
                 output_variable_names=tuple(),
                 worker_limits=worker_limits,
             )
+
+
+@pytest.mark.parametrize("solver_class", (
+    BackEulerImplicitIntegration,
+))
+@pytest.mark.parametrize(
+    "derivative_rate,quadratic_rate,budget,tolerance,expected_converged,expected_last,expected_corrections",
+    (
+        (1.0, 0.0, 1, 1e-10, True, 1.1, 1),
+        (0.0, 0.0, 0, 1e-10, True, 1.0, 0),
+        (1.0, 0.0, 0, 1e-10, False, 1.0, 0),
+        (0.0, 1.0, 1, 1e-6, False, 1.0, 1),
+        (0.0, 1.0, 1, 0.002, True, 1.125, 1),
+    ),
+)
+def test_rms_backward_euler_accepts_final_correction(
+    solver_class: type[BackEulerImplicitIntegration],
+    derivative_rate: float,
+    quadratic_rate: float,
+    budget: int,
+    tolerance: float,
+    expected_converged: bool,
+    expected_last: float,
+    expected_corrections: int,
+) -> None:
+    """Judge actual final residuals without exceeding the correction budget.
+
+    :param solver_class: Existing public backward Euler implementation.
+    :param derivative_rate: Constant derivative oracle coefficient.
+    :param quadratic_rate: Squared-state derivative oracle coefficient.
+    :param budget: Maximum allowed Newton corrections.
+    :param tolerance: Strict residual tolerance passed to the solver.
+    :param expected_converged: Analytically expected step acceptance.
+    :param expected_last: Last available accepted state value.
+    :param expected_corrections: Required Jacobian/correction count.
+    :return: None.
+    """
+    problem: _CurrentPointCouplingProblem = _CurrentPointCouplingProblem(
+        enable_cs=False, derivative_rate=derivative_rate, quadratic_rate=quadratic_rate,
+    )
+    solver: BackEulerImplicitIntegration = solver_class(
+        problem=problem, t0=0.0, t_end=0.1, h=0.1, max_iter=budget, tolerance=tolerance,
+    )
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized
+    assert converged == expected_converged
+    expected_rows: int = 2 if expected_converged else 1
+    assert times.shape == (expected_rows,)
+    assert values.shape == (expected_rows, 1)
+    np.testing.assert_allclose(values[-1, 0], expected_last, rtol=0, atol=1e-12)
+    assert problem.jacobian_evaluations == expected_corrections
+    assert problem.jacobian_evaluations <= budget
+    assert problem.resolve_acceptances == list((expected_converged,))
+    assert problem.me_close_count == 1
+    assert problem.cs_close_count == 0
+    if expected_converged:
+        # Compute the accepted-state residual independently of the solver flag.
+        final_residual: float = (
+            float(values[-1, 0]) - 1.0
+            - 0.1 * (derivative_rate + quadratic_rate * float(values[-1, 0]) ** 2)
+        )
+        assert math.isfinite(final_residual)
+        assert abs(final_residual) < tolerance
+        np.testing.assert_allclose(times, (0.0, 0.1), rtol=0, atol=1e-12)
+    else:
+        np.testing.assert_array_equal(times, np.zeros(1, dtype=float))
+
+
+@pytest.mark.parametrize("solver_class", (
+    BackEulerImplicitIntegration,
+))
+@pytest.mark.parametrize(
+    "derivative_rate,initial_candidate,step,tolerance,budget,expected_converged,expected_last,expected_corrections",
+    (
+        (1.0, 1.0, 5e-7, 1e-10, 2, True, 1.0000005, 1),
+        (1.0, 1.0, 1e-4, 1e-3, 2, True, 1.0, 0),
+        (1.0, 1.0, 0.1, 0.1, 1, True, 1.1, 1),
+        (math.nan, 1.0, 0.1, 1e-10, 2, False, 1.0, 0),
+        (math.inf, 1.0, 0.1, 1e-10, 2, False, 1.0, 0),
+        (-math.inf, 1.0, 0.1, 1e-10, 2, False, 1.0, 0),
+        (0.0, math.nan, 0.1, 1e-10, 2, False, math.nan, 0),
+        (0.0, math.inf, 0.1, 1e-10, 2, False, math.inf, 0),
+        (0.0, -math.inf, 0.1, 1e-10, 2, False, -math.inf, 0),
+        (1e308, 1e308, 1.0, 1e-10, 2, False, 1e308, 1),
+    ),
+)
+def test_rms_backward_euler_respects_tolerance_and_rejects_invalid_candidates(
+    solver_class: type[BackEulerImplicitIntegration],
+    derivative_rate: float,
+    initial_candidate: float,
+    step: float,
+    tolerance: float,
+    budget: int,
+    expected_converged: bool,
+    expected_last: float,
+    expected_corrections: int,
+) -> None:
+    """Respect user tolerance and reject nonfinite inputs before linear solves.
+
+    :param solver_class: Existing public backward Euler implementation.
+    :param derivative_rate: Constant derivative, including invalid probe values.
+    :param initial_candidate: Supplied initial point used by the candidate guard.
+    :param step: Single requested macro step.
+    :param tolerance: Caller-selected strict residual tolerance.
+    :param budget: Maximum allowed Newton corrections.
+    :param expected_converged: Expected acceptance of the requested step.
+    :param expected_last: Last available state, including raw invalid initial data.
+    :param expected_corrections: Analytically required Jacobian count.
+    :return: None.
+    """
+    problem: _CurrentPointCouplingProblem = _CurrentPointCouplingProblem(
+        enable_cs=False, derivative_rate=derivative_rate,
+        initial_candidate_value=initial_candidate,
+    )
+    solver: BackEulerImplicitIntegration = solver_class(
+        problem=problem, t0=0.0, t_end=step, h=step, max_iter=budget, tolerance=tolerance,
+    )
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    # Initial algebraic projection has no equations here; its meaning is unchanged.
+    assert initialized
+    assert converged == expected_converged
+    expected_rows: int = 2 if expected_converged else 1
+    assert times.shape == (expected_rows,)
+    assert values.shape == (expected_rows, 1)
+    np.testing.assert_equal(values[-1, 0], expected_last)
+    expected_correction_count: int = expected_corrections
+    assert problem.jacobian_evaluations == expected_correction_count
+    if math.isfinite(initial_candidate):
+        # No invalid corrected point may reach the FMI ME input consumer.
+        presented_snapshot: np.ndarray
+        for presented_snapshot in problem.me_advance_snapshots:
+            assert np.all(np.isfinite(presented_snapshot))
+    else:
+        pass
+    assert problem.resolve_acceptances == list((expected_converged,))
+    assert problem.me_close_count == 1
+    assert problem.cs_close_count == 0
+    if expected_converged:
+        final_residual: float = float(values[-1, 0]) - initial_candidate - step * derivative_rate
+        assert math.isfinite(final_residual)
+        assert abs(final_residual) < tolerance
+    else:
+        assert problem.logger.add_error.call_count >= 1
+        if not math.isfinite(initial_candidate):
+            assert problem.residual_evaluations == 0
+        elif derivative_rate == 1e308:
+            assert problem.residual_evaluations == expected_correction_count
+        else:
+            assert problem.residual_evaluations == 1
+
+
+@pytest.mark.parametrize("solver_class", (
+    BackEulerImplicitIntegration,
+))
+@pytest.mark.parametrize("failure_time,retry_time,expected_rows,accepted_local_count", (
+    (0.1, None, 1, 0), (0.2, None, 2, 1), (0.1, 0.05, 1, 1),
+))
+def test_rms_backward_euler_preserves_prefix_on_rejection(
+    solver_class: type[BackEulerImplicitIntegration],
+    failure_time: float,
+    retry_time: float | None,
+    expected_rows: int,
+    accepted_local_count: int,
+) -> None:
+    """Retain completed macro samples and prepared earlier FMI retries.
+
+    :param solver_class: Existing public backward Euler implementation.
+    :param failure_time: Local target where the derivative becomes invalid.
+    :param retry_time: Optional earlier ME retry inside the first macro step.
+    :param expected_rows: Initial plus completed macro samples to expose.
+    :param accepted_local_count: Converged local boundaries before rejection.
+    :return: None.
+    """
+    problem: _CurrentPointCouplingProblem = _CurrentPointCouplingProblem(
+        enable_cs=False, initial_event_time=retry_time, rate_change=(failure_time, math.nan),
+    )
+    solver: BackEulerImplicitIntegration = solver_class(
+        problem=problem, t0=0.0, t_end=0.3, h=0.1, max_iter=2, tolerance=1e-10,
+    )
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized
+    assert not converged
+    assert times.shape == (expected_rows,)
+    assert values.shape == (expected_rows, 1)
+    expected_times: np.ndarray = np.arange(expected_rows, dtype=float) * 0.1
+    np.testing.assert_allclose(times, expected_times, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(values[:, 0], 1.0 + expected_times, rtol=0, atol=1e-12)
+    expected_resolutions: list[bool] = list((True,)) * accepted_local_count
+    expected_resolutions.append(False)
+    assert problem.resolve_acceptances == expected_resolutions
+    assert problem.jacobian_evaluations == accepted_local_count
+    assert problem.last_update_time == pytest.approx(failure_time, rel=0, abs=1e-12)
+    assert problem.me_close_count == 1
+    assert problem.cs_close_count == 0
+    assert problem.operation_log.count("native_commit") == accepted_local_count

@@ -4,6 +4,22 @@ VeraGridEngine.Simulations.Rms.numerical package
 Submodules
 ----------
 
+VeraGridEngine.Simulations.Rms.numerical.adaptive\_bdf12 module
+---------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf12
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.adaptive\_bdf15 module
+---------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 VeraGridEngine.Simulations.Rms.numerical.back\_euler\_fx module
 ---------------------------------------------------------------
 
@@ -12,26 +28,10 @@ VeraGridEngine.Simulations.Rms.numerical.back\_euler\_fx module
    :show-inheritance:
    :undoc-members:
 
-VeraGridEngine.Simulations.Rms.numerical.back\_euler\_fx\_full\_vectorized module
----------------------------------------------------------------------------------
+VeraGridEngine.Simulations.Rms.numerical.back\_euler\_fx\_numba\_comp module
+----------------------------------------------------------------------------
 
-.. automodule:: VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-VeraGridEngine.Simulations.Rms.numerical.back\_euler\_fx\_vectorized module
----------------------------------------------------------------------------
-
-.. automodule:: VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-VeraGridEngine.Simulations.Rms.numerical.back\_euler\_mti module
-----------------------------------------------------------------
-
-.. automodule:: VeraGridEngine.Simulations.Rms.numerical.back_euler_mti
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_numba_comp
    :members:
    :show-inheritance:
    :undoc-members:
@@ -44,14 +44,6 @@ VeraGridEngine.Simulations.Rms.numerical.back\_euler\_ts module
    :show-inheritance:
    :undoc-members:
 
-VeraGridEngine.Simulations.Rms.numerical.midpoint module
---------------------------------------------------------
-
-.. automodule:: VeraGridEngine.Simulations.Rms.numerical.midpoint
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
 VeraGridEngine.Simulations.Rms.numerical.pseudo\_transient module
 -----------------------------------------------------------------
 
@@ -60,10 +52,66 @@ VeraGridEngine.Simulations.Rms.numerical.pseudo\_transient module
    :show-inheritance:
    :undoc-members:
 
-VeraGridEngine.Simulations.Rms.numerical.trapezoidal module
------------------------------------------------------------
+VeraGridEngine.Simulations.Rms.numerical.rms\_ad\_backend\_numba\_comp module
+-----------------------------------------------------------------------------
 
-.. automodule:: VeraGridEngine.Simulations.Rms.numerical.trapezoidal
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.rms\_batch\_codegen module
+-------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_batch_codegen
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.rms\_batch\_coordinator module
+-----------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_batch_coordinator
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.rms\_batched\_ad module
+----------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_batched_ad
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.rms\_category\_ad\_numba\_comp module
+------------------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.rms\_derivatives module
+----------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_derivatives
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.rms\_numba\_compile\_worker module
+---------------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+VeraGridEngine.Simulations.Rms.numerical.rms\_scalar\_equation\_views module
+----------------------------------------------------------------------------
+
+.. automodule:: VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views
    :members:
    :show-inheritance:
    :undoc-members:

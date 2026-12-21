@@ -6,9 +6,28 @@
 import numba as nb
 import numpy as np
 from scipy.sparse import csc_matrix
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, CscMat, CxMat, BoolVec
-from VeraGridEngine.enumerations import GeneratorType
+from VeraGridEngine.enumerations import GeneratorType, GeneratorControlMode
+from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 from typing import Tuple
+
+
+def asynchronous_impedance(slip: float, Rs: float, Xs: float, Xm: float,
+                          Rr: float, Xr: float) -> complex:
+    """Return the existing single-cage equivalent on the machine base.
+
+    :param slip: Sequence slip (s for positive sequence, 2-s for negative).
+    :param Rs: Stator resistance in pu.
+    :param Xs: Stator reactance in pu.
+    :param Xm: Magnetising reactance in pu.
+    :param Rr: Rotor resistance in pu.
+    :param Xr: Rotor reactance in pu.
+    :return: Terminal sequence impedance in pu.
+    """
+    zr: complex = Rr / slip + 1j * Xr
+    zpar: complex = (1j * Xm * zr) / (1j * Xm + zr)
+    return Rs + 1j * Xs + zpar
 
 
 def active_power_mismatch(slip: float,
@@ -33,45 +52,59 @@ def active_power_mismatch(slip: float,
     :param Sr:
     :return:
     """
-    Zr = Rr / slip + 1j * Xr
-    Zpar = (1j * Xm * Zr) / (1j * Xm + Zr)
-    z = Rs + 1j * Xs + Zpar
-    i = u / z
-    s = -u * np.conj(i)
+    z: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)
+    i: complex = u / z
+    s: complex = -u * np.conj(i)
     return s.real - P / Sr
 
 
-def solve_slip(f, a, b, tol, max_iter, u, Rs, Xs, Xm, Rr, Xr, P, Sr):
+def solve_slip(
+    a: float,
+    b: float,
+    tol: float,
+    max_iter: int,
+    u: complex,
+    Rs: float,
+    Xs: float,
+    Xm: float,
+    Rr: float,
+    Xr: float,
+    P: float,
+    Sr: float,
+) -> float:
     """
+    Solve for asynchronous generator slip in ``[a, b]`` via bisection.
 
-    :param f:
-    :param a:
-    :param b:
-    :param tol:
-    :param max_iter:
-    :param u:
-    :param Rs:
-    :param Xs:
-    :param Xm:
-    :param Rr:
-    :param Xr:
-    :param P:
-    :param Sr:
-    :return:
+    :param a: Lower slip bound.
+    :param b: Upper slip bound.
+    :param tol: Convergence tolerance on mismatch and bracket width.
+    :param max_iter: Maximum bisection iterations.
+    :param u: Positive-sequence terminal voltage (p.u.).
+    :param Rs: Stator resistance (p.u.).
+    :param Xs: Stator reactance (p.u.).
+    :param Xm: Magnetizing reactance (p.u.).
+    :param Rr: Rotor resistance (p.u.).
+    :param Xr: Rotor reactance (p.u.).
+    :param P: Specified active power (MW).
+    :param Sr: Machine rated power (MVA).
+    :return: Solved slip value.
     """
-    # TODO: Poner typos a todo y no usar punteros a funciones que no pintan nada
-    fa = f(a, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
-    fb = f(b, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
+    fa: float = active_power_mismatch(a, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
+    fb: float = active_power_mismatch(b, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
 
     if fa * fb > 0:
         raise ValueError("No sign change in interval.")
+    else:
+        pass
 
     for _ in range(max_iter):
-        c = 0.5 * (a + b)
-        fc = f(c, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
+        c: float = 0.5 * (a + b)
+        fc: float = active_power_mismatch(c, u, Rs, Xs, Xm, Rr, Xr, P, Sr)
 
         if abs(fc) < tol or abs(b - a) < tol:
             return c
+        else:
+            pass
 
         if fa * fc < 0:
             b = c
@@ -103,15 +136,54 @@ def asynchronous_gen_q(u: complex,
     :param Sr:
     :return:
     """
-    slip = solve_slip(f=active_power_mismatch,
-                      a=-0.05, b=-1e-6, tol=1e-10, max_iter=200,
-                      u=u, Rs=Rs, Xs=Xs, Xm=Xm, Rr=Rr, Xr=Xr, P=P, Sr=Sr)
-    Zr = Rr / slip + 1j * Xr
-    Zpar = (1j * Xm * Zr) / (1j * Xm + Zr)
-    z = Rs + 1j * Xs + Zpar
+    # Motor consumption uses positive slip; generation uses negative slip.
+    slip_min: float = -0.05 if P >= 0.0 else 1e-6
+    slip_max: float = -1e-6 if P >= 0.0 else .05
+    slip: float = solve_slip(
+        a=slip_min, b=slip_max, tol=1e-12, max_iter=200,
+        u=u, Rs=Rs, Xs=Xs, Xm=Xm, Rr=Rr, Xr=Xr, P=P, Sr=Sr,
+    )
+    z: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)
     i = u / z
     s = -u * np.conj(i)
     return s.imag * Sr
+
+
+def asynchronous_gen_currents(voltage: CxVec, Rs: float, Xs: float, Xm: float,
+                              Rr: float, Xr: float, P: float, Sr: float,
+                              y0: complex = 0j) -> CxVec:
+    """Compute ABC injections with one slip and the existing single-cage model.
+
+    :param voltage: Three phase-to-ground voltages in pu.
+    :param Rs: Stator resistance in machine pu.
+    :param Xs: Stator reactance in machine pu.
+    :param Xm: Magnetising reactance in machine pu.
+    :param Rr: Rotor resistance in machine pu.
+    :param Xr: Rotor reactance in machine pu.
+    :param P: Positive-sequence electrical active injection in MW, as in PF AS mode.
+    :param Sr: Machine rated power in MVA.
+    :param y0: Effective zero-sequence admittance in machine pu (zero for D/Y).
+    :return: Phase current injections in MW / pu voltage, as used by the ABC residual.
+    """
+    if not np.all(np.isfinite((Rs, Xs, Xm, Rr, Xr, P, Sr, y0))) or Sr <= 0.0 or Xm <= 0.0 or Rr <= 0.0:
+        raise ValueError('Asynchronous generator requires finite parameters, Snom > 0, Xm > 0 and Rr > 0.')
+    else:
+        pass
+    rotation: CxVec = np.exp(-2j * np.pi / 3 * np.arange(3))
+    u1: complex = voltage @ rotation.conj() / 3.0
+    # Keep the established positive-sequence P/slip law. PF AS mode adds passive
+    # negative/zero-sequence losses to the terminal power without redispatching P1.
+    # Resolve slip below the Jacobian comparison step so bisection noise does not dominate dI/dV.
+    slip_min: float = -0.05 if P >= 0.0 else 1e-6
+    slip_max: float = -1e-6 if P >= 0.0 else .05
+    slip: float = solve_slip(a=slip_min, b=slip_max,
+                             tol=1e-14, max_iter=200, u=u1, Rs=Rs, Xs=Xs, Xm=Xm,
+                             Rr=Rr, Xr=Xr, P=P, Sr=Sr)
+    z1: complex = asynchronous_impedance(slip, Rs, Xs, Xm, Rr, Xr)
+    z2: complex = asynchronous_impedance(2.0-slip, Rs, Xs, Xm, Rr, Xr)
+    # Fortescue preserves terminal coupling. This voltage-dependent injection is
+    # evaluated in the residual, not added again as a constant Ybus shunt.
+    return -(fortescue_012_to_abc(y0, 1.0/z1, 1.0/z2) @ voltage) * Sr / 3.0
 
 
 def compute_asynchronous_generator_q(
@@ -183,6 +255,26 @@ def compute_asynchronous_generator_q_per_bus(
             q_per_bus[bus_idx] += q[gen_idx]
 
     return q_per_bus
+
+
+@nb.njit(cache=True)
+def generator_qv_droop(vm: float, vset: float, k_droop: float,
+                       dead_band: float, qmin: float, qmax: float) -> float:
+    """Evaluate the existing generator Q-V curve, with Q in the supplied limits' units.
+
+    :param vm: Voltage magnitude (positive-sequence magnitude in ABC), pu.
+    :param vset: Zero-Q voltage reference, pu.
+    :param k_droop: Gain multiplying qmax per pu voltage deviation.
+    :param dead_band: Half-width of the zero-Q voltage band, pu.
+    :param qmin: Lower reactive-power limit.
+    :param qmax: Upper reactive-power limit and gain base.
+    :return: Reactive-power injection, including the existing saturation.
+    """
+    dv = vset - vm
+    if abs(dv) <= dead_band:
+        return 0.0
+    deviation = dv - dead_band if dv > 0.0 else dv + dead_band
+    return max(qmin, min(qmax, deviation * k_droop * qmax))
 
 
 def voltage_q_droop(ut: complex,
@@ -416,25 +508,6 @@ def compute_current(Ybus: csc_matrix, V: CxVec) -> CxVec:
     return Ybus @ V
 
 
-def fortescue_012_to_abc(z0: complex, z1: complex, z2: complex) -> CxMat:
-    """
-    Convert 012 to abc
-    :param z0: zero-sequence impedance
-    :param z1: positive-sequence impedance
-    :param z2: negative-sequence impedance
-    :return: abc impedance matrix
-    """
-
-    a = 1.0 * np.exp(1j * 2 * np.pi / 3)
-    Zabc = 1 / 3 * np.array([
-        [z0 + z1 + z2, z0 + a * z1 + a ** 2 * z2, z0 + a ** 2 * z1 + a * z2],
-        [z0 + a ** 2 * z1 + a * z2, z0 + z1 + z2, z0 + a * z1 + a ** 2 * z2],
-        [z0 + a * z1 + a ** 2 * z2, z0 + a ** 2 * z1 + a * z2, z0 + z1 + z2]
-    ])
-
-    return Zabc
-
-
 @nb.jit(cache=True, fastmath=True)
 def compute_fx(Scalc: CxVec, Sbus: CxVec, idx_dP: IntVec, idx_dQ: IntVec) -> Vec:
     """
@@ -479,7 +552,7 @@ def compute_fx_error(fx: Vec) -> float:
     return np.linalg.norm(fx, np.inf)
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def get_Sf(k: IntVec, Vm: Vec, V: CxVec, yff: CxVec, yft: CxVec, F: IntVec, T: IntVec):
     """
 
@@ -497,7 +570,7 @@ def get_Sf(k: IntVec, Vm: Vec, V: CxVec, yff: CxVec, yft: CxVec, F: IntVec, T: I
     return np.power(Vm[f], 2.0) * np.conj(yff[k]) + V[f] * np.conj(V[t]) * np.conj(yft[k])
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def get_St(k: IntVec, Vm: Vec, V: CxVec, ytf: CxVec, ytt: CxVec, F: IntVec, T: IntVec):
     """
 
@@ -515,7 +588,7 @@ def get_St(k: IntVec, Vm: Vec, V: CxVec, ytf: CxVec, ytt: CxVec, F: IntVec, T: I
     return np.power(Vm[t], 2.0) * np.conj(ytt[k]) + V[t] * np.conj(V[f]) * np.conj(ytf[k])
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def get_If(k: IntVec, V: CxVec, yff: CxVec, yft: CxVec, F: IntVec, T: IntVec):
     """
 
@@ -532,7 +605,7 @@ def get_If(k: IntVec, V: CxVec, yff: CxVec, yft: CxVec, F: IntVec, T: IntVec):
     return np.conj(V[f]) * np.conj(yff[k]) + np.conj(V[t]) * np.conj(yft[k])
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def get_It(k: IntVec, V: CxVec, ytf: CxVec, ytt: CxVec, F: IntVec, T: IntVec):
     """
 
@@ -566,7 +639,23 @@ def expand_magnitudes(magnitude: CxVec, lookup: IntVec):
     return magnitude_expanded
 
 
-@nb.jit(cache=True)
+@nb.njit(cache=True)
+def _floating_star_phase_current(U: complex, Istar: complex) -> complex:
+    """
+    Compute one phase current for a floating-star constant-current load.
+
+    :param U: Phase-to-neutral complex voltage.
+    :param Istar: Nominal phase current phasor.
+    :return: Phase current aligned with ``U``.
+    """
+    Umag: float = abs(U)
+    if Umag < 1e-12:  # guard
+        return nb.complex128(0.0)
+    else:
+        return np.conj(Istar) * (U / Umag)
+
+
+@nb.njit(cache=True)
 def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[complex, complex, complex, complex]:
     """
     Given the phase voltages and currents of a floating star connected current load,
@@ -591,12 +680,28 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
     iteration = 0
     max_iterations = 25
 
-    # Remove @nb.jit decorator - nested functions can't be decorated
-    def Iphase(U, Istar):
-        Umag = abs(U)
-        if Umag < 1e-12:  # guard
-            return nb.complex128(0.0)  # Changed from complex64 to complex128
-        return np.conj(Istar) * (U / Umag)
+    # Two active constant-magnitude phase currents must have equal magnitudes
+    # to satisfy the floating neutral's zero-current condition.
+    active_a: bool = abs(Va) > zero_voltage and abs(Istar_a) > 1e-12
+    active_b: bool = abs(Vb) > zero_voltage and abs(Istar_b) > 1e-12
+    active_c: bool = abs(Vc) > zero_voltage and abs(Istar_c) > 1e-12
+    active_count: int = int(active_a) + int(active_b) + int(active_c)
+    if active_count == 2:
+        if active_a and active_b:
+            first_magnitude: float = abs(Istar_a)
+            second_magnitude: float = abs(Istar_b)
+        elif active_b and active_c:
+            first_magnitude = abs(Istar_b)
+            second_magnitude = abs(Istar_c)
+        else:
+            first_magnitude = abs(Istar_a)
+            second_magnitude = abs(Istar_c)
+        if abs(first_magnitude - second_magnitude) > 1e-10:
+            raise ValueError('Two-phase floating-star current magnitudes must match')
+        else:
+            pass
+    else:
+        pass
 
     while error > 1e-6 and iteration <= max_iterations:  # few Newton steps are usually enough
 
@@ -604,9 +709,9 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
 
             Ua, Ub, Uc = Va - Vn, Vb - Vn, Vc - Vn
 
-            Ia = Iphase(Ua, Istar_a)
-            Ib = Iphase(Ub, Istar_b)
-            Ic = Iphase(Uc, Istar_c)
+            Ia = _floating_star_phase_current(Ua, Istar_a)
+            Ib = _floating_star_phase_current(Ub, Istar_b)
+            Ic = _floating_star_phase_current(Uc, Istar_c)
             F = Ia + Ib + Ic  # complex residual
             if abs(F) < 1e-9:
                 return Ia, Ib, Ic, Vn
@@ -616,9 +721,9 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Uad, Ubd, Ucd = Va - (Vn + dV), Vb - (Vn + dV), Vc - (Vn + dV)
-            Iad = Iphase(Uad, Istar_a)
-            Ibd = Iphase(Ubd, Istar_b)
-            Icd = Iphase(Ucd, Istar_c)
+            Iad = _floating_star_phase_current(Uad, Istar_a)
+            Ibd = _floating_star_phase_current(Ubd, Istar_b)
+            Icd = _floating_star_phase_current(Ucd, Istar_c)
             Fd = Iad + Ibd + Icd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -630,8 +735,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
 
             Ua, Ub = Va - Vn, Vb - Vn
 
-            Ia = Iphase(Ua, Istar_a)
-            Ib = Iphase(Ub, Istar_b)
+            Ia = _floating_star_phase_current(Ua, Istar_a)
+            Ib = _floating_star_phase_current(Ub, Istar_b)
             F = Ia + Ib  # complex residual
             if abs(F) < 1e-9:
                 return Ia, Ib, zero_current, Vn
@@ -641,8 +746,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Uad, Ubd = Va - (Vn + dV), Vb - (Vn + dV)
-            Iad = Iphase(Uad, Istar_a)
-            Ibd = Iphase(Ubd, Istar_b)
+            Iad = _floating_star_phase_current(Uad, Istar_a)
+            Ibd = _floating_star_phase_current(Ubd, Istar_b)
             Fd = Iad + Ibd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -654,8 +759,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
 
             Ub, Uc = Vb - Vn, Vc - Vn
 
-            Ib = Iphase(Ub, Istar_b)
-            Ic = Iphase(Uc, Istar_c)
+            Ib = _floating_star_phase_current(Ub, Istar_b)
+            Ic = _floating_star_phase_current(Uc, Istar_c)
             F = Ib + Ic  # complex residual
             if abs(F) < 1e-9:
                 return zero_current, Ib, Ic, Vn
@@ -665,8 +770,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Ubd, Ucd = Vb - (Vn + dV), Vc - (Vn + dV)
-            Ibd = Iphase(Ubd, Istar_b)
-            Icd = Iphase(Ucd, Istar_c)
+            Ibd = _floating_star_phase_current(Ubd, Istar_b)
+            Icd = _floating_star_phase_current(Ucd, Istar_c)
             Fd = Ibd + Icd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -678,8 +783,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
 
             Ua, Uc = Va - Vn, Vc - Vn
 
-            Ia = Iphase(Ua, Istar_a)
-            Ic = Iphase(Uc, Istar_c)
+            Ia = _floating_star_phase_current(Ua, Istar_a)
+            Ic = _floating_star_phase_current(Uc, Istar_c)
             F = Ia + Ic  # complex residual
             if abs(F) < 1e-9:
                 return Ia, zero_current, Ic, Vn
@@ -689,8 +794,8 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
             eps = 1e-6
             dV = eps * (1.0 + 1.0j)
             Uad, Ucd = Va - (Vn + dV), Vc - (Vn + dV)
-            Iad = Iphase(Uad, Istar_a)
-            Icd = Iphase(Ucd, Istar_c)
+            Iad = _floating_star_phase_current(Uad, Istar_a)
+            Icd = _floating_star_phase_current(Ucd, Istar_c)
             Fd = Iad + Icd
             Jsec = (Fd - F) / dV if dV != 0 else 1.0
             if Jsec == 0:
@@ -707,24 +812,24 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
     # final phase currents to inject (load consumes → subtract at phases)
     if abs(Va) > zero_voltage and abs(Vb) > zero_voltage and abs(Vc) > zero_voltage:
         Ua, Ub, Uc = Va - Vn, Vb - Vn, Vc - Vn
-        Ia = Iphase(Ua, Istar_a)
-        Ib = Iphase(Ub, Istar_b)
-        Ic = Iphase(Uc, Istar_c)
+        Ia = _floating_star_phase_current(Ua, Istar_a)
+        Ib = _floating_star_phase_current(Ub, Istar_b)
+        Ic = _floating_star_phase_current(Uc, Istar_c)
     elif abs(Va) > zero_voltage and abs(Vb) > zero_voltage:
         Ua, Ub = Va - Vn, Vb - Vn
-        Ia = Iphase(Ua, Istar_a)
-        Ib = Iphase(Ub, Istar_b)
+        Ia = _floating_star_phase_current(Ua, Istar_a)
+        Ib = _floating_star_phase_current(Ub, Istar_b)
         Ic = complex(0.0, 0.0)
     elif abs(Vb) > zero_voltage and abs(Vc) > zero_voltage:
         Ub, Uc = Vb - Vn, Vc - Vn
         Ia = complex(0.0, 0.0)
-        Ib = Iphase(Ub, Istar_b)
-        Ic = Iphase(Uc, Istar_c)
+        Ib = _floating_star_phase_current(Ub, Istar_b)
+        Ic = _floating_star_phase_current(Uc, Istar_c)
     elif abs(Va) > zero_voltage and abs(Vc) > zero_voltage:
         Ua, Uc = Va - Vn, Vc - Vn
-        Ia = Iphase(Ua, Istar_a)
+        Ia = _floating_star_phase_current(Ua, Istar_a)
         Ib = complex(0.0, 0.0)
-        Ic = Iphase(Uc, Istar_c)
+        Ic = _floating_star_phase_current(Uc, Istar_c)
     else:
         Ia = complex(0.0, 0.0)
         Ib = complex(0.0, 0.0)
@@ -733,7 +838,7 @@ def floating_star_currents(Va, Vb, Vc, Istar_a, Istar_b, Istar_c, Vn0) -> Tuple[
     return Ia, Ib, Ic, Vn
 
 
-# @nb.jit(cache=True)
+@nb.njit(cache=True)
 def floating_star_powers(Ua,
                          Ub,
                          Uc,
@@ -791,7 +896,6 @@ def floating_star_powers(Ua,
         Ic = zero_current
 
     return Ia, Ib, Ic, Un
-
 
 def power_flow_post_process_nonlinear_3ph(Sbus: CxVec,
                                           V: CxVec,
@@ -943,7 +1047,7 @@ def power_flow_post_process_nonlinear(Sbus: CxVec,
 def power_flow_post_process_linear(Sbus: CxVec, V: CxVec,
                                    active: IntVec, X: Vec, tap_module: Vec, tap_angle: Vec,
                                    F: IntVec, T: IntVec,
-                                   branch_rates: Vec, Sbase: float):
+                                   branch_rates: Vec, Sbase: float, theta: Vec | None = None):
     """
 
     :param Sbus:
@@ -956,11 +1060,13 @@ def power_flow_post_process_linear(Sbus: CxVec, V: CxVec,
     :param T:
     :param branch_rates:
     :param Sbase:
+    :param theta: Solved unwrapped bus angles, when available from the linear model.
     :return:
     """
 
     # DC power flow
-    theta = np.angle(V, deg=False)
+    if theta is None:
+        theta = np.angle(V, deg=False)
     theta_f = theta[F]
     theta_t = theta[T]
 
@@ -1210,37 +1316,9 @@ def split_bus_quantity(
                 # The droop-controlled generator reactive power is known once
                 # the final bus voltage is known, so it behaves as a fixed
                 # contribution in the post-processing split.
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 qfixed_per_bus[bus_idx] += q_droop_value
                 qmin_control_per_bus[bus_idx] += 0.0
@@ -1362,37 +1440,9 @@ def split_bus_quantity(
             elif control_mode_int_gen[gen_idx] == qv_droop_val_gen:
                 # Recompute the same droop law so the reported per-generator Q
                 # matches the fixed contribution used in the bus decomposition.
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 q_gen[gen_idx] = q_droop_value
             else:
@@ -1429,7 +1479,7 @@ def split_bus_quantity(
     return q_gen, q_batt
 
 
-def split_reactive_power_between_generators_and_batteries(
+def split_reactive_power_between_voltage_controllers(
         Qbus: Vec,
         Qfixed_bus: Vec,
         gen_bus_idx: IntVec,
@@ -1447,14 +1497,22 @@ def split_reactive_power_between_generators_and_batteries(
         batt_status: BoolVec,
         control_mode_int_batt: IntVec,
         Q0_batt: Vec,
+        shunt_bus_idx: IntVec,
+        Qmin_sh: Vec,
+        Qmax_sh: Vec,
+        shunt_status: BoolVec,
+        Vset_sh: Vec,
         v_ctrl_val_gen: int,
         qv_droop_val_gen: int,
         Vm: Vec,
         enforce_q_limits: bool = True,
         atol: float = 1e-12,
-) -> Tuple[Vec, Vec]:
+) -> Tuple[Vec, Vec, Vec]:
     """
-    Split solved bus reactive power between generator-like controlling devices.
+    Split solved bus reactive power between all voltage-controlling devices.
+
+    Generators, batteries and shunts in continuous voltage control all regulate their bus the same way, so they
+    share one free bus Q. Every caller passes all three families; a caller without one of them passes empty arrays.
 
     This routine is the reactive-power post-processing counterpart of the
     generator/battery bus split. Unlike the generic quantity split, it starts
@@ -1471,9 +1529,10 @@ def split_reactive_power_between_generators_and_batteries(
     where ``Qdroop_i`` is the contribution of droop-controlled generators
     evaluated at the solved voltage magnitude.
 
-    Online voltage-controlled generators and batteries share that residual
-    subject to their aggregate limits. Online non-controlling generators and
-    batteries keep their compiled set points. Offline devices receive zero.
+    Online voltage-controlled generators, batteries and shunts share that
+    residual subject to their aggregate limits. Online non-controlling
+    generators and batteries keep their compiled set points. Offline devices
+    receive zero.
 
     :param Qbus: Solved nodal reactive power injection.
     :param Qfixed_bus: Fixed compiled reactive contribution per bus.
@@ -1492,13 +1551,34 @@ def split_reactive_power_between_generators_and_batteries(
     :param batt_status: Battery active status.
     :param control_mode_int_batt: Battery control mode codes.
     :param Q0_batt: Battery fixed reactive set point.
+    :param shunt_bus_idx: Bus index of each shunt in continuous voltage control.
+    :param Qmin_sh: Shunt minimum injected reactive power at the solved voltage.
+    :param Qmax_sh: Shunt maximum injected reactive power at the solved voltage.
+    :param shunt_status: Shunt active status.
+    :param Vset_sh: Shunt voltage set points.
     :param v_ctrl_val_gen: Integer code for voltage control.
     :param qv_droop_val_gen: Integer code for QV droop control.
     :param Vm: Solved bus voltage magnitudes.
     :param enforce_q_limits: Clip voltage-controller Q reports to the declared capability limits.
     :param atol: Numerical zero tolerance.
-    :return: Tuple with generator and battery reactive power vectors.
+    :return: Generator, battery and shunt reactive power vectors. The shunt vector is the injected Q each shunt
+        adds on top of the susceptance already counted in ``Qfixed_bus``.
     """
+    # A shunt in continuous voltage control behaves like a voltage-controlled generator with a zero set point:
+    # append the shunts to the generator arrays so one allocation covers every controller, and split them off at
+    # the end.
+    n_gen_devices: int = len(gen_bus_idx)
+    n_shunts: int = len(shunt_bus_idx)
+    gen_bus_idx = np.concatenate((gen_bus_idx, shunt_bus_idx))
+    Qmin_gen = np.concatenate((Qmin_gen, Qmin_sh))
+    Qmax_gen = np.concatenate((Qmax_gen, Qmax_sh))
+    gen_status = np.concatenate((gen_status, shunt_status))
+    control_mode_int_gen = np.concatenate((control_mode_int_gen, np.full(n_shunts, v_ctrl_val_gen, dtype=int)))
+    Q0_gen = np.concatenate((Q0_gen, np.zeros(n_shunts)))
+    Vset_gen = np.concatenate((Vset_gen, Vset_sh))
+    k_droop_gen = np.concatenate((k_droop_gen, np.zeros(n_shunts)))
+    dead_band_gen = np.concatenate((dead_band_gen, np.zeros(n_shunts)))
+
     n_bus: int = len(Qbus)
     n_gen: int = len(gen_bus_idx)
     n_batt: int = len(batt_bus_idx)
@@ -1515,6 +1595,10 @@ def split_reactive_power_between_generators_and_batteries(
     control_count_per_bus: np.ndarray = np.zeros(n_bus, dtype=np.int64)
     qshare_per_bus: Vec = np.zeros(n_bus, dtype=np.float64)
     qflat_extra_per_bus: Vec = np.zeros(n_bus, dtype=np.float64)
+    # IIDM may encode unlimited limits as DBL_MAX. Summing those ranges or
+    # subtracting opposite limits overflows and destroys the solved Q result.
+    extreme_limits: BoolVec = np.zeros(n_bus, dtype=bool)
+    safe_limit: float = np.finfo(np.float64).max / (4.0 * max(1, n_gen + n_batt))
 
     delta_v: float
     q_droop_value: float
@@ -1526,41 +1610,16 @@ def split_reactive_power_between_generators_and_batteries(
 
         if gen_status[gen_idx]:
             if control_mode_int_gen[gen_idx] == v_ctrl_val_gen:
-                qmin_control_per_bus[bus_idx] += Qmin_gen[gen_idx]
-                qmax_control_per_bus[bus_idx] += Qmax_gen[gen_idx]
+                if abs(Qmin_gen[gen_idx]) > safe_limit or abs(Qmax_gen[gen_idx]) > safe_limit:
+                    extreme_limits[bus_idx] = True
+                else:
+                    qmin_control_per_bus[bus_idx] += Qmin_gen[gen_idx]
+                    qmax_control_per_bus[bus_idx] += Qmax_gen[gen_idx]
                 control_count_per_bus[bus_idx] += 1
             elif control_mode_int_gen[gen_idx] == qv_droop_val_gen:
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 qfixed_per_bus[bus_idx] += q_droop_value
             else:
@@ -1573,8 +1632,11 @@ def split_reactive_power_between_generators_and_batteries(
 
         if batt_status[batt_idx]:
             if control_mode_int_batt[batt_idx] == v_ctrl_val_gen:
-                qmin_control_per_bus[bus_idx] += Qmin_batt[batt_idx]
-                qmax_control_per_bus[bus_idx] += Qmax_batt[batt_idx]
+                if abs(Qmin_batt[batt_idx]) > safe_limit or abs(Qmax_batt[batt_idx]) > safe_limit:
+                    extreme_limits[bus_idx] = True
+                else:
+                    qmin_control_per_bus[bus_idx] += Qmin_batt[batt_idx]
+                    qmax_control_per_bus[bus_idx] += Qmax_batt[batt_idx]
                 control_count_per_bus[bus_idx] += 1
             else:
                 pass
@@ -1632,10 +1694,15 @@ def split_reactive_power_between_generators_and_batteries(
             if control_mode_int_gen[gen_idx] == v_ctrl_val_gen:
                 qmin_gen_value = Qmin_gen[gen_idx]
                 qmax_gen_value = Qmax_gen[gen_idx]
-                qrange_gen_value = qmax_gen_value - qmin_gen_value
+                if extreme_limits[bus_idx]:
+                    qrange_gen_value = 0.0
+                else:
+                    qrange_gen_value = qmax_gen_value - qmin_gen_value
                 # Reject non-finite limits before reconstructing the device Q
                 # because 0 * NaN still raises an invalid warning in NumPy.
-                if np.isfinite(qmin_gen_value) and np.isfinite(qmax_gen_value):
+                if extreme_limits[bus_idx]:
+                    pass
+                elif np.isfinite(qmin_gen_value) and np.isfinite(qmax_gen_value):
                     if qrange_control_per_bus[bus_idx] > atol:
                         q_gen[gen_idx] = qmin_gen_value + qshare_per_bus[bus_idx] * qrange_gen_value
                     else:
@@ -1643,37 +1710,9 @@ def split_reactive_power_between_generators_and_batteries(
                 else:
                     q_gen[gen_idx] = 0.0
             elif control_mode_int_gen[gen_idx] == qv_droop_val_gen:
-                delta_v = Vset_gen[gen_idx] - Vm[bus_idx]
-                q_droop_value = 0.0
-
-                if abs(delta_v) > dead_band_gen[gen_idx]:
-                    if delta_v > dead_band_gen[gen_idx]:
-                        q_droop_value = (
-                            (delta_v - dead_band_gen[gen_idx])
-                            * k_droop_gen[gen_idx]
-                            * Qmax_gen[gen_idx]
-                        )
-                    else:
-                        if delta_v < -dead_band_gen[gen_idx]:
-                            q_droop_value = (
-                                (delta_v + dead_band_gen[gen_idx])
-                                * k_droop_gen[gen_idx]
-                                * Qmax_gen[gen_idx]
-                            )
-                        else:
-                            q_droop_value = 0.0
-
-                    if q_droop_value > Qmax_gen[gen_idx]:
-                        q_droop_value = Qmax_gen[gen_idx]
-                    else:
-                        pass
-
-                    if q_droop_value < Qmin_gen[gen_idx]:
-                        q_droop_value = Qmin_gen[gen_idx]
-                    else:
-                        pass
-                else:
-                    q_droop_value = 0.0
+                q_droop_value = generator_qv_droop(
+                    Vm[bus_idx], Vset_gen[gen_idx], k_droop_gen[gen_idx],
+                    dead_band_gen[gen_idx], Qmin_gen[gen_idx], Qmax_gen[gen_idx])
 
                 q_gen[gen_idx] = q_droop_value
             else:
@@ -1688,10 +1727,15 @@ def split_reactive_power_between_generators_and_batteries(
             if control_mode_int_batt[batt_idx] == v_ctrl_val_gen:
                 qmin_batt_value = Qmin_batt[batt_idx]
                 qmax_batt_value = Qmax_batt[batt_idx]
-                qrange_batt_value = qmax_batt_value - qmin_batt_value
+                if extreme_limits[bus_idx]:
+                    qrange_batt_value = 0.0
+                else:
+                    qrange_batt_value = qmax_batt_value - qmin_batt_value
                 # Reject non-finite limits before reconstructing the device Q
                 # because 0 * NaN still raises an invalid warning in NumPy.
-                if np.isfinite(qmin_batt_value) and np.isfinite(qmax_batt_value):
+                if extreme_limits[bus_idx]:
+                    pass
+                elif np.isfinite(qmin_batt_value) and np.isfinite(qmax_batt_value):
                     if qrange_control_per_bus[bus_idx] > atol:
                         q_batt[batt_idx] = qmin_batt_value + qshare_per_bus[bus_idx] * qrange_batt_value
                     else:
@@ -1703,7 +1747,44 @@ def split_reactive_power_between_generators_and_batteries(
         else:
             q_batt[batt_idx] = 0.0
 
-    return q_gen, q_batt
+    # On extreme-range buses use bounded equal sharing around the fixed Q set
+    # points. This avoids subtracting or adding astronomical capability limits.
+    for bus_idx in np.flatnonzero(extreme_limits):
+        gens: IntVec = np.flatnonzero(gen_status & (gen_bus_idx == bus_idx)
+                                      & (control_mode_int_gen == v_ctrl_val_gen))
+        batts: IntVec = np.flatnonzero(batt_status & (batt_bus_idx == bus_idx)
+                                       & (control_mode_int_batt == v_ctrl_val_gen))
+        lower: Vec = np.concatenate((Qmin_gen[gens], Qmin_batt[batts]))
+        upper: Vec = np.concatenate((Qmax_gen[gens], Qmax_batt[batts]))
+        allocated: Vec = np.concatenate((Q0_gen[gens], Q0_batt[batts])).astype(float)
+        if enforce_q_limits:
+            allocated = np.clip(allocated, lower, upper)
+        else:
+            pass
+        required: float = Qbus[bus_idx] - qfixed_per_bus[bus_idx]
+        for iteration in range(len(allocated) + 1):
+            residual: float = required - float(np.sum(allocated))
+            if abs(residual) <= atol:
+                break
+            elif enforce_q_limits and residual > 0.0:
+                available: BoolVec = allocated < upper
+            elif enforce_q_limits:
+                available = allocated > lower
+            else:
+                available = np.ones(len(allocated), dtype=bool)
+            count_available: int = int(np.count_nonzero(available))
+            if count_available == 0:
+                break
+            else:
+                allocated[available] += residual / count_available
+                if enforce_q_limits:
+                    allocated = np.clip(allocated, lower, upper)
+                else:
+                    pass
+        q_gen[gens] = allocated[:len(gens)]
+        q_batt[batts] = allocated[len(gens):]
+
+    return q_gen[:n_gen_devices], q_batt, q_gen[n_gen_devices:]
 
 
 def split_slack_bus_quantity_between_generators_and_batteries(
@@ -1873,3 +1954,81 @@ def split_slack_bus_quantity_between_generators_and_batteries(
             q_batt[batt_idx] = 0.0
 
     return q_gen, q_batt
+
+
+
+def build_remote_voltage_sharing(
+        nc: NumericalCircuit,
+        q_balance_buses: IntVec | None = None,
+        voltage_controlled: BoolVec | None = None,
+) -> Tuple[IntVec, IntVec, Vec]:
+    """Find independent reactive-sharing equations for remote voltage controllers.
+
+    :param nc: Compiled circuit with topology-adjusted connection buses.
+    :param q_balance_buses: Buses with a fixed-Q equation, including saturated controls.
+    :param voltage_controlled: Buses whose voltage magnitude is fixed.
+    :return: Source buses, reference buses, and source-to-reference rating ratios.
+    """
+    base_q: IntVec = (np.flatnonzero(nc.bus_data.is_q_controlled)
+                      if q_balance_buses is None else q_balance_buses)
+    fixed_q: BoolVec = np.zeros(nc.nbus, dtype=bool)
+    fixed_q[base_q] = True
+    fixed_voltage: BoolVec = (nc.bus_data.is_vm_controlled.astype(bool)
+                              if voltage_controlled is None else voltage_controlled)
+    capacity: int = nc.generator_data.nelm + nc.battery_data.nelm
+    sources: IntVec = np.empty(capacity, dtype=int)
+    targets: IntVec = np.empty(capacity, dtype=int)
+    ratings: Vec = np.empty(capacity, dtype=float)
+    count: int = 0
+    device_index: int
+    source: int
+    target: int
+    rating: float
+    # Local regulators join a remote group when they regulate its target too.
+    for data in (nc.generator_data, nc.battery_data):
+        for device_index in range(data.nelm):
+            source = int(data.bus_idx[device_index])
+            rating = float(data.snom[device_index])
+            if (data.active[device_index] and source >= 0
+                    and data.control_mode_int[device_index] == GeneratorControlMode.V.idx()
+                    and not fixed_q[source] and np.isfinite(rating) and rating > 0.0):
+                target = int(data.controllable_bus_idx[device_index])
+                if target < 0 or fixed_voltage[source]:
+                    target = source
+                else:
+                    pass
+                sources[count], targets[count], ratings[count] = source, target, rating
+                count += 1
+            else:
+                pass
+    sources, targets, ratings = sources[:count], targets[:count], ratings[:count]
+    pair_sources: IntVec = np.empty(count, dtype=int)
+    pair_references: IntVec = np.empty(count, dtype=int)
+    pair_ratios: Vec = np.empty(count, dtype=float)
+    pairs: int = 0
+    members: IntVec
+    buses: IntVec
+    inverse: IntVec
+    weights: Vec
+    reference: int
+    selected: IntVec
+    size: int
+    # Aggregate devices at one bus: only bus powers are independent PF variables.
+    for target in np.unique(targets):
+        members = np.flatnonzero(targets == target)
+        buses, inverse = np.unique(sources[members], return_inverse=True)
+        if len(buses) > 1:
+            weights = np.bincount(inverse, weights=ratings[members])
+            reference = int(np.argmax(weights))
+            selected = np.flatnonzero(buses != buses[reference])
+            size = len(selected)
+            pair_sources[pairs:pairs + size] = buses[selected]
+            pair_references[pairs:pairs + size] = buses[reference]
+            pair_ratios[pairs:pairs + size] = weights[selected] / weights[reference]
+            pairs += size
+        else:
+            pass
+    source_buses: IntVec = pair_sources[:pairs]
+    reference_buses: IntVec = pair_references[:pairs]
+    ratios: Vec = pair_ratios[:pairs]
+    return source_buses, reference_buses, ratios

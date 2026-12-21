@@ -6,22 +6,22 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>💾 File loading and saving &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>💾 File loading and saving &mdash; VeraGrid 7.0.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
-      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=ba3a54df" />
+      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=bf3fee60" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../_static/documentation_options.js?v=d81d3405"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="🌵 Topology" href="topology.html" />
+    <link rel="next" title="📥 Importing data" href="import.html" />
     <link rel="prev" title="🪲 Model debugging" href="model_debugging.html" /> 
 </head>
 
@@ -35,6 +35,7 @@
           
           <a href="../index.html" class="icon icon-home">
             VeraGrid
+              <img src="../_static/veragrid-logo.svg" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -51,9 +52,28 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">💾 File loading and saving</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#zero-to-hero-guide-importing-exporting-serving-grid-files">0. Zero-to-Hero Guide: Importing, Exporting &amp; Serving Grid Files</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#conceptual-architectural-foundations">0.1 Conceptual &amp; Architectural Foundations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#level-1-why-power-system-file-exchange-is-challenging">Level 1 — Why Power-System File Exchange Is Challenging</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#level-2-core-architecture-hub-and-spoke-conversion-via-multicircuit">Level 2 — Core Architecture: Hub-and-Spoke Conversion via <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#level-3-how-veragrid-implements-file-i-o-cgmes-result-export">Level 3 — How VeraGrid Implements File I/O, CGMES &amp; Result Export</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#level-4-common-pitfalls-best-practices">Level 4 — Common Pitfalls &amp; Best Practices</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#step-by-step-practical-guide">0.2 Step-by-Step Practical Guide</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#step-1-prerequisites-checklist">Step 1 — Prerequisites Checklist</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#step-2-path-a-loading-exporting-in-the-veragrid-gui">Step 2 — Path A: Loading &amp; Exporting in the VeraGrid GUI</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#step-3-path-b-python-file-i-o-cgmes-export-result-packaging">Step 3 — Path B: Python File I/O, CGMES Export &amp; Result Packaging</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#step-4-verification-next-steps">Step 4 — Verification &amp; Next Steps</a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#api">API</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#preserving-remedial-action-conditions">Preserving remedial action conditions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#loading-a-grid">Loading a grid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#save-a-grid">Save a grid</a></li>
 </ul>
@@ -65,29 +85,34 @@
 <li class="toctree-l4"><a class="reference internal" href="#example">Example</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#dgs">DGS</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#anarede-pwf">ANAREDE PWF</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#id1">Import assumptions</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id2">Export assumptions</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id3">Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id2">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#dgs">DGS</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#id3">Import assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id4">Export assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id5">Example</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#ucte">UCTE</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#id4">Import assumptions</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id5">Export assumptions</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id6">Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id6">Import assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id7">Export assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id8">Example</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#matpower">Matpower</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#id7">Import assumptions</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id8">Export assumptions</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id9">Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id9">Import assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id10">Export assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id11">Example</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#cgmes">CGMES</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#id10">Import assumptions</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id11">Export assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id12">Import assumptions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id13">Export assumptions</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#supported-profiles">Supported profiles</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id12">Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id14">Example</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#export-the-results">Export the results</a></li>
@@ -96,14 +121,20 @@
 </li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="import.html">📥 Importing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">📤 Exporting data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="topology.html">🌵 Topology</a></li>
 <li class="toctree-l1"><a class="reference internal" href="clustering.html">🎳 Clustering</a></li>
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -116,11 +147,12 @@
 <li class="toctree-l1"><a class="reference internal" href="reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -162,60 +194,139 @@ From there you may further edit or export in any of the supported formats.</p>
 <tr class="row-odd"><th class="head"><p></p></th>
 <th class="head"><p>read</p></th>
 <th class="head"><p>write</p></th>
+<th class="head"><p>Comments</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>VeraGrid</p></td>
 <td><p>✅</p></td>
 <td><p>✅</p></td>
+<td><p>Native <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> format.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Json</p></td>
+<tr class="row-odd"><td><p>VeraGrid scenario</p></td>
 <td><p>✅</p></td>
 <td><p>✅</p></td>
+<td><p>Scenario/profile data.</p></td>
 </tr>
-<tr class="row-even"><td><p>CIM 16</p></td>
-<td><p>✅</p></td>
-<td><p>✅</p></td>
-</tr>
-<tr class="row-odd"><td><p>CGMES 2.4.15</p></td>
-<td><p>✅</p></td>
-<td><p>✅</p></td>
-</tr>
-<tr class="row-even"><td><p>CGMES 3.0</p></td>
-<td><p>✅</p></td>
-<td><p>✅</p></td>
-</tr>
-<tr class="row-odd"><td><p>raw/rawx (PSS/e)</p></td>
-<td><p>✅</p></td>
-<td><p>✅</p></td>
-</tr>
-<tr class="row-even"><td><p>dgs (PowerFactory)</p></td>
-<td><p>✅</p></td>
-<td><p>✅</p></td>
-</tr>
-<tr class="row-odd"><td><p>ucte (UCTE)</p></td>
-<td><p>✅</p></td>
-<td><p>✅</p></td>
-</tr>
-<tr class="row-even"><td><p>m (Matpower)</p></td>
-<td><p>✅</p></td>
-<td><p>✅</p></td>
-</tr>
-<tr class="row-odd"><td><p>p (PandaPower)*</p></td>
+<tr class="row-even"><td><p>VeraGrid delta</p></td>
 <td><p>✅</p></td>
 <td><p></p></td>
+<td><p>Differential model format.</p></td>
 </tr>
-<tr class="row-even"><td><p>nc (PyPSA)*</p></td>
+<tr class="row-odd"><td><p>VeraGrid SQLite</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>Native SQLite storage.</p></td>
+</tr>
+<tr class="row-even"><td><p>VeraGrid HDF5</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>Native HDF5 storage.</p></td>
+</tr>
+<tr class="row-odd"><td><p>VeraGrid Excel</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>VeraGrid workbook variants.</p></td>
+</tr>
+<tr class="row-even"><td><p>Json</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>Native JSON model format.</p></td>
+</tr>
+<tr class="row-odd"><td><p>CIM 16</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>CIM XML/ZIP exchange.</p></td>
+</tr>
+<tr class="row-even"><td><p>CGMES 2.4.15</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>CGMES version-specific exchange.</p></td>
+</tr>
+<tr class="row-odd"><td><p>CGMES 3.0</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>CGMES version-specific exchange.</p></td>
+</tr>
+<tr class="row-even"><td><p>raw/rawx (PSS/e)</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>PSS/e versions 29–35.</p></td>
+</tr>
+<tr class="row-odd"><td><p>dgs (PowerFactory)</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>PowerFactory exchange; not fully lossless.</p></td>
+</tr>
+<tr class="row-even"><td><p>ucte (UCTE)</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>UCTE network exchange.</p></td>
+</tr>
+<tr class="row-odd"><td><p>m (Matpower)</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>Matpower case files.</p></td>
+</tr>
+<tr class="row-even"><td><p>p (PandaPower)*</p></td>
 <td><p>✅</p></td>
 <td><p></p></td>
+<td><p>Requires optional <code class="docutils literal notranslate"><span class="pre">pandapower</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>nc (PyPSA)*</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>Requires optional <code class="docutils literal notranslate"><span class="pre">pypsa</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>hdf5 (PyPSA)*</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>PyPSA HDF5; requires optional <code class="docutils literal notranslate"><span class="pre">pypsa</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>epc (PSLF)</p></td>
 <td><p>✅</p></td>
 <td><p></p></td>
+<td><p>PSLF exchange; not fully lossless.</p></td>
 </tr>
-<tr class="row-even"><td><p>Power grid models</p></td>
+<tr class="row-even"><td><p>pwf (ANAREDE)</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>ANAREDE fixed-width import.</p></td>
+</tr>
+<tr class="row-odd"><td><p>dpx</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>Read-only DPX import.</p></td>
+</tr>
+<tr class="row-even"><td><p>ech/dta (Eurostag)</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>Eurostag multi-file import.</p></td>
+</tr>
+<tr class="row-odd"><td><p>iidm</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>IIDM XML/compressed XML import.</p></td>
+</tr>
+<tr class="row-even"><td><p>RTE XML</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>RTE-specific XML import.</p></td>
+</tr>
+<tr class="row-odd"><td><p>IPA</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p>Read-only IPA import.</p></td>
+</tr>
+<tr class="row-even"><td><p>Generic Excel</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>Generic workbook import/export.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Power grid models</p></td>
 <td><p></p></td>
 <td><p>✅</p></td>
+<td><p>VeraGrid power-grid model export.</p></td>
 </tr>
 </tbody>
 </table>
@@ -225,16 +336,169 @@ From there you may further edit or export in any of the supported formats.</p>
 <li><p>Install the PyPSA package to load the <code class="docutils literal notranslate"><span class="pre">.nc</span></code> format since it is an optional dependency. <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pypsa</span></code></p></li>
 </ul>
 <p>The other supported formats are handled natively.</p>
-<p>Some additional file settings are found at the Settings&gt;File tab:</p>
-<p><img alt="img" src="../_images/settings-file.png" /></p>
-<p>These are specially relevant for CGMES and raw/rawx formats.</p>
+<p>See the <a class="reference internal" href="import.html"><span class="std std-doc">import window</span></a> and <a class="reference internal" href="export.html"><span class="std std-doc">export window</span></a> guides for
+the available format-specific settings.</p>
+<hr class="docutils" />
+<section id="zero-to-hero-guide-importing-exporting-serving-grid-files">
+<h2>0. Zero-to-Hero Guide: Importing, Exporting &amp; Serving Grid Files<a class="headerlink" href="#zero-to-hero-guide-importing-exporting-serving-grid-files" title="Link to this heading"></a></h2>
+<p>This section walks you through VeraGrid’s multi-format import/export architecture—from loading PSS/e, Matpower, PowerFactory, UCTE, or CGMES files into <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> to exporting results and communicating with <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code>.</p>
+<section id="conceptual-architectural-foundations">
+<h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
+<section id="level-1-why-power-system-file-exchange-is-challenging">
+<h4>Level 1 — Why Power-System File Exchange Is Challenging<a class="headerlink" href="#level-1-why-power-system-file-exchange-is-challenging" title="Link to this heading"></a></h4>
+<p>Real-world grid models arrive in dozens of incompatible formats—PSS/e <code class="docutils literal notranslate"><span class="pre">.raw</span></code>/<code class="docutils literal notranslate"><span class="pre">.rawx</span></code> (versions 29–35), Matpower <code class="docutils literal notranslate"><span class="pre">.m</span></code>, PowerFactory <code class="docutils literal notranslate"><span class="pre">.dgs</span></code>, UCTE, PSLF <code class="docutils literal notranslate"><span class="pre">.epc</span></code>, ANAREDE <code class="docutils literal notranslate"><span class="pre">.pwf</span></code>, Eurostag <code class="docutils literal notranslate"><span class="pre">.ech</span></code>/<code class="docutils literal notranslate"><span class="pre">.dta</span></code>, IIDM, Excel, and multi-file CIM 16 / CGMES 2.4.15 &amp; 3.0 XML/ZIP archives—each with different conventions for per-unit bases, shunts, transformers, and time-series profiles.</p>
+</section>
+<section id="level-2-core-architecture-hub-and-spoke-conversion-via-multicircuit">
+<h4>Level 2 — Core Architecture: Hub-and-Spoke Conversion via <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code><a class="headerlink" href="#level-2-core-architecture-hub-and-spoke-conversion-via-multicircuit" title="Link to this heading"></a></h4>
+<p>VeraGrid uses a <strong>hub-and-spoke</strong> conversion model centered on its native <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> representation:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Format Family</p></th>
+<th class="head text-left"><p>Examples</p></th>
+<th class="head text-left"><p>Import / Export Behavior</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong>Native VeraGrid</strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">.veragrid</span></code>, SQLite, HDF5, JSON, Excel, scenario, delta</p></td>
+<td class="text-left"><p>Lossless native persistence of <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> and profiles (delta is read-only).</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Standard Power-System</strong></p></td>
+<td class="text-left"><p>PSS/e <code class="docutils literal notranslate"><span class="pre">raw</span></code>/<code class="docutils literal notranslate"><span class="pre">rawx</span></code> (v29–35), Matpower <code class="docutils literal notranslate"><span class="pre">.m</span></code>, UCTE, PowerFactory <code class="docutils literal notranslate"><span class="pre">.dgs</span></code>, PSLF <code class="docutils literal notranslate"><span class="pre">.epc</span></code>, ANAREDE <code class="docutils literal notranslate"><span class="pre">.pwf</span></code></p></td>
+<td class="text-left"><p>Parsed into <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code>; <code class="docutils literal notranslate"><span class="pre">.dgs</span></code> and <code class="docutils literal notranslate"><span class="pre">.epc</span></code> exports/imports are not fully lossless.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>CIM / CGMES</strong></p></td>
+<td class="text-left"><p>CIM 16, CGMES 2.4.15 &amp; 3.0 (<code class="docutils literal notranslate"><span class="pre">.xml</span></code> lists or <code class="docutils literal notranslate"><span class="pre">.zip</span></code>)</p></td>
+<td class="text-left"><p>Multi-file XML/ZIP parsing; export uses <code class="docutils literal notranslate"><span class="pre">save_cgmes_file(...)</span></code> with a boundary set.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Optional Python Libraries</strong></p></td>
+<td class="text-left"><p>PandaPower (<code class="docutils literal notranslate"><span class="pre">.p</span></code>), PyPSA (<code class="docutils literal notranslate"><span class="pre">.nc</span></code>, <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code>)</p></td>
+<td class="text-left"><p>Read-only (<code class="docutils literal notranslate"><span class="pre">.p</span></code>) or read/write (PyPSA) when <code class="docutils literal notranslate"><span class="pre">pandapower</span></code> / <code class="docutils literal notranslate"><span class="pre">pypsa</span></code> is installed.</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p><strong>Profile-aware export rule</strong>: Formats supporting time-series exports follow a uniform convention: <code class="docutils literal notranslate"><span class="pre">t_idx=None</span></code> exports snapshot values, <code class="docutils literal notranslate"><span class="pre">t_idx=0,</span> <span class="pre">1,</span> <span class="pre">...</span></code> exports a single time step, and <code class="docutils literal notranslate"><span class="pre">BatchZip</span></code> exports one independent file per time step inside a ZIP archive.</p></li>
+</ul>
+</section>
+<section id="level-3-how-veragrid-implements-file-i-o-cgmes-result-export">
+<h4>Level 3 — How VeraGrid Implements File I/O, CGMES &amp; Result Export<a class="headerlink" href="#level-3-how-veragrid-implements-file-i-o-cgmes-result-export" title="Link to this heading"></a></h4>
+<ul class="simple">
+<li><p><strong>Unified Python entry points</strong>: <code class="docutils literal notranslate"><span class="pre">gce.open_file(...)</span></code> accepts a single file path, a list of CGMES XML files, or a CGMES <code class="docutils literal notranslate"><span class="pre">.zip</span></code> archive; <code class="docutils literal notranslate"><span class="pre">gce.save_file(grid,</span> <span class="pre">path)</span></code> saves native and standard formats.</p></li>
+<li><p><strong>CGMES-specific tooling</strong>: For CGMES 2.4.15 / 3.0, <code class="docutils literal notranslate"><span class="pre">gce.save_cgmes_file(...)</span></code> takes a <code class="docutils literal notranslate"><span class="pre">cgmes_boundary_set_path</span></code>, <code class="docutils literal notranslate"><span class="pre">cgmes_version</span></code>, and optional <code class="docutils literal notranslate"><span class="pre">pf_results</span></code> (to populate the State Variables <code class="docutils literal notranslate"><span class="pre">SV</span></code> profile). For low-level inspection before conversion, <code class="docutils literal notranslate"><span class="pre">CgmesDataParser</span></code>, <code class="docutils literal notranslate"><span class="pre">CgmesCircuit</span></code>, and <code class="docutils literal notranslate"><span class="pre">Logger</span></code> expose raw assets such as <code class="docutils literal notranslate"><span class="pre">ACLineSegment_list</span></code>.</p></li>
+<li><p><strong>Result archiving &amp; remote server</strong>: <code class="docutils literal notranslate"><span class="pre">gce.export_drivers(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">gce.export_results(...)</span></code> package simulation outputs into a ZIP of CSV files, while <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code> (<code class="docutils literal notranslate"><span class="pre">veragridserver</span></code> on <code class="docutils literal notranslate"><span class="pre">https://localhost:8000</span></code>) accepts JSON payloads via <code class="docutils literal notranslate"><span class="pre">gather_model_as_jsons_for_communication(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">send_json_data(...)</span></code>.</p></li>
+</ul>
+</section>
+<section id="level-4-common-pitfalls-best-practices">
+<h4>Level 4 — Common Pitfalls &amp; Best Practices<a class="headerlink" href="#level-4-common-pitfalls-best-practices" title="Link to this heading"></a></h4>
+<ul class="simple">
+<li><p><strong>Optional dependencies for <code class="docutils literal notranslate"><span class="pre">.p</span></code> and <code class="docutils literal notranslate"><span class="pre">.nc</span></code>/PyPSA <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code></strong>: All formats except PandaPower (<code class="docutils literal notranslate"><span class="pre">.p</span></code>) and PyPSA (<code class="docutils literal notranslate"><span class="pre">.nc</span></code>, <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code>) are handled natively; install <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pandapower</span></code> or <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pypsa</span></code> if you need those readers.</p></li>
+<li><p><strong>Non-lossless external conversions</strong>: Formats such as PowerFactory <code class="docutils literal notranslate"><span class="pre">.dgs</span></code> and PSLF <code class="docutils literal notranslate"><span class="pre">.epc</span></code> are not fully lossless—always review the conversion logs dialog (or <code class="docutils literal notranslate"><span class="pre">logger.print()</span></code>) after import.</p></li>
+<li><p><strong>CGMES boundary sets and format options</strong>: Configure the relevant <a class="reference internal" href="import.html"><span class="std std-doc">import</span></a> or <a class="reference internal" href="export.html"><span class="std std-doc">export</span></a> page and supply a boundary set for CGMES export.</p></li>
+</ul>
+</section>
+</section>
+<hr class="docutils" />
+<section id="step-by-step-practical-guide">
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<section id="step-1-prerequisites-checklist">
+<h4>Step 1 — Prerequisites Checklist<a class="headerlink" href="#step-1-prerequisites-checklist" title="Link to this heading"></a></h4>
+<ol class="arabic simple">
+<li><p>Verify your input format in the compatibility table above (and install <code class="docutils literal notranslate"><span class="pre">pandapower</span></code> or <code class="docutils literal notranslate"><span class="pre">pypsa</span></code> only if loading <code class="docutils literal notranslate"><span class="pre">.p</span></code> or <code class="docutils literal notranslate"><span class="pre">.nc</span></code>/PyPSA <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code> files).</p></li>
+<li><p>For <strong>CGMES</strong> exports, locate your CGMES boundary set archive (<code class="docutils literal notranslate"><span class="pre">boundary.zip</span></code>).</p></li>
+<li><p>For <strong>client-server</strong> workflows, install <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code> and start <code class="docutils literal notranslate"><span class="pre">veragridserver</span></code> (serves <code class="docutils literal notranslate"><span class="pre">https://localhost:8000</span></code>).</p></li>
+</ol>
+</section>
+<section id="step-2-path-a-loading-exporting-in-the-veragrid-gui">
+<h4>Step 2 — Path A: Loading &amp; Exporting in the VeraGrid GUI<a class="headerlink" href="#step-2-path-a-loading-exporting-in-the-veragrid-gui" title="Link to this heading"></a></h4>
+<ol class="arabic simple">
+<li><p><strong>Load a grid</strong>: Drag and drop the grid file (or multiple CGMES XML/ZIP files) directly onto the VeraGrid window, or use the <strong>Open</strong> dialog.</p></li>
+<li><p><strong>Review conversion feedback</strong>: Inspect the logs dialog (and the dedicated CGMES information window when loading CGMES). Adjust format-specific options in the import window if needed.</p></li>
+<li><p><strong>Save or export</strong>: Save the converted model as a native <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> file for lossless future reloads, or export to any supported target format.</p></li>
+</ol>
+</section>
+<section id="step-3-path-b-python-file-i-o-cgmes-export-result-packaging">
+<h4>Step 3 — Path B: Python File I/O, CGMES Export &amp; Result Packaging<a class="headerlink" href="#step-3-path-b-python-file-i-o-cgmes-export-result-packaging" title="Link to this heading"></a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
+
+<span class="c1"># 1. Load a grid (single file, or list of CGMES XMLs / ZIP)</span>
+<span class="n">grid</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="s2">&quot;path/to/grid.raw&quot;</span><span class="p">)</span>
+<span class="c1"># cgmes_grid = gce.open_file([&quot;grid_EQ.xml&quot;, &quot;grid_TP.xml&quot;, &quot;grid_SV.xml&quot;, &quot;boundary.zip&quot;])</span>
+
+<span class="c1"># 2. Save in native VeraGrid format</span>
+<span class="n">gce</span><span class="o">.</span><span class="n">save_file</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="s2">&quot;converted_grid.veragrid&quot;</span><span class="p">)</span>
+
+<span class="c1"># 3. Run power flow and export to CGMES 2.4.15 (including SV profile)</span>
+<span class="n">pf_results</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">power_flow</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
+<span class="n">gce</span><span class="o">.</span><span class="n">save_cgmes_file</span><span class="p">(</span>
+    <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+    <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;exported_cgmes.zip&quot;</span><span class="p">,</span>
+    <span class="n">cgmes_boundary_set_path</span><span class="o">=</span><span class="s2">&quot;path/to/boundary_set.zip&quot;</span><span class="p">,</span>
+    <span class="n">cgmes_version</span><span class="o">=</span><span class="n">gce</span><span class="o">.</span><span class="n">CGMESVersions</span><span class="o">.</span><span class="n">v2_4_15</span><span class="p">,</span>
+    <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># 4. Package simulation results into a ZIP of CSV files</span>
+<span class="n">gce</span><span class="o">.</span><span class="n">export_results</span><span class="p">(</span><span class="n">results_list</span><span class="o">=</span><span class="p">[</span><span class="n">pf_results</span><span class="p">],</span> <span class="n">file_name</span><span class="o">=</span><span class="s2">&quot;pf_results.zip&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="step-4-verification-next-steps">
+<h4>Step 4 — Verification &amp; Next Steps<a class="headerlink" href="#step-4-verification-next-steps" title="Link to this heading"></a></h4>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Check / Goal</p></th>
+<th class="head text-left"><p>Action</p></th>
+<th class="head text-left"><p>Expected Outcome</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong>Inspect conversion warnings</strong></p></td>
+<td class="text-left"><p>Review GUI logs dialog or <code class="docutils literal notranslate"><span class="pre">logger.print()</span></code> (for <code class="docutils literal notranslate"><span class="pre">CgmesCircuit</span></code>)</p></td>
+<td class="text-left"><p>Identifies any mapped/assumed parameters after import.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Verify round-trip integrity</strong></p></td>
+<td class="text-left"><p>Re-open <code class="docutils literal notranslate"><span class="pre">converted_grid.veragrid</span></code> with <code class="docutils literal notranslate"><span class="pre">gce.open_file(...)</span></code></p></td>
+<td class="text-left"><p>Bus/branch counts and power-flow results match the imported state.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>Explore raw CGMES assets</strong></p></td>
+<td class="text-left"><p>Use <code class="docutils literal notranslate"><span class="pre">CgmesDataParser()</span></code> + <code class="docutils literal notranslate"><span class="pre">CgmesCircuit(...)</span></code></p></td>
+<td class="text-left"><p>Lets you inspect <code class="docutils literal notranslate"><span class="pre">ACLineSegment_list</span></code> before converting to <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+</section>
+<hr class="docutils" />
 <section id="api">
 <h2>API<a class="headerlink" href="#api" title="Link to this heading"></a></h2>
+<section id="preserving-remedial-action-conditions">
+<h3>Preserving remedial action conditions<a class="headerlink" href="#preserving-remedial-action-conditions" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">MultiCircuit.copy()</span></code> copies the complete circuit asset graph, including remedial
+action groups and actions. Copied conditions and actions reference the equipment,
+contingency groups and predecessor groups in the copied circuit. Diagram locations
+are also rebound to the copied equipment; edits to the copy remain independent
+from the source. Multiverse checkouts use the same copy operation.</p>
+<p><code class="docutils literal notranslate"><span class="pre">RemedialActionGroup</span></code> accepts <code class="docutils literal notranslate"><span class="pre">monitored_device</span></code>, <code class="docutils literal notranslate"><span class="pre">property_type</span></code>, <code class="docutils literal notranslate"><span class="pre">conn_group</span></code> and
+<code class="docutils literal notranslate"><span class="pre">remedial_action_dependency</span></code> in its constructor. The monitored equipment is assigned
+before its limit is validated. Incompatible device/limit combinations raise the
+same validation errors as assigning those properties explicitly.</p>
+<p>During native JSON or legacy DataFrame loading, <code class="docutils literal notranslate"><span class="pre">RemedialActionGroup</span></code> can receive
+a limit through <code class="docutils literal notranslate"><span class="pre">set_snapshot_value()</span></code> before its equipment reference resolves.
+The class keeps that limit pending and validates it when the monitored equipment
+is assigned; the generic reader does not need special handling for this class.
+An unresolved limit remains visible and cannot be evaluated as an unconditional
+group. Explicit assignments through <code class="docutils literal notranslate"><span class="pre">property_type</span></code> still validate immediately.
+Group rows and DataFrame columns do not need to be arranged in dependency order.
+These rules preserve serialized conditions; they do not reconstruct metadata
+that was already missing from an input file.</p>
+</section>
 <section id="loading-a-grid">
 <h3>Loading a grid<a class="headerlink" href="#loading-a-grid" title="Link to this heading"></a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
 
-<span class="c1"># load a grid (.veragrid, .m (Matpower), .raw (PSS/e) .rawx (PSS/e), .epc (PSLF), .dgs (PowerFactory)</span>
+<span class="c1"># load a grid (.veragrid, .m (Matpower), .raw (PSS/e), .rawx (PSS/e), .epc (PSLF), .dgs (PowerFactory), .pwf (ANAREDE))</span>
 <span class="n">my_grid</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="s2">&quot;my_file.veragrid&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -403,10 +667,40 @@ bus-branch steady-state case and you want to preserve most of the transmission-m
 </div>
 </section>
 </section>
-<section id="dgs">
-<h3>DGS<a class="headerlink" href="#dgs" title="Link to this heading"></a></h3>
+<section id="anarede-pwf">
+<h3>ANAREDE PWF<a class="headerlink" href="#anarede-pwf" title="Link to this heading"></a></h3>
 <section id="id1">
 <h4>Import assumptions<a class="headerlink" href="#id1" title="Link to this heading"></a></h4>
+<p>ANAREDE <code class="docutils literal notranslate"><span class="pre">.pwf</span></code> files are read-only imports. They are converted into the native
+<code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> model; the original fixed-width PWF structure is not retained
+as the working grid format.</p>
+<p>The importer supports the main ANAREDE steady-state records, including:</p>
+<ul class="simple">
+<li><p>AC buses, loads, generators, lines, transformers and shunts;</p></li>
+<li><p>switched shunts, static var compensators and series compensation;</p></li>
+<li><p>areas, zones, voltage-limit groups and transformer tap settings;</p></li>
+<li><p>classical HVDC links assembled from <code class="docutils literal notranslate"><span class="pre">DELO</span></code>, <code class="docutils literal notranslate"><span class="pre">DCBA</span></code>, <code class="docutils literal notranslate"><span class="pre">DCLI</span></code>, <code class="docutils literal notranslate"><span class="pre">DCNV</span></code> and <code class="docutils literal notranslate"><span class="pre">DCCV</span></code>;</p></li>
+<li><p>VSC links from <code class="docutils literal notranslate"><span class="pre">DVSC</span></code>.</p></li>
+</ul>
+<p>ANAREDE study-control sections such as solver options, measurements and
+incremental-control records are preserved as parser study records when they do
+not correspond to native electrical devices. Latin-1 is the default text
+encoding, with detector-assisted recovery for files containing other encoding
+patterns.</p>
+</section>
+<section id="id2">
+<h4>Example<a class="headerlink" href="#id2" title="Link to this heading"></a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
+
+<span class="n">grid</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="s2">&quot;network.pwf&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="dgs">
+<h3>DGS<a class="headerlink" href="#dgs" title="Link to this heading"></a></h3>
+<section id="id3">
+<h4>Import assumptions<a class="headerlink" href="#id3" title="Link to this heading"></a></h4>
 <p>DGS import maps a PowerFactory-oriented database exchange into VeraGrid steady-state objects.
 This is useful, but it is not a lossless import of the full PowerFactory project semantics.</p>
 <p>Typical assumptions are:</p>
@@ -418,9 +712,272 @@ This is useful, but it is not a lossless import of the full PowerFactory project
 </ul>
 <p>So DGS import is best understood as “bring the electrical model into VeraGrid”, not “reproduce the full
 PowerFactory project database exactly”.</p>
+<p>For balanced AC/DC power flow, native <code class="docutils literal notranslate"><span class="pre">ElmVsc</span></code> converters retain their AC,
+positive DC and negative DC terminals. DC voltage targets are converted from
+the converter’s pole-to-pole voltage base to the connected bus base. Two-level
+converters do not use stored MMC arm parameters. A supported remote Q reference
+uses the existing converter control and the measured passive-branch flow;
+solved PowerFactory powers are not substituted for configured targets.
+The current native <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> loader does not restore VSC control references
+to transformers. For these remote Q cases, import the DGS again before solving;
+reopening a saved native file loses the measurement reference. At an empty
+two-branch boundary, a closed ideal AC switch’s terminal powers and currents
+are recovered by KCL after topology reduction.</p>
+<p>Three-phase <code class="docutils literal notranslate"><span class="pre">ElmVac</span></code> voltage sources use an <code class="docutils literal notranslate"><span class="pre">ExternalGrid</span></code> reference at the source.
+When the export declares series impedance, it is retained between the source
+and its terminal. Two-terminal <code class="docutils literal notranslate"><span class="pre">ElmDcibi</span></code> sources with zero internal conductance and
+capacitance become paired fixed-axis <code class="docutils literal notranslate"><span class="pre">CurrentInjection</span></code> devices. Their currents
+retain their signs on negative DC poles. Explicit DC <code class="docutils literal notranslate"><span class="pre">ElmSind</span></code> resistance data
+are converted from ohms to the existing <code class="docutils literal notranslate"><span class="pre">DcLine</span></code> representation. Blocked IGBT
+valves with no leakage or antiparallel conduction become open switches; DC
+capacitors with zero conductance also remain open in steady state. These static
+equivalents do not represent semiconductor switching or capacitor dynamics.</p>
+<p>An isolated floating DC pole pair receives a mathematical voltage reference
+when its current balance and absence of earth connections permit it. This does
+not change the buses’ physical grounding. Unreferenced disconnected chopper
+nodes do not have uniquely determined absolute potentials.</p>
+<p>Scalar line records declaring <code class="docutils literal notranslate"><span class="pre">ElmLne.i_dist=1</span></code> are converted to their exact
+distributed-parameter equivalent pi circuit at the exported length. The existing
+line R/X/G/B parameters carry that equivalent; <code class="docutils literal notranslate"><span class="pre">i_dist=0</span></code> retains the ordinary
+pi circuit.</p>
+<p>Without explicit VSC import, voltage-droop <code class="docutils literal notranslate"><span class="pre">ElmSvs</span></code> elements (<code class="docutils literal notranslate"><span class="pre">i_ctrl=1</span></code>, <code class="docutils literal notranslate"><span class="pre">i_droop!=0</span></code>)
+become <span class="xref myst">ControllableShunt</span> devices in Q-V droop mode.
+<code class="docutils literal notranslate"><span class="pre">Srated</span></code> and <code class="docutils literal notranslate"><span class="pre">ddroop</span></code> set <code class="docutils literal notranslate"><span class="pre">Qdroop</span> <span class="pre">=</span> <span class="pre">100</span> <span class="pre">*</span> <span class="pre">Srated</span> <span class="pre">/</span> <span class="pre">ddroop</span></code>. The capacitor and
+reactor bank define the susceptance limits. The DGS control node and voltage target
+set the reference. Positive-sequence power flow supports remote voltage measurement.
+ABC power flow uses local <code class="docutils literal notranslate"><span class="pre">abs(U1)</span></code> and adjusts one physical AB/BC/CA susceptance,
+which retains I2 and blocks terminal I0. The explicit VSC import route uses its
+converter droop settings. Native <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> files retain the shunt settings.
+The reverse DGS exporter does not yet represent this shunt droop control.
+Reimport the original DGS to replace older SVC equivalents saved as static generators;
+generic static generators and batteries with droop keep their existing current-source model.</p>
+<p>Voltage-controlled <code class="docutils literal notranslate"><span class="pre">ElmSvs</span></code> without droop remains a
+<span class="xref myst">ControllableShunt</span>, with its physical AB/BC/CA connection.
+Continuous ABC shunts now regulate <code class="docutils literal notranslate"><span class="pre">abs(U1)</span></code> by adjusting a common susceptance, so phase
+voltage magnitudes can differ. The bank’s available capacitor/reactor data determine
+the nominal susceptance limits using the same range as the existing VSC import route;
+native <code class="docutils literal notranslate"><span class="pre">qmin</span></code> alone is a single capacitor step. Reimport the DGS to refresh those limits
+and the connection. The control uses existing solvers and Jacobian routines.</p>
+<p>Discrete controllable shunts use their actual cumulative step admittance in ABC;
+step zero contributes exactly zero. Each device occupies its own NABC block.
+Locked shunts retain explicit phase admittances when supplied, otherwise they use
+the scalar G/B value and their connection.</p>
+<p>Without explicit VSC import, <code class="docutils literal notranslate"><span class="pre">ElmGenstat</span></code> elements with <code class="docutils literal notranslate"><span class="pre">av_mode=constv</span></code>, including wind units,
+use the existing PV generator model and retain their active-power and voltage setpoints.
+All PV generators in three-phase power flow regulate <code class="docutils literal notranslate"><span class="pre">abs(U1)</span></code> to <code class="docutils literal notranslate"><span class="pre">Vset</span></code>, where
+<code class="docutils literal notranslate"><span class="pre">U1</span> <span class="pre">=</span> <span class="pre">(Ua</span> <span class="pre">+</span> <span class="pre">a*Ub</span> <span class="pre">+</span> <span class="pre">a^2*Uc)/3</span></code> and <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">=</span> <span class="pre">exp(j*2*pi/3)</span></code>.
+The three phase magnitudes may differ. Balanced power flow continues to use the existing PV model.</p>
+<p>This behaviour applies automatically to manually created and imported generators in
+voltage-control mode (<code class="docutils literal notranslate"><span class="pre">control_mode</span> <span class="pre">=</span> <span class="pre">V</span></code>) on non-slack buses. There is no option to fix
+the three phase magnitudes independently. Existing files use the same U1 regulation;
+an older phase/sequence selector has no effect. The ideal ABC slack retains its equations.</p>
+<p>The U1 model fixes total active power and solves for total reactive power. Its controlled
+positive-sequence current can coexist with passive negative- and zero-sequence responses.
+When reactive limits are enabled,
+the generator’s compiled <code class="docutils literal notranslate"><span class="pre">Qmin</span></code>/<code class="docutils literal notranslate"><span class="pre">Qmax</span></code> replace voltage regulation with fixed Q at a violated
+bound. Colocated U1 generators must have the same setpoint and share their aggregate Q
+capability. Remote U1 control and missing phases are rejected explicitly.</p>
+<p>U1 generators automatically use <code class="docutils literal notranslate"><span class="pre">R2</span> <span class="pre">+</span> <span class="pre">j*X2</span></code>. The existing <code class="docutils literal notranslate"><span class="pre">conn</span></code> property determines
+the homopolar response: <strong>Yg</strong> uses <code class="docutils literal notranslate"><span class="pre">R0</span> <span class="pre">+</span> <span class="pre">j*X0</span></code>, whereas <strong>Y</strong> and <strong>D</strong> block terminal
+zero-sequence current. There are no separate switches for using the impedances. All
+required impedances are finite and in system-base pu. Impedance magnitudes below
+1e-12 pu are treated as ideal. An ideal Z0 imposes U0 = 0 for Yg, and an ideal Z2
+imposes U2 = 0 for any supported connection. Terminal KCL determines the ideal
+source currents. Nonfinite required impedances are rejected before the U1 calculation.
+Supply physical sequence data for three-phase voltage-controlled generators. The explicit
+neutral connection <strong>Yn</strong> is not supported by this U1 controller and is rejected rather
+than interpreted as a direct earth connection. Connection and impedance data persist
+in native VeraGrid files. Balanced positive-sequence power flow and the ideal ABC slack
+retain their existing equations.</p>
+<p>The ABC solver reuses the Fortescue transformation to form the passive admittance
+<code class="docutils literal notranslate"><span class="pre">Yabc</span> <span class="pre">=</span> <span class="pre">T</span> <span class="pre">*</span> <span class="pre">diag(Y0,</span> <span class="pre">0,</span> <span class="pre">Y2)</span> <span class="pre">*</span> <span class="pre">inverse(T)</span></code>. It uses <code class="docutils literal notranslate"><span class="pre">Y2</span> <span class="pre">=</span> <span class="pre">1/Z2</span></code> and, for Yg,
+<code class="docutils literal notranslate"><span class="pre">Y0</span> <span class="pre">=</span> <span class="pre">1/Z0</span></code> when the corresponding impedance magnitude is at least 1e-12 pu.
+It adds <code class="docutils literal notranslate"><span class="pre">-Yabc</span> <span class="pre">*</span> <span class="pre">Uabc</span></code> to the controlled positive-sequence
+current. The positive-sequence source compensates the powers absorbed by these passive
+responses so that the specified P and solved/limited Q remain <strong>total terminal powers</strong>.
+The positive-sequence PV source is not replaced by a passive <code class="docutils literal notranslate"><span class="pre">1/Z1</span></code> shunt. A blocked
+zero-sequence path means <code class="docutils literal notranslate"><span class="pre">Y0</span> <span class="pre">=</span> <span class="pre">0</span></code> with no U0 constraint. For an ideal impedance the ABC
+formulation eliminates the unknown sequence current from KCL and sets the
+corresponding sequence voltage to zero. This is a physical source condition, distinct
+from choosing a reference for a floating voltage mode. Colocated ideal sources share
+one condition per sequence, and KCL determines their total current in that sequence.
+The ideal current contributes no terminal power because its sequence voltage is zero.</p>
+<p>Fixed-PQ <code class="docutils literal notranslate"><span class="pre">ElmGenstat</span></code> devices imported as <code class="docutils literal notranslate"><span class="pre">StaticGenerator</span></code> use the same connection
+and impedance conversion. Without explicit phase powers, ABC injects positive-sequence
+current from P1/Q1 and adds passive I2 and connection-dependent I0. This matches the
+native constq cases validated against PowerFactory; total terminal power includes
+passive sequence absorption, unlike the PV compensation described above. Existing
+explicit phase-power inputs keep their model. No additional earth connection or U0
+constraint is introduced. See <span class="xref myst">StaticGenerator</span> for
+units, legacy defaults and the distinction between PQ and Q-V droop.</p>
+<p>Storage <code class="docutils literal notranslate"><span class="pre">ElmGenstat</span></code> records with <code class="docutils literal notranslate"><span class="pre">av_mode=constq</span></code> remain <code class="docutils literal notranslate"><span class="pre">Battery</span></code> devices.
+Their connection and sequence impedances use the same conversion as other
+<code class="docutils literal notranslate"><span class="pre">ElmGenstat</span></code> injections. ABC includes their fixed positive-sequence P/Q and passive
+I0/I2 response, following the fixed-PQ convention above. Positive P discharges into
+the network; negative P charges. Manually created voltage-controlled batteries
+reuse the generator U1 controller and its total-terminal-power convention, including
+Q limits and colocated generators/shunts. Both battery modes use the same finite
+impedance and ideal U0/U2 rules for their connection. The storage identity, energy
+parameters and profiles remain available; this snapshot electrical model does not
+simulate state-of-charge evolution.</p>
+<p>Storage records with <code class="docutils literal notranslate"><span class="pre">av_mode=vdroop</span></code> instead become <code class="docutils literal notranslate"><span class="pre">StaticGenerator</span></code> devices with
+the existing Q-V droop control by default. They retain P/Q, <code class="docutils literal notranslate"><span class="pre">sgn</span></code>, <code class="docutils literal notranslate"><span class="pre">usetp</span></code>, <code class="docutils literal notranslate"><span class="pre">ddroop</span></code>,
+the <code class="docutils literal notranslate"><span class="pre">usp_min</span></code>/<code class="docutils literal notranslate"><span class="pre">usp_max</span></code> voltage clamps, connection and sequence impedances.
+ABC evaluates the droop using U1. With the explicit VSC import option enabled,
+these records keep the VSC representation and its auxiliary DC bus. Fixed-Q storage
+continues to use <code class="docutils literal notranslate"><span class="pre">Battery</span></code> under either option.</p>
+<p>For DGS <code class="docutils literal notranslate"><span class="pre">ElmGenstat</span></code> PV and PQ import, export <code class="docutils literal notranslate"><span class="pre">phtech</span></code>, <code class="docutils literal notranslate"><span class="pre">nneutral</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span></code>, <code class="docutils literal notranslate"><span class="pre">x0</span></code>, <code class="docutils literal notranslate"><span class="pre">r2</span></code> and <code class="docutils literal notranslate"><span class="pre">x2</span></code>.
+Include these permanent variables in the <strong>Static Generator (ElmGenstat)</strong> variable set
+of the PowerFactory DGS export definition (for example, <strong>DGS Export Definitions 8 - VeraGrid</strong>).
+Their variable-set identifiers are <code class="docutils literal notranslate"><span class="pre">e:phtech</span></code>, <code class="docutils literal notranslate"><span class="pre">e:nneutral</span></code>, <code class="docutils literal notranslate"><span class="pre">e:r0</span></code>, <code class="docutils literal notranslate"><span class="pre">e:x0</span></code>, <code class="docutils literal notranslate"><span class="pre">e:r2</span></code> and <code class="docutils literal notranslate"><span class="pre">e:x2</span></code>.
+Updating this definition affects subsequent exports; an existing DGS must be exported again.
+The importer converts machine-base impedances using <code class="docutils literal notranslate"><span class="pre">Z_system</span> <span class="pre">=</span> <span class="pre">Z_machine</span> <span class="pre">*</span> <span class="pre">Sbase/sgn</span></code>
+for each parallel machine. <code class="docutils literal notranslate"><span class="pre">3PH</span></code> (<code class="docutils literal notranslate"><span class="pre">phtech=0</span></code>) maps to <strong>Y</strong>, an ungrounded three-wire
+equivalent, and retains <code class="docutils literal notranslate"><span class="pre">I0=0</span></code> even when Z0 data exist. <code class="docutils literal notranslate"><span class="pre">3PH-E</span></code> (<code class="docutils literal notranslate"><span class="pre">phtech=1</span></code>) with
+<code class="docutils literal notranslate"><span class="pre">nneutral=0</span></code> maps to <strong>Yg</strong>. Explicit terminal/separate neutral connections map to <strong>Yn</strong>
+with an import warning and are rejected by the U1 calculation. Missing connection data
+or missing/invalid impedance data also produce import warnings. In the generator
+and battery models, any impedance left at a finite near-zero default receives the
+ideal treatment described above. Supply verified impedances to reproduce the
+physical sequence response. Other phase technologies and externally
+controlled negative-sequence currents are outside this passive three-phase model.</p>
+<p>For synchronous machines (<code class="docutils literal notranslate"><span class="pre">ElmSym</span></code> / <code class="docutils literal notranslate"><span class="pre">TypSym</span></code>), export <code class="docutils literal notranslate"><span class="pre">nslty</span></code>, <code class="docutils literal notranslate"><span class="pre">r0sy</span></code>, <code class="docutils literal notranslate"><span class="pre">x0sy</span></code>,
+<code class="docutils literal notranslate"><span class="pre">r2sy</span></code> and <code class="docutils literal notranslate"><span class="pre">x2sy</span></code> from the type, and <code class="docutils literal notranslate"><span class="pre">cgnd</span></code>, <code class="docutils literal notranslate"><span class="pre">iintgnd</span></code>, <code class="docutils literal notranslate"><span class="pre">resy</span></code>, <code class="docutils literal notranslate"><span class="pre">xesy</span></code> and <code class="docutils literal notranslate"><span class="pre">bus1n</span></code>
+from the element. The element variable identifiers are <code class="docutils literal notranslate"><span class="pre">e:cgnd</span></code>, <code class="docutils literal notranslate"><span class="pre">e:iintgnd</span></code>,
+<code class="docutils literal notranslate"><span class="pre">e:resy</span></code>, <code class="docutils literal notranslate"><span class="pre">e:xesy</span></code> and <code class="docutils literal notranslate"><span class="pre">e:bus1n</span></code>. All sequence impedances are converted using
+<code class="docutils literal notranslate"><span class="pre">Z_system</span> <span class="pre">=</span> <span class="pre">Z_machine</span> <span class="pre">*</span> <span class="pre">Sbase/sgn</span> <span class="pre">*</span> <span class="pre">(ugn/Vnom_bus)^2</span></code>.
+For a grounded YN machine without an explicit neutral conductor, the importer adds
+<code class="docutils literal notranslate"><span class="pre">3</span> <span class="pre">*</span> <span class="pre">(resy</span> <span class="pre">+</span> <span class="pre">j*xesy)</span> <span class="pre">/</span> <span class="pre">Zbase_bus</span></code> to Z0; <code class="docutils literal notranslate"><span class="pre">resy</span></code> and <code class="docutils literal notranslate"><span class="pre">xesy</span></code> are in ohms.
+D and isolated Y block terminal I0. An explicit neutral remains unsupported by the
+U1 controller. Older exports with missing connection/grounding fields retain the
+legacy grounded assumption with a warning. An exported zero impedance is preserved
+as zero, distinct from an absent field; it is not replaced with an assumed value.</p>
+<p>In ABC power flow, synchronous PQ machines use the same sequence response as PV
+machines. For impedance magnitudes at least 1e-12 pu, <code class="docutils literal notranslate"><span class="pre">I2</span> <span class="pre">=</span> <span class="pre">-U2/Z2</span></code> and, for Yg,
+<code class="docutils literal notranslate"><span class="pre">I0</span> <span class="pre">=</span> <span class="pre">-U0/Z0_effective</span></code>. An ideal impedance sets the corresponding sequence voltage
+to zero according to the connection rules above.
+The positive-sequence current preserves <strong>total terminal P/Q</strong>: in system pu,
+<code class="docutils literal notranslate"><span class="pre">S1</span> <span class="pre">=</span> <span class="pre">(P</span> <span class="pre">+</span> <span class="pre">j*Q)/Sbase</span> <span class="pre">-</span> <span class="pre">U0*conj(I0)</span> <span class="pre">-</span> <span class="pre">U2*conj(I2)</span></code> and <code class="docutils literal notranslate"><span class="pre">I1</span> <span class="pre">=</span> <span class="pre">conj(S1/U1)</span></code>.
+PQ fixes P and Q; PV instead solves Q to meet the U1 setpoint. This differs from
+the positive-sequence power convention of fixed-Q <code class="docutils literal notranslate"><span class="pre">ElmGenstat</span></code>/storage equivalents.
+Both synchronous modes require valid passive sequence impedances for the actual
+connection; selecting PQ does not bypass those checks or create an earth path.</p>
+<p>An older DGS without these optional columns cannot reproduce the corresponding sequence
+response. Re-export the required fields or supply verified data manually. The
+importer warns about missing or invalid data. The three-phase solver identifies
+<strong>Z0 or Z2</strong>, the affected generator and the resistance/reactance fields to check
+when a required impedance is nonfinite.
+The three-phase GUI displays the simulation error log instead of suggesting a missing
+slack when the engine has reported such an error.</p>
+<p>Synchronous fixed reactive limits <code class="docutils literal notranslate"><span class="pre">q_min/q_max</span></code> are in pu on the machine’s nominal
+<code class="docutils literal notranslate"><span class="pre">sgn</span></code> (MVA), so the importer multiplies them by <code class="docutils literal notranslate"><span class="pre">sgn</span></code>, independently of <code class="docutils literal notranslate"><span class="pre">qgini</span></code>
+and the system base. <code class="docutils literal notranslate"><span class="pre">iqtype=1</span></code> selects the type limits; otherwise the element
+limits apply. Explicit zero limits remain zero. Parallel machines retain these
+per-machine limits. Export <code class="docutils literal notranslate"><span class="pre">ElmSym.iqtype</span></code> and <code class="docutils literal notranslate"><span class="pre">q_min/q_max</span></code> from both <code class="docutils literal notranslate"><span class="pre">ElmSym</span></code>
+and <code class="docutils literal notranslate"><span class="pre">TypSym</span></code> to preserve that selection. If the type is missing, the importer warns and retains the
+raw limits, which must be checked before enabling Q-limit control. This conversion
+does not add support for capability curves or enable limits that were disabled
+in the load-flow settings. These additions do not establish complete PowerFactory equivalence
+for other equipment or control functions.</p>
+<p>Lines defined by <code class="docutils literal notranslate"><span class="pre">TypLne</span></code> sequence parameters use the line length, connected-bus voltage base
+and system power base for both scalar parameters and ABC matrices. Capacitance inputs use
+the network frequency. Geometrical tower and cable templates retain their physical matrix calculation.</p>
+<p>Series reactors (<code class="docutils literal notranslate"><span class="pre">ElmSind</span></code> / <code class="docutils literal notranslate"><span class="pre">SeriesReactance</span></code>) participate in ABC power flow using
+their existing <code class="docutils literal notranslate"><span class="pre">R/X</span></code>, <code class="docutils literal notranslate"><span class="pre">R0/X0</span></code> and <code class="docutils literal notranslate"><span class="pre">R2/X2</span></code> on the system base. The compiler transforms
+the three sequence admittances to ABC and stamps a series-only branch, without
+charging. Missing legacy Z0 or Z2 values inherit Z1, as in the line fallback.</p>
+<p>Common impedances (<code class="docutils literal notranslate"><span class="pre">ElmZpu</span></code>) reuse this <code class="docutils literal notranslate"><span class="pre">SeriesReactance</span></code> ABC model. Include
+<code class="docutils literal notranslate"><span class="pre">e:r0_pu</span></code>, <code class="docutils literal notranslate"><span class="pre">e:x0_pu</span></code>, <code class="docutils literal notranslate"><span class="pre">e:r2_pu</span></code>, <code class="docutils literal notranslate"><span class="pre">e:x2_pu</span></code>, <code class="docutils literal notranslate"><span class="pre">e:iz2eqz1</span></code> and <code class="docutils literal notranslate"><span class="pre">e:iequalz</span></code>
+in the Common Impedance variable set of <strong>DGS Export Definitions 8 - VeraGrid</strong>,
+alongside the existing <code class="docutils literal notranslate"><span class="pre">Sn</span></code>, <code class="docutils literal notranslate"><span class="pre">r_pu</span></code> and <code class="docutils literal notranslate"><span class="pre">x_pu</span></code>. The importer converts all exported
+sequence impedances using <code class="docutils literal notranslate"><span class="pre">Z_system</span> <span class="pre">=</span> <span class="pre">Z_PF</span> <span class="pre">*</span> <span class="pre">Sbase/Sn</span></code>. With <code class="docutils literal notranslate"><span class="pre">iz2eqz1=1</span></code>, Z2 uses
+Z1 even if separate negative-sequence fields contain older values. Old exports
+without the sequence fields retain the existing ABC Z1 fallback and report the
+missing fields. Re-export to obtain the physical sequence response.
+This equivalence covers reciprocal, series-only common impedances with unit ratio
+and no phase shift. Unequal forward/reverse impedances produce a warning and keep
+the existing forward-value approximation; general ElmZpu shunts and complex ratios
+are not added by this sequence extension.</p>
+<p>Series capacitors (<code class="docutils literal notranslate"><span class="pre">ElmScap</span></code>) already use the same <code class="docutils literal notranslate"><span class="pre">SeriesReactance</span></code> model with
+negative <code class="docutils literal notranslate"><span class="pre">X</span></code>, so this ABC calculation also applies to them. The current scalar
+import uses <code class="docutils literal notranslate"><span class="pre">xcap</span></code> and does not import separate capacitor sequence or phase data;
+the missing Z0/Z2 values therefore inherit the capacitive Z1. No separate ABC
+capacitor model is needed for this representation.</p>
+<p>Standard single-cage asynchronous generators (<code class="docutils literal notranslate"><span class="pre">ElmAsm</span></code>, <code class="docutils literal notranslate"><span class="pre">GeneratorType.Asynchronous</span></code>)
+also participate in ABC power flow. Use <code class="docutils literal notranslate"><span class="pre">Q</span></code> control mode: the machine model computes
+reactive power; the stored Q setpoint is not imposed. The existing <code class="docutils literal notranslate"><span class="pre">Rs/Xs/Xm/Rr/Xr</span></code>
+parameters use the machine <code class="docutils literal notranslate"><span class="pre">Snom</span></code> base. A common slip is solved from U1 and the
+positive-sequence electrical P setpoint, matching PF’s AS mode. Positive sequence
+uses slip <code class="docutils literal notranslate"><span class="pre">s</span></code>; negative sequence uses <code class="docutils literal notranslate"><span class="pre">2-s</span></code>. Passive negative- and zero-sequence
+losses reduce total terminal active injection under imbalance, without redispatching
+P1. The existing generating slip solver and interval are retained.
+No Jacobian selection or derivative formulas are changed.</p>
+<p><code class="docutils literal notranslate"><span class="pre">TypAsmo.nslty</span></code> maps <code class="docutils literal notranslate"><span class="pre">D</span></code> and isolated <code class="docutils literal notranslate"><span class="pre">Y</span></code> to connections that block zero-sequence
+current. A manually defined <code class="docutils literal notranslate"><span class="pre">Yg</span></code> machine uses effective <code class="docutils literal notranslate"><span class="pre">R0/X0</span></code> on the system base,
+including any neutral grounding contribution. Missing or invalid required Z0 produces
+an explicit error. DGS <code class="docutils literal notranslate"><span class="pre">YN</span></code> machines retain an explicit-neutral connection with an
+import warning: their neutral/grounding network is not represented by this extension.
+Double-cage, saturated, DFIG, motor and mechanical-power/torque modes are not added.
+Validate machine reactive power as well as bus voltages: a colocated voltage regulator
+can hide an incorrect machine Q. The general ABC device-Q result partition remains
+unimplemented; its zero-filled per-generator tables are not machine Q measurements.</p>
+<p>For three-phase two-winding transformers, <code class="docutils literal notranslate"><span class="pre">TypTr2.nt2ag</span></code> is imported as
+<code class="docutils literal notranslate"><span class="pre">vector_group_number</span></code> (0 to 11). In ABC and positive-sequence power flow it specifies the <strong>total</strong>
+positive-sequence HV-to-LV lag in steps of 30 degrees, rather than an additional
+shift on top of the winding connection. Clock 0 therefore gives no structural
+shift, including for Y-D and D-Y connections; clock 1 gives a 30-degree lag and
+clock 11 a 30-degree lead. In ABC the negative sequence rotates in the opposite direction,
+preserving the zero-sequence connection and neutral paths. The clock
+direction is reversed when LV is the from terminal, and the existing <code class="docutils literal notranslate"><span class="pre">tap_phase</span></code>
+remains separate. Applying a transformer catalogue template also copies its clock.
+The shared <code class="docutils literal notranslate"><span class="pre">get_clock_phase()</span></code> derives the oriented angle from this existing field.
+Positive-sequence compilation stores that derived fixed angle in passive branch data;
+the electrical tap angle is its sum with the existing changer angle. Changer profiles,
+limits, discrete positions, OPF results supplied to a power flow and reported changer angles retain their own
+reference. The full control formulation reuses this same sum for admittances and
+derivative inputs, including branches with fixed changer settings. Single-phase
+transformer primitives retain their existing winding representation.
+The current Linear AC (<code class="docutils literal notranslate"><span class="pre">LACPF</span></code>) approximation does not represent fixed clock
+displacements and rejects active transformers with a nonzero clock explicitly;
+use Newton-Raphson or Linear (DC) power flow for these models.</p>
+<p>On a fresh ABC solve, the solver propagates initial angles from the slack buses
+using the positive-sequence projections of the existing NABC terminal admittance
+blocks. This accounts for transformer clocks and taps, including the 3W arms.
+It supplies only an initial guess: network equations and Jacobians are unchanged.
+Explicit voltage guesses and <code class="docutils literal notranslate"><span class="pre">use_stored_guess=True</span></code> bypass this initialization.</p>
+<p>Three-winding transformers use their existing internal bus and three <code class="docutils literal notranslate"><span class="pre">Winding</span></code>
+branches in ABC power flow. Export <code class="docutils literal notranslate"><span class="pre">TypTr3.uk0hm</span></code>, <code class="docutils literal notranslate"><span class="pre">uk0ml</span></code>, <code class="docutils literal notranslate"><span class="pre">uk0hl</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ur0hm</span></code>, <code class="docutils literal notranslate"><span class="pre">ur0ml</span></code>, <code class="docutils literal notranslate"><span class="pre">ur0hl</span></code> to preserve the separate zero-sequence leakage data.
+The pairwise percentages are converted on the smaller rating of each pair before
+forming the star equivalent. Negative-sequence leakage uses <code class="docutils literal notranslate"><span class="pre">Z2</span> <span class="pre">=</span> <span class="pre">Z1</span></code> for this
+passive PF model. Each winding clock is its terminal lag relative to the common
+internal reference, so terminal-to-terminal shifts are clock differences in both
+ABC and positive-sequence power flow.
+The existing winding fields retain these values when saving a native model;
+DGS export reconstructs the zero-sequence pairwise tests and connections.
+See <span class="xref myst">Transformer3W</span> for supported connections and limits.</p>
+<p>For coupled overhead lines (<code class="docutils literal notranslate"><span class="pre">ElmTow</span></code>), include <code class="docutils literal notranslate"><span class="pre">e:dphasing</span></code>, <code class="docutils literal notranslate"><span class="pre">e:dpolar</span></code> and
+<code class="docutils literal notranslate"><span class="pre">e:ctransp</span></code> in the PowerFactory export definition, together with <code class="docutils literal notranslate"><span class="pre">pGeo</span></code> and
+<code class="docutils literal notranslate"><span class="pre">plines</span></code>. Export the DGS again after updating the definition. <code class="docutils literal notranslate"><span class="pre">dphasing</span></code> maps
+the physical conductor positions to electrical ABC phases; the importer creates
+a separate geometric template variant when needed, preserving the shared catalogue.
+<code class="docutils literal notranslate"><span class="pre">dpolar</span></code> preserves circuit orientation.</p>
+<p>Each imported physical tower section has a common <code class="docutils literal notranslate"><span class="pre">Line.coupling_group</span></code> and
+per-line <code class="docutils literal notranslate"><span class="pre">coupling_reversed</span></code> flag. ABC compilation retains the complete series
+and shunt matrices between its circuits. Merely sharing a catalogue template
+does not couple unrelated lines. The existing tower calculation supplies the
+matrices, including its earth-wire reduction; a tower guard wire is not exposed
+as a load neutral. These associations survive native <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> save/load.</p>
+<p>This supports one untransposed geometry and distinct ABC circuits. Each self block
+uses its circuit’s own length; mutual blocks use the shorter of the two circuit
+lengths, preserving unequal lengths as in PowerFactory. Transposed or multi-section
+couplings retain the previous independent templates with an import warning.
+Older exports without <code class="docutils literal notranslate"><span class="pre">dphasing</span></code> are readable,
+but warn that ABC is assumed: their original phase arrangement cannot be recovered.
+DGS export from VeraGrid does not currently reconstruct these <code class="docutils literal notranslate"><span class="pre">ElmTow</span></code> associations.</p>
 </section>
-<section id="id2">
-<h4>Export assumptions<a class="headerlink" href="#id2" title="Link to this heading"></a></h4>
+<section id="id4">
+<h4>Export assumptions<a class="headerlink" href="#id4" title="Link to this heading"></a></h4>
 <p>The DGS exporter maps VeraGrid devices into a PowerFactory-oriented steady-state network:</p>
 <ul class="simple">
 <li><p>the export is static and evaluated at the selected <code class="docutils literal notranslate"><span class="pre">t_idx</span></code>;</p></li>
@@ -439,8 +996,8 @@ PowerFactory project database exactly”.</p>
 <li><p>technology-specific PowerFactory constructs that must be flattened into standard electrical elements.</p></li>
 </ul>
 </section>
-<section id="id3">
-<h4>Example<a class="headerlink" href="#id3" title="Link to this heading"></a></h4>
+<section id="id5">
+<h4>Example<a class="headerlink" href="#id5" title="Link to this heading"></a></h4>
 <p>Loading:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
 
@@ -478,8 +1035,8 @@ PowerFactory project database exactly”.</p>
 </section>
 <section id="ucte">
 <h3>UCTE<a class="headerlink" href="#ucte" title="Link to this heading"></a></h3>
-<section id="id4">
-<h4>Import assumptions<a class="headerlink" href="#id4" title="Link to this heading"></a></h4>
+<section id="id6">
+<h4>Import assumptions<a class="headerlink" href="#id6" title="Link to this heading"></a></h4>
 <p>UCTE import is more heuristic than RAW import because UCTE files are more aggregated and more tolerant of
 non-canonical real-world variants.</p>
 <p>The main import assumptions are:</p>
@@ -492,8 +1049,8 @@ non-canonical real-world variants.</p>
 </ul>
 <p>This means that UCTE import aims to recover a working electrical model, not to preserve every textual oddity of the source file.</p>
 </section>
-<section id="id5">
-<h4>Export assumptions<a class="headerlink" href="#id5" title="Link to this heading"></a></h4>
+<section id="id7">
+<h4>Export assumptions<a class="headerlink" href="#id7" title="Link to this heading"></a></h4>
 <p>UCTE is more aggregated than VeraGrid, so the export makes stronger assumptions:</p>
 <ul class="simple">
 <li><p>the export is node-oriented rather than device-oriented at the injection level;</p></li>
@@ -517,8 +1074,8 @@ non-canonical real-world variants.</p>
 <li><p>omission of unsupported device categories that have no UCTE counterpart.</p></li>
 </ul>
 </section>
-<section id="id6">
-<h4>Example<a class="headerlink" href="#id6" title="Link to this heading"></a></h4>
+<section id="id8">
+<h4>Example<a class="headerlink" href="#id8" title="Link to this heading"></a></h4>
 <p>Loading:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
 
@@ -556,8 +1113,8 @@ non-canonical real-world variants.</p>
 </section>
 <section id="matpower">
 <h3>Matpower<a class="headerlink" href="#matpower" title="Link to this heading"></a></h3>
-<section id="id7">
-<h4>Import assumptions<a class="headerlink" href="#id7" title="Link to this heading"></a></h4>
+<section id="id9">
+<h4>Import assumptions<a class="headerlink" href="#id9" title="Link to this heading"></a></h4>
 <p>MATPOWER import maps the classical MATPOWER case tables into VeraGrid devices:</p>
 <ul class="simple">
 <li><p>bus, generator and branch tables are converted into buses, controllable injections and branch elements;</p></li>
@@ -568,8 +1125,8 @@ non-canonical real-world variants.</p>
 <p>So MATPOWER import is a very good fit for conventional AC transmission cases, but not for preserving every
 MATLAB-side modeling pattern surrounding them.</p>
 </section>
-<section id="id8">
-<h4>Export assumptions<a class="headerlink" href="#id8" title="Link to this heading"></a></h4>
+<section id="id10">
+<h4>Export assumptions<a class="headerlink" href="#id10" title="Link to this heading"></a></h4>
 <p>MATPOWER uses a bus/generator/branch table model, so VeraGrid has to collapse some device detail:</p>
 <ul class="simple">
 <li><p>the export is one steady-state MATPOWER case for the selected <code class="docutils literal notranslate"><span class="pre">t_idx</span></code>;</p></li>
@@ -589,8 +1146,8 @@ MATLAB-side modeling pattern surrounding them.</p>
 <li><p>omission of unsupported non-AC or converter-specific devices from the standard AC case export path.</p></li>
 </ul>
 </section>
-<section id="id9">
-<h4>Example<a class="headerlink" href="#id9" title="Link to this heading"></a></h4>
+<section id="id11">
+<h4>Example<a class="headerlink" href="#id11" title="Link to this heading"></a></h4>
 <p>Loading:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
 
@@ -628,8 +1185,8 @@ MATLAB-side modeling pattern surrounding them.</p>
 </section>
 <section id="cgmes">
 <h3>CGMES<a class="headerlink" href="#cgmes" title="Link to this heading"></a></h3>
-<section id="id10">
-<h4>Import assumptions<a class="headerlink" href="#id10" title="Link to this heading"></a></h4>
+<section id="id12">
+<h4>Import assumptions<a class="headerlink" href="#id12" title="Link to this heading"></a></h4>
 <p>CGMES is the richest exchange format supported by VeraGrid, but it is also the most model-driven.
 Import therefore depends not only on the XML content, but also on the selected interpretation strategy.</p>
 <p>Important assumptions are:</p>
@@ -642,8 +1199,8 @@ Import therefore depends not only on the XML content, but also on the selected i
 </ul>
 <p>When you need direct access to the raw CGMES asset model, use <code class="docutils literal notranslate"><span class="pre">CgmesDataParser</span></code> and <code class="docutils literal notranslate"><span class="pre">CgmesCircuit</span></code> explicitly before conversion.</p>
 </section>
-<section id="id11">
-<h4>Export assumptions<a class="headerlink" href="#id11" title="Link to this heading"></a></h4>
+<section id="id13">
+<h4>Export assumptions<a class="headerlink" href="#id13" title="Link to this heading"></a></h4>
 <p>CGMES export is the richest VeraGrid exporter, but it still requires explicit assumptions:</p>
 <ul class="simple">
 <li><p>export is built from the selected <code class="docutils literal notranslate"><span class="pre">t_idx</span></code>;</p></li>
@@ -782,8 +1339,8 @@ The exporter exposes the following profile registries today.</p>
 <li><p>and what schedule or NCP objects are actually available in the model at export time.</p></li>
 </ul>
 </section>
-<section id="id12">
-<h4>Example<a class="headerlink" href="#id12" title="Link to this heading"></a></h4>
+<section id="id14">
+<h4>Example<a class="headerlink" href="#id14" title="Link to this heading"></a></h4>
 <p>Loading a CGMES package:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
 
@@ -925,7 +1482,7 @@ on port 8000. This is <code class="docutils literal notranslate"><span class="pr
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="model_debugging.html" class="btn btn-neutral float-left" title="🪲 Model debugging" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="topology.html" class="btn btn-neutral float-right" title="🌵 Topology" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="import.html" class="btn btn-neutral float-right" title="📥 Importing data" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

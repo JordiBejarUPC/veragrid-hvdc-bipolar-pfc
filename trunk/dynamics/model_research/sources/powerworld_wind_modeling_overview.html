@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html xmlns:MadCap="http://www.madcapsoftware.com/Schemas/MadCap.xsd" lang="en-us" xml:lang="en-us" data-mc-search-type="Stem" data-mc-help-system-file-name="Default.xml" data-mc-path-to-help-system="../../" data-mc-toc-path="Transient Stability Add-On (TS)|Transient Stability Overview" data-mc-target-type="WebHelp2" data-mc-runtime-file-type="Topic" data-mc-preload-images="false" data-mc-in-preview-mode="false">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+        <meta http-equiv="Pragma" content="no-cache" />
+        <meta http-equiv="Expires" content="0" />
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>Transient Stability Overview: Renewable Energy Generation Modeling (Wind, Solar, Energy Storage, Distributed Photo Voltaic)</title>
+        <!--<meta http-equiv="refresh" content="600" />-->
+        <!--<script type="text/javascript" src="Revision.js?$Rev$">
+        </script>-->
+        <!--<script type="text/javascript" src="/site-script.js?<?php echo time(); ?>"></script>-->
+        <link href="../../Skins/Default/Stylesheets/Slideshow.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/TextEffects.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Topic.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Styles.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Tablet.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Mobile.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Print.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <style>
+        </style>
+        <link href="../PowerWorld_Aug2015.css" rel="stylesheet" type="text/css" />
+        <script src="../../Resources/Scripts/jquery.min.js" type="text/javascript">
+        </script>
+        <script src="../../Resources/Scripts/purify.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/require.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/require.config.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/foundation.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/plugins.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/MadCapAll.js" type="text/javascript" defer="defer">
+        </script>
+        <script type="text/javascript">/* <![CDATA[ */		
+			var _gaq = _gaq || [];
+			_gaq.push(['_setAccount', 'UA-26738028-1']);
+			_gaq.push(['_trackPageview']);
+
+			(function() {
+			var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+			ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+			var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+		})();/* ]]> */</script>
+    </head>
+    <body>
+        <p class="MCWebHelpFramesetLink MCWebHelpFramesetLinkTop"><a href="../../Default.htm#MainDocumentation_HTML/Transient_Stability_Overview_WindModeling.htm">Open topic with navigation</a>
+        </p>
+        <div class="TopicContent">
+            <div class="nocontent">
+                <div class="MCBreadcrumbsBox_0 breadcrumbs" role="navigation" aria-label="Breadcrumbs" data-mc-breadcrumbs-divider=" &gt; " data-mc-breadcrumbs-count="10" data-mc-toc="True">
+                </div>
+            </div>
+            <div role="main" id="mc-main-content">
+                <h1><a name="kanchor1800"></a><a name="aanchor1100"></a>
+                    <MadCap:concept term="Transient Stability" />Transient Stability Overview: Renewable Energy Generation Modeling (Wind, Solar, Energy Storage, Distributed Photo Voltaic)</h1>
+                <p>While strictly speaking, renewable generation does not have an "exciter", "governor", or "stabilizer" in the way that a synchronous generator model does, the relationships in software between the convertor model, electrical model and mechanical model are very similar. These relationships are shown more in the <a href="Transient_Stability_Overview_Generator.htm">Generator Models Overview topic.</a></p>
+                <p>As a result, when looking at generators in the Simulator user interface, the various renewable models will be listed under the traditional categories for synchronous machines of  "machine model", "exciter", "governor", or "stabilizer". In addition to these blocks, there are also additional blocks for Aerodynamic, Pref Controller, and Plant Controller objects. These were first  <span class="VersionPatchTitbitPWGreen">added in Version 18</span>. </p>
+                <p>Examples are shown below.&#160;</p>
+                <table style="border-collapse: collapse;border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;margin-left: 0;margin-right: auto;">
+                    <col style="width: 205px;" />
+                    <col style="width: 116px;" />
+                    <col style="width: 153px;" />
+                    <col style="width: 135px;" />
+                    <col style="width: 109px;" />
+                    <col style="width: 89px;" />
+                    <col style="width: 82px;" />
+                    <col style="width: 78px;" />
+                    <tbody>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Model Class</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p style="font-weight: bold;">Grid-Forming Converter </p>
+                                <p style="font-weight: bold;">Droop-Control Inverter-Based Resource</p>
+                            </td>
+                            <td style="border-top-style: solid;border-top-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p style="font-weight: bold;">Grid-Forming Converter</p>
+                                <p style="font-weight: bold;">Virtual Synchronous Machine Inverter-Based Resource</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Type 3 Wind</p>
+                                <p>Double-Fed Induction Generators</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Type 4 Wind</p>
+                                <p>(Full Inverter)</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Solar PV</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Distributed Solar PV</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Energy</p>
+                                <p>Storage</p>
+                                <p>(BESS)</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Wind Machine Models</p>
+                                <p>&#160;</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Machine Model REGFM_A1.htm">REGFM_A1</a>
+                                    <br />
+                                </p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-top-style: solid;border-top-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Machine Model REGFM_B1.htm">REGFM_B1</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Machine Model REGC_A.htm">REGC_A or</a>
+                                    <br /><a href="../TransientModels_HTML/Machine Model REGC_B.htm">REGC_B</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Machine Model REGC_A.htm">REGC_A</a> or<br /><a href="../TransientModels_HTML/Machine Model REGC_B.htm">REGC_B</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Machine Model REGC_A.htm">REGC_A or</a>
+                                    <br /><a href="../TransientModels_HTML/Machine Model REGC_B.htm">REGC_B</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Machine Model PVD1.htm">PVD1</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Machine Model REGC_A.htm">REGC_A</a>
+                                    <br>
+                                    </br><a href="../TransientModels_HTML/Machine Model REGC_B.htm">REGC_B</a>
+                                </p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Wind Electrical Models </p>
+                                <p>listed as Exciters</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p>None </p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Exciter REEC_A.htm">REEC_A</a> or<br /><a href="../TransientModels_HTML/Exciter REEC_D.htm">REEC_D</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Exciter REEC_A.htm">REEC_A</a> or<br /><a href="../TransientModels_HTML/Exciter REEC_D.htm">REEC_D</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Exciter REEC_A.htm">REEC_A or</a>
+                                    <br /><a href="../TransientModels_HTML/Exciter REEC_D.htm">REEC_D</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Exciter REEC_C.htm">REEC_C</a>
+                                    <br /><a href="../TransientModels_HTML/Exciter REEC_D.htm">REEC_D</a>
+                                </p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Wind Mechanical Models</p>
+                                <p> listed as Governors</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Governor WTGT_A.htm">WTGT_A or<br /></a>
+                                </p>
+                                <p><a href="../TransientModels_HTML/Governor WTGT_B.htm">WTGT_B</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Governor WTGT_A.htm">WTGT_A or<br /></a>
+                                </p>
+                                <p><a href="../TransientModels_HTML/Governor WTGT_B.htm">WTGT_B</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Wind Pitch Control </p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Stabilizer WTGPT_A.htm">WTGPT_A</a> or<br /><a href="../TransientModels_HTML/Stabilizer WTGPT_B.htm">WTGPT_B</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Aerodynamic Model </p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Aerodynamic Model WTGAR_A.htm">WTGA_A</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p>None</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Pref Controller Model</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p>&#160;</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p>&#160;</p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Pref Controller WTGTRQ_A.htm">WTGTRQ_A</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Plant Controller Model</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Plant Controller REPC_A.htm">REPC_A</a> or<br /><a href="../TransientModels_HTML/Plant Controller REPC_C.htm">REPC_C</a></p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Plant Controller REPC_A.htm">REPC_A</a> or<br /><a href="../TransientModels_HTML/Plant Controller REPC_C.htm">REPC_C</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Plant Controller REPC_A.htm">REPC_A</a> or<br /><a href="../TransientModels_HTML/Plant Controller REPC_C.htm">REPC_C</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Plant Controller REPC_A.htm">REPC_A</a> or<br /><a href="../TransientModels_HTML/Plant Controller REPC_C.htm">REPC_C</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Plant Controller REPC_A.htm">REPC_A</a> or<br /><a href="../TransientModels_HTML/Plant Controller REPC_C.htm">REPC_C</a></p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Plant Controller REPC_A.htm">REPC_A or</a>
+                                    <br /><a href="../TransientModels_HTML/Plant Controller REPC_C.htm">REPC_C</a>
+                                </p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;font-weight: bold;">
+                                <p>Bus Plant Controller Model (Used when multiple generators are controlled together)</p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Bus REPC_D.htm">REPC_D</a>
+                                </p>
+                            </td>
+                            <td style="border-bottom-style: solid;border-bottom-width: 1px;border-left-style: solid;border-left-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Bus REPC_D.htm">REPC_D</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Bus REPC_D.htm">REPC_D</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Bus REPC_D.htm">REPC_D</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Bus REPC_D.htm">REPC_D</a>
+                                </p>
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">&#160;</td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p><a href="../TransientModels_HTML/Bus REPC_D.htm">REPC_D</a>
+                                </p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>&#160;</p>
+                <p>Development of these second generation models was performed extensively in the WECC&#160;Model Validation Working Group in the western part of the United States. The following documents reports which describe these models in more detail created by WECC.</p>
+                <ul>
+                    <li><a href="../Other_Documents/WECC-Type-1-and-2-Generic-Turbine-Pseudo-Governor-model-1012.pdf">WECC-Type-1-and-2-Generic-Turbine-Pseudo-Governor-model-1012.pdf</a>
+                    </li>
+                    <li><a href="../Other_Documents/WECC-Type-3-Wind-Turbine-Generator-Model-Phase-II-012314.pdf">WECC-Type-3-Wind-Turbine-Generator-Model-Phase-II-012314.pdf</a>
+                    </li>
+                    <li><a href="../Other_Documents/WECC-Type-4-Wind-Turbine-Generator-Model-Phase-II-012313.pdf">WECC-Type-4-Wind-Turbine-Generator-Model-Phase-II-012313.pdf</a>
+                    </li>
+                </ul>
+                <p>The following images depict how the Type 3 and Type 4 wind turbine models pass signals between one another. Solar PV and Energy Storage models work the same as well. </p>
+                <table style="margin-left: 0;margin-right: auto;">
+                    <col style="width: 595px;" />
+                    <col style="width: 401px;" />
+                    <tbody>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p class="Topic-Section">Second Generation Type 3 Wind Turbine</p>
+                                <p>&#160;</p>
+                                <img src="../Images/Transient_Stability_Type3Wind_Phase2.png" alt="" />
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p class="Topic-Section">Second Generation Type 4 Wind Turbine</p>
+                                <p>
+                                    <img src="../Images/Transient_Stability_Type4Wind_Phase2.png" alt="" />
+                                </p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p class="Topic-Section">First Generation Type 4 Wind Turbine</p>
+                                <img src="../Images/Transient_Stability_Type3Wind_Phase1.png" alt="" />
+                            </td>
+                            <td style="border-left-style: solid;border-left-width: 1px;border-right-style: solid;border-right-width: 1px;border-top-style: solid;border-top-width: 1px;border-bottom-style: solid;border-bottom-width: 1px;">
+                                <p class="Topic-Section">First Generation Type 4 Wind Turbine</p>
+                                <img src="../Images/Transient_Stability_Type4Wind_Phase1.png" alt="" />
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>&#160;</p>
+                <p>It will obviously not make any sense to configure a generator to use a wind machine model with a traditional synchronous machine exciter model and governor, so care should be taken not to setup such configurations. Presently Simulator does perform some validation checks and returns validation errors in situations like this.  </p>
+                <p>A wind farm usually consists of many small (several MW) turbines.  Each individual turbine’s voltage is usually less than 1 kV (600 V is common) with a step-up transformer to increase the voltage to several dozen kV (34.5 kV common).  The wind farm is usually modeled in aggregate requiring the aggregate model to account for impedance of collector system and then model per unit values at N times individual values.  How accurate the aggregation is remains an open question.</p>
+                <p>There are four major types of wind turbine models used in transient stability studies which will each be considered in detail shortly based on the original model names from about 2012 for what we call the "First Generation Generic Wind Turbine Models". </p>
+                <ul>
+                    <li>Type 1 : Induction generators with fixed rotor resistance</li>
+                    <li>Type 2 : Induction generators with variable rotor resistance</li>
+                    <li>Type 3 : Doubly-fed induction generators</li>
+                    <li>Type 4 : Full converter generators </li>
+                </ul>
+                <p class="Topic-Section">Type 1: Induction generators with fixed rotor resistance</p>
+                <p class="Topic-Text-Indent">The most basic representation of a Type 1 wind turbine is as a conventional induction machine, however inertia is modeled with the machine.  More detailed representations also include using a two-mass model (one mass for the generator and one for the turbine), and a pseudo governor.  Inertia is sometimes modeled with the machine and sometimes as a governor in Simulator.  A pseudo-governor is modeled as either a governor or a stabilizer in Simulator (depending on how inertia is modeled).</p>
+                <p class="Topic-Text-Indent">The MOTOR1 and GENIND models from the GE DYD file are the same, except for a sign convention on the current.  They have integrated inertia.  They cannot be used with other Type 1 governor/stabilizer models so no turbine dynamics are included.  The CIMTR1, CIMTR2, CIMTR3, and CIMTR4 models from the PTI DYR file have the same restrictions as with the MOTOR1 and GENIND models .</p>
+                <p class="Topic-Text-Indent">The WT1G model is the GE DYD representation for a Type 1 wind turbine, while the WT1G1 is the PTI DYR model.    Electrically they are quite similar to the GENIND model, except they do not include any inertia.  Therefore they must be modeled with a WT1T (GE) or WT12T1 (PTI) model, both of which are included in the list of governors.  The WT1T/WT12T1 models can represent the generator/turbine using either a one mass or two mass model.  Both of these governors can also be used with Type 2 Wind Turbines.</p>
+                <p class="Topic-Text-Indent">The WT1P (GE) and WT12A1 (PTI) models represent a pseudo governor response model.  These models are listed inside Simulator as a stabilizer models.  The inputs to these models are machine speed and electrical output, while the output of the model is mechanical power.  Again, these models can be used for both Type 1 and Type 2 wind turbines.  It is recommended that you use the [machine / governor / stabilizer] grouping of [WT1G / WT1T / WT1P] or [WT1G1 / WT12T1 / WT12A1] to represent Type 1 wind machines.</p>
+                <p class="Topic-Section">Type 2 : Induction generators with variable rotor resistance</p>
+                <p class="Topic-Text-Indent">The Type 2 models augment the Type 1 by allowing for variable rotor resistance control in the wound rotor induction generator.  This model is used to represent wind turbines such as the Vestas V80. Resistance control is represented by a PowerWorld Simulator using a model from the "exciter" list.  Inertia is included with some machine models, or is included with a pseudo governor model.  PowerWorld supports two classes of Type 2 models.  From the GE DYD file we support the combination of the GENWRI machine, EXWTG1 exciter, and WNDTRB governor.  From the PTI DYR file we support the combination of the WT2G1 machine, WT2E1 exciter, WT12T1 governor, and WT12A1 stabilizer.</p>
+                <p class="Topic-Section-Indent">Modeling Using GENWRI, EXWTG1, and WNTRB models</p>
+                <p class="Topic-Text-Indent-II">The GENWRI models represents a single cage induction generator, and also includes a single mass inertia model with the machine.  The initial operating slip must be given.  From this, PowerWorld then calculates the necessary resistance to match this slip.  The EXWTG1 exciter specifies the minimum and maximum external rotor resistance.  The WNDTRB models the blade pitch control with an input of rotor speed and an output of Pmech. The resistance is set initially to match default slip of -0.04.  During the fault the resistance increases to compensate for the increased speed.</p>
+                <p class="Topic-Section-Indent">Modeling Using WT2G1, WT2E1, WT12T1, and WT12A1 models</p>
+                <p class="Topic-Text-Indent-II">The W2G1 model is the PTI representation for a Type 2 wind turbine which should be similar to the GE models.  These are all based on new standards which are being developed for wind turbine modeling.  Electrically it is quite similar to the GENWRI model, except they do not include any inertia.  Therefore they must be modeled with a WT1T (GE) or WT12T1 (PTI) model, both of which are included in Simulator as governor models.  They also can use the WT1P or WT12A1 pseudo governors (which are included in Simulator as stabilizer models).  The initial operating point is given by the R_Rot_Max field, which specifies the total rotor resistance.  The external rotor resistance is controlled using the WT2E1 model, which is modeled in Simulator as an exciter.  
+</p>
+                <p class="Topic-Text-Indent-II">The WT2E1 model controls the external resistance between values given by Rotrv_min and Rotrv_max.  The inputs to WT2E1 are rotor speed and electrical power.  Rotor speed is converted to an equivalent power using a piecewise linear slip-power curve that is entered with the WT2G1 model.  The curve is assumed to have odd symmetry (f(-x) = -f(x)).  An offset is added to model to get it to initialize to zero. </p>
+                <p class="Topic-Section">Type 3 : Doubly-fed induction generators</p>
+                <p class="Topic-Section-Indent">Modeling using the WT3G ,WT3E, WT3T and WT3P models</p>
+                <p class="Topic-Text-Indent-II">The GE DYD file supports a combination of models of a WT3G machine model, WT3E exciter, WT3T governor, and WT3P stabilizer to model a Type 3 wind generator.  The WT3G model represents the generator behavior of the Type 3 and is the interface with network equations.  The WT3E model represents the reactive power control.  The inputs to WT3E are the generator real and reactive power, and the voltages at the terminal and regulated bus, while the outputs are Eqcmd and Ipcmd.  The WT3T model represents the mechanical equations.  The WT3T inputs are the blade pitch and electrical power, while output is the rotor/turbine speeds.  The WT3P model represents the pitch control.  The WT3P input is the generator speed/power, while the output is pitch angle.</p>
+                <p class="Topic-Section-Indent">Modeling using the WT3G1, W3G2 ,WT3E1, WT3T1 and WT3P1 models</p>
+                <p class="Topic-Text-Indent-II">The PTI Type 3 models are very similar to the GE models except some default values are different. There are two machine models: WT3G1 and WT3G2.  The WT3G2, an enhancement to the WT3G1, is recommended for new studies. WT3E1 is almost identical to WT3E (parameters in different order in the file format and PTI allows different negative rate limit). The WT3T1 is identical to WT3T.  The WT3P1 is identical to WT3P (parameters in different order in the file format).</p>
+                <p class="Topic-Section-Indent">Detailed Models for common GE 1.5, 1.6, and 3.5 MW Turbines</p>
+                <p class="Topic-Text-Indent-II">GE provides more detailed models for their popular 1.5 MW, 1.6 MW and 3.5 MW turbines.  These are modeled using the GEWTG (machine), EXWTGE (exciter), and WNDTGE (governor).  The WNDTGE model combines the wind turbine model with the pitch control model; both one and two mass models are supported.  PowerWorld provides the GE defaults for all three units for both single and double mass, and for either 60 or 50 Hz. When reading an EXWTGE model from a DYD&#160;file, PowerWorld automatically detects older record formats, reading parameters in the appropriate order for the format.</p>
+                <p class="Topic-Section">Type 4&#160;: Full Converter Models</p>
+                <p class="Topic-Text-Indent">To model full converter wind turbines, use the WT4G1 machine model and WT4E1 exciter model.</p>
+            </div>
+        </div>
+        <p class="footer" style="text-align:center">© <span class="mc-variable Primary.BuildYear variable">2026</span> PowerWorld Corporation</p>
+        <p style="font-size: 6pt;margin-top: 0;margin-bottom: 0;">&#160;</p>
+        <script type="text/javascript">
+			/*<![CDATA[*/
+			var button = document.querySelector('button.TSPdfButton');
+			button.addEventListener('click', fullscreen);
+			// when you are in fullscreen, ESC and F11 may not be trigger by keydown listener. 
+			// so don't use it to detect exit fullscreen
+			document.addEventListener('keydown', function (e) {
+			console.log('key press' + e.keyCode);
+			});
+
+			function fullscreen() {
+			// check if fullscreen mode is available
+			if (document.fullscreenEnabled || 
+			document.webkitFullscreenEnabled || 
+			document.mozFullScreenEnabled ||
+			document.msFullscreenEnabled) {
+    
+			// which element will be fullscreen
+			var iframe = document.querySelector('div.TSPdfDiv');
+			// Do fullscreen
+			if (iframe.requestFullscreen) {
+			iframe.requestFullscreen();
+			} else if (iframe.webkitRequestFullscreen) {
+			iframe.webkitRequestFullscreen();
+			} else if (iframe.mozRequestFullScreen) {
+			iframe.mozRequestFullScreen();
+			} else if (iframe.msRequestFullscreen) {
+			iframe.msRequestFullscreen();
+			}
+			}
+			else {
+			document.querySelector('.error').innerHTML = 'Your browser is not supported';
+			}
+			}
+			/*]]>*/
+		</script>
+    </body>
+</html>

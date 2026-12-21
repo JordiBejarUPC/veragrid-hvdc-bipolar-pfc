@@ -4,16 +4,19 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 import numpy as np
-from typing import List, Union, TYPE_CHECKING
+from typing import List, Tuple, Union, TYPE_CHECKING
 
+from VeraGridEngine.Compilers.opf_nc_applier import apply_ntc_arrays_to_nc
 from VeraGridEngine.Simulations.results_template import ResultsTemplate, ResultsProperty
-from VeraGridEngine.enumerations import ResultTypes, StudyResultsType, SolutionState
+from VeraGridEngine.enumerations import AvailableTransferMode, ResultTypes, StudyResultsType, SolutionState
 from VeraGridEngine.Simulations.results_table import ResultsTable, DeviceType
 from VeraGridEngine.Simulations.NTC.ntc_results import worst_contingency_report_table
 from VeraGridEngine.basic_structures import StrVec, DateVec, Vec, IntVec, Mat, CxMat, ObjMat, BoolVec, IntMat, ObjVec
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
+    from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+    from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 
 class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
@@ -58,12 +61,13 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
         ResultsProperty(name='inter_area_flows', tpe=Vec, old_names=list(), expandable=True),
         ResultsProperty(name='transmission_reliability_margin', tpe=float, old_names=list(), expandable=False),
         ResultsProperty(name='contingency_flows_list', tpe=list, old_names=list(), expandable=False),
-        ResultsProperty(name='strict_formulation', tpe=bool, old_names=list(), expandable=False),
+        ResultsProperty(name='consider_slacks', tpe=bool, old_names=list(), expandable=False),
         ResultsProperty(name='contingency_group_device_names', tpe=ObjVec, old_names=list(), expandable=False),
         ResultsProperty(name='worst_contingency_idx', tpe=IntMat, old_names=list(), expandable=True),
         ResultsProperty(name='worst_contingency_flow', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='worst_contingency_loading', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='alpha_n1_worst', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='worst_contingency_ties', tpe=list, old_names=list(), expandable=False),
         ResultsProperty(name='loading_threshold_to_report', tpe=float, old_names=list(), expandable=False),
     )
 
@@ -103,7 +107,7 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
         "inter_space_hvdc",
         "inter_space_vsc",
         "contingency_flows_list",
-        "strict_formulation",
+        "consider_slacks",
         "converged",
         "inter_area_flows",
         "transmission_reliability_margin",
@@ -112,7 +116,9 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
         "worst_contingency_flow",
         "worst_contingency_loading",
         "alpha_n1_worst",
+        "worst_contingency_ties",
         "loading_threshold_to_report",
+        "transfer_method",
     )
 
     def __init__(self,
@@ -124,7 +130,8 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
                  time_array: DateVec,
                  time_indices: IntVec,
                  clustering_results: Union[ClusteringResults, None] = None,
-                 transmission_reliability_margin: float = 0.0):
+                 transmission_reliability_margin: float = 0.0,
+                 transfer_method: AvailableTransferMode = AvailableTransferMode.InstalledPower):
 
         """
 
@@ -161,7 +168,6 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
                 ],
                 ResultTypes.VscResults: [
                     ResultTypes.VscPowerFromPositive,
-                    ResultTypes.VscPowerFromNegative,
                 ],
                 ResultTypes.FlowReports: [
                     ResultTypes.NetTransferCapacity,
@@ -239,8 +245,9 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
         # t, m, c, contingency (strict)
         self.contingency_flows_list = list()
 
-        # whether the results come from the strict formulation (no flow slacks)
-        self.strict_formulation = False
+        # Whether the formulation permits penalized flow-limit relaxation.
+        self.consider_slacks = True
+        self.transfer_method: AvailableTransferMode = transfer_method
 
         self.converged = np.zeros(nt, dtype=bool)
         self.inter_area_flows = np.zeros(nt, dtype=float)
@@ -256,56 +263,54 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
         self.loading_threshold_to_report: float = 98.0
         self.worst_contingency_loading = np.zeros((nt, m), dtype=float)
         self.alpha_n1_worst = np.zeros((nt, m), dtype=float)
+        # simulated time index, branch, group, N-1 flow (MW), N-1 loading (p.u.), alpha N-1 of the tied groups
+        self.worst_contingency_ties: List[Tuple[int, int, int, float, float, float]] = list()
 
     def get_total_slack_mw(self) -> Vec:
         """
         Total limit-relaxation slack of each time step in MW.
 
         Base-case overload slacks plus post-contingency relaxation slacks.
-        Strict runs have no flow slacks, so the result is zero per hour.
 
         :return: slack per time step in MW
         """
         total: Vec = np.sum(np.abs(self.overloads), axis=1).astype(float)
         n_total: int = int(total.shape[0])
 
-        if self.strict_formulation:
+        # Size by simulated hours, not by the last recorded contingency row:
+        # a final hour with no relaxation entries still needs its zero slot.
+        if self.clustering_results is not None:
+            n_clustered: int = len(self.clustering_results.time_indices)
+        else:
+            n_clustered = n_total
+
+        if n_clustered == 0:
             return total
         else:
-            # Size by simulated hours, not by the last recorded contingency row:
-            # a final hour with no relaxation entries still needs its zero slot.
-            if self.clustering_results is not None:
-                n_clustered: int = len(self.clustering_results.time_indices)
-            else:
-                n_clustered = n_total
-
-            if n_clustered == 0:
-                return total
-            else:
-                con_slack: Vec = np.zeros(n_clustered, dtype=float)
-                for item in self.contingency_flows_list:
-                    t_i, m_i, c_i, flow_i, neg_i, pos_i = item
-                    t_int: int = int(t_i)
-                    if isinstance(neg_i, float) and isinstance(pos_i, float) and 0 <= t_int < n_clustered:
-                        con_slack[t_int] = con_slack[t_int] + abs(neg_i) + abs(pos_i)
-                    else:
-                        pass
-
-                sample_idx: IntVec | None = self.original_sample_idx
-                if n_clustered == n_total:
-                    total = total + con_slack
-                elif sample_idx is not None and int(sample_idx.shape[0]) == n_total:
-                    h: int
-                    for h in range(n_total):
-                        cluster_t: int = int(sample_idx[h])
-                        if 0 <= cluster_t < n_clustered:
-                            total[h] = total[h] + con_slack[cluster_t]
-                        else:
-                            pass
+            con_slack: Vec = np.zeros(n_clustered, dtype=float)
+            for item in self.contingency_flows_list:
+                t_i, m_i, c_i, flow_i, neg_i, pos_i = item
+                t_int: int = int(t_i)
+                if isinstance(neg_i, float) and isinstance(pos_i, float) and 0 <= t_int < n_clustered:
+                    con_slack[t_int] = con_slack[t_int] + abs(neg_i) + abs(pos_i)
                 else:
                     pass
 
-                return total
+            sample_idx: IntVec | None = self.original_sample_idx
+            if n_clustered == n_total:
+                total = total + con_slack
+            elif sample_idx is not None and int(sample_idx.shape[0]) == n_total:
+                h: int
+                for h in range(n_total):
+                    cluster_t: int = int(sample_idx[h])
+                    if 0 <= cluster_t < n_clustered:
+                        total[h] = total[h] + con_slack[cluster_t]
+                    else:
+                        pass
+            else:
+                pass
+
+            return total
 
     def get_solution_states(self, slack_tol_mw: float = 0.1) -> List[SolutionState]:
         """
@@ -595,6 +600,12 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
             )
 
         elif result_type == ResultTypes.ContingencyFlowsReport:
+            # ties are keyed by simulated step, while expanded clustered rows are calendar hours
+            if (self.clustering_results is not None
+                    and len(self.inter_area_flows) != len(self.clustering_results.time_indices)):
+                tie_time_keys: IntVec | None = self.original_sample_idx
+            else:
+                tie_time_keys = None
             return worst_contingency_report_table(
                 time_array=self.time_array,
                 branch_names=self.branch_names,
@@ -607,16 +618,20 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
                 alpha_n1=self.alpha_n1_worst,
                 monitor_logic=self.monitor_logic,
                 flow_n=np.real(self.Sf),
+                loading_n=self.loading,
                 ttc=self.inter_area_flows,
                 transmission_reliability_margin=self.transmission_reliability_margin,
                 contingency_rates=self.contingency_rates,
                 loading_threshold_pct=self.loading_threshold_to_report,
+                total_slack_mw=self.get_total_slack_mw(),
                 vsc_names=self.vsc_names,
                 vsc_power=self.vsc_Pf,
                 hvdc_names=self.hvdc_names,
                 hvdc_power=self.hvdc_Pf,
                 phase_shifter_indices=self.phase_shifter_indices,
-                phase_shift=self.phase_shift
+                phase_shift=self.phase_shift,
+                tied_groups=self.worst_contingency_ties,
+                tie_time_keys=tie_time_keys
             )
 
         elif (result_type == ResultTypes.ContingencyFlowsRepresentativeReport
@@ -641,6 +656,7 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
                 alpha_n1=self.alpha_n1_worst[selected_rows],
                 monitor_logic=self.monitor_logic[selected_rows],
                 flow_n=np.real(self.Sf[selected_rows]),
+                loading_n=self.loading[selected_rows],
                 ttc=self.inter_area_flows[selected_rows],
                 transmission_reliability_margin=self.transmission_reliability_margin,
                 contingency_rates=self.contingency_rates,
@@ -654,8 +670,23 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
                 hvdc_names=self.hvdc_names,
                 hvdc_power=self.hvdc_Pf[selected_rows],
                 phase_shifter_indices=self.phase_shifter_indices,
-                phase_shift=self.phase_shift[selected_rows]
+                phase_shift=self.phase_shift[selected_rows],
+                tied_groups=self.worst_contingency_ties
             )
 
         else:
             raise ValueError(f"Unknown NTC result type {result_type}")
+
+    def apply_to_nc(
+        self,
+        nc: NumericalCircuit,
+        t_idx: int | None = None,
+    ) -> None:
+        """
+        Apply these time-series NTC results non-destructively onto a NumericalCircuit.
+
+        :param nc: Target NumericalCircuit instance.
+        :param t_idx: Time index, or None for snapshot.
+        :return: None.
+        """
+        apply_ntc_arrays_to_nc(ntc_results=self, nc=nc, t_idx=t_idx)

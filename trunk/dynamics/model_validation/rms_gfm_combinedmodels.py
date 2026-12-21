@@ -25,12 +25,12 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, RmsInitializationMethod, VarPowerFlowReferenceType
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_zip_template import ZIPLoadBuild
-from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmBuild
-from VeraGridEngine.Templates.Rms.dc_voltage_source import DCPVSourceAveraged, DCSimpleSourceAveraged
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_zip_template import ZIPLoadBuild
+from VeraGridEngine.Templates.Rms.converters.vsc_gfm import VscGfmBuild
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import DCSimpleSourceAveraged
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 
@@ -157,6 +157,13 @@ def build_gfm_current_injection_model(
         },
     )
     model.unify_blocks()
+    for branch_reference in (
+        VarPowerFlowReferenceType.Pf,
+        VarPowerFlowReferenceType.Qf,
+        VarPowerFlowReferenceType.Pt,
+        VarPowerFlowReferenceType.Qt,
+    ):
+        model.external_mapping.pop(branch_reference, None)
     model.external_mapping[VarPowerFlowReferenceType.P] = p
     model.external_mapping[VarPowerFlowReferenceType.Q] = q
 
@@ -311,9 +318,6 @@ def initialize_rms_models(grid: vge.MultiCircuit, pf_results):
             set_event_in_block(v0, load_vm0, vf, load_model)
             load_model.init_eqs[v0] = sym.Const(load_vm0)
         set_rms_model(device=load, model=load_model, var_factory=vf)
-        load_vm = load_model.external_mapping[VarPowerFlowReferenceType.Vm]
-        bus_vm = load.bus.rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
-        vf.add_connections([load_vm], [bus_vm])
         print(f"  + Load RMS model: {load.name}")
 
 

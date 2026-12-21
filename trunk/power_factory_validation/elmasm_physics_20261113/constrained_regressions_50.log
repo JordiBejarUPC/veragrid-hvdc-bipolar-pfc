@@ -1,0 +1,8 @@
+..................................................                       [100%]
+=============================== warnings summary ===============================
+src/tests/FileFormats/PowerFactory/test_dgs_asynchronous_native_trajectories.py::test_native_rotor_option_fault_trajectory[0-0-0-0]
+  /home/pablo/.codex/worktrees/dgs-asm-constrained/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py:215: NumbaWarning: Cannot cache compiled function "csc_add_ff" as it uses dynamic globals (such as ctypes pointers and large global arrays)
+    dQ_dVm = csc_add_ff(sp_slice(dS_dVm.imag, i_k_q, i_u_vm), sp_slice(dQinj_dVm, i_k_q, i_u_vm), 1.0, -1.0)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+50 passed, 1 warning in 75.99s (0:01:15)

@@ -1,0 +1,25 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: MPL-2.0
+"""Version 33 uses 12-character labels; bus mode directives require version 35.2."""
+from VeraGridEngine.IO.raw.psse_auxiliary import PsseVersion, BusInputMode
+from VeraGridEngine.IO.raw.versioned.base.auxiliary import FeatureSupport
+from VeraGridEngine.IO.raw.versioned.base.sub import RawSub
+
+
+class RawSubV33(RawSub):
+    """PSS/E 33 SUB data; inherit only unchanged grammar."""
+
+    __slots__ = ()
+
+    def __init__(self, source: str = '<sub>', bus_mode: BusInputMode = BusInputMode.NUMBERS) -> None:
+        """Select the documented PSS/E 33 grammar.
+
+        :param source: Diagnostic source label.
+        :param bus_mode: Initial identifier interpretation.
+        """
+        super().__init__(source, bus_mode, PsseVersion.V33)
+        self.label_limit = 12
+        self.bus_mode_support = FeatureSupport.NO

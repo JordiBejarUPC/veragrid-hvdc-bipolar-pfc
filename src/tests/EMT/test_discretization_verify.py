@@ -6,7 +6,7 @@
 # Mathematical Verification Suite for VeraGrid Unified Solvers
 # ==============================================================================
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Tuple
 
 import numpy as np
 import pytest
@@ -18,6 +18,9 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProb
 from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import BoundaryUpdateWrapper
+from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
+from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
+from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 
@@ -52,6 +55,397 @@ class SyncTimeWrapper(BoundaryUpdateWrapper):
 
 
 # --- Unit Test Suite ---
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver, StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("dense_threshold", (0, 100))
+@pytest.mark.parametrize("backtracking", (False, True))
+@pytest.mark.parametrize("initial_slope", (-1.0, 17.0))
+def test_bdf2_published_derivative_and_order(
+        solver_class: type[JitSymbolicSolver] | type[JitAdSolver] | type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        dense_threshold: int, backtracking: bool, initial_slope: float) -> None:
+    """Verify accepted derivatives and global order against analytic decay.
+
+    :param solver_class: One of the four existing EMT backends.
+    :param dense_threshold: Force dense or sparse linear solves.
+    :param backtracking: Enable the existing line search.
+    :param initial_slope: Consistent or finite inconsistent caller seed.
+    :return: None.
+    """
+    errors: np.ndarray = np.empty(3, dtype=np.float64)
+    index: int
+    h: float
+    solver: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    for index, h in enumerate((0.1, 0.05, 0.025)):
+        x: Var = Var("bdf_decay_x")
+        dx: Var = Var("bdf_decay_dx", base_var=x)
+        block: Block = Block(name="BdfDecay", state_vars=list((x,)), diff_vars=list((dx,)),
+                             state_eqs=list((-x,)), parameters=dict())
+        solver, problem = make_solver(solver_class, block, 1.0, h, DynamicIntegrationMethod.DaeBDF2,
+                                      1e-10, dense_threshold, backtracking)
+        seed: np.ndarray = np.ones(1)
+        slope: np.ndarray = np.array((initial_slope,))
+        times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
+        assert well and converged
+        np.testing.assert_array_equal(seed, (1.0,))
+        np.testing.assert_array_equal(slope, (initial_slope,))
+        np.testing.assert_array_equal(derivatives[0], slope)
+        assert values[1, 0] == pytest.approx(1.0 / (1.0 + h), abs=1e-8)
+        # An accepted Newton flag alone does not prove the published DAE residual.
+        np.testing.assert_allclose(derivatives[1:, 0] + values[1:, 0], 0.0, atol=1e-8, rtol=0)
+        np.testing.assert_allclose(derivatives[2:, 0],
+                                   (1.5 * values[2:, 0] - 2.0 * values[1:-1, 0] + 0.5 * values[:-2, 0]) / h,
+                                   atol=1e-8, rtol=0)
+        assert times[-1] == pytest.approx(1.0)
+        errors[index] = abs(values[-1, 0] - np.exp(-1.0))
+    assert np.all(errors[:-1] / errors[1:] >= 3.5)
+
+
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver, StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("dense_threshold", (0, 100))
+def test_bdf2_derivative_uid_order(
+        solver_class: type[JitSymbolicSolver] | type[JitAdSolver] | type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        dense_threshold: int) -> None:
+    """Check unequal rates with independently permuted state and derivative order.
+
+    :param solver_class: Existing EMT backend.
+    :param dense_threshold: Force dense or sparse linear solves.
+    :return: None.
+    """
+    reverse: bool
+    solver: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    for reverse in (False, True):
+        slow: Var = Var("bdf_slow")
+        fast: Var = Var("bdf_fast")
+        dslow: Var = Var("bdf_dslow", base_var=slow)
+        dfast: Var = Var("bdf_dfast", base_var=fast)
+        block: Block = Block(name="BdfUidOrder",
+                             state_vars=list((fast, slow) if reverse else (slow, fast)),
+                             state_eqs=list((-2.0 * fast, -slow) if reverse else (-slow, -2.0 * fast)),
+                             diff_vars=list((dslow, dfast) if reverse else (dfast, dslow)), parameters=dict())
+        solver, problem = make_solver(solver_class, block, 0.4, 0.1, DynamicIntegrationMethod.DaeBDF2,
+                                      1e-10, dense_threshold)
+        slow_index: int = problem.uid2idx_vars[slow.uid]
+        fast_index: int = problem.uid2idx_vars[fast.uid]
+        dslow_index: int = problem.uid2idx_diff[dslow.uid]
+        dfast_index: int = problem.uid2idx_diff[dfast.uid]
+        assert slow_index != dslow_index and fast_index != dfast_index
+        seed: np.ndarray = np.empty(2)
+        seed[slow_index] = 1.0
+        seed[fast_index] = 2.0
+        times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=np.array((13.0, 19.0)))
+        assert well and converged and times.size == 5
+        assert values[1, slow_index] == pytest.approx(1.0 / 1.1, abs=1e-8)
+        assert values[1, fast_index] == pytest.approx(2.0 / 1.2, abs=1e-8)
+        np.testing.assert_allclose(derivatives[1:, dslow_index] + values[1:, slow_index], 0.0, atol=1e-8, rtol=0)
+        np.testing.assert_allclose(derivatives[1:, dfast_index] + 2.0 * values[1:, fast_index], 0.0, atol=1e-8, rtol=0)
+
+
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver, StructuralVectorizedSolver,
+                                          StructuralCompiledSolver))
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler))
+@pytest.mark.parametrize("dense_threshold", (0, 100))
+def test_one_step_derivative_uid_order(
+        solver_class: (type[JitSymbolicSolver] | type[JitAdSolver] | type[StructuralVectorizedSolver]
+                       | type[StructuralCompiledSolver]),
+        method: DynamicIntegrationMethod,
+        dense_threshold: int) -> None:
+    """Check unequal rates with permuted derivative order under the one-step rules over the whole horizon.
+
+    :param solver_class: Existing EMT backend.
+    :param method: Trapezoidal or backward Euler rule.
+    :param dense_threshold: Force dense or sparse linear solves.
+    :return: None.
+    """
+    reverse: bool
+    solver: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    for reverse in (False, True):
+        slow: Var = Var("one_step_slow")
+        fast: Var = Var("one_step_fast")
+        dslow: Var = Var("one_step_dslow", base_var=slow)
+        dfast: Var = Var("one_step_dfast", base_var=fast)
+        block: Block = Block(name="OneStepUidOrder",
+                             state_vars=list((fast, slow) if reverse else (slow, fast)),
+                             state_eqs=list((-2.0 * fast, -slow) if reverse else (-slow, -2.0 * fast)),
+                             diff_vars=list((dslow, dfast) if reverse else (dfast, dslow)), parameters=dict())
+        solver, problem = make_solver(solver_class, block, 0.5, 0.01, method, 1e-10, dense_threshold)
+        slow_index: int = problem.uid2idx_vars[slow.uid]
+        fast_index: int = problem.uid2idx_vars[fast.uid]
+        dslow_index: int = problem.uid2idx_diff[dslow.uid]
+        dfast_index: int = problem.uid2idx_diff[dfast.uid]
+        assert slow_index != dslow_index and fast_index != dfast_index
+        seed: np.ndarray = np.empty(2)
+        seed[slow_index] = 1.0
+        seed[fast_index] = 2.0
+        slope: np.ndarray = np.empty(2)
+        slope[dslow_index] = -1.0
+        slope[dfast_index] = -4.0
+        times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
+        assert well and converged and times.size == 51
+        if method == DynamicIntegrationMethod.DaeTrapezoidal:
+            assert values[1, slow_index] == pytest.approx(0.995 / 1.005, abs=1e-12)
+            assert values[1, fast_index] == pytest.approx(2.0 * 0.99 / 1.01, abs=1e-12)
+        else:
+            assert values[1, slow_index] == pytest.approx(1.0 / 1.01, abs=1e-12)
+            assert values[1, fast_index] == pytest.approx(2.0 / 1.02, abs=1e-12)
+        np.testing.assert_allclose(derivatives[1:, dslow_index] + values[1:, slow_index], 0.0, atol=1e-8, rtol=0)
+        np.testing.assert_allclose(derivatives[1:, dfast_index] + 2.0 * values[1:, fast_index], 0.0, atol=1e-8, rtol=0)
+
+
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver))
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler,
+                                    DynamicIntegrationMethod.DaeBDF2))
+@pytest.mark.parametrize("pred_method", (None, DynamicIntegrationMethod.OdeEuler))
+@pytest.mark.parametrize("backtracking", (False, True))
+@pytest.mark.parametrize("newton_tolerance", (1e-12, 1e-1))
+def test_jit_run_does_not_depend_on_the_derivative_order(
+        solver_class: type[JitSymbolicSolver] | type[JitAdSolver],
+        method: DynamicIntegrationMethod, pred_method: DynamicIntegrationMethod | None,
+        backtracking: bool, newton_tolerance: float) -> None:
+    """
+    On s' = -s f, f' = -2 f, z = f' s a JIT solver produces the same states bit for bit, the same derivatives per
+    declared derivative and the same Newton work whether the derivatives are declared in the state order or in the
+    opposite one: the kernels, the predictor, the Jacobian and the line search read one derivative history.
+
+    :param solver_class: JIT EMT solver.
+    :param method: Integration rule.
+    :param pred_method: Solver default predictor (None) or the explicit Euler predictor.
+    :param backtracking: Enable the existing line search.
+    :param newton_tolerance: Tight, or loose enough that the initial guess itself can be accepted.
+    """
+    values_by_order: List[np.ndarray] = list()
+    derivatives_by_order: List[np.ndarray] = list()
+    work_by_order: List[Dict[str, float]] = list()
+    same_order: bool
+    for same_order in (True, False):
+        s: Var = Var("jit_order_s")
+        f: Var = Var("jit_order_f")
+        z: Var = Var("jit_order_z")
+        ds: Var = Var("jit_order_ds", base_var=s)
+        df: Var = Var("jit_order_df", base_var=f)
+        block: Block = Block(name="JitOrderInvariance", state_vars=list((s, f)), state_eqs=list((-(s * f), -2.0 * f)),
+                             diff_vars=list((ds, df) if same_order else (df, ds)), algebraic_vars=list((z,)),
+                             algebraic_eqs=list((z - df * s,)), parameters=dict())
+        block.unify_blocks()
+        problem: GenericEmtProblem = GenericEmtProblem(sys_block=block, glob_time=Var("t"),
+                                                       static_parameter_values_mapping=dict(block.parameters))
+        solver: JitSymbolicSolver | JitAdSolver = solver_class(
+            problem, t0=0.0, t_end=0.2, h=0.01, method=method, pred_method=pred_method,
+            newton_tolerance=newton_tolerance, dense_threshold=0,
+            newton_diag_config=NewtonDiagnosticsConfig(enable_backtracking=backtracking))
+        assert list(problem.uid2idx_vars[v.uid] for v in (s, f, z)) == list((0, 1, 2))
+        seed: np.ndarray = np.array((1.0, 0.5, -1.0))
+        slope: np.ndarray = np.empty(2)
+        slope[problem.uid2idx_diff[ds.uid]] = -0.5
+        slope[problem.uid2idx_diff[df.uid]] = -1.0
+        times: np.ndarray
+        values: np.ndarray
+        derivatives: np.ndarray
+        well: bool
+        converged: bool
+        times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
+        assert well and converged and times.size == 21
+        values_by_order.append(values)
+        derivatives_by_order.append(derivatives[:, list((problem.uid2idx_diff[ds.uid], problem.uid2idx_diff[df.uid]))])
+        work: Dict[str, float] = dict()
+        key: str
+        value: float
+        for key, value in solver.get_last_runtime_stats().items():
+            if not key.endswith("_s"):
+                work[key] = value
+            else:
+                pass
+        work_by_order.append(work)
+    assert np.array_equal(values_by_order[0], values_by_order[1])
+    assert np.array_equal(derivatives_by_order[0], derivatives_by_order[1])
+    assert work_by_order[0] == work_by_order[1]
+
+
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver))
+def test_jit_trapezoidal_rejects_partially_declared_derivatives(
+        solver_class: type[JitSymbolicSolver] | type[JitAdSolver]) -> None:
+    """
+    Under the trapezoidal rule a block that declares a derivative for one state but not for the other is rejected with
+    a clear error instead of integrating the undeclared state with a zero derivative history; backward Euler, whose
+    residual reads no derivative history, still integrates it with its exact one-step recurrence.
+
+    :param solver_class: JIT EMT solver.
+    """
+    declared: Var = Var("jit_partial_declared")
+    undeclared: Var = Var("jit_partial_undeclared")
+    block: Block = Block(name="JitPartialDerivatives", state_vars=list((declared, undeclared)),
+                         state_eqs=list((-declared, -2.0 * undeclared)),
+                         diff_vars=list((Var("jit_partial_ddeclared", base_var=declared),)), parameters=dict())
+    solver: JitSymbolicSolver | JitAdSolver
+    problem: GenericEmtProblem
+    solver, problem = make_solver(solver_class, block, 0.1, 0.01, DynamicIntegrationMethod.DaeTrapezoidal, 1e-10, 0)
+    with pytest.raises(ValueError, match="jit_partial_undeclared"):
+        solver.simulate(x0=np.array((1.0, 2.0)), dx0=np.array((-1.0,)))
+    solver, problem = make_solver(solver_class, block, 0.1, 0.01, DynamicIntegrationMethod.DaeBackEuler, 1e-10, 0)
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    times, values, derivatives, well, converged = solver.simulate(x0=np.array((1.0, 2.0)), dx0=np.array((-1.0,)))
+    assert well and converged and times.size == 11
+    steps: np.ndarray = np.arange(times.size)
+    np.testing.assert_allclose(values[:, problem.uid2idx_vars[declared.uid]], (1.0 / 1.01) ** steps, atol=1e-12,
+                               rtol=0)
+    np.testing.assert_allclose(values[:, problem.uid2idx_vars[undeclared.uid]], 2.0 * (1.0 / 1.02) ** steps,
+                               atol=1e-12, rtol=0)
+
+
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver))
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler))
+def test_jit_history_without_declared_derivatives_stays_in_runtime_order(
+        solver_class: type[JitSymbolicSolver] | type[JitAdSolver],
+        method: DynamicIntegrationMethod) -> None:
+    """
+    A block that declares no derivative keeps the caller's derivative vector, in runtime-variable order, as the history:
+    x' = -x from x = 1 with slope -1 follows the exact one-step recurrence of the rule.
+
+    :param solver_class: JIT EMT solver.
+    :param method: Trapezoidal or backward Euler rule.
+    """
+    h: float = 0.1
+    x: Var = Var("jit_legacy_x")
+    block: Block = Block(name="JitLegacyHistory", state_vars=list((x,)), state_eqs=list((-x,)), parameters=dict())
+    solver: JitSymbolicSolver | JitAdSolver
+    problem: GenericEmtProblem
+    solver, problem = make_solver(solver_class, block, 0.5, h, method, 1e-10, 0)
+    assert len(problem.get_diff_vars()) == 0
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    times, values, derivatives, well, converged = solver.simulate(x0=np.ones(1), dx0=-np.ones(1))
+    assert well and converged and times.size == 6
+    ratio: float
+    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+        ratio = (1.0 - 0.5 * h) / (1.0 + 0.5 * h)
+    else:
+        ratio = 1.0 / (1.0 + h)
+    np.testing.assert_allclose(values[:, 0], ratio ** np.arange(times.size), atol=1e-12, rtol=0)
+
+
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver, StructuralVectorizedSolver, StructuralCompiledSolver))
+def test_bdf2_fresh_run_and_empty_derivatives(
+        solver_class: type[JitSymbolicSolver] | type[JitAdSolver] | type[StructuralVectorizedSolver] | type[StructuralCompiledSolver]) -> None:
+    """Keep seeds and empty public derivative vectors intact across fresh calls.
+
+    :param solver_class: Existing EMT backend, including cancellation.
+    :return: None.
+    """
+    algebraic_only: bool
+    solver: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver
+    fresh: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver
+    cancelled_solver: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    fresh_problem: GenericEmtProblem
+    cancelled_problem: GenericEmtProblem
+    first: Tuple[np.ndarray, np.ndarray, np.ndarray, bool, bool]
+    repeated: Tuple[np.ndarray, np.ndarray, np.ndarray, bool, bool]
+    reference: Tuple[np.ndarray, np.ndarray, np.ndarray, bool, bool]
+    changed: Tuple[np.ndarray, np.ndarray, np.ndarray, bool, bool]
+    cancelled: Tuple[np.ndarray, np.ndarray, np.ndarray, bool, bool]
+    for algebraic_only in (False, True):
+        x: Var = Var("bdf_empty_x")
+        block: Block = Block(name="BdfEmpty", state_vars=list() if algebraic_only else list((x,)),
+                             state_eqs=list() if algebraic_only else list((-x,)),
+                             algebraic_vars=list((x,)) if algebraic_only else list(),
+                             algebraic_eqs=list((x - 2.0,)) if algebraic_only else list(),
+                             diff_vars=list(), parameters=dict())
+        solver, problem = make_solver(solver_class, block, 0.3, 0.1, DynamicIntegrationMethod.DaeBDF2, 1e-10)
+        assert problem.get_dx0().size == 0
+        first = solver.simulate(x0=np.array((2.0,)), dx0=np.empty(0))
+        repeated = solver.simulate(x0=np.array((2.0,)), dx0=np.empty(0))
+        fresh, fresh_problem = make_solver(solver_class, block, 0.3, 0.1, DynamicIntegrationMethod.DaeBDF2, 1e-10)
+        reference = fresh.simulate(x0=np.array((3.0,)), dx0=np.empty(0))
+        changed = solver.simulate(x0=np.array((3.0,)), dx0=np.empty(0))
+        assert first[4] and repeated[4] and reference[4] and changed[4]
+        assert first[2].shape == (first[0].size, 0)
+        np.testing.assert_allclose(first[1], repeated[1], atol=1e-10, rtol=0)
+        np.testing.assert_allclose(changed[1], reference[1], atol=1e-10, rtol=0)
+        if algebraic_only:
+            np.testing.assert_allclose(first[1][1:], 2.0, atol=1e-10, rtol=0)
+        else:
+            assert first[1][1, 0] == pytest.approx(2.0 / 1.1, abs=1e-8)
+        # A standard iterator supplies the existing callback without a new helper.
+        cancellation: Iterator[bool] = iter((False, True))
+        cancelled_solver, cancelled_problem = make_solver(
+            solver_class, block, 0.3, 0.1, DynamicIntegrationMethod.DaeBDF2,
+            1e-10, 100, False, cancellation.__next__)
+        cancelled = cancelled_solver.simulate(x0=np.array((2.0,)), dx0=np.empty(0))
+        np.testing.assert_allclose(cancelled[1], first[1][:2], atol=1e-10, rtol=0)
+        assert cancelled[0].size == 2 and cancelled[2].shape == (2, 0)
+
+
+@pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver, StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("dense_threshold", (0, 100))
+@pytest.mark.parametrize("backtracking", (False, True))
+def test_bdf2_coupled_and_nonlinear_dae(
+        solver_class: type[JitSymbolicSolver] | type[JitAdSolver] | type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        dense_threshold: int, backtracking: bool) -> None:
+    """Verify coupled DAE constraints and nonlinear second-order convergence.
+
+    :param solver_class: Existing EMT backend.
+    :param dense_threshold: Force dense or sparse linear solves.
+    :param backtracking: Enable the existing line search.
+    :return: None.
+    """
+    nonlinear: bool
+    solver: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    for nonlinear in (False, True):
+        errors: np.ndarray = np.empty(3)
+        index: int
+        h: float
+        for index, h in enumerate((0.1, 0.05, 0.025)):
+            x: Var = Var("bdf_coupled_x")
+            dx: Var = Var("bdf_coupled_dx", base_var=x)
+            z: Var = Var("bdf_coupled_z")
+            block: Block = Block(name="BdfCoupled", state_vars=list((x,)), diff_vars=list((dx,)),
+                                 state_eqs=list((-x * x if nonlinear else z,)),
+                                 algebraic_vars=list() if nonlinear else list((z,)),
+                                 algebraic_eqs=list() if nonlinear else list((z + x,)), parameters=dict())
+            solver, problem = make_solver(solver_class, block, 1.0, h, DynamicIntegrationMethod.DaeBDF2,
+                                          1e-11, dense_threshold, backtracking)
+            seed: np.ndarray = np.ones(1) if nonlinear else np.array((1.0, -1.0))
+            times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=np.array((23.0,)))
+            assert well and converged
+            if nonlinear:
+                np.testing.assert_allclose(derivatives[1:, 0] + values[1:, 0] * values[1:, 0], 0.0, atol=1e-8, rtol=0)
+                errors[index] = abs(values[-1, 0] - 0.5)
+            else:
+                np.testing.assert_allclose(values[1:, 1] + values[1:, 0], 0.0, atol=1e-8, rtol=0)
+                np.testing.assert_allclose(derivatives[1:, 0] - values[1:, 1], 0.0, atol=1e-8, rtol=0)
+                errors[index] = abs(values[-1, 0] - np.exp(-1.0))
+        assert np.all(errors[:-1] / errors[1:] >= 3.5)
+
+
 def create_decay_system(k_val: float = 1.0) -> Tuple[Block, Var, Var]:
     x: Var = Var("x")
     k: Var = Var("k")
@@ -68,13 +462,29 @@ SOLVERS_TO_TEST: List[Any] = list([JitAdSolver, StructuralVectorizedSolver])
 
 
 def make_solver(
-    solver_class: Any,
+    solver_class: type[JitSymbolicSolver] | type[JitAdSolver] | type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
     block: Block,
     t_end: float,
     h: float,
     method: DynamicIntegrationMethod,
-) -> Tuple[Any, GenericEmtProblem]:
-    """Helper to construct a BaseProblem and initialize the chosen solver."""
+    newton_tolerance: float = 1.0e-6,
+    dense_threshold: int = 100,
+    backtracking: bool = False,
+    cancel_checker: Callable[[], bool] | None = None,
+) -> Tuple[JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver, GenericEmtProblem]:
+    """Construct a real EMT backend with the declared model and solver settings.
+
+    :param solver_class: Existing implicit EMT backend constructor.
+    :param block: Declared state, derivative and algebraic model.
+    :param t_end: Requested simulation horizon.
+    :param h: Fixed macro time step.
+    :param method: Requested integration method.
+    :param newton_tolerance: Accepted residual infinity-norm bound.
+    :param dense_threshold: Largest system using dense linear solves.
+    :param backtracking: Enable the existing line search.
+    :param cancel_checker: Optional existing cancellation callback.
+    :return: Solver and its canonical problem, sharing the declared variable identity.
+    """
     block.unify_blocks()
     static_parameter_values_mapping: Dict[Var, Const] = dict(block.parameters)
     problem: GenericEmtProblem = GenericEmtProblem(
@@ -82,7 +492,11 @@ def make_solver(
         glob_time=Var("t"),
         static_parameter_values_mapping=static_parameter_values_mapping,
     )
-    solver: Any = solver_class(problem, t0=0.0, t_end=t_end, h=h, method=method)
+    config: NewtonDiagnosticsConfig = NewtonDiagnosticsConfig(enable_backtracking=backtracking)
+    solver: JitSymbolicSolver | JitAdSolver | StructuralVectorizedSolver | StructuralCompiledSolver = solver_class(
+        problem, t0=0.0, t_end=t_end, h=h, method=method,
+        newton_tolerance=newton_tolerance, dense_threshold=dense_threshold,
+        newton_diag_config=config, cancel_checker=cancel_checker)
     return solver, problem
 
 

@@ -1,0 +1,65 @@
+Mon Nov 30 13:18:14 2026    /tmp/wecc_compiled_comparison/corrected/build.prof
+
+         2325873936 function calls (2275244548 primitive calls) in 600.618 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3678 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.004    0.004  493.017  493.017 rms_problem_dae_full_vectorized_numba_comp.py:1577(set_events_group)
+        1    0.008    0.008  490.267  490.267 rms_problem_dae_full_vectorized_numba_comp.py:1834(_prepare_category_ad_jacobian)
+   301/42    0.007    0.000  486.826   11.591 dispatcher.py:862(compile)
+    84/19    0.000    0.000  486.245   25.592 dispatcher.py:79(compile)
+    84/19    0.000    0.000  486.245   25.592 dispatcher.py:86(_compile_cached)
+    84/19    0.028    0.000  486.245   25.592 dispatcher.py:101(_compile_core)
+    84/19    0.000    0.000  486.229   25.591 compiler.py:713(compile_extra)
+    85/19    0.001    0.000  486.216   25.590 compiler.py:433(compile_extra)
+    85/19    0.001    0.000  485.841   25.571 compiler.py:500(_compile_bytecode)
+    85/19    0.001    0.000  485.841   25.571 compiler.py:456(_compile_core)
+    89/19    0.008    0.000  485.831   25.570 compiler_machinery.py:342(run)
+13264/558    0.032    0.000  485.828    0.871 compiler_lock.py:32(_acquire_compile_lock)
+ 2239/513    0.055    0.000  485.819    0.947 compiler_machinery.py:267(_runPass)
+6709/1539    0.024    0.000  485.612    0.316 compiler_machinery.py:271(check)
+    77/48    0.010    0.000  424.091    8.835 typed_passes.py:439(run_pass)
+        1    0.016    0.016  371.296  371.296 rms_category_ad_numba_comp.py:461(__init__)
+       12    0.001    0.000  368.501   30.708 rms_category_ad_numba_comp.py:473(<genexpr>)
+       11    0.078    0.007  368.501   33.500 rms_category_ad_numba_comp.py:137(__init__)
+       11    0.038    0.003  368.408   33.492 jit_compiler_rms_full_vectorized_numba_comp.py:141(__init__)
+       89    0.001    0.000  365.239    4.104 decorators.py:204(wrapper)
+       77    0.002    0.000  352.335    4.576 lowering.py:30(__init__)
+       77    0.007    0.000  352.322    4.576 lowering.py:355(init)
+       77  152.009    1.974  352.315    4.576 lowering.py:371(_find_singly_assigned_variable)
+511873007  140.554    0.000  199.626    0.000 ir.py:1293(find_insts)
+    89/20    0.002    0.000  127.880    6.394 typed_passes.py:107(run_pass)
+    89/20    0.004    0.000  127.880    6.394 typed_passes.py:68(type_inference_stage)
+    89/20    0.001    0.000  127.049    6.352 typeinfer.py:1064(propagate)
+   178/40    0.211    0.001  127.010    3.175 typeinfer.py:147(propagate)
+46486/24686    0.293    0.000  124.789    0.005 typeinfer.py:574(resolve)
+47550/25398    0.074    0.000  124.116    0.005 context.py:268(resolve_function_type)
+46486/24686    0.043    0.000  124.090    0.005 typeinfer.py:1531(resolve_call)
+47200/25355    0.160    0.000  123.710    0.005 context.py:320(_resolve_user_function_type)
+       18    0.000    0.000  121.596    6.755 dispatcher.py:344(_compile_for_args)
+        1    0.000    0.000  118.960  118.960 rms_category_ad_numba_comp.py:621(prepare_category_inputs)
+        1    0.000    0.000  118.190  118.190 rms_category_ad_numba_comp.py:675(gather_inputs)
+4878/2576    0.026    0.000  110.109    0.043 typeinfer.py:564(__call__)
+   259/82    0.001    0.000  110.061    1.342 functions.py:534(get_call_type)
+   259/82    0.002    0.000  110.057    1.342 dispatcher.py:304(get_call_template)
+        1    0.313    0.313  107.852  107.852 rms_problem_dae_full_vectorized_numba_comp.py:507(__init__)
+1238071331   76.103    0.000   78.496    0.000 {built-in method builtins.isinstance}
+      409    9.098    0.022   72.977    0.178 jit_compiler.py:3256(__init__)
+    77/48    0.001    0.000   62.881    1.310 lowering.py:188(lower)
+ 26483605   11.519    0.000   46.694    0.000 ast.py:369(walk)
+66929/66263    1.832    0.000   46.437    0.001 functions.py:284(get_call_type)
+    77/48    0.000    0.000   44.094    0.919 lowering.py:224(lower_normal_function)
+
+
+Mon Nov 30 13:18:14 2026    /tmp/wecc_compiled_comparison/corrected/build.prof
+
+         2325873936 function calls (2275244548 primitive calls) in 600.618 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3678 to 2 due to restriction <'_find_singly_assigned_variable|find_insts'>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       77  152.009    1.974  352.315    4.576 lowering.py:371(_find_singly_assigned_variable)
+511873007  140.554    0.000  199.626    0.000 ir.py:1293(find_insts)

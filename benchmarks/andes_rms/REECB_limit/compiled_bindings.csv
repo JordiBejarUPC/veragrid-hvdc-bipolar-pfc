@@ -1,0 +1,4 @@
+variable,array_index
+ctrl.IqMin.y_REECB,0
+ctrl.firstOrder3.y_REECB,1
+ctrl.currentLimitsCalculation1.IMaxPu_REECB,2

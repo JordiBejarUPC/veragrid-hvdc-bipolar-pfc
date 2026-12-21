@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from VeraGridEngine.Simulations.SmallSignalStabilityEmt.era_matrix_pencil_core i
 )
 from VeraGridEngine.Simulations.SmallSignalStabilityEmt.era_matrix_pencil_options import EraMatrixPencilOptions
 from VeraGridEngine.Simulations.SmallSignalStabilityEmt.era_matrix_pencil_results import EraMatrixPencilResults
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.basic_structures import CxVec, Mat, Vec
 from VeraGridEngine.enumerations import SimulationTypes
 
@@ -202,7 +206,7 @@ def extract_matrix_pencil_poles(y_signal: np.ndarray,
     return s_poles
 
 
-class EraMatrixPencilDriver(DriverTemplate):
+class EraMatrixPencilDriver(SimulationDriverTemplate):
     """
     EMT driver for the frequency-zooming forward-backward TLS matrix pencil.
 
@@ -235,7 +239,7 @@ class EraMatrixPencilDriver(DriverTemplate):
         :param era_options: Matrix-pencil extraction options.
         :return: None.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
         self._grid: MultiCircuit = grid
         self._problem: EmtProblemTemplate = problem
         self._emt_options: EmtOptions = emt_options

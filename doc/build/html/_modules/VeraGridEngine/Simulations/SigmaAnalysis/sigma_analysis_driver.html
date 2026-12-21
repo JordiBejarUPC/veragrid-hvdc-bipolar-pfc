@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver &mdash; VeraGrid 6.5.37 documentation</title>
+  <title>VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=069969c3"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -120,8 +126,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.circuit_to_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_numerical_circuit_at</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.helm_power_flow</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">helm_coefficients_josep</span><span class="p">,</span>
                                                                                    <span class="n">sigma_function</span><span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr</span><span class="w"> </span><span class="kn">import</span> <span class="n">DprSigmaResult</span><span class="p">,</span> <span class="n">sigma_dpr</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">DriverTemplate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr</span><span class="w"> </span><span class="kn">import</span> <span class="n">DprSigmaResult</span><span class="p">,</span> <span class="n">sigma_distance</span><span class="p">,</span> <span class="n">sigma_dpr</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimulationDriverTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">StrVec</span><span class="p">,</span> <span class="n">CxVec</span>
 
 
@@ -232,8 +238,10 @@
 
         <span class="k">if</span> <span class="n">indices</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">names</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">names</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">labels</span> <span class="o">=</span> <span class="n">names</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span>
 
             <span class="k">if</span> <span class="n">result_type</span> <span class="o">==</span> <span class="n">ResultTypes</span><span class="o">.</span><span class="n">SigmaDistances</span><span class="p">:</span>
@@ -306,6 +314,7 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SigmaAnalysis.html#VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver.multi_island_sigma">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">multi_island_sigma</span><span class="p">(</span><span class="n">multi_circuit</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                        <span class="n">options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span>
+                       <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">(),</span>
                        <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                        <span class="n">classical_sigma</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -320,6 +329,7 @@
 <span class="sd">    :param options: PowerFlowOptions instance</span>
 <span class="sd">    :param logger: list of events to add to</span>
 <span class="sd">    :param t_idx: Time-series index to compile. None uses the snapshot values.</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column to compile.</span>
 <span class="sd">    :param classical_sigma: Use the original single-embedding HELM sigma instead of DPR path sigma.</span>
 <span class="sd">    :param dpr_use_stored_guess: Use stored voltages as DPR initial germ instead of the classical no-load germ.</span>
 <span class="sd">    :param dpr_control_q: Apply PV/P reactive limit control in DPR sigma. If None, use the power-flow option.</span>
@@ -334,12 +344,19 @@
 
     <span class="n">results</span> <span class="o">=</span> <span class="n">SigmaAnalysisResults</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
 
-    <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="n">multi_circuit</span><span class="p">,</span>
+    <span class="n">nc</span> <span class="o">=</span> <span class="n">compile_numerical_circuit_at</span><span class="p">(</span><span class="n">circuit</span><span class="o">=</span><span class="n">multi_circuit</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span>
                                       <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span>
                                       <span class="n">apply_temperature</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">apply_temperature_correction</span><span class="p">,</span>
                                       <span class="n">branch_tolerance_mode</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">branch_impedance_tolerance_mode</span><span class="p">,</span>
                                       <span class="n">opf_results</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                                       <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">((</span><span class="n">nc</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">active</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">lcc_mode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">&quot;Sigma analysis does not support LCC converters yet&quot;</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">bus_names</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">names</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">converged</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">results</span>
+
     <span class="n">results</span><span class="o">.</span><span class="n">bus_names</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">names</span>
 
     <span class="n">Shvdc</span><span class="p">,</span> <span class="n">Losses_hvdc</span><span class="p">,</span> <span class="n">Pf_hvdc</span><span class="p">,</span> <span class="n">Pt_hvdc</span><span class="p">,</span> <span class="n">loading_hvdc</span><span class="p">,</span> <span class="n">n_free</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">get_power</span><span class="p">(</span>
@@ -517,81 +534,13 @@
 
 
 
-<div class="viewcode-block" id="sigma_distance">
-<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SigmaAnalysis.html#VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver.sigma_distance">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">nopython</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">sigma_distance</span><span class="p">(</span><span class="n">sigma_real</span><span class="p">,</span> <span class="n">sigma_imag</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Distance to the collapse in the sigma space</span>
-
-<span class="sd">    The boundary curve is given by y = sqrt(1/4 + x)</span>
-
-<span class="sd">    the distance is d = sqrt((x-a)^2 + (sqrt(1/4+ x) - b)^2)</span>
-
-<span class="sd">    the derivative of this is d&#39;=(2 (-a + x) + (-b + sqrt(1/4 + x))/sqrt(1/4 + x))/(2 sqrt((-a + x)^2 + (-b + sqrt(1/4 + x))^2))</span>
-
-<span class="sd">    Making d&#39;=0, and solving for x, we obtain:</span>
-
-<span class="sd">    x1 = 1/12 (-64 a^3 + 48 a^2</span>
-<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
-<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3) - (-256 a^2 + 128 a - 16)/</span>
-<span class="sd">         (192 (-64 a^3 + 48 a^2</span>
-<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
-<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3)) + 1/12 (8 a - 5)</span>
-
-<span class="sd">    x2 = 1/12 (-64 a^3 + 48 a^2</span>
-<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
-<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3) - (-256 a^2 + 128 a - 16) /</span>
-<span class="sd">         (192 (-64 a^3 + 48 a^2</span>
-<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
-<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3)) + 1/12 (8 a - 5)</span>
-<span class="sd">    :param sigma_real: Sigma real array</span>
-<span class="sd">    :param sigma_imag: Sigma imag array</span>
-<span class="sd">    :return: distance of the sigma point to the curve sqrt(0.25 + x)</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sigma_real</span><span class="p">)</span>
-    <span class="n">x1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-
-    <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">sq3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-
-    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sigma_real</span><span class="p">,</span> <span class="n">sigma_imag</span><span class="p">):</span>
-
-        <span class="n">t0</span> <span class="o">=</span> <span class="o">-</span><span class="mi">64</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> \
-             <span class="o">+</span> <span class="mi">48</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> \
-             <span class="o">-</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> \
-             <span class="o">+</span> <span class="mi">108</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span>
-
-        <span class="k">if</span> <span class="n">t0</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-
-            <span class="n">t1</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mi">64</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">3</span>
-                  <span class="o">+</span> <span class="mi">48</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span>
-                  <span class="o">+</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">sq3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
-                  <span class="o">-</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="mi">216</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
-
-            <span class="c1"># the value is within limits</span>
-            <span class="n">x1</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">t1</span> <span class="o">-</span> <span class="p">(</span><span class="o">-</span><span class="mi">256</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">128</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">16</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">192</span> <span class="o">*</span> <span class="n">t1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">5</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">t1</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mi">64</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">3</span>
-                  <span class="o">+</span> <span class="mi">48</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span>
-                  <span class="o">+</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">sq3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="o">-</span><span class="n">t0</span><span class="p">)</span>
-                  <span class="o">-</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="mi">216</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
-
-            <span class="c1"># here I set the value negative to indicate that it is off-limits</span>
-            <span class="n">x1</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">t1</span> <span class="o">-</span> <span class="p">(</span><span class="o">-</span><span class="mi">256</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">128</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">16</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">192</span> <span class="o">*</span> <span class="n">t1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">5</span><span class="p">))</span>
-
-        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-
-    <span class="k">return</span> <span class="n">x1</span></div>
-
-
-
 <div class="viewcode-block" id="SigmaAnalysisDriver">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SigmaAnalysis.html#VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver.SigmaAnalysisDriver">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">SigmaAnalysisDriver</span><span class="p">(</span><span class="n">DriverTemplate</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SigmaAnalysisDriver</span><span class="p">(</span><span class="n">SimulationDriverTemplate</span><span class="p">):</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
         <span class="s2">&quot;options&quot;</span><span class="p">,</span>
         <span class="s2">&quot;t_idx&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;scn_idx&quot;</span><span class="p">,</span>
         <span class="s2">&quot;classical_sigma&quot;</span><span class="p">,</span>
         <span class="s2">&quot;dpr_use_stored_guess&quot;</span><span class="p">,</span>
         <span class="s2">&quot;dpr_control_q&quot;</span><span class="p">,</span>
@@ -607,6 +556,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                  <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                  <span class="n">options</span><span class="p">:</span> <span class="n">PowerFlowOptions</span><span class="p">,</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                  <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">classical_sigma</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                  <span class="n">dpr_use_stored_guess</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
@@ -619,6 +569,7 @@
 <span class="sd">        :param grid: MultiCircuit instance</span>
 <span class="sd">        :param options: PowerFlowOptions instance</span>
 <span class="sd">        :param t_idx: Time-series index to compile. None uses the snapshot values.</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to compile.</span>
 <span class="sd">        :param classical_sigma: Use the original single-embedding HELM sigma instead of DPR path sigma.</span>
 <span class="sd">        :param dpr_use_stored_guess: Use stored voltages as DPR initial germ instead of the classical no-load germ.</span>
 <span class="sd">        :param dpr_control_q: Apply PV/P reactive limit control in DPR sigma. If None, use the power-flow option.</span>
@@ -626,11 +577,12 @@
 <span class="sd">        :param dpr_control_qv_droop: Apply generator QV droop controls in DPR sigma.</span>
 <span class="sd">        :param dpr_distributed_slack: Apply distributed slack in DPR sigma. If None, use the power-flow option.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
+        <span class="n">SimulationDriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
 
         <span class="c1"># Options to use</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="o">=</span> <span class="n">options</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">t_idx</span> <span class="o">=</span> <span class="n">t_idx</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">scn_idx</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">classical_sigma</span> <span class="o">=</span> <span class="n">classical_sigma</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dpr_use_stored_guess</span> <span class="o">=</span> <span class="n">dpr_use_stored_guess</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dpr_control_q</span> <span class="o">=</span> <span class="n">dpr_control_q</span>
@@ -656,8 +608,6 @@
         <span class="k">return</span> <span class="nb">list</span><span class="p">()</span></div>
 
 
-<div class="viewcode-block" id="SigmaAnalysisDriver.run">
-<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SigmaAnalysis.html#VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver.SigmaAnalysisDriver.run">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Pack run_pf for the QThread</span>
@@ -669,14 +619,14 @@
                                           <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">,</span>
                                           <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
                                           <span class="n">t_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">t_idx</span><span class="p">,</span>
+                                          <span class="n">scn_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scn_idx</span><span class="p">,</span>
                                           <span class="n">classical_sigma</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">classical_sigma</span><span class="p">,</span>
                                           <span class="n">dpr_use_stored_guess</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dpr_use_stored_guess</span><span class="p">,</span>
                                           <span class="n">dpr_control_q</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dpr_control_q</span><span class="p">,</span>
                                           <span class="n">dpr_control_discrete_shunts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dpr_control_discrete_shunts</span><span class="p">,</span>
                                           <span class="n">dpr_control_qv_droop</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dpr_control_qv_droop</span><span class="p">,</span>
                                           <span class="n">dpr_distributed_slack</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dpr_distributed_slack</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span></div>
-
+        <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span>
 
 <div class="viewcode-block" id="SigmaAnalysisDriver.cancel">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SigmaAnalysis.html#VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver.SigmaAnalysisDriver.cancel">[docs]</a>

@@ -1,0 +1,38 @@
+{
+  "initialized": true,
+  "converged": true,
+  "finite_complete_trajectory": true,
+  "output_samples": 501,
+  "duration_seconds": 5.0,
+  "state_count": 1648,
+  "eliminated_input_states": 10,
+  "voltage_rmse": 9.83553302698189e-07,
+  "voltage_max_error": 2.693911948181693e-06,
+  "max_difference_from_redundant_state_audit": 2.727023051818378e-10,
+  "static_branch_parameters_preserved": true,
+  "generator_pq_preserved": true,
+  "reference": "../wecc_convergence/julia_small_step.csv",
+  "source_sha256": {
+    "src/tests/data/powersystems_julia/wecc_240_time_domain.veragrid": "97590d718e47bd9ad65307f5f20a79f41bc9800059c66cead43d9b9a21a24ada",
+    "benchmarks/powersystems_julia/generate_wecc_time_domain.py": "3e8a41c0fb4150eab7c58303195945ee3b0f9165975f78bdd339098cc74949d0",
+    "benchmarks/powersystems_julia/run_rms_time_series.py": "4ce6f1c7fe1058385310c938cb06e10436b934909af0b79b0e97b95303b7953e",
+    "benchmarks/powersystems_julia/audit_wecc_pss.py": "818257a1b46e1ab40e1b6112caed25377f0e0ea30a9f6e4ff69c7c7e4c3dc5e0"
+  },
+  "timing_claim": false,
+  "compiled_validation": {
+    "status": "complete",
+    "initialized": true,
+    "converged": true,
+    "output_samples": 501,
+    "states": 1648,
+    "fixture_sha256": "6cf66aa5caf7f7d27404dd25c63213626a1a9217402f8e84ea530b0ad3a4cf3f",
+    "voltage_rmse": 9.835541820447812e-07,
+    "voltage_max_error": 2.693898027317232e-06,
+    "maximum_difference_from_expanded_export": 0.0,
+    "category_ad_cache_hits": 11,
+    "category_ad_cache_misses": 0,
+    "report": "../compiled_fixture_comparison/README.md",
+    "trajectory": "fixture_compiled.csv",
+    "earlier_interrupted_attempt_log": "fixture_compiled_attempt.log"
+  }
+}

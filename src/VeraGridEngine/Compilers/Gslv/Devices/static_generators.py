@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Dict
 
-from VeraGridEngine.Compilers.Gslv.activation import pg
+from VeraGridEngine.Compilers.Gslv.activation import build_status_dict, pg
 from VeraGridEngine.Compilers.Gslv.common import fill_profile, set_injection_associations
 from VeraGridEngine.Devices.Aggregation.facility import Facility
 from VeraGridEngine.Devices.Associations.technology import Technology
@@ -21,7 +21,7 @@ def convert_static_generator(elm: StaticGenerator,
                              technology_dict: Dict[Technology, "pg.Technology"],
                              n_time: int,
                              use_time_series: bool,
-                             time_indices: IntVec | None = None) -> "pg.StaticGenerator":
+                             time_indices: IntVec | None, scn_idx: int = None) -> "pg.StaticGenerator":
     """
     Convert one VeraGrid static generator into one GSLV static generator.
 
@@ -41,8 +41,14 @@ def convert_static_generator(elm: StaticGenerator,
         bus=None if elm.bus is None else bus_dict[elm.bus.idtag],
         nt=n_time,
         P=elm.P,
-        power_factor=elm.Pf,
-        build_status=elm.build_status,
+        Q=elm.Q,
+        Cost=elm.Cost,
+        active=elm.active,
+        mttf=elm.mttf,
+        mttr=elm.mttr,
+        capex=elm.capex,
+        opex=elm.opex,
+        build_status=build_status_dict[elm.build_status],
     )
     set_injection_associations(
         gslv_elm=pe_inj,
@@ -51,10 +57,10 @@ def convert_static_generator(elm: StaticGenerator,
         technology_dict=technology_dict,
     )
 
-    fill_profile(pe_inj.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active)
-    fill_profile(pe_inj.P, elm.P_prof, use_time_series, time_indices, n_time, elm.P)
-    fill_profile(pe_inj.Q, elm.Q_prof, use_time_series, time_indices, n_time, elm.Q)
-    fill_profile(pe_inj.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost)
+    fill_profile(pe_inj.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active, scn_idx=scn_idx)
+    fill_profile(pe_inj.P, elm.P_prof, use_time_series, time_indices, n_time, elm.P, scn_idx=scn_idx)
+    fill_profile(pe_inj.Q, elm.Q_prof, use_time_series, time_indices, n_time, elm.Q, scn_idx=scn_idx)
+    fill_profile(pe_inj.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
 
     return pe_inj
 
@@ -65,6 +71,7 @@ def add_static_generators(circuit: MultiCircuit,
                           facility_dict: Dict[Facility, "pg.Facility"],
                           technology_dict: Dict[Technology, "pg.Technology"],
                           time_series: bool,
+                          scn_idx: int,
                           n_time: int = 1,
                           time_indices: IntVec | None = None) -> None:
     """
@@ -90,5 +97,5 @@ def add_static_generators(circuit: MultiCircuit,
             n_time=n_time,
             use_time_series=time_series,
             time_indices=time_indices,
-        )
+            scn_idx=scn_idx)
         gslv_grid.add_static_generator(pe_inj)

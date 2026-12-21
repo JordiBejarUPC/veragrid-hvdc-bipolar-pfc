@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Diagrams.block_diagram &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>VeraGridEngine.Devices.Diagrams.block_diagram &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -208,6 +214,138 @@
 
 
 
+<div class="viewcode-block" id="BlockDiagramSignalPair">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BlockDiagramSignalPair</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Persist one graphical From/To routing family in a block diagram.</span>
+
+<span class="sd">    Signal-pair ownership is structural diagram information. It is deliberately</span>
+<span class="sd">    independent from symbolic-variable identities because connecting a signal</span>
+<span class="sd">    may change or share the variable UID without changing which From and To</span>
+<span class="sd">    blocks belong to the same graphical family.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">&quot;_signal_pair_uid&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_from_block_uid&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_to_block_uids&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+            <span class="n">from_block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+            <span class="n">to_block_uids</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize one persistent signal-pair relation.</span>
+
+<span class="sd">        :param signal_pair_uid: Stable identity of the signal-pair family.</span>
+<span class="sd">        :param from_block_uid: UID of the unique From block which owns the family.</span>
+<span class="sd">        :param to_block_uids: UIDs of every To block supplied by the From block.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">signal_pair_uid</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_from_block_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">from_block_uid</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+        <span class="c1"># Preserve declaration order while preventing one To block from being</span>
+        <span class="c1"># stored more than once in the same family.</span>
+        <span class="n">to_block_uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="k">for</span> <span class="n">to_block_uid</span> <span class="ow">in</span> <span class="n">to_block_uids</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">add_to_block_uid</span><span class="p">(</span><span class="n">to_block_uid</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">to_block_uid</span><span class="p">))</span>
+
+<div class="viewcode-block" id="BlockDiagramSignalPair.get_signal_pair_uid">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_signal_pair_uid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_signal_pair_uid</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the stable identity of this signal-pair family.</span>
+
+<span class="sd">        :return: Signal-pair family UID.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_signal_pair_uid</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagramSignalPair.get_from_block_uid">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_from_block_uid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_from_block_uid</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the UID of the From block which owns the family.</span>
+
+<span class="sd">        :return: From block UID.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_from_block_uid</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagramSignalPair.get_to_block_uids">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_to_block_uids">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_to_block_uids</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return an immutable view of the associated To block UIDs.</span>
+
+<span class="sd">        :return: Ordered To block UIDs.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagramSignalPair.add_to_block_uid">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.add_to_block_uid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_to_block_uid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">to_block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Add one To block to the family when it is not already registered.</span>
+
+<span class="sd">        :param to_block_uid: UID of the To block to register.</span>
+<span class="sd">        :return: Whether a new UID was added.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">to_block_uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="p">:</span>
+            <span class="n">added</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">to_block_uid</span><span class="p">)</span>
+            <span class="n">added</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">added</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagramSignalPair.remove_to_block_uid">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.remove_to_block_uid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_to_block_uid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">to_block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Remove one To block UID while retaining the rest of the family.</span>
+
+<span class="sd">        :param to_block_uid: UID of the To block to remove.</span>
+<span class="sd">        :return: Whether the UID was present and removed.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">to_block_uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">to_block_uid</span><span class="p">)</span>
+            <span class="n">removed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">removed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">removed</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagramSignalPair.get_signal_pair_dict">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_signal_pair_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_signal_pair_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the declarative persistence record for this family.</span>
+
+<span class="sd">        :return: JSON-compatible signal-pair relation.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span>
+            <span class="n">signal_pair_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_signal_pair_uid</span><span class="p">,</span>
+            <span class="n">from_block_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_from_block_uid</span><span class="p">,</span>
+            <span class="n">to_block_uids</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="p">),</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagramSignalPair.copy">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.copy">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">copy</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;BlockDiagramSignalPair&quot;</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return an independent copy of this signal-pair relation.</span>
+
+<span class="sd">        :return: Copied signal-pair relation.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">BlockDiagramSignalPair</span><span class="p">(</span>
+            <span class="n">signal_pair_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_signal_pair_uid</span><span class="p">,</span>
+            <span class="n">from_block_uid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_from_block_uid</span><span class="p">,</span>
+            <span class="n">to_block_uids</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_to_block_uids</span><span class="p">,</span>
+        <span class="p">)</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="BlockDiagramNode">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramNode">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -253,6 +391,7 @@
                 <span class="s2">&quot;nodes&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sub_diagram</span><span class="o">.</span><span class="n">get_node_data_dict</span><span class="p">(),</span>
                 <span class="s2">&quot;connections&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sub_diagram</span><span class="o">.</span><span class="n">get_con_data_dict</span><span class="p">(),</span>
                 <span class="s2">&quot;projection_nodes&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sub_diagram</span><span class="o">.</span><span class="n">get_projection_node_data_dict</span><span class="p">(),</span>
+                <span class="s2">&quot;signal_pairs&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sub_diagram</span><span class="o">.</span><span class="n">get_signal_pair_data_dict</span><span class="p">(),</span>
             <span class="p">}</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
@@ -358,6 +497,8 @@
         <span class="s1">&#39;node_data&#39;</span><span class="p">,</span>
         <span class="s1">&#39;con_data&#39;</span><span class="p">,</span>
         <span class="s1">&#39;projection_node_data&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;signal_pair_data&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;grid_enabled&#39;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="c1"># Todo: add parse and to_dict functions</span>
@@ -370,12 +511,19 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">node_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">BlockDiagramNode</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">con_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">BlockDiagramConnection</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">projection_node_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">BlockDiagramProjectionNode</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">BlockDiagramSignalPair</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="c1"># Editor grid: when enabled it is drawn and blocks, ports and wire</span>
+        <span class="c1"># elbows snap to it. Its spacing follows the port layout of the editor.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grid_enabled</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
 
 <div class="viewcode-block" id="BlockDiagram.empty">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.empty">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">empty</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="k">return</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">node_data</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">con_data</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">projection_node_data</span></div>
+        <span class="k">return</span> <span class="p">(</span><span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">node_data</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">con_data</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">projection_node_data</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="BlockDiagram.copy">
@@ -388,12 +536,16 @@
         <span class="n">diag</span> <span class="o">=</span> <span class="n">BlockDiagram</span><span class="p">()</span>
 
         <span class="n">diag</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span>
+        <span class="n">diag</span><span class="o">.</span><span class="n">grid_enabled</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid_enabled</span>
         <span class="c1"># diag.block_counters = self.block_counters</span>
 
         <span class="n">diag</span><span class="o">.</span><span class="n">node_data</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">val</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">node_data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
         <span class="n">diag</span><span class="o">.</span><span class="n">con_data</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">val</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">con_data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
         <span class="n">diag</span><span class="o">.</span><span class="n">projection_node_data</span> <span class="o">=</span> <span class="p">{</span>
             <span class="n">key</span><span class="p">:</span> <span class="n">val</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">projection_node_data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+        <span class="n">diag</span><span class="o">.</span><span class="n">signal_pair_data</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">key</span><span class="p">:</span> <span class="n">val</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
         <span class="p">}</span>
 
         <span class="k">return</span> <span class="n">diag</span></div>
@@ -514,6 +666,136 @@
         <span class="k">return</span> <span class="n">graph_info</span></div>
 
 
+<div class="viewcode-block" id="BlockDiagram.get_signal_pair_data_dict">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair_data_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_signal_pair_data_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return every persistent signal-pair relation in the diagram.</span>
+
+<span class="sd">        :return: Signal-pair records keyed by their stable family UID.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">signal_pair_records</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">signal_pair</span><span class="p">:</span> <span class="n">BlockDiagramSignalPair</span>
+        <span class="k">for</span> <span class="n">signal_pair_uid</span><span class="p">,</span> <span class="n">signal_pair</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">signal_pair_records</span><span class="p">[</span><span class="n">signal_pair_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">signal_pair</span><span class="o">.</span><span class="n">get_signal_pair_dict</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">signal_pair_records</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagram.add_signal_pair">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.add_signal_pair">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_signal_pair</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+            <span class="n">from_block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+            <span class="n">to_block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create a signal-pair family or append one To block to its owner.</span>
+
+<span class="sd">        A repeated family UID is accepted only when it refers to the same From</span>
+<span class="sd">        owner. This prevents malformed data from merging two unrelated signal</span>
+<span class="sd">        families.</span>
+
+<span class="sd">        :param signal_pair_uid: Stable family identity.</span>
+<span class="sd">        :param from_block_uid: UID of the unique From owner.</span>
+<span class="sd">        :param to_block_uid: UID of the To block to register.</span>
+<span class="sd">        :return: Whether the relation is valid after the operation.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">signal_pair</span><span class="p">:</span> <span class="n">BlockDiagramSignalPair</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="n">signal_pair_uid</span><span class="p">,</span>
+            <span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">signal_pair_uid</span> <span class="o">!=</span> <span class="n">from_block_uid</span><span class="p">:</span>
+            <span class="n">valid_relation</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">elif</span> <span class="n">signal_pair</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="p">[</span><span class="n">signal_pair_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">BlockDiagramSignalPair</span><span class="p">(</span>
+                <span class="n">signal_pair_uid</span><span class="o">=</span><span class="n">signal_pair_uid</span><span class="p">,</span>
+                <span class="n">from_block_uid</span><span class="o">=</span><span class="n">from_block_uid</span><span class="p">,</span>
+                <span class="n">to_block_uids</span><span class="o">=</span><span class="nb">list</span><span class="p">((</span><span class="n">to_block_uid</span><span class="p">,)),</span>
+            <span class="p">)</span>
+            <span class="n">valid_relation</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">elif</span> <span class="n">signal_pair</span><span class="o">.</span><span class="n">get_from_block_uid</span><span class="p">()</span> <span class="o">==</span> <span class="n">from_block_uid</span><span class="p">:</span>
+            <span class="n">signal_pair</span><span class="o">.</span><span class="n">add_to_block_uid</span><span class="p">(</span><span class="n">to_block_uid</span><span class="o">=</span><span class="n">to_block_uid</span><span class="p">)</span>
+            <span class="n">valid_relation</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">valid_relation</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">valid_relation</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagram.get_signal_pair">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_signal_pair</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlockDiagramSignalPair</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return one signal-pair relation by its stable family UID.</span>
+
+<span class="sd">        :param signal_pair_uid: Stable family identity.</span>
+<span class="sd">        :return: Matching relation, or ``None`` when it is not registered.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">signal_pair_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagram.get_signal_pair_by_to_block_uid">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair_by_to_block_uid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_signal_pair_by_to_block_uid</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">to_block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlockDiagramSignalPair</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the unique signal-pair relation containing one To block.</span>
+
+<span class="sd">        A malformed diagram may list the same To block under several From</span>
+<span class="sd">        owners. Such data is deliberately treated as ambiguous instead of</span>
+<span class="sd">        selecting a family according to dictionary iteration order.</span>
+
+<span class="sd">        :param to_block_uid: UID of the To block being resolved.</span>
+<span class="sd">        :return: Unique owning relation, or ``None`` when absent or ambiguous.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">matching_signal_pair</span><span class="p">:</span> <span class="n">BlockDiagramSignalPair</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">signal_pair</span><span class="p">:</span> <span class="n">BlockDiagramSignalPair</span>
+        <span class="k">for</span> <span class="n">signal_pair</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">to_block_uid</span> <span class="ow">in</span> <span class="n">signal_pair</span><span class="o">.</span><span class="n">get_to_block_uids</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">matching_signal_pair</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">matching_signal_pair</span> <span class="o">=</span> <span class="n">signal_pair</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">None</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="k">return</span> <span class="n">matching_signal_pair</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagram.remove_signal_pair">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.remove_signal_pair">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_signal_pair</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Remove one complete signal-pair relation from the diagram.</span>
+
+<span class="sd">        :param signal_pair_uid: Stable family identity to remove.</span>
+<span class="sd">        :return: Whether the relation existed and was removed.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">signal_pair_uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="p">:</span>
+            <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="p">[</span><span class="n">signal_pair_uid</span><span class="p">]</span>
+            <span class="n">removed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">removed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">removed</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagram.remove_signal_pair_output">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.remove_signal_pair_output">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_signal_pair_output</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">to_block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Remove one To block from a persistent signal-pair relation.</span>
+
+<span class="sd">        :param signal_pair_uid: Stable family identity.</span>
+<span class="sd">        :param to_block_uid: UID of the To block to remove.</span>
+<span class="sd">        :return: Whether the requested To block was removed.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">signal_pair</span><span class="p">:</span> <span class="n">BlockDiagramSignalPair</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="n">signal_pair_uid</span><span class="p">,</span>
+            <span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">signal_pair</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">removed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">removed</span> <span class="o">=</span> <span class="n">signal_pair</span><span class="o">.</span><span class="n">remove_to_block_uid</span><span class="p">(</span><span class="n">to_block_uid</span><span class="o">=</span><span class="n">to_block_uid</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">removed</span></div>
+
+
 <div class="viewcode-block" id="BlockDiagram.set_projection_node_position">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.set_projection_node_position">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_projection_node_position</span><span class="p">(</span>
@@ -568,6 +850,8 @@
             <span class="s2">&quot;nodes_data&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_node_data_dict</span><span class="p">(),</span>
             <span class="s2">&quot;cons_data&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_con_data_dict</span><span class="p">(),</span>
             <span class="s2">&quot;projection_nodes_data&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_projection_node_data_dict</span><span class="p">(),</span>
+            <span class="s2">&quot;signal_pairs_data&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_signal_pair_data_dict</span><span class="p">(),</span>
+            <span class="s2">&quot;grid_enabled&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid_enabled</span><span class="p">,</span>
         <span class="p">}</span></div>
 
 
@@ -583,6 +867,7 @@
         <span class="n">nodes_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
         <span class="n">cons_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
         <span class="n">projection_nodes_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span><span class="p">]]</span>
+        <span class="n">signal_pairs_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span>
 
         <span class="c1"># Legacy dynamic block diagrams can omit editor-only sections. Treat</span>
         <span class="c1"># those omissions as an empty diagram so project loading remains</span>
@@ -591,16 +876,24 @@
             <span class="n">nodes_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
             <span class="n">cons_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
             <span class="n">projection_nodes_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+            <span class="n">signal_pairs_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">nodes_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;nodes_data&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">())</span>
             <span class="n">cons_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cons_data&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">())</span>
             <span class="n">projection_nodes_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;projection_nodes_data&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">())</span>
+            <span class="n">signal_pairs_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;signal_pairs_data&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">())</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;status&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+            <span class="c1"># Files saved before the grid existed omit the switch; an invalid</span>
+            <span class="c1"># value falls back to the default instead of failing the load.</span>
+            <span class="n">grid_enabled</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;grid_enabled&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grid_enabled</span> <span class="o">=</span> <span class="n">grid_enabled</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">grid_enabled</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="k">else</span> <span class="kc">False</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">parse_nodes</span><span class="p">(</span><span class="n">nodes_data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">parse_branches</span><span class="p">(</span><span class="n">cons_data</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">parse_projection_nodes</span><span class="p">(</span><span class="n">projection_nodes_data</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">parse_projection_nodes</span><span class="p">(</span><span class="n">projection_nodes_data</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">parse_signal_pairs</span><span class="p">(</span><span class="n">signal_pairs_data</span><span class="p">)</span></div>
 
 
 
@@ -619,6 +912,9 @@
                 <span class="n">subdiagram</span><span class="o">.</span><span class="n">parse_branches</span><span class="p">(</span><span class="n">node</span><span class="p">[</span><span class="s2">&quot;sub_diagram&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;connections&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">()))</span>
                 <span class="n">subdiagram</span><span class="o">.</span><span class="n">parse_projection_nodes</span><span class="p">(</span>
                     <span class="n">node</span><span class="p">[</span><span class="s2">&quot;sub_diagram&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;projection_nodes&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">())</span>
+                <span class="p">)</span>
+                <span class="n">subdiagram</span><span class="o">.</span><span class="n">parse_signal_pairs</span><span class="p">(</span>
+                    <span class="n">node</span><span class="p">[</span><span class="s2">&quot;sub_diagram&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;signal_pairs&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">())</span>
                 <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
@@ -660,6 +956,75 @@
                 <span class="n">x</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)),</span>
                 <span class="n">y</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)),</span>
             <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BlockDiagram.parse_signal_pairs">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.parse_signal_pairs">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">parse_signal_pairs</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">signal_pairs_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Parse persistent signal-pair relations without inferring missing data.</span>
+
+<span class="sd">        Older diagrams do not contain this section. They intentionally produce</span>
+<span class="sd">        an empty relation registry here and are migrated later by the Dynamic</span>
+<span class="sd">        Editor, where the historical From/To objects are available.</span>
+
+<span class="sd">        :param signal_pairs_data: Declarative signal-pair records.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">persisted_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span>
+        <span class="n">relation_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">persisted_uid</span><span class="p">,</span> <span class="n">relation_data</span> <span class="ow">in</span> <span class="n">signal_pairs_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">relation_data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="n">raw_signal_pair_uid</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">relation_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;signal_pair_uid&quot;</span><span class="p">,</span> <span class="n">persisted_uid</span><span class="p">)</span>
+                <span class="n">raw_from_block_uid</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">relation_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;from_block_uid&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="n">raw_to_block_uids</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">relation_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;to_block_uids&quot;</span><span class="p">,</span> <span class="nb">list</span><span class="p">())</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">raw_signal_pair_uid</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="n">raw_from_block_uid</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="n">raw_to_block_uids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+            <span class="n">signal_pair_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+            <span class="n">from_block_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_signal_pair_uid</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_signal_pair_uid</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+                <span class="n">signal_pair_uid</span> <span class="o">=</span> <span class="n">raw_signal_pair_uid</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_signal_pair_uid</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">raw_signal_pair_uid</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">():</span>
+                <span class="n">signal_pair_uid</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">raw_signal_pair_uid</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">signal_pair_uid</span> <span class="o">=</span> <span class="kc">None</span>
+
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_from_block_uid</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_from_block_uid</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+                <span class="n">from_block_uid</span> <span class="o">=</span> <span class="n">raw_from_block_uid</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_from_block_uid</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">raw_from_block_uid</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">():</span>
+                <span class="n">from_block_uid</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">raw_from_block_uid</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">from_block_uid</span> <span class="o">=</span> <span class="kc">None</span>
+
+            <span class="n">to_block_uids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_to_block_uids</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="n">raw_to_block_uid</span><span class="p">:</span> <span class="n">Any</span>
+                <span class="k">for</span> <span class="n">raw_to_block_uid</span> <span class="ow">in</span> <span class="n">raw_to_block_uids</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_to_block_uid</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_to_block_uid</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+                        <span class="n">to_block_uids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">raw_to_block_uid</span><span class="p">)</span>
+                    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_to_block_uid</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">raw_to_block_uid</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">():</span>
+                        <span class="n">to_block_uids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">raw_to_block_uid</span><span class="p">))</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
+            <span class="k">if</span> <span class="p">(</span><span class="n">signal_pair_uid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="ow">and</span> <span class="n">from_block_uid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="ow">and</span> <span class="n">signal_pair_uid</span> <span class="o">==</span> <span class="n">from_block_uid</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="p">[</span><span class="n">signal_pair_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">BlockDiagramSignalPair</span><span class="p">(</span>
+                    <span class="n">signal_pair_uid</span><span class="o">=</span><span class="n">signal_pair_uid</span><span class="p">,</span>
+                    <span class="n">from_block_uid</span><span class="o">=</span><span class="n">from_block_uid</span><span class="p">,</span>
+                    <span class="n">to_block_uids</span><span class="o">=</span><span class="n">to_block_uids</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="BlockDiagram.parse_branches">

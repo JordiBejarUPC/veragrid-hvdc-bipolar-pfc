@@ -1,6 +1,35 @@
 # VeraGrid Qt stability audit
 
+## Lifecycle follow-up (2026-11-24)
+
+The current code already avoids forced simulation termination, delivers study completion on
+`QThread.finished`, queues server model updates, reports failed worker waits, and installs
+fatal/Qt/Python diagnostics. Tile callbacks are detached during shutdown and late deliveries
+are ignored. These changes make several of the original findings below historical; the
+original observations are retained for context.
+
+This follow-up also rejects stale queued simulation and remote completions after a project
+change, prevents overlapping file opens and result exports, reports all file-open failures,
+cancels active file-sync workers during shutdown, and blocks project/scenario replacement
+while an AI turn is active. AI cancellation is reset before queuing a request so a stop
+requested before worker execution is not lost. Video export is explicitly synchronous.
+Project replacement now stops project workers without shutting down reusable tile-provider
+templates; tile sources whose worker shutdown times out are retained for later shutdown.
+
+These safeguards do not prove every nested event loop and every worker callback safe. The
+macOS Numba/llvmlite SIGBUS and external BLAS/GPU failures described below remain unresolved;
+they require platform-specific reproduction. Some dialogs and editor callbacks still need
+individual lifecycle review.
+
 Date: 2026-09-07
+
+## Map-line plotting investigation (2026-10-19)
+
+A new map-line clean-crash report led to a focused lifecycle check; see the follow-up in `qt_window_lifecycle_report.md`. Closed PlotDialogue windows were retaining native children, and failed device-result extraction could leave an unregistered hidden plot. Both cleanup paths were fixed and covered by a spawned-process regression using the real map-line plotting callback.
+
+The local persistent crash log contained no recent fatal stack identifying this plotting failure. Its latest Python exception entries (2026-10-19 23:35) contained only `TypeError: only 0-dimensional arrays can be converted to Python scalars`, with no call site. These entries cannot establish the cause of the reported crash. `exception_hook()` was omitting traceback frames and never delegating to Python's default hook despite its docstring. It now logs the full traceback and delegates, so future Python failures retain their call sites and appear on stderr when available.
+
+The map plotting subprocess passed twelve open/modify/close cycles, failed-extraction cleanup, and parent destruction before presentation. No native crash was reproduced. This follow-up does not resolve the separate worker-thread findings below or establish that retained plot widgets caused memory corruption.
 
 ## Scope and interpretation
 

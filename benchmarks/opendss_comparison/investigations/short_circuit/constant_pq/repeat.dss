@@ -1,0 +1,11 @@
+redirect master.dss
+set mode=snapshot
+set controlmode=off
+solve
+set mode=faultstudy
+solve
+export faultstudy repeat1.csv
+solve
+export faultstudy repeat2.csv
+solve
+export faultstudy repeat3.csv

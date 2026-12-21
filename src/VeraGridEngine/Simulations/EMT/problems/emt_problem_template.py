@@ -4,15 +4,24 @@
 # SPDX-License-Identifier: MPL-2.0
 
 from abc import ABC
+from types import MappingProxyType
 import numpy as np
-from typing import Any, Dict, List, Optional, Protocol, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Tuple
 
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
+from VeraGridEngine.enumerations import SparseSolver
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler, RuntimeParameterCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, hard_sat, heaviside, piecewise, get_expression_vars
-from VeraGridEngine.basic_structures import Vec
+from VeraGridEngine.basic_structures import IntVec, Vec
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices import MultiCircuit
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    build_api_parameter_initial_values_by_uid,
+    resolve_parameter_initial_expression,
+)
 from VeraGridEngine.enumerations import DynamicEventTransitionType, VarPowerFlowReferenceType
 
 
@@ -39,96 +48,6 @@ def _get_external_mapping(mdl: Block) -> Optional[Dict[Any, Var]]:
         return None
     else:
         return external_mapping
-
-
-def _register_referenced_static_parameter_vars(state_eqs: List[Any],
-                                               algebraic_eqs: List[Any],
-                                               diff_init_eqs: Dict[Var, Any],
-                                               init_eqs: Dict[Var, Any],
-                                               static_parameter_values: Dict[Var, Const],
-                                               known_state_vars: List[Var],
-                                               known_algebraic_vars: List[Var],
-                                               known_diff_vars: List[Var],
-                                               runtime_parameter_vars: List[Var]) -> None:
-    """
-    Register referenced static parameter vars that are not explicit block members.
-
-    Some EMT templates keep static quantities such as ``omega_base`` outside the
-    block ``parameters`` dictionary while still referencing them from state or
-    initialization equations. The EMT compiler-name tables are built only from the
-    collected states, algebraics, runtime parameters, diff vars, and static
-    parameters. This helper therefore scans the device equations and promotes any
-    already-known static parameter var into ``static_parameter_values`` when it is
-    referenced symbolically but absent from the explicit block collections.
-
-    :param state_eqs: State equations collected from the system block tree.
-    :type state_eqs: List[Any]
-    :param algebraic_eqs: Algebraic equations collected from the system block tree.
-    :type algebraic_eqs: List[Any]
-    :param diff_init_eqs: Differential initialization equations.
-    :type diff_init_eqs: Dict[Var, Any]
-    :param init_eqs: Initialization equations.
-    :type init_eqs: Dict[Var, Any]
-    :param static_parameter_values: Static parameter mapping being assembled.
-    :type static_parameter_values: Dict[Var, Const]
-    :param known_state_vars: Collected state variables.
-    :type known_state_vars: List[Var]
-    :param known_algebraic_vars: Collected algebraic variables.
-    :type known_algebraic_vars: List[Var]
-    :param known_diff_vars: Collected differential variables.
-    :type known_diff_vars: List[Var]
-    :param runtime_parameter_vars: Collected runtime parameter variables.
-    :type runtime_parameter_vars: List[Var]
-    :return: None.
-    :rtype: None
-    """
-    known_uids: set[int] = set()
-    static_parameter_value_by_uid: Dict[int, Const] = dict()
-    expression_collections: List[List[Any]] = list()
-    expression_list: List[Any] = list()
-    expression_item: Any
-    referenced_var: Var
-
-    for referenced_var in known_state_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in known_algebraic_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in known_diff_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in runtime_parameter_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in static_parameter_values.keys():
-        known_uids.add(referenced_var.uid)
-        static_parameter_value_by_uid[referenced_var.uid] = static_parameter_values[referenced_var]
-
-    expression_collections.append(state_eqs)
-    expression_collections.append(algebraic_eqs)
-    expression_collections.append(list(diff_init_eqs.values()))
-    expression_collections.append(list(init_eqs.values()))
-
-    for expression_list in expression_collections:
-        for expression_item in expression_list:
-            for referenced_var in get_expression_vars(expression_item):
-                if referenced_var.uid in known_uids:
-                    if referenced_var in static_parameter_values:
-                        pass
-                    else:
-                        static_parameter_value: Const | None = static_parameter_value_by_uid.get(referenced_var.uid, None)
-                        if static_parameter_value is None:
-                            pass
-                        else:
-                            static_parameter_values[referenced_var] = static_parameter_value
-                else:
-                    static_parameter_value = static_parameter_value_by_uid.get(referenced_var.uid, None)
-                    if static_parameter_value is None:
-                        pass
-                    else:
-                        static_parameter_values[referenced_var] = static_parameter_value
-                        known_uids.add(referenced_var.uid)
 
 
 def _register_equation_variable_aliases(state_eqs: List[Any],
@@ -205,7 +124,7 @@ def _collect_block_tree_sequence(root_block: Block) -> List[Block]:
     return ordered_blocks
 
 
-def _collect_hierarchical_init_equations(root_block: Block) -> tuple[Dict[Var, Any], Dict[Var, Any]]:
+def collect_hierarchical_init_equations(root_block: Block) -> tuple[Dict[Var, Any], Dict[Var, Any]]:
     """
     Collect initialization equations from the full block hierarchy.
 
@@ -264,6 +183,16 @@ class EmtBoundaryUpdateProtocol(Protocol):
         """
         ...
 
+    def prepare_interval(self, t: float, x: Vec, params: Vec) -> float | None:
+        """Prepare an incoming interval without publishing endpoint PWM gates.
+
+        :param t: Target endpoint.
+        :param x: Previous accepted solution.
+        :param params: Full mutable parameter vector.
+        :return: Optional earlier retry target.
+        """
+        ...
+
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
         """
         Return the next exact-alignment event time inside ``(t_prev, t_target]``.
@@ -276,6 +205,16 @@ class EmtBoundaryUpdateProtocol(Protocol):
         :param accepted: Whether the EMT numerical step converged.
         :param params: Full runtime-parameter vector.
         :return: Earlier state-event retry time, or ``None``.
+        """
+        ...
+
+    def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
+        """Advance post-accepted external sample-and-hold runtimes.
+
+        :param t: Accepted solver boundary.
+        :param x: Accepted state vector.
+        :param params: Mutable runtime parameter vector.
+        :return: None.
         """
         ...
 
@@ -300,6 +239,68 @@ def _implements_step_resolution_api(boundary_updater: Any) -> bool:
     return "resolve_step" in dir(boundary_updater)
 
 
+
+def _implements_commit_boundary_api(boundary_updater: Any) -> bool:
+    """Return whether an updater implements a boundary commit callback.
+
+    :param boundary_updater: Boundary updater instance.
+    :return: ``True`` when boundary commit is implemented.
+    """
+    updater_type: type = type(boundary_updater)
+    base_type: type
+    for base_type in updater_type.__mro__:
+        if "commit_boundary" in base_type.__dict__:
+            return True
+        else:
+            pass
+    return False
+
+
+def _implements_prepare_interval_api(boundary_updater: Any) -> bool:
+    """Return whether an updater implements an incoming-interval preparation callback.
+
+    :param boundary_updater: Boundary updater instance.
+    :return: ``True`` when interval preparation is implemented.
+    """
+    updater_type: type = type(boundary_updater)
+    base_type: type
+    for base_type in updater_type.__mro__:
+        if "prepare_interval" in base_type.__dict__:
+            return True
+        else:
+            pass
+    return False
+
+
+class BoundaryUpdaterCapabilities:
+    """
+    Optional APIs of one boundary updater, resolved once per simulation.
+
+    The forced-event and step-resolution checks inspect dir(), which lists every attribute of a large problem
+    object; solvers resolve the capabilities once, when they choose the updater, instead of on every substep.
+    This relies on the optional APIs being defined by the updater's class, not added to an instance during a run.
+    """
+
+    __slots__ = ("forced_event_time", "step_resolution", "commit_boundary", "prepare_interval")
+
+    def __init__(self, boundary_updater: Any) -> None:
+        """
+        Resolve the optional APIs of a boundary updater.
+
+        :param boundary_updater: Boundary updater instance, or None.
+        """
+        if boundary_updater is None:
+            self.forced_event_time: bool = False
+            self.step_resolution: bool = False
+            self.commit_boundary: bool = False
+            self.prepare_interval: bool = False
+        else:
+            self.forced_event_time = _implements_forced_event_time_api(boundary_updater)
+            self.step_resolution = _implements_step_resolution_api(boundary_updater)
+            self.commit_boundary = _implements_commit_boundary_api(boundary_updater)
+            self.prepare_interval = _implements_prepare_interval_api(boundary_updater)
+
+
 def _emt_event_spec_time_sort_key(event_spec: Dict[str, float | str | None]) -> float:
     """
     Return the sorting key of one EMT runtime-event specification.
@@ -318,9 +319,15 @@ def resolve_solver_boundary_updater(
     """
     Resolve the boundary updater consumed by an EMT solver.
 
-    The problem-owned updater remains the default, but demos and legacy callers
-    may still provide external wrappers that only implement ``update()``.
+    The problem-owned updater remains the default. Demos and legacy callers
+    may substitute an external wrapper only if it cannot bypass required history.
     """
+    if (boundary_updater is not None and isinstance(problem, EmtProblemTemplate)
+            and problem.requires_owned_boundary_updater and not problem.preserves_owned_boundary_updater(boundary_updater)):
+        raise ValueError('EMT problem requires its own boundary updater')
+    else:
+        pass
+
     problem.reset_boundary_update_state(float(t0))
 
     if boundary_updater is None:
@@ -332,24 +339,51 @@ def get_solver_forced_event_time(
         boundary_updater: EmtBoundaryUpdateProtocol | None,
         t_prev: float,
         t_target: float,
+        capabilities: BoundaryUpdaterCapabilities | None = None,
 ) -> float | None:
     """
     Query the next forced-alignment event time if the updater exposes it.
 
     Legacy boundary updaters that only implement ``update()`` are treated as
     having no forced event alignment requirements.
+
+    :param boundary_updater: Effective boundary updater used by the solver.
+    :param t_prev: Last accepted time.
+    :param t_target: Macro-step target time.
+    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here when None.
+    :return: Next forced event time, or None.
     """
     if boundary_updater is None:
         return None
     else:
         pass
 
-    if _implements_forced_event_time_api(boundary_updater):
+    implements_api: bool
+    if capabilities is None:
+        implements_api = _implements_forced_event_time_api(boundary_updater)
+    else:
+        implements_api = capabilities.forced_event_time
+
+    if implements_api:
         pass
     else:
         return None
 
     next_time: float | None = boundary_updater.get_next_forced_event_time(float(t_prev), float(t_target))
+
+    # An event already accepted at the previous boundary can appear up to a
+    # fraction of a nanosecond above t_prev when the event clock and solver grid
+    # use different floating-point recurrences.
+    # Integrating that near-zero interval leaves rotating states unable to
+    # advance at floating-point precision and makes Newton stall. Ask for the
+    # next event after the coincident boundary instead.
+    coincidence_tol = 1.0e-9
+    if next_time is not None and next_time <= float(t_prev) + coincidence_tol:
+        next_time = boundary_updater.get_next_forced_event_time(
+            float(t_prev) + coincidence_tol, float(t_target),
+        )
+        if next_time is not None and next_time <= float(t_prev) + coincidence_tol:
+            next_time = None
 
     if next_time is None:
         return None
@@ -357,10 +391,44 @@ def get_solver_forced_event_time(
         return float(next_time)
 
 
+def prepare_solver_boundary_interval(
+        boundary_updater: EmtBoundaryUpdateProtocol, t: float, x: Vec, params: Vec,
+        one_sided: bool,
+        capabilities: BoundaryUpdaterCapabilities | None = None,
+) -> float | None:
+    """Prepare an endpoint while preserving the modes of its incoming interval.
+
+    :param one_sided: Use the Backward Euler incoming-interval convention.
+    :param boundary_updater: Problem-owned or external boundary provider.
+    :param t: Target endpoint time.
+    :param x: Previous accepted solution.
+    :param params: Full mutable runtime parameter vector.
+    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here when None.
+    :return: Optional earlier retry time requested by an external provider.
+    """
+    prepare_interval: bool
+    if one_sided:
+        if capabilities is None:
+            prepare_interval = _implements_prepare_interval_api(boundary_updater)
+        else:
+            prepare_interval = capabilities.prepare_interval
+    else:
+        prepare_interval = False
+
+    if prepare_interval:
+        return boundary_updater.prepare_interval(t, x, params)
+    else:
+        # Existing external/FMU providers retain their transactional update API.
+        return boundary_updater.update(t, x, params)
+
+
 def resolve_solver_boundary_step(
         boundary_updater: EmtBoundaryUpdateProtocol | None,
         accepted: bool,
         params: Vec,
+        committed_time: float | None = None,
+        committed_state: Vec | None = None,
+        capabilities: BoundaryUpdaterCapabilities | None = None,
 ) -> float | None:
     """Resolve a prepared external boundary step when the updater supports it.
 
@@ -370,19 +438,43 @@ def resolve_solver_boundary_step(
     :param boundary_updater: Effective boundary updater used by the solver.
     :param accepted: Whether the EMT Newton step converged.
     :param params: Full runtime-parameter vector receiving resolved outputs.
+    :param committed_time: Accepted boundary time for sample-and-hold runtimes.
+    :param committed_state: Accepted state for sample-and-hold inputs.
+    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here, only when
+        needed, when None.
     :return: Earlier state-event retry time, or ``None``.
     """
 
     if boundary_updater is None:
         retry_time: float | None = None
     else:
-        if _implements_step_resolution_api(boundary_updater):
+        step_resolution: bool
+        if capabilities is None:
+            step_resolution = _implements_step_resolution_api(boundary_updater)
+        else:
+            step_resolution = capabilities.step_resolution
+
+        if step_resolution:
             retry_time = boundary_updater.resolve_step(
                 accepted=accepted,
                 params=params,
             )
         else:
             retry_time = None
+    commit_boundary: bool
+    if (accepted and retry_time is None and boundary_updater is not None
+            and committed_time is not None and committed_state is not None):
+        if capabilities is None:
+            commit_boundary = _implements_commit_boundary_api(boundary_updater)
+        else:
+            commit_boundary = capabilities.commit_boundary
+    else:
+        commit_boundary = False
+
+    if commit_boundary:
+        boundary_updater.commit_boundary(float(committed_time), committed_state, params)
+    else:
+        pass
     return retry_time
 
 
@@ -469,6 +561,11 @@ class EmtProblemTemplate(ABC):
         "sys_block",
         "grid",
         "_glob_time",
+        "_sparse_solver_backend_provider",
+        "_requested_sparse_solver",
+        "_external_sparse_plugin_name",
+        "_external_sparse_plugin_directory",
+        "_allow_internal_sparse_fallback",
         "_newton_trace_collector",
         "_init_eqs_flat",
         "_diff_init_eqs_flat",
@@ -478,6 +575,7 @@ class EmtProblemTemplate(ABC):
         "_algebraic_eqs",
         "_diff_vars",
         "_static_parameter_values",
+        "_api_parameter_initial_values_by_uid",
         "_variable_parameters",
         "_event_parameters_eqs",
         "_runtime_mode_uids",
@@ -491,8 +589,15 @@ class EmtProblemTemplate(ABC):
         "_runtime_mode_eqs",
         "_runtime_continuous_slice",
         "_runtime_mode_slice",
+        "_runtime_parameter_kernel",
+        "_runtime_parameter_kernel_enabled",
+        "_runtime_fixed_uid2idx",
+        "_runtime_fixed_values",
+        "_procedural_expression_compiler",
         "_vars_glob_name2uid",
         "init_guess",
+        "_temp_post_init_guess",
+        "_temp_post_diff_init_guess",
         "event_params_init_dict",
         "diff_init_guess",
         "_event_params_values",
@@ -513,6 +618,7 @@ class EmtProblemTemplate(ABC):
         "_compiler_names_dict",
         "_alias_names_dict",
         "_uid2idx_t",
+        "_emt_equivalent_models",
     )
 
     def __init__(self,
@@ -522,27 +628,51 @@ class EmtProblemTemplate(ABC):
                  init_eqs_flat: Dict[Var, Any] | None = None,
                  diff_init_eqs_flat: Dict[Var, Any] | None = None,
                  vars_glob_name2uid: Dict[str, int] | None = None,
+                 grid: MultiCircuit | None = None,
+                 emt_equivalent_models: Dict[str | int, Block] | None = None,
+                 temp_post_init_guess: Dict[int, float] | None = None,
+                 temp_post_diff_init_guess: Dict[int, float] | None = None,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 )->None:
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
+                 sparse_solver: SparseSolver | None = None,
+                 external_plugin_name: str = "",
+                 external_plugin_directory: str = "",
+                 allow_internal_fallback: bool = True) -> None:
         """
         Initialize the EMT problem template.
 
         :param sys_block: Root symbolic block that defines the EMT problem.
+        :param static_parameter_values_mapping: Problem-local initial values
+            resolved from owner-local API-object mappings.
         :param glob_time: Global time variable used by runtime expressions.
         :param init_eqs_flat: Optional pre-collected initialization equations.
         :param diff_init_eqs_flat: Optional pre-collected differential initialization equations.
         :param vars_glob_name2uid: Optional pre-collected variable-name lookup.
+        :param grid: Optional MultiCircuit owning this EMT problem.
+        :param emt_equivalent_models: Optional pre-populated device-equivalent block map.
+        :param temp_post_init_guess: Optional pre-populated post-initialization guess map.
+        :param temp_post_diff_init_guess: Optional pre-populated post-initialization derivative guess map.
+        :param sparse_solver_backend_provider: Available phase factory resolved before initialization.
+        :param sparse_solver: Requested LU enum retained independently of an effective fallback.
+        :param external_plugin_name: Plugin name used to resolve the supplied provider.
+        :param external_plugin_directory: Exact directory override supplied to the registry.
+        :param allow_internal_fallback: Whether resolution permitted an internal fallback.
         :return: None
         """
         super().__init__()
+        # Generic problems remain unconfigured until a helper receives options.
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        self._requested_sparse_solver: SparseSolver | None = sparse_solver
+        self._external_sparse_plugin_name: str = external_plugin_name
+        self._external_sparse_plugin_directory: str = external_plugin_directory
+        self._allow_internal_sparse_fallback: bool = allow_internal_fallback
         self.sys_block: Block = sys_block
-        existing_grid: MultiCircuit | None
-        try:
-            existing_grid = self.grid
-        except AttributeError:
-            existing_grid = None
-        self.grid: MultiCircuit | None = existing_grid
+        self.grid: MultiCircuit | None = grid
+        if emt_equivalent_models is None:
+            self._emt_equivalent_models: Dict[str | int, Block] = dict()
+        else:
+            self._emt_equivalent_models = emt_equivalent_models
         self._glob_time: Var = glob_time
         self._newton_trace_collector: Optional[Any] = None
         self._init_eqs_flat: Dict[Var, Any] = dict()
@@ -558,7 +688,7 @@ class EmtProblemTemplate(ABC):
         const_expr: Const
 
         if init_eqs_flat is None or diff_init_eqs_flat is None:
-            hierarchical_init_eqs, hierarchical_diff_init_eqs = _collect_hierarchical_init_equations(self.sys_block)
+            hierarchical_init_eqs, hierarchical_diff_init_eqs = collect_hierarchical_init_equations(self.sys_block)
             self._init_eqs_flat = hierarchical_init_eqs
             self._diff_init_eqs_flat = hierarchical_diff_init_eqs
         else:
@@ -572,15 +702,17 @@ class EmtProblemTemplate(ABC):
         self._diff_vars: List[Var] = list()
 
         self._static_parameter_values: Dict[Var, Const] = dict()
-        static_parameter_values_by_uid: Dict[int, Const] = dict()
+        self._api_parameter_initial_values_by_uid: Dict[int, Const] = build_api_parameter_initial_values_by_uid(
+            problem_mapping=static_parameter_values_mapping,
+        )
+        registered_parameter_uids: set[int] = set()
         self._variable_parameters: List[Var] = list()
         self._event_parameters_eqs: List[Any] = list()
         self._runtime_mode_uids: set[int] = set()
 
-        for const_var, const_expr in static_parameter_values_mapping.items():
-            self._static_parameter_values[const_var] = const_expr
-            static_parameter_values_by_uid[const_var.uid] = const_expr
-
+        # The API-object mapping provides initial values only. Block.parameters,
+        # Block.event_dict and Block.mode_dict remain authoritative for immutable,
+        # continuous-runtime and discrete-runtime roles, matching RMS.
         for block_item in block_sequence:
             self._state_vars.extend(block_item.state_vars)
             self._algebraic_vars.extend(block_item.algebraic_vars)
@@ -589,38 +721,47 @@ class EmtProblemTemplate(ABC):
             self._diff_vars.extend(block_item.diff_vars)
 
             for const_var, const_expr in block_item.parameters.items():
-                if const_var.uid in static_parameter_values_by_uid:
-                    canonical_const_expr: Const = static_parameter_values_by_uid[const_var.uid]
-                    self._static_parameter_values[const_var] = canonical_const_expr
+                if const_var.uid in registered_parameter_uids:
+                    raise ValueError(
+                        f"EMT constant parameter '{const_var.name}' (uid={const_var.uid}) "
+                        + "is declared more than once in the block hierarchy."
+                    )
                 else:
-                    self._static_parameter_values[const_var] = const_expr
-                    static_parameter_values_by_uid[const_var.uid] = const_expr
+                    registered_parameter_uids.add(const_var.uid)
+
+                    resolved_const_expression: Expr | Const = resolve_parameter_initial_expression(
+                        parameter=const_var,
+                        declared_expression=const_expr,
+                        problem_mapping=static_parameter_values_mapping,
+                    )
+                    if isinstance(resolved_const_expression, Const):
+                        self._static_parameter_values[const_var] = resolved_const_expression
+                    else:
+                        raise TypeError(
+                            f"EMT immutable parameter '{const_var.name}' (uid={const_var.uid}) "
+                            + f"in block '{block_item.name}' must resolve to Const."
+                        )
 
             for runtime_var, runtime_expr in block_item.event_dict.items():
                 self._variable_parameters.append(runtime_var)
-                self._event_parameters_eqs.append(runtime_expr)
+                resolved_runtime_expression: Expr | Const = resolve_parameter_initial_expression(
+                    parameter=runtime_var,
+                    declared_expression=runtime_expr,
+                    problem_mapping=static_parameter_values_mapping,
+                )
+                # The block keeps its runtime declaration while the problem
+                # stores the authoritative mapped value as the initial baseline.
+                self._event_parameters_eqs.append(resolved_runtime_expression)
 
             for runtime_var, runtime_expr in block_item.mode_dict.items():
                 self._variable_parameters.append(runtime_var)
-                self._event_parameters_eqs.append(runtime_expr)
+                resolved_mode_expression: Expr | Const = resolve_parameter_initial_expression(
+                    parameter=runtime_var,
+                    declared_expression=runtime_expr,
+                    problem_mapping=static_parameter_values_mapping,
+                )
+                self._event_parameters_eqs.append(resolved_mode_expression)
                 self._runtime_mode_uids.add(runtime_var.uid)
-
-        # Some EMT templates expose static symbolic quantities through the shared
-        # API-object mapping but keep them outside ``block.parameters``. They can
-        # still appear inside the final state and initialization equations, so the
-        # problem must keep those vars in the constant-parameter set before it
-        # builds compiler-name tables.
-        _register_referenced_static_parameter_vars(
-            state_eqs=self._state_eqs,
-            algebraic_eqs=self._algebraic_eqs,
-            diff_init_eqs=self._diff_init_eqs_flat,
-            init_eqs=self._init_eqs_flat,
-            static_parameter_values=self._static_parameter_values,
-            known_state_vars=self._state_vars,
-            known_algebraic_vars=self._algebraic_vars,
-            known_diff_vars=self._diff_vars,
-            runtime_parameter_vars=self._variable_parameters,
-        )
 
         self._constant_parameters: List[Var] = list(self._static_parameter_values.keys())
         self._parameters_values: List[Const] = list(self._static_parameter_values.values())
@@ -636,6 +777,18 @@ class EmtProblemTemplate(ABC):
 
         self._runtime_continuous_slice: slice = slice(0, 0)
         self._runtime_mode_slice: slice = slice(0, 0)
+        self._runtime_parameter_kernel: Callable[[Vec, Vec, float], None] | None = None
+        self._runtime_parameter_kernel_enabled: bool = False
+        self._runtime_fixed_uid2idx: Dict[int, int] = dict()
+        self._runtime_fixed_values: Vec = np.zeros(0, dtype=np.float64)
+        if temp_post_init_guess is None:
+            self._temp_post_init_guess: Dict[int, float] = dict()
+        else:
+            self._temp_post_init_guess = temp_post_init_guess
+        if temp_post_diff_init_guess is None:
+            self._temp_post_diff_init_guess: Dict[int, float] = dict()
+        else:
+            self._temp_post_diff_init_guess = temp_post_diff_init_guess
 
         if vars_glob_name2uid is None:
             self._vars_glob_name2uid: Dict[str, int] = dict()
@@ -646,16 +799,44 @@ class EmtProblemTemplate(ABC):
 
         self.init_guess: Dict[int, float] = dict()
         self.event_params_init_dict: Dict[int, float | int | complex | None] = dict()
+        for runtime_var in self._variable_parameters:
+            mapped_runtime_expr = self._api_parameter_initial_values_by_uid.get(runtime_var.uid, None)
+            if mapped_runtime_expr is None or mapped_runtime_expr.value is None:
+                pass
+            else:
+                self.event_params_init_dict[runtime_var.uid] = mapped_runtime_expr.value
         self.diff_init_guess: Dict[int, float] = dict()
         # self._vars_info: Dict[Any, List[Var]] = dict()
 
         self._finalize_order_and_maps()
+        self._procedural_expression_compiler: ProceduralExpressionCompiler = ProceduralExpressionCompiler(
+            state_map=self._uid2idx_vars,
+            runtime_map=self._uid2idx_event_params,
+            constant_map=self._uid2idx_params,
+            constant_values=self._parameters_values,
+            global_time_uid=self._glob_time.uid,
+        )
         self._event_params_values: Vec = np.zeros(0, dtype=np.float64)
         self._constant_params_values: Vec = np.zeros(0, dtype=np.float64)
         self._build_runtime_param_vectors()
 
         self.progress_signal = DummySignal() if progress_signal is None else progress_signal
         self.progress_text = DummySignal(str) if progress_text is None else progress_text
+
+    def get_device_emt_model(self, device: Any) -> Block:
+        """
+        Return the EMT symbolic block for a device, preferring any problem-local equivalent.
+
+        :param device: Grid device instance.
+        :return: EMT symbolic block.
+        """
+        # Only series equivalents are keyed by object identity; injection IDs retain their existing contract.
+        key: str | int = id(device) if isinstance(device, SeriesReactance) else device.idtag
+        override: Block | None = self._emt_equivalent_models.get(key, None)
+        if override is not None:
+            return override
+        else:
+            return device.emt_model
 
     @property
     def glob_time(self) -> Var:
@@ -665,6 +846,60 @@ class EmtProblemTemplate(ABC):
         :return: Global time symbolic variable.
         """
         return self._glob_time
+
+    def get_procedural_expression_compiler(self) -> ProceduralExpressionCompiler:
+        """Return the problem-local eager procedural expression compiler.
+
+        :return: Compiler shared by all bound procedural logic entries.
+        """
+        return self._procedural_expression_compiler
+
+    def _rebuild_procedural_expression_compiler(self) -> None:
+        """Rebuild the compiler after canonical parameter indexes change.
+
+        :return: None.
+        """
+        self._procedural_expression_compiler = ProceduralExpressionCompiler(
+            state_map=self._uid2idx_vars,
+            runtime_map=self._uid2idx_event_params,
+            constant_map=self._uid2idx_params,
+            constant_values=self._parameters_values,
+            global_time_uid=self._glob_time.uid,
+        )
+
+    def update_trial_boundary(self, updater: EmtBoundaryUpdateProtocol, nominal_time: float,
+                              evaluation_time: float, x: Vec, params: Vec, one_sided: bool,
+                              capabilities: BoundaryUpdaterCapabilities) -> float | None:
+        """Prepare a solver trial which may evaluate the left limit of an event.
+
+        :param updater: Active boundary updater selected for this run.
+        :param nominal_time: Exact time of the trial endpoint in seconds.
+        :param evaluation_time: Time used to select the applicable event modes.
+        :param x: Previous accepted solver state.
+        :param params: Full runtime parameter vector to update.
+        :param one_sided: Preserve the incoming interval modes for Backward Euler.
+        :param capabilities: Boundary updater capabilities resolved once per simulation.
+        :return: Requested earlier retry time, or None.
+        """
+        return prepare_solver_boundary_interval(updater, evaluation_time, x, params, one_sided, capabilities)
+
+    @property
+    def requires_accepted_steps_only(self) -> bool:
+        """Return whether the problem's numerical history requires every step to converge."""
+        return False
+
+    def preserves_owned_boundary_updater(self, updater: EmtBoundaryUpdateProtocol) -> bool:
+        """Check that an updater preserves the problem-owned boundary lifecycle.
+
+        :param updater: Candidate updater for this simulation.
+        :return: Whether the updater is the native provider or a supported composition.
+        """
+        return updater is self.boundary_update
+
+    @property
+    def requires_owned_boundary_updater(self) -> bool:
+        """Return whether substituting an updater would bypass required state updates."""
+        return False
 
     @property
     def boundary_update(self) -> EmtBoundaryUpdateProtocol | None:
@@ -712,23 +947,6 @@ class EmtProblemTemplate(ABC):
 
         :return: None
         """
-
-        parameter_var: Var
-        parameter_value: Const
-
-        # The unified EMT builder may assemble wrapped models where the final
-        # flattened ``sys_block`` owns static parameter vars that were not present
-        # in the earlier pre-flattened mapping snapshot. Reconcile against the
-        # definitive unified parameter dictionary here so every referenced static
-        # var receives one constant-array slot before symbolic compilation.
-        for parameter_var, parameter_value in self.sys_block.parameters.items():
-            if parameter_var in self._static_parameter_values:
-                pass
-            else:
-                self._static_parameter_values[parameter_var] = parameter_value
-
-        self._constant_parameters = list(self._static_parameter_values.keys())
-        self._parameters_values = list(self._static_parameter_values.values())
 
         self._diff_vars = sorted(self._diff_vars, key=_get_diff_var_sort_key)
 
@@ -835,6 +1053,10 @@ class EmtProblemTemplate(ABC):
             [parameter.value for parameter in self._parameters_values],
             dtype=np.float64
         )
+
+        # Initialization may rebuild these equations several times. Generate
+        # the update kernel once, when a solver enables the finalized runtime
+        # evaluator, instead of compiling each temporary initialization graph.
 
     def rebuild_runtime_param_vectors(self) -> None:
         """
@@ -1020,6 +1242,134 @@ class EmtProblemTemplate(ABC):
         self._runtime_continuous_slice = slice(0, n_continuous)
         self._runtime_mode_slice = slice(n_continuous, n_continuous + n_mode)
 
+        # A changed partition or expression list changes generated source, so
+        # the old kernel must never survive this structural rebuild.
+        self._runtime_parameter_kernel = None
+        self._runtime_parameter_kernel_enabled = False
+
+    def _build_runtime_parameter_kernel(self) -> None:
+        """Eagerly compile the ordered continuous runtime equations.
+
+        Constant parameters and initialized state, algebraic, and differential
+        values are stored in one compact frozen array. Runtime parameters remain
+        in their own mutable array so generated assignments preserve the exact
+        sequential semantics of the interpreted implementation.
+
+        :return: None.
+        """
+        fixed_uid2idx: Dict[int, int] = dict()
+        fixed_value_count: int = 0
+        uid: int
+        time_uids: set[int] = set([self._glob_time.uid])
+        expression: Any
+        expression_var: Var
+        compiler: RuntimeParameterCompiler
+
+        # Constants take precedence over initialization guesses, matching the
+        # interpreted evaluator's UID lookup order.
+        for uid in self._uid2idx_params.keys():
+            fixed_uid2idx[uid] = fixed_value_count
+            fixed_value_count += 1
+
+        for uid in self._uid2idx_vars.keys():
+            if uid in fixed_uid2idx:
+                pass
+            else:
+                fixed_uid2idx[uid] = fixed_value_count
+                fixed_value_count += 1
+
+        for uid in self._uid2idx_diff.keys():
+            if uid in fixed_uid2idx:
+                pass
+            else:
+                fixed_uid2idx[uid] = fixed_value_count
+                fixed_value_count += 1
+
+        # Saved symbolic trees may carry cloned time variables with different
+        # UIDs. Their semantic name identifies the same scalar simulation time.
+        for expression in self._runtime_continuous_eqs:
+            if isinstance(expression, Expr):
+                for expression_var in expression.get_vars():
+                    if expression_var.name in {"time", self.TIME_NAME}:
+                        time_uids.add(expression_var.uid)
+                    else:
+                        pass
+            else:
+                pass
+
+        self._runtime_fixed_uid2idx = fixed_uid2idx
+        self._runtime_fixed_values = np.zeros(fixed_value_count, dtype=np.float64)
+        self._refresh_runtime_fixed_values()
+
+        compiler = RuntimeParameterCompiler(
+            runtime_map=self._uid2idx_event_params,
+            fixed_map=self._runtime_fixed_uid2idx,
+            time_uids=time_uids,
+        )
+        self._runtime_parameter_kernel = compiler.compile(
+            equations=self._runtime_continuous_eqs,
+            output_offset=self._runtime_continuous_slice.start,
+        )
+
+    def _refresh_runtime_fixed_values(self) -> None:
+        """Refresh frozen bindings consumed by the compiled runtime kernel.
+
+        :return: None.
+        """
+        uid: int
+        source_idx: int
+        target_idx: int | None
+        init_value: float | int | complex | None
+
+        self._runtime_fixed_values.fill(0.0)
+
+        for uid, source_idx in self._uid2idx_params.items():
+            target_idx = self._runtime_fixed_uid2idx.get(uid, None)
+            if target_idx is None:
+                pass
+            else:
+                self._runtime_fixed_values[target_idx] = float(self._parameters_values[source_idx].value)
+
+        for uid in self._uid2idx_vars.keys():
+            target_idx = self._runtime_fixed_uid2idx.get(uid, None)
+            init_value = self.init_guess.get(uid, None)
+            if uid in self._uid2idx_params or target_idx is None or init_value is None:
+                pass
+            else:
+                self._runtime_fixed_values[target_idx] = float(init_value)
+
+        for uid in self._uid2idx_diff.keys():
+            target_idx = self._runtime_fixed_uid2idx.get(uid, None)
+            init_value = self.diff_init_guess.get(uid, None)
+            if (
+                uid in self._uid2idx_params
+                or uid in self._uid2idx_vars
+                or target_idx is None
+                or init_value is None
+            ):
+                pass
+            else:
+                self._runtime_fixed_values[target_idx] = float(init_value)
+
+    def enable_compiled_runtime_parameter_evaluator(self) -> None:
+        """Enable compiled runtime updates after problem initialization.
+
+        Explicit and native initialization modify the initial-value dictionaries
+        directly while resolving their dependency graphs. Keeping runtime
+        evaluation interpreted during that phase guarantees every expression
+        observes the latest initialization values. The simulation calls this
+        method once initialization is complete, refreshing the compact frozen
+        bindings before activating the compiled hot path.
+
+        :return: None.
+        """
+        if self._runtime_parameter_kernel is None:
+            self._build_runtime_parameter_kernel()
+        else:
+            self._refresh_runtime_fixed_values()
+
+        self._runtime_parameter_kernel_enabled = True
+
     def refresh_runtime_equations_from_hierarchy(self) -> None:
         """
         Refresh canonical runtime equations from the current block hierarchy.
@@ -1031,7 +1381,15 @@ class EmtProblemTemplate(ABC):
         runtime_parameter: Var
 
         for runtime_parameter in self._runtime_all_parameters_source:
-            if runtime_parameter.uid in runtime_equation_lookup:
+            mapped_runtime_expression: Const | None = self._api_parameter_initial_values_by_uid.get(
+                runtime_parameter.uid,
+                None,
+            )
+            if mapped_runtime_expression is not None:
+                # API-object initialization has precedence over the template
+                # fallback and must remain the baseline used to build events.
+                refreshed_equations.append(mapped_runtime_expression)
+            elif runtime_parameter.uid in runtime_equation_lookup:
                 refreshed_equations.append(runtime_equation_lookup[runtime_parameter.uid])
             else:
                 runtime_idx: int | None = self.uid2idx_event_params.get(runtime_parameter.uid, None)
@@ -1071,6 +1429,7 @@ class EmtProblemTemplate(ABC):
         self._runtime_mode_uids = selected_mode_uids
         self._rebuild_runtime_parameter_partition()
         self._finalize_order_and_maps()
+        self._rebuild_procedural_expression_compiler()
         self._build_runtime_param_vectors()
 
     def _initialize_runtime_parameter_values(self, tm: float, seed_values: Optional[Vec] = None) -> Vec:
@@ -1310,6 +1669,21 @@ class EmtProblemTemplate(ABC):
         """
         return self._diff_vars
 
+    def get_diff_base_var_indices(self) -> IntVec:
+        """
+        Return the variable index of the base variable of every differential, in differential-index order.
+
+        :return: Base variable index per differential; -1 when the differential has no base among the variables.
+        """
+        indices: IntVec = np.full(self._n_diff, -1, dtype=np.int64)
+        differential: Var
+        for differential in self._diff_vars:
+            if differential.base_var is not None:
+                indices[self._uid2idx_diff[differential.uid]] = self._uid2idx_vars.get(differential.base_var.uid, -1)
+            else:
+                pass
+        return indices
+
 
     def get_parameters_values(self)-> List[Const]:
         """
@@ -1412,6 +1786,8 @@ class EmtProblemTemplate(ABC):
             else:
                 pass
 
+        self._refresh_runtime_fixed_values()
+
     def set_dx0(self, dx0: Vec) -> None:
         """
         Set the initial differential vector guess from an array.
@@ -1425,6 +1801,8 @@ class EmtProblemTemplate(ABC):
                 self.diff_init_guess[uid] = float(dx0[idx])
             else:
                 pass
+
+        self._refresh_runtime_fixed_values()
 
     def def_event_params_fn(
             self,
@@ -1452,20 +1830,34 @@ class EmtProblemTemplate(ABC):
         else:
             out: Vec = ev_param.copy()
 
-            i: int = 0
-            while i < n_continuous:
-                global_idx: int = self._runtime_continuous_slice.start + i
-                expression: Any = self._runtime_continuous_eqs[i]
+            if defer_unavailable_dependencies or not self._runtime_parameter_kernel_enabled:
+                # Construction-time evaluation must retain its dependency
+                # availability checks because explicit initialization has not
+                # necessarily populated every frozen binding yet.
+                i: int = 0
+                while i < n_continuous:
+                    global_idx: int = self._runtime_continuous_slice.start + i
+                    expression: Any = self._runtime_continuous_eqs[i]
 
-                if (
-                    defer_unavailable_dependencies
-                    and isinstance(expression, Expr)
-                    and not self._runtime_expression_dependencies_available(expression)
-                ):
+                    if defer_unavailable_dependencies and isinstance(expression, Expr):
+                        if self._runtime_expression_dependencies_available(expression):
+                            out[global_idx] = self._evaluate_runtime_expression(expression, out, tm)
+                        else:
+                            pass
+                    else:
+                        out[global_idx] = self._evaluate_runtime_expression(expression, out, tm)
+                    i += 1
+            else:
+                if self._runtime_parameter_kernel is None:
+                    self._build_runtime_parameter_kernel()
+                else:
+                    pass
+
+                runtime_parameter_kernel: Callable[[Vec, Vec, float], None] | None = self._runtime_parameter_kernel
+                if runtime_parameter_kernel is None:
                     pass
                 else:
-                    out[global_idx] = self._evaluate_runtime_expression(expression, out, tm)
-                i += 1
+                    runtime_parameter_kernel(out, self._runtime_fixed_values, float(tm))
 
             return out
 
@@ -1525,6 +1917,17 @@ class EmtProblemTemplate(ABC):
         :return: Flat variable index.
         """
         return self._uid2idx_vars[v.uid]
+
+    def get_variable_owners(self) -> Mapping[int, Any]:
+        """
+        Return the device that declares each runtime variable, keyed by variable UID.
+
+        Problems assembled from devices override this; a generic problem has no device
+        ownership and returns an empty mapping.
+
+        :return: Read-only UID-to-owner mapping.
+        """
+        return MappingProxyType(dict())
 
     def get_diff_var_idx(self, dv: Var) -> int:
         """
@@ -1662,4 +2065,53 @@ class EmtProblemTemplate(ABC):
 
     @property
     def event_parameters_eqs(self) -> List[Any]:
+        """
+        Return the ordered list of runtime event parameter equations.
+        :return: List of event-parameter expressions/constants.
+        """
         return self._event_parameters_eqs
+
+    def get_sparse_solver_backend_provider(
+            self, sparse_solver: SparseSolver | None = None,
+            external_plugin_name: str = "", external_plugin_directory: str = "",
+            allow_internal_fallback: bool = True) -> SparseLinearSolverBackendProvider | None:
+        """Read the provider only when the complete resolution request matches.
+
+        :param sparse_solver: Requested LU enum; None reads the current binding.
+        :param external_plugin_name: Plugin name supplied to the existing registry.
+        :param external_plugin_directory: Exact plugin directory override.
+        :param allow_internal_fallback: Current permission to use an internal fallback.
+        :return: Matching provider, including its effective fallback, or None.
+        """
+        if sparse_solver is None:
+            return self._sparse_solver_backend_provider
+        else:
+            # Strict policy and plugin changes must re-enter the registry even
+            # when the requested enum and previous effective backend coincide.
+            if (sparse_solver == self._requested_sparse_solver
+                    and external_plugin_name == self._external_sparse_plugin_name
+                    and external_plugin_directory == self._external_sparse_plugin_directory
+                    and allow_internal_fallback == self._allow_internal_sparse_fallback):
+                return self._sparse_solver_backend_provider
+            else:
+                return None
+
+    def set_sparse_solver_backend_provider(
+            self, provider: SparseLinearSolverBackendProvider,
+            sparse_solver: SparseSolver | None = None,
+            external_plugin_name: str = "", external_plugin_directory: str = "",
+            allow_internal_fallback: bool = True) -> None:
+        """Bind a resolved provider and its complete request before a phase starts.
+
+        :param provider: Available provider selected by the existing options policy.
+        :param sparse_solver: Requested enum; defaults to the effective provider.
+        :param external_plugin_name: Plugin name used for this resolution.
+        :param external_plugin_directory: Exact plugin directory override used.
+        :param allow_internal_fallback: Whether resolution permitted internal fallback.
+        :return: None; the binding owns no numeric factors or mutable options.
+        """
+        self._sparse_solver_backend_provider = provider
+        self._requested_sparse_solver = provider.get_solver_type() if sparse_solver is None else sparse_solver
+        self._external_sparse_plugin_name = external_plugin_name
+        self._external_sparse_plugin_directory = external_plugin_directory
+        self._allow_internal_sparse_fallback = allow_internal_fallback

@@ -1,40 +1,18 @@
 VeraGridEngine.IO.dgs package
 =============================
 
+Subpackages
+-----------
+
+.. toctree::
+   :maxdepth: 4
+
+   VeraGridEngine.IO.dgs.devices
+   VeraGridEngine.IO.dgs.parser
+   VeraGridEngine.IO.dgs.writer
+
 Submodules
 ----------
-
-VeraGridEngine.IO.dgs.dgs\_circuit module
------------------------------------------
-
-.. automodule:: VeraGridEngine.IO.dgs.dgs_circuit
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-VeraGridEngine.IO.dgs.dgs\_objects module
------------------------------------------
-
-.. automodule:: VeraGridEngine.IO.dgs.dgs_objects
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-VeraGridEngine.IO.dgs.dgs\_parser module
-----------------------------------------
-
-.. automodule:: VeraGridEngine.IO.dgs.dgs_parser
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
-VeraGridEngine.IO.dgs.dgs\_to\_blocks module
---------------------------------------------
-
-.. automodule:: VeraGridEngine.IO.dgs.dgs_to_blocks
-   :members:
-   :show-inheritance:
-   :undoc-members:
 
 VeraGridEngine.IO.dgs.dgs\_to\_veragrid module
 ----------------------------------------------

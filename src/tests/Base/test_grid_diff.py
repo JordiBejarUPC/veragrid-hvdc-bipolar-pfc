@@ -3,7 +3,14 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.  
 # SPDX-License-Identifier: MPL-2.0
 import os
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
 import VeraGridEngine.api as vge
+import VeraGridEngine.Devices as dev
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.IO.file_open import FileOpen
 
 
 def test_add_stuff_roundtrip() -> None:
@@ -43,6 +50,42 @@ def test_add_stuff_roundtrip() -> None:
         comp_logger.print()
 
     assert ok_compare
+
+
+def test_compare_circuits_checks_every_profile_scenario() -> None:
+    """Check circuit comparison detects a difference outside scenario zero.
+
+    :return: None.
+    """
+    grid1: MultiCircuit = MultiCircuit(name="grid 1")
+    grid2: MultiCircuit = MultiCircuit(name="grid 2")
+    time_index: pd.DatetimeIndex = pd.to_datetime(["2024-01-01 00:00:00"])
+    bus1: dev.Bus = dev.Bus(name="bus", idtag="bus")
+    bus2: dev.Bus = dev.Bus(name="bus", idtag="bus")
+    scenario1: dev.StochasticScenario = dev.StochasticScenario(name="alternative", probability=0.5,
+                                                                idtag="alternative")
+    scenario2: dev.StochasticScenario = dev.StochasticScenario(name="alternative", probability=0.5,
+                                                                idtag="alternative")
+
+    grid1.time_profile = time_index
+    grid2.time_profile = time_index
+    grid1.add_bus(obj=bus1)
+    grid2.add_bus(obj=bus2)
+    grid1.ensure_profiles_exist()
+    grid2.ensure_profiles_exist()
+    grid1.add_scenario(scenario=scenario1)
+    grid2.add_scenario(scenario=scenario2)
+    bus1.active_prof.set(np.array([[True, True]], dtype=bool))
+    bus2.active_prof.set(np.array([[True, False]], dtype=bool))
+
+    equal, logger = grid1.compare_circuits(grid2=grid2, skip_internals=True)
+    assert not equal
+    assert logger.error_count() > 0
+
+    bus2.active_prof.set_at(time_index=0, scn_idx=1, value=True)
+    equal, logger = grid1.compare_circuits(grid2=grid2, skip_internals=True)
+    assert equal
+    assert logger.error_count() == 0
 
 
 def test_grid_modifications() -> None:
@@ -237,6 +280,52 @@ def test_diff_addition_deselection_persists_across_save_load(tmp_path) -> None:
     original.merge_circuit(loaded_diff)
 
     assert all(bus.name != "Bus_to_skip_from_diff" for bus in original.buses)
+
+
+def test_differential_pointer_objects_keep_unchanged_base_devices(tmp_path: Path) -> None:
+    """
+    Preserve differential pointer objects whose physical target is inherited from the base circuit.
+    """
+    base: MultiCircuit = MultiCircuit(name="base")
+    bus_a: vge.Bus = vge.Bus(name="A", Vnom=220.0, is_slack=True)
+    bus_b: vge.Bus = vge.Bus(name="B", Vnom=220.0)
+    base.add_bus(bus_a)
+    base.add_bus(bus_b)
+    base.add_line(vge.Line(bus_from=bus_a, bus_to=bus_b, name="unchanged line"))
+
+    target: MultiCircuit = base.copy()
+    contingency_group: vge.ContingencyGroup = vge.ContingencyGroup(name="N-1 unchanged line")
+    remedial_action_group: vge.RemedialActionGroup = vge.RemedialActionGroup(name="unchanged line action")
+    investments_group: vge.InvestmentsGroup = vge.InvestmentsGroup(name="unchanged line investment")
+    target.add_contingency_group(contingency_group)
+    target.add_remedial_action_group(remedial_action_group)
+    target.add_investments_group(investments_group)
+    target.add_contingency(vge.Contingency(device=target.lines[0], group=contingency_group))
+    target.add_remedial_action(vge.RemedialAction(device=target.lines[0], group=remedial_action_group))
+    target.add_investment(vge.Investment(device=target.lines[0], group=investments_group))
+
+    valid: bool
+    logger: vge.Logger
+    differential: MultiCircuit
+    valid, logger, differential = target.differentiate_circuits(base_grid=base, force_second_pass=True)
+    assert valid, logger
+
+    output_file: Path = tmp_path / "pointer_loss.dveragrid"
+    vge.save_file(grid=differential, filename=str(output_file))
+    reopened: MultiCircuit | None = FileOpen(file_name=str(output_file), previous_circuit=base).open()
+    assert reopened is not None
+
+    merged: MultiCircuit = base.copy()
+    merged.merge_circuit(new_grid=reopened)
+    assert len(differential.contingencies) == 1
+    assert len(differential.remedial_actions) == 1
+    assert len(differential.investments) == 1
+    assert len(reopened.contingencies) == 1
+    assert len(reopened.remedial_actions) == 1
+    assert len(reopened.investments) == 1
+    assert len(merged.contingencies) == 1
+    assert len(merged.remedial_actions) == 1
+    assert len(merged.investments) == 1
 
 
 def test_differentiate_circuits_preserves_time_profile_consistency() -> None:

@@ -12,7 +12,6 @@ from VeraGridEngine.Compilers.Gslv.activation import (
     tap_module_control_mode_dict,
     tap_phase_control_mode_dict,
     winding_type_dict,
-    windings_connection_dict,
 )
 from VeraGridEngine.Compilers.Gslv.common import fill_profile
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -65,6 +64,7 @@ def add_transformers3w(circuit: MultiCircuit,
                        gslv_grid: "pg.MultiCircuit",
                        bus_dict: Dict[str, "pg.Bus"],
                        time_series: bool,
+                       scn_idx: int,
                        n_time=1,
                        time_indices: Union[IntVec, None] = None,
                        override_controls=False):

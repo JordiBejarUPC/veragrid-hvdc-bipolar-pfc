@@ -11,20 +11,46 @@ import math
 import time
 import scipy.sparse as sp
 
-from typing import Union, Any
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc
+
+
+from typing import Union, Any, NamedTuple
+
+def _to_scipy_csc(mat: Union[Csc, sp.spmatrix, np.ndarray]) -> sp.csc_matrix:
+    """Convert a ``Csc`` or SciPy sparse matrix to ``scipy.sparse.csc_matrix``."""
+    if isinstance(mat, Csc):
+        return sp.csc_matrix((mat.data, mat.indices, mat.indptr), shape=mat.shape)
+    elif sp.issparse(mat):
+        return mat.tocsc()
+    else:
+        return sp.csc_matrix(np.asarray(mat, dtype=float))
+
 
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
+from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
+from VeraGridEngine.Compilers.Gslv.Simulations.small_signal_rms import gslv_small_signal_rms
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_results import SmallSignalStabilityRmsResults
+from VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter import exclude_single_node_islands
+from VeraGridEngine.Simulations.SmallSignalStabilityRms.rms_port_analysis import (
+    DevicePortResponse,
+    PortLinearization,
+    compute_device_admittance,
+    compute_grid_impedance_at_device_port,
+    prepare_port,
+)
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae, RmsProblemTemplate
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
 
 
 def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[Mat, Mat]:
@@ -36,12 +62,28 @@ def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[
     :param dx: Vec. Derivatives value at assessment time
     :return
     """
-    h = problem.get_dt_value()
-    # h = 0.001
-    fx: sp.csc_matrix = problem.get_j11(x, dx, h).tocsc()  # ∂f/∂x
-    fy: sp.csc_matrix = problem.get_j12(x, dx, h).tocsc()  # ∂f/∂y
-    gx: sp.csc_matrix = problem.get_j21(x, dx, h).tocsc()  # ∂g/∂x
-    gy: sp.csc_matrix = problem.get_j22(x, dx, h).tocsc()  # ∂g/∂y
+    if problem.get_states_number() == 0:
+        raise ValueError(
+            "Small-signal analysis requires at least one differential RMS state; "
+            "the compiled RMS problem contains only algebraic equations"
+        )
+
+    h: float = problem.get_dt_value()
+    # Reduce the raw equation Jacobian. The compiled backend fills all four
+    # blocks in one sweep; a time-step Newton matrix would change the reduction.
+    blocks: tuple[sp.csc_matrix, ...]
+    if isinstance(problem, RmsProblemTemplate):
+        blocks = problem.evaluate_jacobian_blocks(x, dx, h)
+    else:
+        # Standalone problem implementations retain the individual-block API.
+        # Those blocks describe the same raw equations without requiring the
+        # engine's bulk-evaluation optimization or an implicit Newton matrix.
+        blocks = (problem.get_j11(x, dx, h), problem.get_j12(x, dx, h),
+                  problem.get_j21(x, dx, h), problem.get_j22(x, dx, h))
+    fx: sp.csc_matrix = _to_scipy_csc(blocks[0])
+    fy: sp.csc_matrix = _to_scipy_csc(blocks[1])
+    gx: sp.csc_matrix = _to_scipy_csc(blocks[2])
+    gy: sp.csc_matrix = _to_scipy_csc(blocks[3])
 
     # Convert to dense for SVD-based solve (handles singular matrices)
 
@@ -168,9 +210,7 @@ def compute_participation_factors_generalized(v: np.ndarray,
 
         w_i^T E v_i = 1
 
-    and computes:
-
-        p_ki = |v_ki (w_i^T E)_k|
+    and computes ``p_ki = |v_ki (w_i^T E)_k|``.
 
     The returned participation factors are column-normalized.
     """
@@ -179,8 +219,9 @@ def compute_participation_factors_generalized(v: np.ndarray,
 
     k = v_c.shape[1]
 
-    if sp.issparse(E):
-        Ev = E @ v_c
+    if sp.issparse(E) or isinstance(E, Csc):
+        E_sp: sp.csc_matrix = _to_scipy_csc(E)
+        Ev = E_sp @ v_c
     else:
         E_arr = np.asarray(E, dtype=np.complex128)
         Ev = E_arr @ v_c
@@ -193,8 +234,8 @@ def compute_participation_factors_generalized(v: np.ndarray,
         else:
             pass
 
-    if sp.issparse(E):
-        Etw = E.T @ w_c
+    if sp.issparse(E) or isinstance(E, Csc):
+        Etw = _to_scipy_csc(E).T @ w_c
     else:
         Etw = E_arr.T @ w_c
 
@@ -300,9 +341,9 @@ def run_dense_small_signal_stability(problem: RmsProblemTemplate,
         eig_results = list(la.eig(A_bal, left=True, right=True))
     else:
         E_raw = problem.get_E_matrix(x, dx)
-        E_matrix = E_raw.toarray() if sp.issparse(E_raw) else np.asarray(E_raw, dtype=float)
+        E_matrix = E_raw.toarray() if (sp.issparse(E_raw) or isinstance(E_raw, Csc)) else np.asarray(E_raw, dtype=float)
         A_raw = problem.get_static_state_matrix(x, dx)
-        A_dense = A_raw.toarray() if sp.issparse(A_raw) else np.asarray(A_raw, dtype=float)
+        A_dense = A_raw.toarray() if (sp.issparse(A_raw) or isinstance(A_raw, Csc)) else np.asarray(A_raw, dtype=float)
         A_dense += np.eye(A_dense.shape[0]) * 1e-7
         A_orig = A_dense.copy()
         # Convert to dense for eig
@@ -354,7 +395,7 @@ def run_sparse_small_signal_stability(problem: RmsProblemTemplate,
 
     t0: float = time.perf_counter()
     A_static = problem.get_static_state_matrix(x, dx)
-    J_aug = A_static.tocsc() if sp.issparse(A_static) else sp.csc_matrix(np.asarray(A_static, dtype=float))
+    J_aug = _to_scipy_csc(A_static)
     reference_indices: tuple[int, int] | None = problem.get_small_signal_reference_indices()
     if reference_indices is not None:
         reference_row: int
@@ -466,7 +507,7 @@ def run_sparse_small_signal_stability(problem: RmsProblemTemplate,
     else:
         # Sparse generalized shift-invert using custom LinearOperator.
         E_raw = problem.get_E_matrix(x, dx)
-        E = E_raw.tocsc() if sp.issparse(E_raw) else sp.csc_matrix(E_raw)
+        E = _to_scipy_csc(E_raw)
         # Keep sign convention consistent with dense path:
         # dense solves la.eig(A_dense, -E_matrix, ...)
         E_eff = (-E).tocsc()
@@ -670,7 +711,7 @@ class SparseShiftAndInvertMethods:
         return solution_real[:self.n_states] + 1j * solution_imag[:self.n_states]
 
 
-class SmallSignalStabilityRmsDriver(DriverTemplate):
+class SmallSignalStabilityRmsDriver(SimulationDriverTemplate):
     """
     Small Signal Stability RMS driver
     """
@@ -680,8 +721,8 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         'assessment_time',
         'k',
         'rms_options',
+        'pf_results',
         'integration_methods_dict',
-        'results',
     ]
 
     name = 'Small Signal Stability Simulation'
@@ -703,7 +744,12 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
         """
 
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        grid, pf_results, excluded_buses = exclude_single_node_islands(grid, pf_results)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
+        if excluded_buses:
+            self.logger.add_info(
+                f"RMS small-signal analysis excluded {excluded_buses} buses in single-node islands"
+            )
 
         # Normalize optional configurations before the RMS problem consumes
         # them.  This keeps direct API construction consistent with the GUI,
@@ -713,21 +759,51 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
             RmsSmallSignalStabilityOptions() if sss_options is None else sss_options
         )
 
-        events_group = RmsEventsGroup("simulation1")
+        # The pre-simulation up to the assessment time must apply the events of
+        # the circuit: without them the model never leaves its initial
+        # operating point, so every assessment time would return the modes at
+        # t = 0. The first active group of the circuit is used; a circuit
+        # without an active group keeps an empty one (no events).
+        events_group: RmsEventsGroup = RmsEventsGroup("simulation1")
+        active_group_found: bool = False
+        declared_group: RmsEventsGroup
+        for declared_group in grid.rms_events_groups:
+            if declared_group.active and not active_group_found:
+                events_group = declared_group
+                active_group_found = True
+            else:
+                pass
 
-        self.problem = RmsProblemDae(grid=grid,
-                                     options=self.rms_options,
-                                     pf_results=pf_results)
+        if active_group_found:
+            self.logger.add_info(f"RMS small-signal analysis applies the events group '{events_group.name}'")
+        else:
+            pass
 
-        self.problem.set_events_group(events_group)
+        if self.engine == EngineType.GSLV and not GSLV_AVAILABLE:
+            self.engine = EngineType.VeraGrid
+            self.logger.add_warning(f'GSLV unavailable: {GSLV_UNAVAILABLE_REASON}; falling back to VeraGrid')
 
-        self.assessment_time = self.sss_options.ss_assessment_time
+        if self.engine == EngineType.GSLV:
+            self.pf_results = pf_results
+            self.problem = None
+            self.assessment_time = self.sss_options.ss_assessment_time
+            self.k = self.sss_options.k if self.sss_options.k is not None else 0
+            self.integration_methods_dict: dict[DynamicIntegrationMethod, type] = dict()
+        else:
+            self.problem = RmsProblemDae(grid=grid,
+                                         options=self.rms_options,
+                                         pf_results=pf_results,
+                                         logger=self.logger)
 
-        n_modes = self.problem.get_states_number() + self.problem.get_diff_var_number()
-        self.k = self.sss_options.k if self.sss_options.k is not None else n_modes
+            self.problem.set_events_group(events_group)
 
-        self.integration_methods_dict: dict[DynamicIntegrationMethod, type] = dict()
-        self.integration_methods_dict[DynamicIntegrationMethod.DaeBackEuler] = BackEulerImplicitIntegration
+            self.assessment_time = self.sss_options.ss_assessment_time
+
+            n_modes = self.problem.get_states_number() + self.problem.get_diff_var_number()
+            self.k = self.sss_options.k if self.sss_options.k is not None else n_modes
+
+            self.integration_methods_dict: dict[DynamicIntegrationMethod, type] = dict()
+            self.integration_methods_dict[DynamicIntegrationMethod.DaeBackEuler] = BackEulerImplicitIntegration
 
         self.results: SmallSignalStabilityRmsResults = SmallSignalStabilityRmsResults(eigenvalues=np.empty(0),
                                                                                       right_eigenvectors=np.empty((0, 0)),
@@ -746,8 +822,89 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         logs the outcome. It handles and logs any exceptions raised during execution.
         :return:
         """
-        # Run the dynamic simulation
-        self.run_small_signal_stability()
+        if self.engine == EngineType.GSLV:
+            self.tic()
+            self.progress_signal.emit(0)
+            self.results = gslv_small_signal_rms(
+                circuit=self.grid,
+                rms_options=self.rms_options,
+                sss_options=self.sss_options,
+                pf_results=self.pf_results,
+                logger=self.logger,
+            )
+            self.toc()
+            self.progress_signal.emit(100)
+        else:
+            # Run the dynamic simulation
+            self.run_small_signal_stability()
+
+    def prepare_device_port(self, device: InjectionParent) -> PortLinearization:
+        """
+        Prepare the linearized electrical boundary between an RMS injection
+        device and its bus.
+
+        :param device: Injection device with an assigned RMS model.
+        :return: Device port extracted from this driver's initialized RMS problem.
+        """
+        return prepare_port(driver=self, device=device)
+
+    def compute_device_admittance(self,
+                                  device: InjectionParent,
+                                  frequencies_hz: Vec) -> np.ndarray:
+        """
+        Compute the selected device's injected qd current response to qd bus
+        voltage perturbations.
+
+        :param device: Injection device to isolate from the RMS problem.
+        :param frequencies_hz: Frequencies in hertz.
+        :return: Complex response matrices ordered by frequency.
+        """
+        port: PortLinearization = self.prepare_device_port(device=device)
+        return compute_device_admittance(port=port, frequencies_hz=frequencies_hz)
+
+    def compute_grid_impedance_at_device(self,
+                                         device: InjectionParent,
+                                         frequencies_hz: Vec) -> np.ndarray:
+        """
+        Compute the remaining grid's qd bus-voltage response to injected qd
+        current after removing the selected device.
+
+        :param device: Injection device whose bus connection defines the port.
+        :param frequencies_hz: Frequencies in hertz.
+        :return: Complex response matrices ordered by frequency.
+        """
+        port: PortLinearization = self.prepare_device_port(device=device)
+        return compute_grid_impedance_at_device_port(
+            port=port,
+            frequencies_hz=frequencies_hz,
+        )
+
+    def compute_device_port_response(self,
+                                     device: InjectionParent,
+                                     frequencies_hz: Vec) -> DevicePortResponse:
+        """
+        Compute device admittance and remaining-grid impedance at one shared
+        device-to-bus boundary.
+
+        :param device: Injection device whose bus connection defines the port.
+        :param frequencies_hz: Frequencies in hertz.
+        :return: Both port responses and their VeraGrid device and bus.
+        """
+        port: PortLinearization = self.prepare_device_port(device=device)
+        return DevicePortResponse(
+            frequencies_hz=frequencies_hz,
+            device_admittance=compute_device_admittance(
+                port=port,
+                frequencies_hz=frequencies_hz,
+            ),
+            grid_impedance=compute_grid_impedance_at_device_port(
+                port=port,
+                frequencies_hz=frequencies_hz,
+            ),
+            device=device,
+            bus=device.bus,
+        )
+
 
     def run_small_signal_stability(self) -> None:
         """
@@ -773,16 +930,37 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
                 f"Simulating the RMS model up to the assessment time ({self.assessment_time:g} s)..."
             )
 
+            sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = self.problem.get_sparse_solver_backend_provider()
+            if sparse_solver_backend_provider is None:
+                # Direct callers without a binding retain the existing resolver.
+                sparse_solver_backend_provider = resolve_sparse_lu_provider(
+                    self.rms_options.sparse_solver,
+                    self.logger,
+                )
+            else:
+                # Initialization already resolved this execution's LU selection.
+                pass
             solver = self.integration_methods_dict[self.rms_options.integration_method](
                 problem=self.problem,
                 t0=0,
                 t_end=self.assessment_time,
                 h=self.rms_options.time_step,
-                max_iter=self.rms_options.max_iter
+                max_iter=self.rms_options.max_iter,
+                sparse_solver_backend_provider=sparse_solver_backend_provider,
             )
 
             t, y, well_initialized, converged = solver.simulate()
+            if not well_initialized:
+                raise RuntimeError(
+                    "RMS algebraic initialization did not converge before SSA pre-simulation"
+                )
             i = int(self.assessment_time / self.rms_options.time_step)
+            if not converged or len(y) <= i:
+                reached_time = float(t[-1]) if len(t) else 0.0
+                raise RuntimeError(
+                    f"RMS pre-simulation did not reach the SSA assessment time "
+                    f"({reached_time:g} s of {self.assessment_time:g} s requested)"
+                )
             x = y[i]
 
         else:

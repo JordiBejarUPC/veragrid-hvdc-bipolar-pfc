@@ -59,11 +59,11 @@ from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Templates.Emt.converter_emt_template import get_full_pseudo_emt_converter
-from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
-from VeraGridEngine.Templates.Emt.dc_load_emt_template import get_dc_load_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import get_full_pseudo_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Templates.Emt.dc_line.dc_load_emt_template import get_dc_load_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
 from VeraGridEngine.Utils.Symbolic.block import Block, find_name_in_block
@@ -757,9 +757,9 @@ def build_comparison_emt_options(time_step: float, simulation_time: float) -> Em
         solver_type=EmtSolverTypes.Symbolic,
         integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
         initialization_method=EmtInitializationMethod.Explicit,
+        init_newton_max_iter=20,
         verbose=0,
     )
-    options.newton_max_iter = 20
     return options
 
 
@@ -788,7 +788,7 @@ def build_problem(grid: gce.MultiCircuit, pf_results: PowerFlowResults, options:
     :param options: EMT options.
     :return: Configured EMT problem.
     """
-    problem: EmtProblemDae = EmtProblemDae(grid=grid, options=options, pf_results=pf_results, pf_results_3Ph=None)
+    problem: EmtProblemDae = EmtProblemDae(grid=grid, options=options, pf_results=pf_results, pf_results_3ph=None)
     return problem
 
 
@@ -812,11 +812,25 @@ def run_case(problem: EmtProblemDae, model_name: str) -> ConverterCaseArtifacts:
     time_arr: np.ndarray
     state_traj: np.ndarray
     _diff_traj: np.ndarray
-    _well_initialized: bool
-    _converged: bool
+    well_initialized: bool
+    converged: bool
     artifacts: ConverterCaseArtifacts
 
-    time_arr, state_traj, _diff_traj, _well_initialized, _converged = solver.simulate(boundary_updater=boundary_updater)
+    time_arr, state_traj, _diff_traj, well_initialized, converged = solver.simulate(boundary_updater=boundary_updater)
+    print(
+        f"{model_name}: initialized={well_initialized}, converged={converged}, "
+        f"initialization_status={problem.initialization_report.status.name}, "
+        f"samples={len(time_arr)}"
+    )
+    signal_names = ("v_dc", "i_d_ref", "v_cmd_d", "v_lim")
+    if model_name.startswith("pseudo"):
+        signal_names += ("i_d", "v_d")
+    for signal_name in signal_names:
+        signal = get_signal(problem, state_traj, f"{signal_name}_{model_name}")
+        sample_indices = (0, 1, min(20, len(time_arr) - 1), len(time_arr) - 1)
+        print(f"  {signal_name}: " + ", ".join(f"{time_arr[j]:.6g}s={signal[j]:.6g}" for j in sample_indices))
+    if not well_initialized or not converged:
+        raise RuntimeError(f"{model_name} failed EMT initialization or time integration")
     artifacts = ConverterCaseArtifacts(problem=problem, model_name=model_name, time_arr=time_arr, state_traj=state_traj)
     return artifacts
 

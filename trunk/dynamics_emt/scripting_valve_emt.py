@@ -29,7 +29,7 @@ else:
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import BoundaryUpdateWrapper, JitSymbolicSolver
-from VeraGridEngine.Templates.Emt.valve_emt_template import get_valve_emt_template
+from VeraGridEngine.Templates.Emt.common.valve_emt_template import get_valve_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
@@ -614,6 +614,8 @@ def run_valve_case(valve_tpe: ValveEmtType, enable_plots: bool = False) -> Valve
     time_s: np.ndarray
     state_traj: np.ndarray
     _diff_traj: np.ndarray
+    well_initialized: bool
+    converged: bool
     result: ValveCaseResult
 
     problem, gate_idx, mode_idx, tracked_vars = _build_valve_problem(valve_tpe=valve_tpe)
@@ -628,7 +630,19 @@ def run_valve_case(valve_tpe: ValveEmtType, enable_plots: bool = False) -> Valve
         max_records=4000,
     )
     solver = _create_symbolic_solver(problem=problem)
-    time_s, state_traj, _diff_traj = solver.simulate(boundary_updater=boundary_updater)
+    time_s, state_traj, _diff_traj, well_initialized, converged = solver.simulate(
+        boundary_updater=boundary_updater
+    )
+
+    # A valve trace is meaningful only when both the initial operating point
+    # and every accepted EMT step satisfy the solver contract.
+    if well_initialized and converged:
+        pass
+    else:
+        raise RuntimeError(
+            f"{valve_tpe.value} EMT simulation failed: "
+            f"well_initialized={well_initialized}, converged={converged}."
+        )
 
     result = ValveCaseResult(
         time_s=time_s,

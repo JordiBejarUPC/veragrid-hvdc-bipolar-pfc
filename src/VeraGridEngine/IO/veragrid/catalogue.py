@@ -28,6 +28,7 @@ def get_transformers_catalogue_df(grid: MultiCircuit):
             'HV (kV)': elm.HV,
             'LV (kV)': elm.LV,
             'Rate (MVA)': elm.Sn,
+            'Frequency (Hz)': elm.frequency,
             'Copper losses (kW)': elm.Pcu,
             'No load losses (kW)': elm.Pfe,
             'No load current (%)': elm.I0,
@@ -74,6 +75,7 @@ def get_wires_catalogue_df(grid: MultiCircuit):
             'Stranding': elm.stranding,
             'Material': elm.material,
             'Diameter [cm]': elm.diameter / 10.0,  # mm to cm
+            'GMR [mm]': elm.gmr,
             'R [Ohm/km]': elm.R,
             'Rating [kA]': elm.max_current
         })
@@ -120,6 +122,7 @@ def parse_transformer_types(df: pd.DataFrame) -> List[TransformerType]:
             iron_losses=item.get('No load losses (kW)', 0.0),
             no_load_current=item.get('No load current (%)', 0.0),
             short_circuit_voltage=item.get('V short circuit (%)', 0.0),
+            frequency=item.get('Frequency (Hz)', 50.0),
             gr_hv1=item.get("gr_hv1", 0.5),
             gx_hv1=item.get("gx_hv1", 0.5),
             name=item.get('Name', "TransformerType_{}".format(i)),
@@ -169,6 +172,7 @@ def parse_wire_types(df: pd.DataFrame) -> List[Wire]:
                    stranding=item.get('Stranding', ""),
                    material=item.get('Material', ""),
                    diameter=item.get('Diameter [cm]', 0.0) * 10.0,  # cm to mm
+                   gmr=0.0 if pd.isna(item.get('GMR [mm]', 0.0)) else item.get('GMR [mm]', 0.0),
                    r=item.get('R [Ohm/km]', 0.01),
                    max_current=item.get('Rating [kA]', 1.0))
         lst.append(tpe)

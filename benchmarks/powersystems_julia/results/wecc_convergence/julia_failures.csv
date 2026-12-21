@@ -1,0 +1,4 @@
+case,atol,rtol,maximum_step,status,integration_s
+julia_finest,1e-10,1e-8,0.001,Unstable,
+julia_refined,1.0e-9,1.0e-7,0.001,SIMULATION_FAILED,33.072605842
+julia_very_small_step,1.0e-8,1.0e-6,0.0005,SIMULATION_FAILED,52.272701926

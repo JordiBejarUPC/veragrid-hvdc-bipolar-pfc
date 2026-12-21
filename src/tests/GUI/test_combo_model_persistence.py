@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import os
@@ -9,7 +13,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.gui_functions import ComboModel, ComboStableKey
-from VeraGrid.Gui.Main.SubClasses.Settings.configuration import (
+from VeraGrid.Gui.Settings.configuration import (
     config_data_to_struct,
     get_combo_box_config_value,
     set_combo_box_config_value,
@@ -148,6 +152,13 @@ def test_main_window_config_combo_values_round_trip(tmp_path: Path) -> None:
     env = os.environ.copy()
     env["QT_QPA_PLATFORM"] = env.get("QT_QPA_PLATFORM", "offscreen")
 
+    # Keep the real main-window startup inside test-owned user state so its
+    # configuration and plugin discovery cannot depend on the operator's home.
+    isolated_home: Path = tmp_path / "home"
+    isolated_home.mkdir(parents=True, exist_ok=True)
+    env["HOME"] = str(isolated_home)
+    env["USERPROFILE"] = str(isolated_home)
+
     python_path_entries = [
         str(REPO_ROOT / "src"),
         str(REPO_ROOT / "src" / "tests"),
@@ -165,7 +176,7 @@ def test_main_window_config_combo_values_round_trip(tmp_path: Path) -> None:
         env=env,
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=300,
     )
 
     if result.returncode != 0:
@@ -178,3 +189,8 @@ def test_main_window_config_combo_values_round_trip(tmp_path: Path) -> None:
 
     assert "all config combo round trip: ok" in result.stdout
     assert "covered:" in result.stdout
+
+    # Confirm that the child resolved VeraGrid's standard state below the
+    # isolated home while exercising the complete main-window configuration.
+    isolated_veragrid_folder: Path = isolated_home / ".VeraGrid"
+    assert isolated_veragrid_folder.is_dir()

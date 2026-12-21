@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import numpy as np
@@ -10,13 +14,18 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptor_by_key
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCKS_BY_KEY
+from VeraGridEngine.Templates.template_catalogue import load_basic_block_catalog_template
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
+from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler
+from VeraGridEngine.Utils.procedural_logic import (
+    BlockProceduralLogicUpdater, ProceduralExpressionMode, build_boundary_updater_from_block,
+)
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
@@ -58,7 +67,7 @@ def _build_procedural_catalog_load_rms_template(vf: VarFactory,
     p_ref_const = vf.add_var(f"P_ref_const_{name}")
     q_ref_const = vf.add_var(f"Q_ref_const_{name}")
 
-    enable_descriptor = get_basic_block_catalog_descriptor_by_key()["enable_signal"]
+    enable_descriptor = BASIC_BLOCKS_BY_KEY["enable_signal"]
     enable_template = load_basic_block_catalog_template(enable_descriptor, vf, name=f"{name} enable")
     enable_block = enable_template.block
     enable_param = next(iter(enable_block.event_dict.keys()))
@@ -111,7 +120,7 @@ def test_rms_update_variable_params_applies_catalog_procedural_logic() -> None:
     :return: None.
     """
 
-    descriptor: object = get_basic_block_catalog_descriptor_by_key()["enable_signal_fixed"]
+    descriptor: object = BASIC_BLOCKS_BY_KEY["enable_signal_fixed"]
     template: object = load_basic_block_catalog_template(descriptor, VarFactory())
     problem: RmsProblemDae = RmsProblemDae.__new__(RmsProblemDae)
     runtime_parameters: list[Var] = list(template.block.event_dict.keys())
@@ -154,7 +163,10 @@ def test_rms_update_variable_params_applies_catalog_procedural_logic() -> None:
     problem._continuous_runtime_events = dict()
     problem._scheduled_mode_events = dict()
     problem._mode_event_cursor = dict()
-    problem._block_boundary_updater = build_boundary_updater_from_block(problem)
+    problem._block_boundary_updater = build_boundary_updater_from_block(
+        problem=problem,
+        expression_mode=ProceduralExpressionMode.Interpreted,
+    )
 
     RmsProblemDae.update_variable_params(problem, t=0.0, x_snapshot=np.zeros(len(ordered_vars), dtype=float))
 
@@ -162,7 +174,15 @@ def test_rms_update_variable_params_applies_catalog_procedural_logic() -> None:
     assert problem._variable_parameters_values[1] == 1.0
 
 
-def test_rms_catalog_procedural_logic_changes_load_output_during_real_simulation() -> None:
+@pytest.mark.parametrize("problem_class", (RmsProblemDae, RmsProblemDaeVec, RmsProblemDaeFullVec))
+def test_rms_catalog_procedural_logic_changes_load_output_during_real_simulation(
+        problem_class: type[RmsProblemDae] | type[RmsProblemDaeVec] | type[RmsProblemDaeFullVec],
+) -> None:
+    """Apply a catalog event through each assembler's compiled procedural path.
+
+    :param problem_class: RMS formulation paired with its matching integrator.
+    :return: None.
+    """
     grid = gce.MultiCircuit(Sbase=100, fbase=50.0)
 
     bus0 = gce.Bus(name="Bus0", Vnom=10, is_slack=True)
@@ -237,7 +257,7 @@ def test_rms_catalog_procedural_logic_changes_load_output_during_real_simulation
         initialize_angles=False,
         generate_report=False,
     )
-    pf_results = gce.power_flow(grid, options=options)
+    pf_results = gce.power_flow(grid, options=options, scn_idx=0)
 
     rms_options = RmsOptions(
         time_step=0.001,
@@ -245,19 +265,17 @@ def test_rms_catalog_procedural_logic_changes_load_output_during_real_simulation
         tolerance=1e-6,
         integration_method=DynamicIntegrationMethod.DaeBackEuler,
         initialization_method=RmsInitializationMethod.Explicit,
-        use_init_values=False,
         max_iter=1000,
         verbose=0,
     )
-    problem = RmsProblemDae(grid=grid, options=rms_options, pf_results=pf_results)
+    problem: RmsProblemDae | RmsProblemDaeVec | RmsProblemDaeFullVec = problem_class(
+        grid=grid, options=rms_options, pf_results=pf_results,
+    )
     problem.set_events_group(events_group)
 
     solver = BackEulerImplicitIntegration(
-        problem=problem,
-        t0=0.0,
-        t_end=rms_options.simulation_time,
-        h=rms_options.time_step,
-        max_iter=rms_options.max_iter,
+        problem=problem, t0=0.0, t_end=rms_options.simulation_time,
+        h=rms_options.time_step, max_iter=rms_options.max_iter,
     )
 
     time_s, state_traj, well_initialized, converged = solver.simulate()
@@ -275,3 +293,20 @@ def test_rms_catalog_procedural_logic_changes_load_output_during_real_simulation
 
     mode_idx = problem.uid2idx_event_params[enable_mode.uid]
     assert problem._variable_parameters_values[mode_idx] == 0.0
+
+    # Switching event groups rebuilds compiler snapshots for a fresh run.
+    compiled_times: np.ndarray = time_s.copy()
+    compiled_states: np.ndarray = state_traj.copy()
+    original_compiler: ProceduralExpressionCompiler = problem.get_procedural_expression_compiler()
+    problem.set_events_group(None)
+    problem.set_events_group(events_group)
+    assert problem.get_procedural_expression_compiler() is not original_compiler
+    interpreted: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(
+        problem=problem, expression_mode=ProceduralExpressionMode.Interpreted,
+    )
+    problem._procedural_logic_updater = interpreted
+    problem._block_boundary_updater = interpreted
+    time_s, state_traj, well_initialized, converged = solver.simulate()
+    assert converged
+    np.testing.assert_allclose(time_s, compiled_times, atol=1e-12, rtol=0)
+    np.testing.assert_allclose(state_traj, compiled_states, atol=1e-9, rtol=1e-9)

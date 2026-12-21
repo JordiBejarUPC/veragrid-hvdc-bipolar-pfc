@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from typing import Dict
@@ -26,7 +30,7 @@ class RampEventDemoProblem(EmtProblemTemplate):
     :param glob_time: Global time variable.
     """
 
-    __slots__ = ["grid"]
+    __slots__ = ()
 
     def __init__(self, grid: MultiCircuit, sys_block: Block, glob_time: Var) -> None:
         """
@@ -37,12 +41,12 @@ class RampEventDemoProblem(EmtProblemTemplate):
         :param glob_time: Global time variable.
         :return: None.
         """
-        self.grid = grid
         static_parameter_values_mapping: Dict[Var, Const] = dict(sys_block.parameters)
         super().__init__(
             sys_block=sys_block,
             glob_time=glob_time,
             static_parameter_values_mapping=static_parameter_values_mapping,
+            grid=grid,
         )
 
 

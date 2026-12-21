@@ -6,7 +6,25 @@ from dataclasses import dataclass
 from typing import Callable, Tuple
 import numpy as np
 import numba as nb
-from VeraGridEngine.basic_structures import Vec, CscMat, IntVec, CxVec
+from VeraGridEngine.basic_structures import Vec, CscMat, IntVec, CxVec, CxMat
+
+
+def fortescue_012_to_abc(z0: complex, z1: complex, z2: complex) -> CxMat:
+    """
+    Convert a diagonal sequence operator to phase coordinates.
+
+    :param z0: Zero-sequence coefficient
+    :param z1: Positive-sequence coefficient
+    :param z2: Negative-sequence coefficient
+    :return: ABC matrix
+    """
+    a: complex = np.exp(1j * 2 * np.pi / 3)
+    Zabc: CxMat = 1 / 3 * np.array([
+        [z0 + z1 + z2, z0 + a * z1 + a ** 2 * z2, z0 + a ** 2 * z1 + a * z2],
+        [z0 + a ** 2 * z1 + a * z2, z0 + z1 + z2, z0 + a * z1 + a ** 2 * z2],
+        [z0 + a * z1 + a ** 2 * z2, z0 + a ** 2 * z1 + a * z2, z0 + z1 + z2]
+    ])
+    return Zabc
 
 
 def check_function_and_args(func: Callable, args: Tuple, n_used_for_solver: int) -> bool:
@@ -109,13 +127,19 @@ class ConvexMethodResult:
 def find_closest_number(arr: Vec, target: float) -> Tuple[int, float]:
     """
     Find the closest number that exists in array
-    :param arr: Array to be searched (must be sorted from min to max)
+    :param arr: Array to be searched (sorted from min to max, or a table that falls from its first to its last value)
     :param target: Value to search for
     :return: index in the array, Closes adjusted or truncated value
     """
     if len(arr) == 0:
         # nothing to do
         return -1, target
+    elif arr[0] > arr[-1]:
+        # a falling table has no order for the walk below to rely on
+        index: int = int(np.argmin(np.abs(arr - target)))
+        return index, arr[index]
+    else:
+        pass
 
     prev: float = arr[0]
 

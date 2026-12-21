@@ -31,9 +31,9 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
-from trunk.GridsForLoads_dynamic.thevenin_equivalent_emt_generator_template_1pu import get_generator_thevenin_rl_emt_template_with_ref
+from trunk.GridsForLoads_dynamic.GFM_Load_no_constraints.thevenin_equivalent_emt_generator_template_1pu import get_generator_thevenin_rl_emt_template_with_ref
 
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
@@ -45,8 +45,8 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_mod
 from VeraGridEngine.enumerations import (BranchImpedanceMode, DynamicIntegrationMethod, EmtInitializationMethod,
                                          DynamicEventTransitionType, EmtSolverTypes, ShuntConnectionType, SolverType)
 
-from trunk.GridsForLoads_dynamic.gridsforloads_converter_template_V3 import (get_trafo_grid_connection_G4L,
-                                                                          get_complete_load_template_G4L)
+from trunk.GridsForLoads_dynamic.GFM_Load_no_constraints.gridsforloads_converter_template_V3 import (get_trafo_grid_connection_G4L,
+                                                                                                     get_complete_load_template_G4L)
 import VeraGridEngine.api as gce
 
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup

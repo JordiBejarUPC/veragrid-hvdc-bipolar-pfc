@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import numpy as np
 
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
@@ -6,7 +10,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx imp
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.powell_fx import powell_fx
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
-from VeraGridEngine.Utils.Sparse.csc2 import CSC
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple
 
 
 class ThresholdTrackingProblem(PfFormulationTemplate):
@@ -109,17 +113,19 @@ class ThresholdTrackingProblem(PfFormulationTemplate):
         """
         return self._f.copy()
 
-    def Jacobian(self) -> CSC:
+    def Jacobian(self) -> CscTuple:
         """
         Return the constant 1x1 Jacobian needed by the toy problem.
 
         :return: Sparse Jacobian
         """
-        matrix: CSC = CSC(1, 1, 1, True)
-        matrix.set(np.array([0], dtype=np.int32),
-                   np.array([0, 1], dtype=np.int32),
-                   np.array([1.0], dtype=float))
-        return matrix
+        return (
+            1,
+            1,
+            np.array([0], dtype=np.int32),
+            np.array([0, 1], dtype=np.int32),
+            np.array([1.0], dtype=float),
+        )
 
     def get_solution(self, elapsed: float, iterations: int) -> NumericPowerFlowResults:
         """

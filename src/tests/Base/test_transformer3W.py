@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import os
 import VeraGridEngine.api as vge
 from VeraGridEngine import SolverType
@@ -59,7 +63,7 @@ def test_transformer_3w():
     # Run power flow
     # -----------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([1.0, 0.982548, 0.988753])
 
@@ -85,7 +89,7 @@ def test_transformer_3w_dgs():
     # Run Power Flow
     # -----------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([1.0, 0.950238, 0.917207])
 
@@ -110,7 +114,7 @@ def test_transformer_3w_powers_dgs():
     # Run Power Flow
     # -----------------------------------------------------------------------------------------------------------------
     res = vge.power_flow(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     power_factory = np.array([1.0, 0.987358, 0.986723])
 

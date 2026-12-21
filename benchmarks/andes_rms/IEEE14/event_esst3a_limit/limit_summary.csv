@@ -1,0 +1,8 @@
+metric,value
+andes_raw_samples,2006.0
+veragrid_samples,2001.0
+andes_min_step,0.00031638056911997836
+andes_max_step,0.0010000000000000009
+andes_law2_max,0.43595
+veragrid_law2_max,0.4362372382619
+configured_upper,0.43595

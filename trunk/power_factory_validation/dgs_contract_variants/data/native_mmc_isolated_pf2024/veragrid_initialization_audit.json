@@ -1,0 +1,106 @@
+{
+  "file": "mmc_isolated_load.dgs",
+  "sha256": "d8672456e952ccf809014f9a50763626324b96e6ba8b1c45eb8871813c1ee6d9",
+  "domain": "RMS balanced positive sequence",
+  "stage": "complete",
+  "ready_for_steady_validation": false,
+  "converters": [
+    {
+      "name": "Conv_Offshore",
+      "active": true,
+      "template": "Offshore Controller"
+    },
+    {
+      "name": "Conv_Onshore",
+      "active": true,
+      "template": "Onshore Controller"
+    }
+  ],
+  "import_gaps": [],
+  "load_flow_converged": true,
+  "initial_finite": true,
+  "initial_vector_size": 895,
+  "initial_jacobian_finite": true,
+  "nonfinite_jacobian_rows": [],
+  "projection_attempted": true,
+  "projection_converged": true,
+  "projection_residual": 9.78264644962889e-07,
+  "largest_algebraic_residuals": [
+    {
+      "index": 820,
+      "residual": 4.793539104923577e-07,
+      "equation": "(-1.0) * (Qt)"
+    },
+    {
+      "index": 626,
+      "residual": -4.801700343473458e-07,
+      "equation": "(yi1) - (((0.0) + ((1.0) * (yo))) + ((1.0) * (iq)))"
+    },
+    {
+      "index": 367,
+      "residual": 4.801772019800252e-07,
+      "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 361,
+      "residual": 4.807989284957375e-07,
+      "equation": "(Qf) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / (((m) * (vtap_f)) ** (2))) - (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 55,
+      "residual": 4.886807306210334e-07,
+      "equation": "(Qt) - (((((-((Vm) ** (2))) * (((bmu) / (2)) + (b))) / ((vtap_t) ** (2))) + (((((g) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (sin(((Va) - (Va)) - (phi))))) + (((((b) / (((m) * (vtap_f)) * (vtap_t))) * (Vm)) * (Vm)) * (cos((((Va) - (Va)) - (phi)) - (0)))))"
+    },
+    {
+      "index": 844,
+      "residual": 5.097152287116715e-07,
+      "equation": "(-1.0) * (Qt)"
+    },
+    {
+      "index": 615,
+      "residual": 9.01085398963275e-07,
+      "equation": "(yo) - (1/(1+sT)__x)"
+    },
+    {
+      "index": 623,
+      "residual": -9.78264644962889e-07,
+      "equation": "(du) - (((0.0) + ((-1.0) * (yo))) + ((1.0) * (Uacref)))"
+    }
+  ],
+  "state_equilibrium_residual": 5.619668082221739,
+  "state_equilibrium": false,
+  "largest_state_residuals": [
+    {
+      "name": "(Kp+1/Ti s)_AWU__x",
+      "residual": -0.0013184532973254733
+    },
+    {
+      "name": "1/(1+sT)__x",
+      "residual": -0.012065970228447576
+    },
+    {
+      "name": "Ucap",
+      "residual": 0.4697304209270573
+    },
+    {
+      "name": "Ucap",
+      "residual": 0.5132251820154167
+    },
+    {
+      "name": "Vdc",
+      "residual": 5.146822592347668
+    },
+    {
+      "name": "Vdc",
+      "residual": -5.146822592536684
+    },
+    {
+      "name": "Vdc",
+      "residual": -5.619668082033449
+    },
+    {
+      "name": "Vdc",
+      "residual": 5.619668082221739
+    }
+  ]
+}

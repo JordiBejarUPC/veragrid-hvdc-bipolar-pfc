@@ -1,0 +1,23 @@
+metric,value
+engine,VeraGrid
+case,NPCC140
+scenario,base
+solver,Backward Euler
+fixed_step,True
+adaptive_step_reduction,False
+time_step_s,1.000000000000e-03
+simulation_time_s,1.000000000000e+00
+integration_tolerance,1.000000000000e-06
+perturbation,base
+perturbed_state,omega GENROU 22
+speed_perturbation_pu,1.000000000000e-04
+event_type,base
+event_time_s,2.000000000000e-01
+event_state_step_pu,1.000000000000e-04
+event_target_state,omega GENROU 22
+sample_count,1001
+state_count,334
+algebraic_count,2322
+power_flow_source,second warm solve
+well_initialized,True
+converged,True

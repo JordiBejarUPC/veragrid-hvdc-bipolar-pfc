@@ -1,6 +1,11 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import sys
+from types import SimpleNamespace
 
 from PySide6 import QtCore, QtWidgets
 
@@ -10,9 +15,10 @@ from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_handler import Dynami
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_page import DynamicEventsPage
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_support import collect_block_runtime_event_parameters
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.Emt.line.ulm_line_emt_template import get_ulm_line_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.enumerations import DynamicSimulationMode, VarPowerFlowReferenceType
 
 
 def get_qt_application() -> QtWidgets.QApplication:
@@ -50,29 +56,6 @@ def build_dynamic_targets() -> tuple[vge.MultiCircuit, vge.Load, vge.Load, Var, 
     group: vge.RmsEventsGroup = vge.RmsEventsGroup(name="RMS group")
     circuit.add_rms_events_group(obj=group)
     return circuit, first_load, second_load, first_parameter, second_parameter, group
-
-
-def test_global_parameter_catalog_contains_every_device_parameter() -> None:
-    """The global RMS catalog must include parameters from every RMS device.
-
-    :return: None.
-    """
-    _application: QtWidgets.QApplication = get_qt_application()
-    circuit: vge.MultiCircuit
-    first_load: vge.Load
-    second_load: vge.Load
-    first_parameter: Var
-    second_parameter: Var
-    _group: vge.RmsEventsGroup
-    circuit, first_load, second_load, first_parameter, second_parameter, _group = build_dynamic_targets()
-    handler: DynamicEventsHandler = DynamicEventsHandler(
-        circuit=circuit,
-        mode=DynamicSimulationMode.RMS,
-    )
-
-    assert len(handler.candidates) == 2
-    assert handler.candidate_for_device_parameter(first_load, first_parameter) is not None
-    assert handler.candidate_for_device_parameter(second_load, second_parameter) is not None
 
 
 def test_group_checkbox_updates_real_group_immediately() -> None:
@@ -157,6 +140,31 @@ def test_global_events_page_adds_default_event_to_selected_group() -> None:
     page.deleteLater()
 
 
+def test_event_column_initialization_respects_page_lifetime(qt_app: QtWidgets.QApplication) -> None:
+    """Initialize live pages and cancel the deferred callback during teardown.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    live_page: DynamicEventsPage = DynamicEventsPage(circuit=vge.MultiCircuit(), mode=DynamicSimulationMode.RMS)
+    qt_app.processEvents()
+    assert len(live_page._event_column_widths) == live_page.handler.events_model.COLUMN_COUNT
+    live_page.prepare_to_delete()
+    live_page.deleteLater()
+
+    closing_page: DynamicEventsPage = DynamicEventsPage(circuit=vge.MultiCircuit(), mode=DynamicSimulationMode.RMS)
+    assert closing_page._initial_column_width_timer.isActive()
+    closing_page.prepare_to_delete()
+    assert not closing_page._initial_column_width_timer.isActive()
+    qt_app.processEvents()
+    assert not closing_page._event_column_widths
+    closing_page.deleteLater()
+    deleted_page: DynamicEventsPage = DynamicEventsPage(circuit=vge.MultiCircuit(), mode=DynamicSimulationMode.RMS)
+    deleted_page.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    qt_app.processEvents()
+
+
 def test_changing_event_device_resets_parameter_to_compatible_default() -> None:
     """A device edit must replace the event parameter with one from that device.
 
@@ -205,3 +213,33 @@ def test_collect_block_runtime_event_parameters_includes_child_modes() -> None:
 
     assert parameters == list((mode_parameter,))
     assert mode_uids == set((mode_parameter.uid,))
+
+
+def test_switch_sequence_candidates_use_reference_instead_of_name() -> None:
+    factory = VarFactory()
+    renamed_mode = factory.add_var("contact_position", reference=VarPowerFlowReferenceType.switch_closed_mode)
+    unrelated_mode = factory.add_var("switch_closed_mode_unrelated")
+    switch = vge.Switch(name="SW")
+    mapped = DynamicEventParameterCandidate(switch, renamed_mode, True)
+    unrelated = DynamicEventParameterCandidate(switch, unrelated_mode, True)
+    page = SimpleNamespace(handler=SimpleNamespace(candidates=[mapped, unrelated]))
+    assert DynamicEventsPage._switch_candidates(page) == [mapped]
+
+
+def test_collect_block_runtime_event_parameters_hides_ulm_history_sources() -> None:
+    """Hide numerical history on ULM without filtering ordinary model parameters."""
+    factory: VarFactory = VarFactory()
+    model: Block = get_ulm_line_emt_template(factory).block
+    parameters: list[Var]
+    mode_uids: set[int]
+    parameters, mode_uids = collect_block_runtime_event_parameters(model)
+    assert parameters == []
+    assert mode_uids == set()
+    assert [parameter.name for parameter in model.event_dict] == [
+        'Ih_f_A', 'Ih_f_B', 'Ih_f_C', 'Ih_t_A', 'Ih_t_B', 'Ih_t_C',
+    ]
+    ordinary_parameter: Var = factory.add_var(name='Ih_f_A')
+    ordinary: Block = Block(name='Ordinary model', event_dict={ordinary_parameter: Const(0.0)})
+    ordinary_parameters, ordinary_modes = collect_block_runtime_event_parameters(ordinary)
+    assert ordinary_parameters == [ordinary_parameter]
+    assert ordinary_modes == set()

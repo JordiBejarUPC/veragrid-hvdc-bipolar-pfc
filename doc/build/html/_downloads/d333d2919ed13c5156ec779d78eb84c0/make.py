@@ -3,13 +3,13 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-import os
+import sys
+from pathlib import Path
 from sphinx.cmd.build import build_main
 
-# Replace 'path/to/your/source' and 'path/to/your/build' with your actual paths
-# source_dir = os.path.join('.', 'rst_source')
-build_dir = './build'
-confdir = '.'
+doc_dir = Path(__file__).resolve().parent
+build_dir = doc_dir / 'build'
+confdir = str(doc_dir)
 # doctreedir = os.path.abspath('../src/VeraGrid')
 builder = 'html'
 
@@ -17,9 +17,10 @@ builder = 'html'
 status = build_main(
     [
         '-b', builder,  # Specify the builder
-        '-d', os.path.join(build_dir, builder, 'doctrees'),  # Directory for doctrees (you can change this)
-        confdir,  # Path to your Sphinx project's conf.py
-        os.path.join(build_dir, builder),  # Output directory for generated documentation
+        '-d', str(build_dir / builder / 'doctrees'),  # Directory for doctrees (you can change this)
+        *sys.argv[1:],  # Sphinx options, including -E for a full rebuild.
+        confdir,
+        str(build_dir / builder),  # Output directory for generated documentation
     ]
 )
 
@@ -28,3 +29,4 @@ if status != 0:
     print(f"Documentation build failed with status code {status}")
 else:
     print("Documentation build successful")
+sys.exit(status)

@@ -3,16 +3,26 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-import numpy as np
-import scipy.sparse as sp
-import time
-import scipy.sparse as sp
-from scipy.sparse import csc_matrix
+from __future__ import annotations
 
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
-from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
-from VeraGridEngine.basic_structures import Vec, Mat
+from typing import TYPE_CHECKING
+
+import numpy as np
+import time
+
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, csc_lsqr
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    solve_sparse_system_once,
+)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.basic_structures import Vec, Mat
+from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
+
+if TYPE_CHECKING:
+    from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 
 
 class BackEulerImplicitTensygrid:
@@ -21,6 +31,8 @@ class BackEulerImplicitTensygrid:
     """
     __slots__ = (
         "problem",
+        "_sparse_solver_backend_provider",
+        "_sparse_linear_solver",
         "t0",
         "h",
         "max_iter_0",
@@ -34,12 +46,24 @@ class BackEulerImplicitTensygrid:
                  t0: float,
                  t_end: float,
                  h: float,
-                 max_iter: int) -> None:
-        """
+                 max_iter: int, sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
+        """:param problem:
 
-        :param problem:
+        :param sparse_solver_backend_provider: Optional resolved LU provider; inherit the problem binding when absent, then use the existing SuperLU default. Factors belong to this numerical phase.
+        :return: None; initialize an independent numerical phase.
         """
         self.problem = problem
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        # A direct constructor inherits the problem's already-resolved selection.
+        if self._sparse_solver_backend_provider is None and isinstance(problem, RmsProblemTemplate):
+            self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        resolved_provider: SparseLinearSolverBackendProvider = (
+            CluNumbaSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            else self._sparse_solver_backend_provider)
+        # Each temporal integrator owns its own factors; projections own another phase.
+        self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
         self.t0 = t0
         self.h = h
         self.max_iter_0 = max_iter
@@ -72,42 +96,9 @@ class BackEulerImplicitTensygrid:
     def _jacobian_implicit(self,
                            x: Vec,
                            dx: Vec,
-                           h: float) -> sp.csc_matrix:
-        """
-        :param x: vector or variables' values
-        :param dx: vector of diff values
-        :param h: step
-        :return:
-        """
-
-        """
-                  state Var    algeb var
-        state eq |I - h * J11 | - h* J12  |    | ∆ state var|    | ∆ state eq |
-                 |            |           |    |            |    |            |
-                 -------------------------- x  |------------|  = |------------|
-        algeb eq |J21         | J22       |    | ∆ algeb var|    | ∆ algeb eq |
-                 |            |           |    |            |    |            |
-        """
-
-        # returns only j22 if no states, returns J if states
-        if self.problem.get_states_number() == 0:
-            j22: sp.csc_matrix = self.problem.get_j22(x, dx, h)
-            return j22
-
-        j11_val: csc_matrix = self.problem.get_j11(x, dx, h)
-        j12_val: csc_matrix = self.problem.get_j12(x, dx, h)
-        j21_val: csc_matrix = self.problem.get_j21(x, dx, h)
-        j22_val: csc_matrix = self.problem.get_j22(x, dx, h)
-
-        I = sp.eye(m=self.problem.get_states_number(), n=self.problem.get_states_number())
-        j11: sp.csc_matrix = (I - h * j11_val).tocsc()
-        j12: sp.csc_matrix = - h * j12_val
-        j21: sp.csc_matrix = j21_val
-        j22: sp.csc_matrix = j22_val
-
-        J = pack_4_by_4_scipy(j11, j12, j21, j22)
-
-        return J
+                           h: float) -> Csc:
+        """Return the problem's Backward Euler Newton matrix."""
+        return self.problem.get_jacobian(x, dx, h)
 
     def simulate(self):
         """
@@ -121,6 +112,19 @@ class BackEulerImplicitTensygrid:
 
         # we assume steady state
         dx0: Vec = np.zeros(self.problem.get_diff_var_number(), dtype=float)
+
+        # Match the initialized equations without an inferred noise threshold.
+        self.problem.update_variable_params(t=self.t0, x_snapshot=x0)
+        state_count: int = self.problem.get_states_number()
+        initial_equations: Vec
+        initial_condition_unchanged: bool
+        if state_count > 0:
+            # The legacy native solver needs rate tracking only for differential states.
+            initial_equations = self.problem.evaluate_equations(x0, dx0).copy()
+            initial_condition_unchanged = bool(np.all(np.abs(initial_equations) < 1e-7))
+        else:
+            initial_equations = np.empty(0, dtype=np.float64)
+            initial_condition_unchanged = False
 
         # timing accumulators
         timings = {
@@ -144,7 +148,7 @@ class BackEulerImplicitTensygrid:
             n_iter = 0
             current_time = self.t[step_idx]
             dx_last = dx 
-            self.problem.update_variable_params_ts(x_new,t=current_time)
+            self.problem.update_variable_params(t=current_time, x_snapshot=x_new)
 
             xn = self.y[step_idx, :]
             tol = 1e-7
@@ -165,42 +169,29 @@ class BackEulerImplicitTensygrid:
 
                 residual = np.linalg.norm(rhs, np.inf)
                 converged = residual < tol
-                Jf = self._jacobian_implicit(x_new, dx, self.h)
-
-                ### print info ###
-                if step_idx == 0:
-                    Jf = self._jacobian_implicit(x_new, dx, self.h)
-                    delta = sp.linalg.spsolve(Jf, -rhs)
-                    if converged:
-                        # print("System well initialized.")
-                        # print(f"x is {x_new}")
-                        pass
-                    else:
-                        well_initialized = False
-                        print(f"System bad initialized. DAE resiudal is {residual}.")
-                        print(f'rhs is {rhs}')
-                        non_zero_indexes = np.where(np.abs(rhs) > 1e-7)[0]
-                        all_eq = self.problem._state_eqs + self.problem._algebraic_eqs
-                        print("eqs are")
-                        for i in non_zero_indexes:
-                            eq = all_eq[i]
-                            print(f"eq {eq} with error {rhs[i]}")
-                            print("")
-
+                if initial_condition_unchanged:
+                    initial_condition_unchanged = matches_initial_residual(
+                        rhs, initial_equations, self.h, state_count)
+                else:
+                    pass
+                converged = bool(
+                    converged and (state_count == 0 or initial_condition_unchanged
+                                   or n_iter > 0 or residual == 0.0))
 
                 if not converged:
+                    Jf: Csc = self._jacobian_implicit(x_new, dx, self.h)
 
                     solved = False
                     linear_start = time.time()
-                    delta = sp.linalg.spsolve(Jf, -rhs)
+                    delta: Vec = solve_sparse_system_once(Jf, -rhs, self._sparse_solver_backend_provider, self._sparse_linear_solver)
                     linear_end = time.time()
                     timings["linear_solver_time"] += linear_end - linear_start
                     solved = np.all(np.isfinite(delta))
 
                     if not solved:
-                        delta, *_ = sp.linalg.lsqr(Jf, -rhs)
+                        delta = csc_lsqr(Jf, -rhs)
                         solved = np.all(np.isfinite(delta))
-                        u, s, vh = np.linalg.svd(Jf.toarray() if sp.issparse(Jf) else Jf)
+                        u, s, vh = np.linalg.svd(Jf.toarray() if isinstance(Jf, Csc) else Jf)
                         singular_dirs = np.where(s < tol)[0]
                         for i in singular_dirs:
                             v = vh.T[:, i]  # variable-space vector
@@ -218,7 +209,8 @@ class BackEulerImplicitTensygrid:
                     if not solved:
                         nan_indices = np.where(np.isnan(rhs))[0]
                         # nan_indices = np.where(np.abs(rhs) > 1e-2)[0]
-                        nan_eqs = [self.problem._algebraic_eqs[i] for i in nan_indices]
+                        algeb_eqs = self.problem.get_algebraic_eqs()
+                        nan_eqs = [algeb_eqs[i] for i in nan_indices if i < len(algeb_eqs)]
                         print(f'Jf is {Jf}')
                         raise ValueError(
                             f"spsolve returned non-finite values (NaN or Inf).\n"

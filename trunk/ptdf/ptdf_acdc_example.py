@@ -21,10 +21,10 @@ S = nc.get_power_injections()
 lin = gce.LinearAnalysis(nc=nc, distributed_slack=False, correct_values=False, logger=gce.Logger())
 
 # Pf[k] = Pf0[k] + PTDF[i,k] · ∆Pi
-flows_0 = lin.PTDF @ S.real + lin.VscDF @ nc.vsc_data.control1_val
+flows_0 = lin.PTDF @ S.real + lin.VscDF @ nc.converter_data.control1_val
 
 # now let's examine the outage of the VSC [0]
-flows_c = flows_0 + lin.VscODF[:, 0] * nc.vsc_data.control1_val[0]
+flows_c = flows_0 + lin.VscODF[:, 0] * nc.converter_data.control1_val[0]
 
 print(lin.PTDF)
 

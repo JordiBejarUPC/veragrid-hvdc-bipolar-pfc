@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import multiprocessing
@@ -28,7 +32,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import SimulationTypes
+from VeraGridEngine.enumerations import EngineType, MIPFramework, MIPSolvers, SimulationTypes, SolverType
 from tests.GUI.conftest import ModalDialogAutoCloser
 
 
@@ -134,7 +138,7 @@ def find_first_fluid_node_graphic(gui: VeraGridMainGUI) -> tuple[FluidNode, Flui
     :param gui: Loaded GUI instance.
     :return: Fluid node and matching graphic item.
     """
-    diagram_widget: SchematicWidget | None = gui.get_selected_diagram_widget()
+    diagram_widget: SchematicWidget | None = gui.diagrams_tab.get_selected_diagram_widget()
     assert isinstance(diagram_widget, SchematicWidget)
 
     selected_node: FluidNode | None = None
@@ -191,7 +195,7 @@ def run_fluid_turbine_gui_flow(working_file_name: str, message_queue: Any) -> No
         turbine: FluidTurbine = turbine_graphic.api_object
         turbine.max_flow_rate = 20.0
         turbine.efficiency = 10.0
-        diagram_widget: SchematicWidget | None = gui.get_selected_diagram_widget()
+        diagram_widget: SchematicWidget | None = gui.diagrams_tab.get_selected_diagram_widget()
         assert isinstance(diagram_widget, SchematicWidget)
         diagram_widget.set_editor_model(api_object=turbine)
         app.processEvents()
@@ -208,6 +212,16 @@ def run_fluid_turbine_gui_flow(working_file_name: str, message_queue: Any) -> No
         assert reopened_circuit.turbines[-1].efficiency == 10.0
 
         message_queue.put("running OPF")
+        # Exercise the native hydro formulation independently of saved GUI preferences.
+        for combo, value in (
+            (gui.settings_window.general_ui.engineComboBox, EngineType.VeraGrid),
+            (gui.settings_window.opf_linear_ui.mip_framework_comboBox, MIPFramework.PuLP),
+            (gui.settings_window.opf_linear_ui.mip_solver_comboBox, MIPSolvers.HIGHS),
+            (gui.settings_window.opf_general_ui.lpf_solver_comboBox, SolverType.LINEAR_OPF),
+        ):
+            index = combo.findData(value)
+            assert index >= 0, f"Required OPF option unavailable: {value}"
+            combo.setCurrentIndex(index)
         gui.ui.actionOPF.trigger()
         wait_for_simulation(gui=gui, app=app, simulation_type=SimulationTypes.OPF_run, timeout_s=180.0)
         message_queue.put("OPF finished")
@@ -216,7 +230,12 @@ def run_fluid_turbine_gui_flow(working_file_name: str, message_queue: Any) -> No
         opf_results: Any
         opf_driver, opf_results = gui.session.optimal_power_flow
         assert opf_driver is not None
-        assert opf_results is not None
+        opf_thread = gui.session.threads.get(SimulationTypes.OPF_run)
+        assert opf_results is not None, (
+            f"engine={opf_driver.engine}, solver={opf_driver.options.solver}, "
+            f"worker_failed={opf_thread.has_failed() if opf_thread is not None else None}\n"
+            f"{opf_thread.logger if opf_thread is not None else opf_driver.logger}"
+        )
     except Exception:
         message_queue.put(traceback.format_exc())
         raise
@@ -289,7 +308,7 @@ def test_compiler_skips_fluid_turbine_without_generator() -> None:
     grid.add_fluid_node(obj=node)
     grid.add_fluid_turbine(node=node, api_obj=turbine)
 
-    nc: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, logger=logger)
+    nc: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, logger=logger)
 
     assert nc.nfluidturbine == 0
     assert nc.fluid_turbine_data.nelm == 0

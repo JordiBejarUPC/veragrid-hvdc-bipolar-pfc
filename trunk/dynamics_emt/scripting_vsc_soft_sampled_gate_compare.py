@@ -47,8 +47,9 @@ ensure_trunk_import_paths()
 import matplotlib.pyplot as plt
 import numpy as np
 
-from VeraGridEngine.Templates.Emt.converter_soft_switched_emt_template import get_soft_switched_emt_converter
-from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
+from VeraGridEngine.Templates.Emt.converters.converter_soft_switched_emt_template import get_soft_switched_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
 from dynamics_emt.scripting_vsc_soft_switched_emt import (
     SCRIPT_FILTER_L_EQ_PU,
     SCRIPT_FILTER_R_EQ_PU,
@@ -215,9 +216,10 @@ def main() -> None:
 
     :return: None.
     """
-    options = build_script_emt_options()
-    options.time_step = 1.0e-6
-    options.simulation_time = 6.0e-4
+    # Reuse the validated handover configuration. Its 10 us step provides 100 samples per
+    # 1 kHz carrier cycle without introducing the avoidable DAE conditioning penalty of the
+    # previous 1 us override, and its horizon includes a complete post-handover carrier cycle.
+    options: EmtOptions = build_script_emt_options()
     procedural_trace: SwitchedConverterHandoverTrace = simulate_switched_converter_handover(
         emt_options=options,
         converter_builder=get_switched_emt_converter,
@@ -230,6 +232,28 @@ def main() -> None:
         r_eq_pu=SCRIPT_FILTER_R_EQ_PU,
         l_eq_pu=SCRIPT_FILTER_L_EQ_PU,
     )
+
+    # A comparison plot is meaningful only when both trajectories reached their requested
+    # horizon. Report the numerical failure explicitly instead of saving partial trajectories
+    # and returning a successful process exit code.
+    print(f"Procedural converged: {procedural_trace.converged}")
+    print(f"Soft converged      : {soft_trace.converged}")
+    if (
+        procedural_trace.well_initialized
+        and procedural_trace.converged
+        and soft_trace.well_initialized
+        and soft_trace.converged
+    ):
+        pass
+    else:
+        raise RuntimeError(
+            "Sampled soft-gate comparison requires two complete EMT trajectories; "
+            + f"procedural failed_substeps={procedural_trace.failed_substeps:.0f}, "
+            + f"first_failed_time={procedural_trace.first_failed_time_s:.6e} s; "
+            + f"soft failed_substeps={soft_trace.failed_substeps:.0f}, "
+            + f"first_failed_time={soft_trace.first_failed_time_s:.6e} s."
+        )
+
     save_path: Path = get_plot_output_path(file_name="sampled_soft_gate_compare.png")
     plot_sampled_soft_gate_comparison(
         procedural_trace=procedural_trace,
@@ -237,8 +261,6 @@ def main() -> None:
         save_path=save_path,
     )
     print(f"Sampled soft gate plot saved to: {save_path}")
-    print(f"Procedural converged: {procedural_trace.converged}")
-    print(f"Soft converged      : {soft_trace.converged}")
 
 
 if __name__ == "__main__":

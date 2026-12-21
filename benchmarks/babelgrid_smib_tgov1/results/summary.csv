@@ -1,0 +1,12 @@
+metric,value
+raw_sha256,c2bcbb1afe22e795ecbbf8754000d4bba813dc837a9a5f3b4535f34859dfbd68
+dyr_sha256,95a7ae594859f03046b71c0d93209a22c8d0e448ee15c694e991e51068ddbd44
+reference_sha256,ee3769f83dbd622ebeeaa1ebf8ad523d1ed0c7b4b15226fdd338d914be863391
+power_flow_mismatch,3.453333452529961e-11
+duration_seconds,2.0
+output_step_seconds,0.005
+load_step_time_seconds,0.5
+load_increment_mw,100.0
+load_increment_mvar,20.0
+max_speed_difference_pu,8.101272805335945e-05
+max_load_voltage_difference_pu,0.00027405747749464915

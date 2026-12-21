@@ -25,19 +25,19 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import VeraGridEngine.api as gce
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import converter_control_code
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import converter_control_code
 from VeraGridEngine.Devices.Events.emt_event import EmtEvent
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
-from VeraGridEngine.Templates.Emt.converter_emt_template import get_full_pseudo_emt_converter
-from VeraGridEngine.Templates.Emt.dc_line_vdc_control_emt_template import get_dc_line_with_vdc_control_emt_template
-from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_with_power_input_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import get_full_pseudo_emt_converter
+from VeraGridEngine.Templates.Emt.dc_line.dc_line_vdc_control_emt_template import get_dc_line_with_vdc_control_emt_template
+from VeraGridEngine.Templates.Emt.dc_line.dc_line_emt_template import get_dc_line_with_power_input_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Utils.Symbolic.block import Block, Var, build_name_to_var_lookup, find_name_in_block
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.enumerations import (
     ConverterControlType,
@@ -335,7 +335,9 @@ def run_hvdc_vdc_control_simulation(
         "v_grid_2_a": get_signal(problem, bus_grid_2.emt_model, "v_A", trajectory),
         "v_grid_2_b": get_signal(problem, bus_grid_2.emt_model, "v_B", trajectory),
         "v_grid_2_c": get_signal(problem, bus_grid_2.emt_model, "v_C", trajectory),
-        "p_ctrl": get_signal(problem, dc_line_mdl, "Pctrl", trajectory),
+        # Only the controlled line has a PI output. Keep the passive signal at zero.
+        "p_ctrl": (get_signal(problem, dc_line_mdl, "Pctrl", trajectory) if use_line_vdc_control
+                   else np.zeros(time_s.shape, dtype=np.float64)),
         "p_f_dc": get_signal(problem, dc_line_mdl, "p_f_dc", trajectory),
         "p_t_dc": get_signal(problem, dc_line_mdl, "p_t_dc", trajectory),
         "p_vsc2": get_signal(problem, converter_2_mdl, "P", trajectory),

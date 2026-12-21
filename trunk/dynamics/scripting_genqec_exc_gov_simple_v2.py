@@ -5,6 +5,7 @@
 
 import sys, os
 import numpy as np
+import pandas as pd
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'src')))
 from matplotlib import pyplot as plt
 
@@ -12,10 +13,10 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
@@ -91,7 +92,8 @@ for bus in grid.buses:
 
 
 # Lines
-line0 = gce.Line(name="line 0-2", bus_from=bus0, bus_to=bus1, r=0.029585, x=0.071005, b=0.03,
+line0 = gce.Line(name="line 0-2", bus_from=bus0, bus_to=bus1,
+                 r=0.029585798816568046, x=0.07100591715976332, b=0.03,
                  rate=900.0)
 grid.add_line(line0)
 
@@ -133,11 +135,17 @@ set_rms_model(device=load, model=load_mdl, var_factory= grid.var_factory)
 # Add event
 ######################################################################################################
 Pl0 = find_name_in_block("Pl0", load_mdl)
-events_group = RmsEventsGroup("simulation1")
+events_group = RmsEventsGroup(name="simulation1")
 grid.add_rms_events_group(events_group)
-# event = RmsEvent(device=load, parameter=Pl0, time=0.1,  value=-0.06, group=events_group, transition_type=DynamicEventTransitionType.Step)
-event = RmsEvent(device=load, parameter=Pl0, time=0.1, end_time = 0.2, value=-0.06, group=events_group, transition_type=DynamicEventTransitionType.Ramp)
-# grid.add_rms_event(event)
+event = RmsEvent(
+    device=load,
+    parameter=Pl0,
+    time=0.1,
+    value=-0.098,
+    group=events_group,
+    transition_type=DynamicEventTransitionType.Step,
+)
+grid.add_rms_event(event)
 
 
 
@@ -152,8 +160,6 @@ rms_events_group_names = np.array(0)
 # uid_save = [var.uid for var in vars_to_save]
 
 
-gce.save_file(grid=grid, filename="../../src/tests/data/grids/2bus_genqec_load_test.veragrid")
-grid1 = gce.open_file("../../src/tests/data/grids/2bus_genqec_load_test.veragrid")
 ######################################################################################################
 # Power flow
 ######################################################################################################
@@ -189,7 +195,7 @@ print(res.get_branch_df())
 params_mapping = dict()
 
 options = RmsOptions(time_step=0.001,
-                     simulation_time=5,
+                     simulation_time=1,
                      tolerance=1e-6,
                      integration_method=DynamicIntegrationMethod.DaeBackEuler,
                      initialization_method=RmsInitializationMethod.Explicit,
@@ -220,6 +226,19 @@ solver = BackEulerImplicitIntegration(
 )
 
 t, y, well_initialized, converged = solver.simulate()
+
+# Export the complete raw solver trajectory with the same positional column
+# contract consumed by ``test_simulation_with_event``. Keeping this diagnostic
+# output separate prevents an exploratory script run from silently replacing
+# the reviewed regression reference.
+result_columns: list[str] = [f"var{column_index}" for column_index in range(y.shape[1])]
+results_df: pd.DataFrame = pd.DataFrame(y, columns=result_columns)
+results_csv_path: str = os.path.join(
+    os.path.dirname(__file__),
+    "scripting_genqec_exc_gov_simple_v2_results.csv",
+)
+results_df.to_csv(results_csv_path, index=False)
+print(f"Complete RMS trajectory written to: {results_csv_path}")
 
 # results = RmsResults(
 #             time_array=pd.DatetimeIndex(pd.to_datetime(solver.t * 1e9)),

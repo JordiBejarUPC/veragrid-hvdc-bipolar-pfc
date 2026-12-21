@@ -10,12 +10,16 @@ import scipy.sparse as sp
 import time
 import hashlib
 from scipy.linalg import lu_factor, lu_solve
-from scipy.sparse.linalg import SuperLU, splu
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     get_solver_forced_event_time,
     resolve_solver_boundary_step,
+    prepare_solver_boundary_interval,
     resolve_solver_boundary_updater,
 )
 from VeraGridEngine.Utils.emt_boundary_update_wrapper import BoundaryUpdateWrapper
@@ -25,16 +29,15 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, UnOp
 from VeraGridEngine.Utils.Symbolic.jit_compiler import EquationCompiler
 
 from VeraGridEngine.Utils.Symbolic.diagnostic import (with_newton_diagnostics, NewtonDiagnosticsConfig,
-                                                       NewtonSolveContext, dense_lstsq_fallback,
-                                                        sparse_lsqr_fallback, maybe_check_index1,
-                                                        maybe_apply_backtracking)
+                                                       NewtonSolveContext, NewtonTraceCollector,
+                                                       dense_lstsq_fallback, sparse_lsqr_fallback,
+                                                       maybe_check_index1, maybe_apply_backtracking)
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.basic_structures import Vec, Mat, IntVec, CscMat
 
 
 DenseFactorization = Tuple[Any, Any]
 DenseSolveBundle = Tuple[DenseFactorization, np.ndarray]
-SparseSolveBundle = Tuple[SuperLU, CscMat]
 
 
 class SymbolicCompiledNumbaKernelCache:
@@ -374,7 +377,7 @@ def _dense_lu_bundle_matrix(bundle: DenseSolveBundle) -> np.ndarray:
     return bundle[1]
 
 
-def _sparse_lu_bundle_solve(bundle: SparseSolveBundle, rhs: Vec) -> Vec:
+def _sparse_lu_bundle_solve(bundle: tuple[SparseFactorizationManager | None, CscMat], rhs: Vec) -> Vec:
     """
     Solve one sparse LU system.
 
@@ -382,10 +385,13 @@ def _sparse_lu_bundle_solve(bundle: SparseSolveBundle, rhs: Vec) -> Vec:
     :param rhs: Right-hand side vector.
     :return: Solution vector.
     """
-    return bundle[0].solve(rhs)
+    if bundle[0] is None:
+        raise RuntimeError("Sparse JIT factors are unavailable")
+    else:
+        return bundle[0].solve(rhs).copy()
 
 
-def _sparse_lu_bundle_fallback(bundle: SparseSolveBundle, rhs: Vec) -> Vec:
+def _sparse_lu_bundle_fallback(bundle: tuple[SparseFactorizationManager | None, CscMat], rhs: Vec) -> Vec:
     """
     Solve one sparse fallback least-squares system.
 
@@ -396,7 +402,7 @@ def _sparse_lu_bundle_fallback(bundle: SparseSolveBundle, rhs: Vec) -> Vec:
     return sparse_lsqr_fallback(bundle[1], rhs)
 
 
-def _sparse_lu_bundle_matrix(bundle: SparseSolveBundle) -> CscMat:
+def _sparse_lu_bundle_matrix(bundle: tuple[SparseFactorizationManager | None, CscMat]) -> CscMat:
     """
     Return the sparse Jacobian matrix stored in one LU bundle.
 
@@ -590,7 +596,9 @@ class JitSymbolicSolver:
         '_predictor', '_runtime_param_count', '_static_parameter_buffer', '_full_parameter_buffer',
         '_residual_buffer', '_trial_state_buffer', '_trial_residual_buffer', '_trial_residual_evaluator',
         '_backend_build_stats', '_last_runtime_stats', '_last_sim_loop_time',
-        '_max_residual_inf_fail', '_max_state_residual_inf_fail', '_cancel_checker', '_progress_signal'
+        '_max_residual_inf_fail', '_max_state_residual_inf_fail', '_cancel_checker', '_progress_signal',
+        '_newton_tolerance', '_use_compiled_runtime_parameters',
+        '_sparse_solver_backend_provider', '_sparse_factor_manager'
     ]
 
     def __init__(self,
@@ -607,7 +615,9 @@ class JitSymbolicSolver:
                  max_residual_inf_fail: float = np.inf,
                  max_state_residual_inf_fail: float = np.inf,
                  progress_signal: DummySignal | None = None,
-                 cancel_checker: Callable[[], bool] | None = None)-> None:
+                 cancel_checker: Callable[[], bool] | None = None,
+                 newton_tolerance: float = 1.0e-6,
+                 use_compiled_runtime_parameters: bool = True, sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None)-> None:
         """
         :param problem: The DAE problem definition.
         :param t0: Initial time.
@@ -618,11 +628,28 @@ class JitSymbolicSolver:
         :param dense_threshold: Threshold to switch between dense and sparse linear solvers.
         :param verbose: Print compilation and simulation timings.
         :param newton_max_iter: Maximum Newton iterations per local EMT substep.
+        :param sparse_solver_backend_provider: Available LU phase factory, or inherit the configured problem.
+        :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :param progress_signal: Optional progress signal updated during the simulation loop.
         :type progress_signal: DummySignal | None
+        :param use_compiled_runtime_parameters: Activate the compiled runtime-parameter evaluator at
+            the start of simulate; False keeps the interpreted evaluator on a problem not enabled before.
         """
         self.jit_compiler = None
         self.problem = problem
+        # Direct construction inherits a configured problem; a generic problem
+        # without options retains the historical SuperLU default.
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        if self._sparse_solver_backend_provider is None and isinstance(problem, EmtProblemTemplate):
+            self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        if self._sparse_solver_backend_provider is None:
+            self._sparse_solver_backend_provider = SuperLUSparseBackendProvider()
+        else:
+            pass
+        self._sparse_factor_manager: SparseFactorizationManager | None = None
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         self.t0 = t0
         self.h = h
         self.method = method
@@ -630,6 +657,9 @@ class JitSymbolicSolver:
         self.dense_threshold = dense_threshold
         self.verbose = verbose
         self.newton_max_iter: int = int(newton_max_iter)
+        self._newton_tolerance: float = float(newton_tolerance)
+        if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
+            raise ValueError("newton_tolerance must be finite and greater than zero.")
         self._max_residual_inf_fail: float = float(max_residual_inf_fail)
         self._max_state_residual_inf_fail: float = float(max_state_residual_inf_fail)
         self._newton_diag_config = newton_diag_config or NewtonDiagnosticsConfig(
@@ -957,6 +987,14 @@ class JitSymbolicSolver:
         :param boundary_updater: Optional override for the problem boundary updater.
         :return: A tuple containing the time vector and the state trajectory matrix. Tuple[Vec, Mat]
         """
+        # Problem construction, initialization and event-group selection are complete
+        # here. Activate the compiled runtime-parameter evaluator before the boundary
+        # updater reset evaluates the runtime parameters, as StructuralCompiledSolver does.
+        if self._use_compiled_runtime_parameters:
+            self.problem.enable_compiled_runtime_parameter_evaluator()
+        else:
+            pass
+
         t_start = time.time()
         method = self.method
 
@@ -993,6 +1031,8 @@ class JitSymbolicSolver:
             pass
 
         active_boundary_updater = resolve_solver_boundary_updater(self.problem, boundary_updater, float(self.t0))
+        # Optional updater APIs are resolved once instead of on every substep.
+        boundary_capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(active_boundary_updater)
 
         self.t[0] = self.t0
         self.y[0, :] = x0.copy()
@@ -1001,6 +1041,42 @@ class JitSymbolicSolver:
         x_prev = x0.copy()
         dx_prev = dx0.copy()
         x_prev2 = x0.copy()
+        bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
+        trapezoidal_restart_pending: bool = False
+        # Kernels index history by runtime variable; dy has canonical diff slots.
+        n_diff: int = len(self.diff_vars)
+        base_slopes: Vec = np.zeros(x_prev.size, dtype=np.float64)
+        diff_base_indices: IntVec = np.full(dx_prev.size, -1, dtype=np.int64)
+        differential: Var
+        for differential in self.diff_vars:
+            if differential.base_var is not None:
+                diff_index: int = self.problem.uid2idx_diff[differential.uid]
+                diff_base_indices[diff_index] = self.problem.uid2idx_vars.get(differential.base_var.uid, -1)
+            else:
+                pass
+        # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
+        diff_rows_with_base: IntVec = np.flatnonzero(diff_base_indices >= 0)
+        diff_base_rows: IntVec = diff_base_indices[diff_rows_with_base]
+        kernel_derivatives: Vec = base_slopes
+        if bdf2_startup_pending:
+            pass
+        elif n_diff == 0:
+            # Without declared differentials the caller's vector already is the history in runtime-variable order.
+            kernel_derivatives = dx_prev
+        else:
+            kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
+        # Trapezoidal kernels read a history for every state: a state without a declared differential would keep zero.
+        if method == DynamicIntegrationMethod.DaeTrapezoidal and n_diff > 0:
+            missing_states: IntVec = np.setdiff1d(np.arange(n_states), diff_base_rows)
+            if missing_states.size > 0:
+                raise ValueError(
+                    "The trapezoidal rule needs a declared differential for every state once any is declared; "
+                    f"missing for {list([self.state_vars[i].name for i in missing_states])}"
+                )
+            else:
+                pass
+        else:
+            pass
         x_iter = x0.copy()
         trial_x = self._trial_state_buffer
         trial_res = self._trial_residual_buffer
@@ -1020,6 +1096,18 @@ class JitSymbolicSolver:
             fill_full_parameter_buffer(ev_params, static_vals, full_params)
             active_boundary_updater.update(float(self.t0), x_prev, full_params)
             ev_params[:] = full_params[:len(ev_params)]
+        else:
+            pass
+
+        startup_method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeBackEuler
+        startup_jac_key: str = f"{startup_method}_{is_sparse}"
+        if bdf2_startup_pending or (method == DynamicIntegrationMethod.DaeTrapezoidal
+                                    and active_boundary_updater is not None):
+            if startup_method not in self.jit_kernels:
+                self.build_jit_kernel(startup_method)
+            else:
+                pass
+            self._build_jit_symbolic_hybrid(startup_method, use_sparse=is_sparse)
         else:
             pass
 
@@ -1068,6 +1156,10 @@ class JitSymbolicSolver:
         failed_substep_count: int = 0
         first_failed_time_s: float = float("nan")
         failed_substep_times_s: list[float] = list()
+        completed_samples: int = 1
+        accepted_history_required: bool = (isinstance(self.problem, EmtProblemTemplate)
+                                           and self.problem.requires_accepted_steps_only)
+        history_step_rejected: bool = False
 
         for i in range(self.steps):
 
@@ -1091,6 +1183,7 @@ class JitSymbolicSolver:
                     active_boundary_updater,
                     t_local_prev,
                     t_step_target,
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -1120,8 +1213,15 @@ class JitSymbolicSolver:
                 else:
                     pass
 
-                kernel_list_eff = self.jit_kernels[method]
-                current_jacobian_eff = self.jit_jacobian_symbolic[jac_key_main]
+                effective_method = (
+                    startup_method
+                    if bdf2_startup_pending or trapezoidal_restart_pending
+                    else method
+                )
+                kernel_list_eff = self.jit_kernels[effective_method]
+                current_jacobian_eff = self.jit_jacobian_symbolic[
+                    startup_jac_key if effective_method != method else jac_key_main
+                ]
 
                 ev_params = self.problem.def_event_params_fn(ev_params, float(t_curr))
                 fill_full_parameter_buffer(ev_params, static_vals, full_params)
@@ -1134,27 +1234,42 @@ class JitSymbolicSolver:
                 if active_boundary_updater is None:
                     state_event_retry_time: float | None = None
                 else:
-                    state_event_retry_time = active_boundary_updater.update(
-                        t_curr,
-                        x_prev,
-                        full_params,
-                    )
+                    # A forced event is a discontinuity at the *end* of this
+                    # substep. Integrate up to it with the left-limit modes;
+                    # committing the new modes here applies a PWM edge over
+                    # the interval that precedes the edge.
+                    boundary_eval_time = float(t_curr)
+                    if forced_event_time is not None:
+                        boundary_eval_time -= min(1.0e-10, 0.5 * h_eff)
+                    one_sided: bool = effective_method == DynamicIntegrationMethod.DaeBackEuler
+                    if boundary_eval_time != t_curr and isinstance(self.problem, EmtProblemTemplate):
+                        state_event_retry_time = self.problem.update_trial_boundary(
+                            active_boundary_updater, float(t_curr), boundary_eval_time, x_prev, full_params,
+                            one_sided, boundary_capabilities)
+                    else:
+                        state_event_retry_time = prepare_solver_boundary_interval(
+                            active_boundary_updater, boundary_eval_time, x_prev, full_params,
+                            one_sided, boundary_capabilities)
                     ev_params[:] = full_params[:len(ev_params)]
 
                 x_iter[:] = x_prev
-                x_iter[:n_states] = x_prev[:n_states] + h_eff * dx_prev[:n_states]
+                if bdf2_startup_pending:
+                    # Do not trust an inconsistent caller slope for startup prediction.
+                    pass
+                else:
+                    x_iter[:n_states] = x_prev[:n_states] + h_eff * kernel_derivatives[:n_states]
                 last_res_norm: float = 1.0
 
                 # The factorization cache is local to the substep because the
                 # Jacobian depends on the current state, parameters and h_eff.
                 cached_lu_dense: DenseSolveBundle | None = None
-                cached_lu_sparse: SparseSolveBundle | None = None
+                cached_lu_sparse: tuple[SparseFactorizationManager | None, CscMat] | None = None
 
-                if i == 0 and is_first_local_step and method == DynamicIntegrationMethod.DaeTrapezoidal:
+                if i == 0 and is_first_local_step and effective_method == DynamicIntegrationMethod.DaeTrapezoidal:
                     self._predictor.predict(
                         x_iter=x_iter,
                         x_prev=x_prev,
-                        dx_prev=dx_prev,
+                        dx_prev=kernel_derivatives,
                         h=h_eff,
                         pred_method=self.pred_method,
                     )
@@ -1165,7 +1280,7 @@ class JitSymbolicSolver:
                 substep_numerical_failure: bool = False
                 newton_iteration_count: int
                 if state_event_retry_time is None:
-                    newton_iteration_count = self.newton_max_iter
+                    newton_iteration_count = self.newton_max_iter + int(method == DynamicIntegrationMethod.DaeBDF2)
                 else:
                     newton_iteration_count = 0
                 for k in range(newton_iteration_count):
@@ -1175,7 +1290,7 @@ class JitSymbolicSolver:
                         step_idx=int(i),
                         newton_iter=int(k),
                         phase="jit",
-                        method=str(method)
+                        method=str(effective_method)
                     )
 
                     # The residual buffer is reused across Newton iterations to
@@ -1187,7 +1302,7 @@ class JitSymbolicSolver:
                             x_iter=x_iter,
                             full_params=full_params,
                             x_prev=x_prev,
-                            dx_prev=dx_prev,
+                            dx_prev=kernel_derivatives,
                             h_eff=h_eff,
                             x_prev2=x_prev2,
                             residual_out=res,
@@ -1220,7 +1335,7 @@ class JitSymbolicSolver:
                             )
 
                     ctx.res_norm_inf = float(res_norm_inf)
-                    if trace_collector is not None and hasattr(trace_collector, "record_residual_vector"):
+                    if isinstance(trace_collector, NewtonTraceCollector):
                         trace_collector.record_residual_vector(
                             ctx=ctx,
                             residual=res,
@@ -1234,14 +1349,19 @@ class JitSymbolicSolver:
                             n_eqs=n_eqs,
                             x_iter=x_iter,
                             x_prev=x_prev,
-                            dx_prev=dx_prev,
+                            dx_prev=kernel_derivatives,
                             debug_info=self._residual_debug_info,
                             step_idx=i,
                             iter_idx=k,
                         )
 
-                    if res_norm_inf < 1e-6:
+                    if res_norm_inf < self._newton_tolerance:
                         substep_converged = True
+                        break
+                    else:
+                        pass
+
+                    if method == DynamicIntegrationMethod.DaeBDF2 and k >= self.newton_max_iter:
                         break
                     else:
                         pass
@@ -1254,7 +1374,7 @@ class JitSymbolicSolver:
                             states=x_iter,
                             params=full_params,
                             history=x_prev,
-                            d_history=dx_prev,
+                            d_history=kernel_derivatives,
                             h=h_eff,
                             history2=x_prev2
                         )
@@ -1275,7 +1395,25 @@ class JitSymbolicSolver:
                                 pass
 
                             try:
-                                cached_lu_sparse = (splu(J_final), J_final)
+                                if self._sparse_factor_manager is None:
+                                    sparse_matrix: CscMat = J_final.copy()
+                                    sparse_matrix.sum_duplicates()
+                                    sparse_matrix.sort_indices()
+                                    self._sparse_factor_manager = SparseFactorizationManager(
+                                        sparse_matrix, sparse_matrix.data, self._sparse_solver_backend_provider)
+                                    factors_current: bool = False
+                                else:
+                                    if cached_lu_sparse is None:
+                                        # Preserve the numerical owner's explicit cache invalidation.
+                                        self._sparse_factor_manager.invalidate()
+                                    else:
+                                        pass
+                                    factors_current = self._sparse_factor_manager.update_matrix(J_final)
+                                if not factors_current:
+                                    self._sparse_factor_manager.factorize()
+                                else:
+                                    pass
+                                cached_lu_sparse = (self._sparse_factor_manager, J_final)
                             except (FloatingPointError, OverflowError, ZeroDivisionError, ValueError, RuntimeError):
                                 if diagnostics_enabled and diag_cfg.enable_fallback:
                                     cached_lu_sparse = (None, J_final)  # type: ignore[arg-type]
@@ -1305,7 +1443,7 @@ class JitSymbolicSolver:
                                 delta = sparse_solve(cached_lu_sparse, -res, ctx)
                             else:
                                 assert cached_lu_sparse is not None
-                                delta = cached_lu_sparse[0].solve(-res)
+                                delta = _sparse_lu_bundle_solve(cached_lu_sparse, -res)
                         except (FloatingPointError, OverflowError, ZeroDivisionError, ValueError, RuntimeError):
                             substep_numerical_failure = True
                             break
@@ -1321,7 +1459,7 @@ class JitSymbolicSolver:
                             kernel_list=kernel_list_eff,
                             full_params=full_params,
                             x_prev=x_prev,
-                            dx_prev=dx_prev,
+                            dx_prev=kernel_derivatives,
                             h_eff=h_eff,
                             x_prev2=x_prev2,
                         )
@@ -1362,7 +1500,39 @@ class JitSymbolicSolver:
                         boundary_updater=active_boundary_updater,
                         accepted=substep_converged,
                         params=full_params,
+                        committed_time=float(t_curr),
+                        committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
+                else:
+                    pass
+
+                # Do not publish a rejected sample when the next history step
+                # depends on a contiguous sequence of accepted boundaries.
+                if not substep_converged and accepted_history_required and state_event_retry_time is None:
+                    history_step_rejected = True
+                    break
+                elif method == DynamicIntegrationMethod.DaeBDF2 and not substep_converged:
+                    break
+                else:
+                    pass
+
+                if substep_converged and state_event_retry_time is None:
+                    # Trapezoidal history describes the left derivative at a
+                    # discontinuity. Recover a consistent right derivative with
+                    # one backward-Euler substep before resuming trapezoidal.
+                    # This also resolves algebraic jumps in inductive networks,
+                    # where evaluating the RHS at the old algebraic state is
+                    # insufficient. Rejected candidates must not consume restart.
+                    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+                        trapezoidal_restart_pending = forced_event_time is not None
+                    if forced_event_time is not None and active_boundary_updater is not None:
+                        # Publish the right-limit modes only after accepting
+                        # the left-limit solution at the event boundary.
+                        active_boundary_updater.update(float(t_curr), x_iter, full_params)
+                    # A post-acceptance native sample may publish new held
+                    # outputs. Retain them for the next aligned sub-step.
+                    ev_params[:] = full_params[:n_event_params]
                 else:
                     pass
 
@@ -1380,28 +1550,41 @@ class JitSymbolicSolver:
                     if substep_numerical_failure:
                         pass
                     else:
-                        if method == DynamicIntegrationMethod.DaeTrapezoidal:
-                            dx_prev[:n_states] = (
-                                    (2.0 / h_eff) * (x_iter[:n_states] - x_prev[:n_states])
-                                    - dx_prev[:n_states]
-                            )
-                        elif method == DynamicIntegrationMethod.DaeBackEuler:
+                        if method == DynamicIntegrationMethod.DaeBDF2:
+                            if bdf2_startup_pending:
+                                base_slopes[:] = (x_iter - x_prev) / h_eff
+                            else:
+                                base_slopes[:] = (1.5 * x_iter - 2.0 * x_prev + 0.5 * x_prev2) / h_eff
+                            base_index: int
+                            for diff_index, base_index in enumerate(diff_base_indices):
+                                if base_index >= 0:
+                                    dx_prev[diff_index] = base_slopes[base_index]
+                                else:
+                                    pass
+                            bdf2_startup_pending = False
+                        elif effective_method == DynamicIntegrationMethod.DaeTrapezoidal:
+                            if n_diff == 0:
+                                dx_prev[:n_states] = (
+                                        (2.0 / h_eff) * (x_iter[:n_states] - x_prev[:n_states])
+                                        - dx_prev[:n_states]
+                                )
+                            else:
+                                kernel_derivatives[diff_base_rows] = (
+                                        (2.0 / h_eff) * (x_iter[diff_base_rows] - x_prev[diff_base_rows])
+                                        - kernel_derivatives[diff_base_rows]
+                                )
+                                dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
+                        elif n_diff == 0:
                             dx_prev[:n_states] = (
                                     (x_iter[:n_states] - x_prev[:n_states]) / h_eff
                             )
-                        elif method == DynamicIntegrationMethod.DaeBDF2:
-                            x_prev2[:] = x_prev
-                            dx_prev[:n_states] = (
-                                                         1.5 * x_iter[:n_states]
-                                                         - 2.0 * x_prev[:n_states]
-                                                         + 0.5 * x_prev2[:n_states]
-                                                 ) / h_eff
                         else:
-                            dx_prev[:n_states] = (
-                                    (x_iter[:n_states] - x_prev[:n_states]) / h_eff
+                            kernel_derivatives[diff_base_rows] = (
+                                    (x_iter[diff_base_rows] - x_prev[diff_base_rows]) / h_eff
                             )
+                            dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
 
-                    if method != DynamicIntegrationMethod.DaeBDF2 and not substep_numerical_failure:
+                    if not substep_numerical_failure:
                         x_prev2[:] = x_prev
                     else:
                         pass
@@ -1412,8 +1595,13 @@ class JitSymbolicSolver:
 
 
 
+            if history_step_rejected or (method == DynamicIntegrationMethod.DaeBDF2 and not converged):
+                break
+            else:
+                pass
             self.y[i + 1, :] = x_prev
             self.dy[i + 1, :] = dx_prev
+            completed_samples += 1
 
         if self.verbose:
             print(f"JIT Finished: {time.time() - t_start:.4f}s")
@@ -1426,13 +1614,16 @@ class JitSymbolicSolver:
             total_newton_iterations=float(total_newton_iterations),
             jacobian_evaluations=float(jacobian_evaluation_count),
             aligned_substeps=float(aligned_substep_count),
-            macro_steps=float(self.steps),
+            macro_steps=float(completed_samples - 1),
             failed_substeps=float(failed_substep_count),
             first_failed_time_s=float(first_failed_time_s),
             failed_substep_times_s=list(failed_substep_times_s),
         )
 
-        return self.t, self.y, self.dy, well_initialized, converged
+        if accepted_history_required or method == DynamicIntegrationMethod.DaeBDF2:
+            return self.t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged
+        else:
+            return self.t, self.y, self.dy, well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:
         """

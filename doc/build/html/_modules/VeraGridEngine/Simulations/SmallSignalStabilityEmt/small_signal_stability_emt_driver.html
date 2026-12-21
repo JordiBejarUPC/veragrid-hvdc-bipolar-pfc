@@ -5,16 +5,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_driver &mdash; VeraGrid 6.5.26 documentation</title>
+  <title>VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_driver &mdash; VeraGrid 7.0.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
-      <link rel="stylesheet" type="text/css" href="../../../../_static/style.css?v=ba3a54df" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/style.css?v=bf3fee60" />
 
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=c62e3d9e"></script>
+      <script src="../../../../_static/documentation_options.js?v=d81d3405"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -32,6 +32,7 @@
           
           <a href="../../../../index.html" class="icon icon-home">
             VeraGrid
+              <img src="../../../../_static/veragrid-logo.svg" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../../../../search.html" method="get">
@@ -48,16 +49,23 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/import.html">📥 Importing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/export.html">📤 Exporting data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/clustering.html">🎳 Clustering</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +78,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -113,8 +122,8 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">la</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.problems.emt_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtProblemDae</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">DriverTemplate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_problem_factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_emt_problem</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.driver_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimulationDriverTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">StructuralVectorizedSolver</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span>
@@ -126,10 +135,11 @@
     <span class="n">SmallSignalStabilityEmtOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_results</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">SmallSignalStabilityEmtResults</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityEmt.emt_floquet_numba_kernels</span><span class="w"> </span><span class="kn">import</span> <span class="n">NUMBA_AVAILABLE</span><span class="p">,</span> \
-    <span class="n">bmgs_twice_numba</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SmallSignalStabilityEmt.emt_floquet_numba_kernels</span><span class="w"> </span><span class="kn">import</span> <span class="n">bmgs_twice_numba</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSLV_AVAILABLE</span><span class="p">,</span> <span class="n">GSLV_UNAVAILABLE_REASON</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.Simulations.small_signal_emt</span><span class="w"> </span><span class="kn">import</span> <span class="n">gslv_small_signal_emt</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">CxMat</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">SmallSignalEmtBuildTypes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EngineType</span><span class="p">,</span> <span class="n">SmallSignalEmtBuildTypes</span>
 
 
 <div class="viewcode-block" id="build_restart_seed">
@@ -236,7 +246,7 @@
             <span class="k">return</span> <span class="n">W</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">p_active</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
 
         <span class="c1"># Numba path (real-valued, cache-friendly)</span>
-        <span class="k">if</span> <span class="n">NUMBA_AVAILABLE</span> <span class="ow">and</span> <span class="n">bmgs_twice_numba</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">bmgs_twice_numba</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">block_indices</span><span class="p">[:</span><span class="n">j</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
             <span class="n">ends</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">block_indices</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="n">j</span> <span class="o">+</span> <span class="mi">2</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
             <span class="n">V_prev</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">[:,</span> <span class="p">:</span><span class="n">end_j</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -368,7 +378,7 @@
 
 <div class="viewcode-block" id="SmallSignalStabilityEmtDriver">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityEmt.html#VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_driver.SmallSignalStabilityEmtDriver">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">SmallSignalStabilityEmtDriver</span><span class="p">(</span><span class="n">DriverTemplate</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SmallSignalStabilityEmtDriver</span><span class="p">(</span><span class="n">SimulationDriverTemplate</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Base class for EMT Floquet stability analysis.</span>
 <span class="sd">    Orchestrates the entire limit cycle capture and Krylov subspace generation workflow.</span>
@@ -384,7 +394,8 @@
                  <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                  <span class="n">emt_options</span><span class="p">:</span> <span class="n">EmtOptions</span><span class="p">,</span>
                  <span class="n">sss_options</span><span class="p">:</span> <span class="n">SmallSignalStabilityEmtOptions</span><span class="p">,</span>
-                 <span class="n">pf_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">PowerFlowResults</span><span class="o">|</span><span class="n">PowerFlowResults3Ph</span><span class="p">]):</span>
+                 <span class="n">pf_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">PowerFlowResults</span><span class="o">|</span><span class="n">PowerFlowResults3Ph</span><span class="p">],</span>
+                 <span class="n">engine</span><span class="p">:</span> <span class="n">EngineType</span> <span class="o">=</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">VeraGrid</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Initializes the EMT Small Signal Stability Driver.</span>
 
@@ -392,21 +403,33 @@
 <span class="sd">        :param emt_options: Integration settings for the limit cycle capture.</span>
 <span class="sd">        :param sss_options: Specific algorithm settings for the Floquet analysis.</span>
 <span class="sd">        :param pf_results: 3Ph or balanced power flow results</span>
+<span class="sd">        :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="n">DriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
+        <span class="n">SimulationDriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">pf_results</span> <span class="o">=</span> <span class="n">pf_results</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">emt_options</span><span class="p">:</span> <span class="n">EmtOptions</span> <span class="o">=</span> <span class="n">emt_options</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="p">:</span> <span class="n">SmallSignalStabilityEmtOptions</span> <span class="o">=</span> <span class="n">sss_options</span>
 
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pf_results</span><span class="p">,</span> <span class="n">PowerFlowResults</span><span class="p">)</span> <span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">EmtProblemDae</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
-                                         <span class="n">options</span><span class="o">=</span><span class="n">emt_options</span><span class="p">,</span>
-                                         <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pf_results</span><span class="p">,</span> <span class="n">PowerFlowResults3Ph</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">EmtProblemDae</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
-                                         <span class="n">options</span><span class="o">=</span><span class="n">emt_options</span><span class="p">,</span>
-                                         <span class="n">pf_results_3Ph</span><span class="o">=</span><span class="n">pf_results</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">GSLV</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">GSLV_AVAILABLE</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">=</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">VeraGrid</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;GSLV unavailable: </span><span class="si">{</span><span class="n">GSLV_UNAVAILABLE_REASON</span><span class="si">}</span><span class="s1">; falling back to VeraGrid&#39;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">GSLV</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pf_results</span><span class="p">,</span> <span class="n">PowerFlowResults</span><span class="p">)</span> <span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">build_emt_problem</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+                                             <span class="n">options</span><span class="o">=</span><span class="n">emt_options</span><span class="p">,</span>
+                                             <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">,</span>
+                                             <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pf_results</span><span class="p">,</span> <span class="n">PowerFlowResults3Ph</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">build_emt_problem</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+                                             <span class="n">options</span><span class="o">=</span><span class="n">emt_options</span><span class="p">,</span>
+                                             <span class="n">pf_results_3ph</span><span class="o">=</span><span class="n">pf_results</span><span class="p">,</span>
+                                             <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
         
         <span class="c1"># self.results: SmallSignalStabilityEmtResults = SmallSignalStabilityEmtResults(multipliers=np.empty(0),</span>
         <span class="c1">#                                                                               right_vecs=np.empty(0),</span>
@@ -424,7 +447,8 @@
 
 <span class="sd">        :param h: Integration time step.</span>
 <span class="sd">        :param verbose: Verbosity level flag.</span>
-<span class="sd">        :return: Tuple containing (y_trajectory, t_trajectory, jacobian_evaluator, static_parameters, n_event_params).</span>
+<span class="sd">        :return: Period trajectory, times, evaluator, static parameters and event count.</span>
+<span class="sd">                 Invalid captures return zero-row views and None evaluator.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
         <span class="k">if</span> <span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -443,14 +467,25 @@
             <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span>
         <span class="p">)</span>
         <span class="n">sim_result</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">simulate</span><span class="p">()</span>
-        <span class="n">t_full</span> <span class="o">=</span> <span class="n">sim_result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="n">y_full</span> <span class="o">=</span> <span class="n">sim_result</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">t_full</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">sim_result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">y_full</span><span class="p">:</span> <span class="n">Mat</span> <span class="o">=</span> <span class="n">sim_result</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
-        <span class="n">steps_per_period</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">target_period</span> <span class="o">/</span> <span class="n">h</span><span class="p">)</span>
-        <span class="n">y_limit</span> <span class="o">=</span> <span class="n">y_full</span><span class="p">[</span><span class="o">-</span><span class="n">steps_per_period</span><span class="p">:]</span>
-        <span class="n">t_limit</span> <span class="o">=</span> <span class="n">t_full</span><span class="p">[</span><span class="o">-</span><span class="n">steps_per_period</span><span class="p">:]</span>
-
-        <span class="n">static_params</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">params_values</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="n">steps_per_period</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">target_period</span> <span class="o">/</span> <span class="n">h</span><span class="p">))</span>
+        <span class="n">expected_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">ss_assessment_time</span> <span class="o">/</span> <span class="n">h</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">static_params</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">params_values</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="c1"># A completed period must belong to a finite, fully converged assessment.</span>
+        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">sim_result</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="ow">or</span> <span class="n">steps_per_period</span> <span class="o">&lt;=</span> <span class="mi">0</span>
+                <span class="ow">or</span> <span class="n">t_full</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">expected_samples</span> <span class="ow">or</span> <span class="n">y_full</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">expected_samples</span>
+                <span class="ow">or</span> <span class="n">t_full</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">steps_per_period</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">t_full</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y_full</span><span class="p">))):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">&quot;EMT limit-cycle capture is unavailable: failed, nonfinite or incomplete history.&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">return</span> <span class="n">y_full</span><span class="p">[:</span><span class="mi">0</span><span class="p">,</span> <span class="p">:],</span> <span class="n">t_full</span><span class="p">[:</span><span class="mi">0</span><span class="p">],</span> <span class="kc">None</span><span class="p">,</span> <span class="n">static_params</span><span class="p">,</span> <span class="n">n_event_params</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="c1"># A period of N integration steps has N + 1 endpoint samples.</span>
+        <span class="n">y_limit</span> <span class="o">=</span> <span class="n">y_full</span><span class="p">[</span><span class="o">-</span><span class="p">(</span><span class="n">steps_per_period</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):]</span>
+        <span class="n">t_limit</span> <span class="o">=</span> <span class="n">t_full</span><span class="p">[</span><span class="o">-</span><span class="p">(</span><span class="n">steps_per_period</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):]</span>
 
         <span class="n">jacobian_evaluator</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_floquet_jacobian_evaluator</span><span class="p">(</span><span class="n">solver</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="p">)</span>
 
@@ -458,10 +493,12 @@
 
 <div class="viewcode-block" id="SmallSignalStabilityEmtDriver.run_arnoldi">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityEmt.html#VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_driver.SmallSignalStabilityEmtDriver.run_arnoldi">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">run_arnoldi</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_arnoldi</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Executes the Standard Arnoldi Floquet analysis using SciPy ARPACK.</span>
 <span class="sd">        Suited for small-to-medium systems.</span>
+
+<span class="sd">        :return: None; an unavailable capture leaves results unset.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tic</span><span class="p">()</span>
 
@@ -470,6 +507,13 @@
 
         <span class="c1"># 1. Capture limit cycle trajectory</span>
         <span class="n">y_traj</span><span class="p">,</span> <span class="n">t_traj</span><span class="p">,</span> <span class="n">jac_eval</span><span class="p">,</span> <span class="n">stat_params</span><span class="p">,</span> <span class="n">n_ev_params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_capture_limit_cycle_and_evaluator</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+
+        <span class="c1"># Capture owns the diagnostic; stop before constructing any Floquet operator.</span>
+        <span class="k">if</span> <span class="n">t_traj</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span>
+            <span class="k">return</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="c1"># 2. Operator initialized with HPC LU Caching</span>
         <span class="n">monodromy_op</span> <span class="o">=</span> <span class="n">EmtFloquetOperator</span><span class="p">(</span>  <span class="c1"># O BlockEmtFloquetOperator</span>
@@ -498,8 +542,15 @@
             <span class="n">mu</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">la</span><span class="o">.</span><span class="n">eig</span><span class="p">(</span><span class="n">C_M</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># High-Performance Sparse Arnoldi</span>
-            <span class="n">search_k</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="n">n_states</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
-            <span class="n">mu</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">spla</span><span class="o">.</span><span class="n">eigs</span><span class="p">(</span><span class="n">monodromy_op</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">search_k</span><span class="p">,</span> <span class="n">which</span><span class="o">=</span><span class="s1">&#39;LM&#39;</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span>
+            <span class="c1"># Only frequency-filtered searches require extra candidate modes.</span>
+            <span class="n">search_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">target_frequency_hz</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">search_count</span> <span class="o">*=</span> <span class="mi">2</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="n">search_k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">search_count</span><span class="p">,</span> <span class="n">n_states</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
+            <span class="n">ncv</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">n_states</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">search_k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">max_krylov_dim</span><span class="p">))</span>
+            <span class="n">mu</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">spla</span><span class="o">.</span><span class="n">eigs</span><span class="p">(</span><span class="n">monodromy_op</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">search_k</span><span class="p">,</span> <span class="n">ncv</span><span class="o">=</span><span class="n">ncv</span><span class="p">,</span> <span class="n">which</span><span class="o">=</span><span class="s1">&#39;LM&#39;</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span>
 
         <span class="c1"># 4. SPECTRAL SHIFT FILTERING (Resonance Hunt)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">target_frequency_hz</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -535,17 +586,23 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_monodromy_operator</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">n_states</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_monodromy_operator</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">n_states</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlockEmtFloquetOperator</span> <span class="o">|</span> <span class="n">AkStackBlockEmtFloquetOperator</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Creates the Monodromy Operator. Uses the HPC Ak-Stack if available,</span>
 <span class="sd">        otherwise falls back to the LU-cached Jacobian operator.</span>
 
 <span class="sd">        :param h: Integration time step.</span>
 <span class="sd">        :param n_states: Number of differential states.</span>
-<span class="sd">        :return: An initialized LinearOperator instance (Block or Stack-based).</span>
+<span class="sd">        :return: Initialized Block or Stack operator, or None for unavailable capture.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
         <span class="n">y_traj</span><span class="p">,</span> <span class="n">t_traj</span><span class="p">,</span> <span class="n">jac_eval</span><span class="p">,</span> <span class="n">stat_params</span><span class="p">,</span> <span class="n">n_ev_params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_capture_limit_cycle_and_evaluator</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+
+        <span class="c1"># Reject an unavailable capture before either operator implementation runs.</span>
+        <span class="k">if</span> <span class="n">t_traj</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">prefer_ak_operator</span><span class="p">:</span>
             <span class="n">Ak_stack</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_floquet_ak_stack</span><span class="p">(</span>
@@ -645,11 +702,13 @@
 
 <div class="viewcode-block" id="SmallSignalStabilityEmtDriver.run_arnoldi_hybrid">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityEmt.html#VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_driver.SmallSignalStabilityEmtDriver.run_arnoldi_hybrid">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">run_arnoldi_hybrid</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_arnoldi_hybrid</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Executes the Hybrid Block-Arnoldi (BIRAM) Floquet analysis.</span>
 <span class="sd">        Suited for extremely large sparse DAE systems utilizing BLAS-3 acceleration</span>
 <span class="sd">        and robust block projection to handle invariant subspace degeneracy.</span>
+
+<span class="sd">        :return: None; an unavailable capture leaves results unset.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tic</span><span class="p">()</span>
 
@@ -658,6 +717,11 @@
 
         <span class="c1"># Operator (A_k stack if the EMT backend exposes it, else LU-cached DAE operator)</span>
         <span class="n">monodromy_op</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_monodromy_operator</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">n_states</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">monodromy_op</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span>
+            <span class="k">return</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="c1"># Hyperparameters (Clean Code: Native types passed directly from Options)</span>
         <span class="n">k_target</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">k</span>
@@ -686,8 +750,7 @@
             <span class="c1"># self.report_progress2()</span>
             <span class="nb">print</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s1">&#39;Executing Hybrid Block-Arnoldi (Block Size: </span><span class="si">{</span><span class="n">p_seed</span><span class="si">}</span><span class="s1">, Iters: </span><span class="si">{</span><span class="n">m_iters</span><span class="si">}</span><span class="s1">, Restarts: </span><span class="si">{</span><span class="n">max_restarts</span><span class="si">}</span><span class="s1">)...&#39;</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">NUMBA_AVAILABLE</span> <span class="ow">and</span> <span class="n">bmgs_twice_numba</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;   [BIRAM] Numba BMGS kernel: ON&#39;</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;   [BIRAM] Numba BMGS kernel: ON&#39;</span><span class="p">)</span>
 
         <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
         <span class="n">V_seed</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">qr</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">n_states</span><span class="p">,</span> <span class="n">p_seed</span><span class="p">)))</span>
@@ -794,19 +857,28 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span></div>
 
 
-<div class="viewcode-block" id="SmallSignalStabilityEmtDriver.run">
-<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityEmt.html#VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_driver.SmallSignalStabilityEmtDriver.run">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Executes the analysis based on the selected builder type in the options.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">build_type</span> <span class="o">==</span> <span class="n">SmallSignalEmtBuildTypes</span><span class="o">.</span><span class="n">Arnoldi</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="n">EngineType</span><span class="o">.</span><span class="n">GSLV</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tic</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">progress_signal</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">gslv_small_signal_emt</span><span class="p">(</span>
+                <span class="n">circuit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
+                <span class="n">emt_options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">emt_options</span><span class="p">,</span>
+                <span class="n">sss_options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="p">,</span>
+                <span class="n">pf_results</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">pf_results</span><span class="p">,</span>
+                <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">progress_signal</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">build_type</span> <span class="o">==</span> <span class="n">SmallSignalEmtBuildTypes</span><span class="o">.</span><span class="n">Arnoldi</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">run_arnoldi</span><span class="p">()</span>
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">build_type</span> <span class="o">==</span> <span class="n">SmallSignalEmtBuildTypes</span><span class="o">.</span><span class="n">HybridArnoldi</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">run_arnoldi_hybrid</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Unknown build type: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">sss_options</span><span class="o">.</span><span class="n">build_type</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span></div>
-</div>
 
 </pre></div>
 

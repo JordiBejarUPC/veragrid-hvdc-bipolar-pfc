@@ -45,11 +45,11 @@ from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_complete_generator_template_emt
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from trunk.dynamics_emt.scripting_2gens_same_bus_slack import (
     assert_close,
@@ -295,8 +295,6 @@ def main() -> None:
     load_block: Block
     power_flow_results: Any
     problem: EmtProblemDae
-    slack_bus_power: complex
-    slack_phase_power_total: complex
     slack_phase_power_1: complex
     slack_phase_power_2: complex
     bus_voltage_a: complex
@@ -316,12 +314,17 @@ def main() -> None:
     print(power_flow_results.get_bus_df())
     print(power_flow_results.get_branch_df())
 
-    # The balanced PF gives one total slack-bus power. The EMT builder must seed
-    # each complete generator with its own current share according to ``Snom``.
-    slack_bus_power = complex(power_flow_results.Sbus[0] / grid.Sbase)
-    slack_phase_power_total = slack_bus_power / 3.0
-    slack_phase_power_1 = slack_phase_power_total * (float(generator_1.Snom) / (float(generator_1.Snom) + float(generator_2.Snom)))
-    slack_phase_power_2 = slack_phase_power_total * (float(generator_2.Snom) / (float(generator_1.Snom) + float(generator_2.Snom)))
+    # Power Flow owns the per-generator slack dispatch. Seed every complete
+    # generator from its individual PF result instead of constructing a second,
+    # incompatible split from Sbus and Snom inside the EMT example.
+    slack_phase_power_1 = complex(
+        power_flow_results.gen_p[0],
+        power_flow_results.gen_q[0],
+    ) / (3.0 * grid.Sbase)
+    slack_phase_power_2 = complex(
+        power_flow_results.gen_p[1],
+        power_flow_results.gen_q[1],
+    ) / (3.0 * grid.Sbase)
 
     # Resolve the complete template's nested power placeholders before problem
     # construction, when the explicit initialization graph is captured.
@@ -365,7 +368,7 @@ def main() -> None:
     assert_close(
         label="Complete-generator current sharing ratio",
         value=initialized_current_2_a / initialized_current_1_a,
-        expected=float(generator_2.Snom) / float(generator_1.Snom),
+        expected=expected_current_2_a / expected_current_1_a,
         tolerance=1.0e-8,
     )
 

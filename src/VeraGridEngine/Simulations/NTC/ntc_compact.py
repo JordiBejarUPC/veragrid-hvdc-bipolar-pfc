@@ -5,8 +5,7 @@
 """Physical corrective states with a shared passive network factorization.
 
 A removed branch is replaced by an unknown compensation transaction. Its
-would be flow equals that transaction. Unlike division by 1-PTDF[k,k], this
-equation remains valid for bridges as it enforces the separated island's balance.
+flow equals that transaction. 
 Only converter powers, compensation transactions and component reference shifts
 are optimization variables. Bus potentials and branch flows are expressions.
 This file allows us to compute contingency NTC cases with Pmode3 VSCs much faster.
@@ -15,24 +14,62 @@ from __future__ import annotations
 
 from itertools import product
 from enum import Enum
+import platform
 from typing import Callable, Iterator, Protocol, cast
 import numpy as np
 import networkx as nx
+from pulp import HiGHS
 from scipy.sparse import coo_matrix, csc_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import SuperLU, splu
 
-from VeraGridEngine.enumerations import ConverterControlType as Control, HvdcControlType
+from VeraGridEngine.enumerations import ConverterControlType as Control, HvdcControlType, LccControlType, MIPSolvers
 from VeraGridEngine.basic_structures import BoolVec, IntVec, Mat, ObjMat, ObjVec, Vec, Logger
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
-from VeraGridEngine.Simulations.LinearFactors.linear_analysis import LinearMultiContingencies, LinearMultiContingency
+from VeraGridEngine.Simulations.NTC.linear_analysis_for_ntc import NtcLinearMultiContingencies, NtcLinearMultiContingency
+from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel, normalize_solve_status
 from VeraGridEngine.Utils.MIP.selected_interface import LpModel, LpExp, LpVar
 
+
+def ntc_solve_lp_model(prob: LpModel,
+                       robust: bool = False,
+                       show_logs: bool = False,
+                       progress_text: Callable[[str], None] | None = None) -> int:
+    """Solve an NTC LP/MIP model and retry degenerate HiGHS MIPs without presolve.
+
+    :param prob: LP/MIP model instance.
+    :param robust: Whether to relax infeasible constraints with slacks.
+    :param show_logs: Whether to print solver logs.
+    :param progress_text: Optional progress callback.
+    :return: Normalized solver status code.
+    """
+    status: int = prob.solve(robust=robust, show_logs=show_logs, progress_text=progress_text)
+    if (status != prob.OPTIMAL
+            and isinstance(prob, PulpLpModel)
+            and prob.solver_type == MIPSolvers.HIGHS
+            and prob.model.isMIP()):
+        # Retry degenerate NTC MIPs with presolve disabled while keeping macOS-safe settings.
+        if platform.system() == "Darwin":
+            solver_no_presolve: HiGHS = HiGHS(
+                mip=True,
+                msg=show_logs,
+                threads=1,
+                solver="simplex",
+                parallel="off",
+                presolve="off",
+            )
+        else:
+            solver_no_presolve = HiGHS(mip=True, msg=show_logs, presolve="off")
+        status = normalize_solve_status(prob.model.solve(solver=solver_no_presolve))
+    else:
+        pass
+    return status
+
 class BusVariables(Protocol):
-    """Describe the bus arrays shared by standard and strict NTC results."""
+    """Describe the bus arrays supplied by the NTC formulation."""
     __slots__ = ()
     Pinj: ObjMat
     Va: ObjMat
@@ -40,7 +77,7 @@ class BusVariables(Protocol):
 
 
 class ConverterVariables(Protocol):
-    """Describe converter powers supplied by either NTC formulation."""
+    """Describe converter powers supplied by the NTC formulation."""
     __slots__ = ()
     flows: ObjMat
 
@@ -70,7 +107,7 @@ class BranchVariables(Protocol):
 
 
 class BaseVariables(Protocol):
-    """Describe the existing standard/strict containers without circular imports."""
+    """Describe the NTC containers without circular imports."""
     __slots__ = ()
     bus_vars: BusVariables
     branch_vars: BranchVariables
@@ -182,8 +219,9 @@ def add_clipped_flow(prob: LpModel,
                      rate: float,
                      lower: float,
                      upper: float,
-                     name: str) -> None:
-    """Exact clipped affine law, using at most two binary variables.
+                     name: str,
+                     binary: bool = True) -> tuple[LpVar | None, LpVar | None]:
+    """Exact clipped affine law, using at most two region selectors.
 
     Bounds are bounds on the unclipped power, not a guessed multiple of the
     device rating, as before with the M factor.
@@ -196,8 +234,12 @@ def add_clipped_flow(prob: LpModel,
     :param lower: Lower bound on the unclipped demand.
     :param upper: Upper bound on the unclipped demand.
     :param name: Unique prefix for solver variables and constraints.
-    :return: None.
+    :param binary: Declare the region selectors binary. Continuous selectors give the LP
+                   relaxation, which is exact again once the caller fixes them at 0 or 1.
+    :return: Upper and lower saturation selectors, None where that region cannot be reached.
     """
+    upper_selector: LpVar | None = None
+    lower_selector: LpVar | None = None
     if rate <= 0:
         prob.add_cst(flow == 0.0, name=name + '_zero')
     elif upper <= -rate:
@@ -205,31 +247,32 @@ def add_clipped_flow(prob: LpModel,
     elif lower >= rate:
         prob.add_cst(flow == rate, name=name + '_upper')
     else:
-        binaries: ObjVec = np.empty(2, dtype=object)
-        binary_count: int = 0
         if upper > rate:
-            z: LpVar = prob.add_int(lb=0, ub=1, name=name + '_zu')
+            if binary:
+                upper_selector = prob.add_int(lb=0, ub=1, name=name + '_zu')
+            else:
+                upper_selector = prob.add_var(lb=0, ub=1, name=name + '_zu')
             up: float | LpVar = prob.add_var(lb=0, ub=upper - rate, name=name + '_up')
-            prob.add_cst(up <= (upper - rate) * z, name=name + '_up_bound')
-            prob.add_cst(flow >= rate - 2 * rate * (1 - z), name=name + '_up_flow')
-            binaries[binary_count] = z
-            binary_count += 1
+            prob.add_cst(up <= (upper - rate) * upper_selector, name=name + '_up_bound')
+            prob.add_cst(flow >= rate - 2 * rate * (1 - upper_selector), name=name + '_up_flow')
         else:
             up = 0.0
         if lower < -rate:
-            z = prob.add_int(lb=0, ub=1, name=name + '_zd')
+            if binary:
+                lower_selector = prob.add_int(lb=0, ub=1, name=name + '_zd')
+            else:
+                lower_selector = prob.add_var(lb=0, ub=1, name=name + '_zd')
             dn: float | LpVar = prob.add_var(lb=0, ub=-rate - lower, name=name + '_dn')
-            prob.add_cst(dn <= (-rate - lower) * z, name=name + '_dn_bound')
-            prob.add_cst(flow <= -rate + 2 * rate * (1 - z), name=name + '_dn_flow')
-            binaries[binary_count] = z
-            binary_count += 1
+            prob.add_cst(dn <= (-rate - lower) * lower_selector, name=name + '_dn_bound')
+            prob.add_cst(flow <= -rate + 2 * rate * (1 - lower_selector), name=name + '_dn_flow')
         else:
             dn = 0.0
-        if binary_count == 2:
-            prob.add_cst(prob.sum(binaries) <= 1, name=name + '_one_region')
+        if upper_selector is not None and lower_selector is not None:
+            prob.add_cst(upper_selector + lower_selector <= 1, name=name + '_one_region')
         else:
-            pass  # One saturation binary cannot select conflicting regions.
+            pass  # One saturation selector cannot select conflicting regions.
         prob.add_cst(flow == demand - up + dn, name=name + '_law')
+    return upper_selector, lower_selector
 
 
 class Converter:
@@ -268,6 +311,8 @@ class PassiveResponse:
         'lower',
         'upper',
         'slacks',
+        'has_slack',
+        'live',
         'tin',
         'bridges',
     )
@@ -280,15 +325,18 @@ class PassiveResponse:
         """
         k: int
         root: int
+        slack: int
         # Match the lossless NTC branch equations before factoring each connected island.
         bd: PassiveBranchData = nc.passive_branch_data
         n: int = nc.nbus
         m: int = nc.nbr
         self.f: IntVec = bd.F
         self.t: IntVec = bd.T
-        x: Vec = np.where(bd.dc, bd.R, bd.X)
+        # AC branches carry their tap module, as in the linear model and the NTC flow equations
+        x: Vec = np.where(bd.dc, bd.R, bd.X * nc.active_branch_data.tap_module)
         self.b: Vec = np.zeros(m)
         live: IntVec = np.flatnonzero(bd.active)
+        self.live: IntVec = live
         self.b[live] = np.divide(1., x[live], out=np.full(len(live), 1e-6), where=x[live] != 0)
         self.A: csc_matrix = coo_matrix((np.r_[np.ones(len(live)), -np.ones(len(live))],
                              (np.r_[live, live], np.r_[self.f[live], self.t[live]])),
@@ -301,6 +349,15 @@ class PassiveResponse:
         self.labels: IntVec = components[1]
         self.refs: IntVec = np.full(count, n, dtype=int)
         np.minimum.at(self.refs, self.labels, np.arange(n))
+        # The reference bus absorbs whatever imbalance a contingency leaves in its component.
+        self.slacks: IntVec = nc.get_simulation_indices().vd
+        self.has_slack: BoolVec = np.zeros(count, dtype=bool)
+        for slack in self.slacks:
+            if nc.bus_data.is_dc[slack]:
+                pass  # DC voltage references belong to converter controls.
+            else:
+                self.refs[self.labels[slack]] = slack
+                self.has_slack[self.labels[slack]] = True
         self.keep: IntVec = np.setdiff1d(np.arange(n), self.refs)
         B: csc_matrix = coo_matrix((np.r_[self.b[live], self.b[live], -self.b[live], -self.b[live]],
                         (np.r_[self.f[live], self.t[live], self.f[live], self.t[live]],
@@ -311,10 +368,10 @@ class PassiveResponse:
         else:
             self.lu = None
         # Converter transactions share the same factorization for every outage.
-        converter_incidence: Mat = np.zeros((n, nc.nvsc + nc.nhvdc))
-        self.converter_f: IntVec = np.r_[nc.vsc_data.F, nc.hvdc_data.F]
-        self.converter_t: IntVec = np.r_[nc.vsc_data.T, nc.hvdc_data.T]
-        converter_indices: IntVec = np.arange(nc.nvsc + nc.nhvdc)
+        converter_incidence: Mat = np.zeros((n, nc.nconv + nc.nhvdc))
+        self.converter_f: IntVec = np.r_[nc.converter_data.F, nc.hvdc_data.F]
+        self.converter_t: IntVec = np.r_[nc.converter_data.T, nc.hvdc_data.T]
+        converter_indices: IntVec = np.arange(nc.nconv + nc.nhvdc)
         converter_incidence[self.converter_f, converter_indices] -= 1.
         converter_incidence[self.converter_t, converter_indices] += 1.
         self.Zc: Mat = self.solve(converter_incidence)
@@ -322,7 +379,6 @@ class PassiveResponse:
         np.add.at(self.component_c, self.labels, converter_incidence)
         self.lower: Vec = np.where(nc.bus_data.is_dc, nc.bus_data.Vmin, nc.bus_data.angle_min)
         self.upper: Vec = np.where(nc.bus_data.is_dc, nc.bus_data.Vmax, nc.bus_data.angle_max)
-        self.slacks: IntVec = nc.get_simulation_indices().vd
         # Graph bridges have exact integer transfer factors
         graph: nx.MultiGraph = nx.MultiGraph()
         graph.add_nodes_from(range(n))
@@ -408,6 +464,35 @@ class PassiveResponse:
         else:
             return np.zeros(len(buses), dtype=float)
 
+    def post_outage_labels(self: PassiveResponse, out: IntVec) -> IntVec:
+        """Label the connected parts of the passive network once some branches are removed.
+
+        :param out: In service passive branch indices tripped by the contingency.
+        :return: Part label per bus after the outage.
+        """
+        if len(out) == 0:
+            return self.labels
+        elif len(out) == 1:
+            bridge: tuple[int, int, float] | None = self.bridges.get(int(out[0]), None)
+            if bridge is None:
+                # one branch that is not a bridge cannot split its component
+                return self.labels
+            else:
+                # the side of the bridge away from the reference becomes a part of its own
+                split: IntVec = self.labels.copy()
+                split[(self.tin >= bridge[0]) & (self.tin < bridge[1])] = len(self.refs)
+                return split
+        else:
+            # several branches can form a cut that none of them forms alone, so rebuild the graph
+            remaining: IntVec = np.setdiff1d(self.live, out)
+            n: int = len(self.labels)
+            adjacency: csc_matrix = coo_matrix(
+                (np.ones(2 * len(remaining)),
+                 (np.r_[self.f[remaining], self.t[remaining]], np.r_[self.t[remaining], self.f[remaining]])),
+                shape=(n, n)).tocsc()
+            components: tuple[int, IntVec] = connected_components(adjacency, directed=False)
+            return components[1]
+
 
 class CompactState:
     """One small corrective block with no bus or branch optimization variable arrays."""
@@ -424,9 +509,14 @@ class CompactState:
         'on',
         'n',
         'converters',
+        'active',
+        'absorbed',
         'droops',
         'variables',
         'exact',
+        'upper_selectors',
+        'lower_selectors',
+        'relaxed',
         'rows',
         'bus_rows',
     )
@@ -439,11 +529,12 @@ class CompactState:
         :return: None.
         """
         k: int
+        sweep: int
         self.owner: CompactContingencies = owner
         self.index: int = index
         nc: NumericalCircuit = owner.nc
         net: PassiveResponse = owner.net
-        event: LinearMultiContingency = owner.contingencies.multi_contingencies[index]
+        event: NtcLinearMultiContingency = owner.contingencies.multi_contingencies[index]
         self.out: IntVec = np.unique(event.branch_indices[nc.passive_branch_data.active[event.branch_indices].astype(bool)])
         self.out_mask: BoolVec = np.zeros(nc.nbr, dtype=bool)
         self.out_mask[self.out] = True
@@ -460,17 +551,72 @@ class CompactState:
         rhs: Mat = np.zeros((nc.nbus, len(self.inj_bus)))
         rhs[self.inj_bus, np.arange(len(self.inj_bus))] = self.inj_factor
         self.Zi: Mat = net.solve(rhs)
-        self.qn: int = nc.nvsc + nc.nhvdc
+        self.qn: int = nc.nconv + nc.nhvdc
         self.on: int = len(self.out)
         self.n: int = self.qn + self.on + len(net.refs)
         self.converters: ObjVec = owner.converter_data(self.out, event.vsc_indices, event.hvdc_indices)
+        item: Converter
+
+        # Which buses remain connected to each other once the tripped branches are gone.
+        post: IntVec = net.post_outage_labels(self.out)
+        post_count: int = int(post.max()) + 1 if len(post) > 0 else 0
+
+        # A converter left alone on its DC side cannot move power. 
+        self.active: BoolVec = np.zeros(self.qn, dtype=bool)
+        for k in range(self.qn):
+            item = cast(Converter, self.converters[k])
+            self.active[k] = item.active
+        dc_from: BoolVec = nc.bus_data.is_dc[net.converter_f].astype(bool)
+        dc_to: BoolVec = nc.bus_data.is_dc[net.converter_t].astype(bool)
+        for sweep in range(self.qn):
+            attached: IntVec = np.zeros(post_count, dtype=int)
+            np.add.at(attached, post[net.converter_f[self.active & dc_from]], 1)
+            np.add.at(attached, post[net.converter_t[self.active & dc_to]], 1)
+            stranded: BoolVec = self.active & ((dc_from & (attached[post[net.converter_f]] == 1))
+                                               | (dc_to & (attached[post[net.converter_t]] == 1)))
+            self.active[stranded] = False
+        for k in range(self.qn):
+            item = cast(Converter, self.converters[k])
+            item.active = bool(self.active[k])
+
+        # Parts that a converter free to change its power still links can exchange power, so they
+        # can be rebalanced. Instead, parts without such a link cannot.
+        linked: IntVec = np.arange(post_count)
+        for k in range(self.qn):
+            item = cast(Converter, self.converters[k])
+            if item.active and item.fixed is None:
+                group_from: int = int(linked[post[net.converter_f[k]]])
+                group_to: int = int(linked[post[net.converter_t[k]]])
+                if group_from != group_to:
+                    linked[linked == group_to] = group_from
+                else:
+                    pass  # both terminals already belong to the same linked group
+            else:
+                pass  # tripped, stranded or fixed converters cannot rebalance anything
+
+        # A tripped branch whose ends are now in different parts belongs to a cut. If converters
+        # can still feed the separated part, the exact outage applies and they rebalance it.
+        part_from: IntVec = post[net.f[self.out]]
+        part_to: IntVec = post[net.t[self.out]]
+        in_cut: BoolVec = part_from != part_to
+        if owner.absorb_islands:
+            # feasibility retry: absorb every cut, whether or not converters could rebalance it
+            self.absorbed: BoolVec = in_cut
+        else:
+            self.absorbed = in_cut & (linked[part_from] != linked[part_to])
+
         droop_mask: BoolVec = np.zeros(self.qn, dtype=bool)
         for k in range(self.qn):
-            item: Converter = cast(Converter, self.converters[k])
+            item = cast(Converter, self.converters[k])
             droop_mask[k] = item.active and item.droop is not None
         self.droops: IntVec = np.flatnonzero(droop_mask)
         self.variables: ObjVec | None = None
         self.exact: bool = False
+        # Droop region selectors per converter, and whether they are still continuous and free
+        # Making them continuous allows for x10 speed gains
+        self.upper_selectors: ObjVec = np.full(self.qn, None, dtype=object)
+        self.lower_selectors: ObjVec = np.full(self.qn, None, dtype=object)
+        self.relaxed: bool = False
         self.rows: BoolVec = np.zeros(nc.nbr, dtype=bool)
         self.bus_rows: BoolVec = np.zeros(nc.nbus, dtype=bool)
 
@@ -549,16 +695,27 @@ class CompactState:
         for component in range(len(net.refs)):
             coefficients: Vec = net.component_c[component]
             rows[row_index, :self.qn] = coefficients
-            changed: Vec = self.inj_factor * (net.labels[self.inj_bus] == component)
-            rhs[row_index] = (linear_dot(self.owner.prob, coefficients, base.q)
-                              - linear_dot(self.owner.prob, changed, base.inj[self.inj_bus]))
+            if net.has_slack[component]:
+                # The slack of this component picks up a lost injection and the power of a lost
+                # converter, so only the surviving converters must keep their net exchange with it.
+                rhs[row_index] = linear_dot(self.owner.prob, coefficients * self.active, base.q)
+            else:
+                # Without a slack (a DC grid) the converters must restore the balance themselves.
+                changed: Vec = self.inj_factor * (net.labels[self.inj_bus] == component)
+                rhs[row_index] = (linear_dot(self.owner.prob, coefficients, base.q)
+                                  - linear_dot(self.owner.prob, changed, base.inj[self.inj_bus]))
             row_index += 1
-        # Compensation flow equals the flow on each removed branch
         for j in range(self.on):
             branch: int = int(self.out[j])
-            rows[row_index] = self.flow_row(branch)
-            rows[row_index, self.qn + j] -= 1.
-            rhs[row_index] = -self.flow_constant(base, branch)
+            if self.absorbed[j]:
+                # Cut that no converter can rebalance: no transaction, so nothing else moves.
+                rows[row_index, self.qn + j] = 1.
+                rhs[row_index] = 0.
+            else:
+                # Compensation flow equals the flow on the removed branch
+                rows[row_index] = self.flow_row(branch)
+                rows[row_index, self.qn + j] -= 1.
+                rhs[row_index] = -self.flow_constant(base, branch)
             row_index += 1
         for bus in net.slacks:
             if not nc.bus_data.is_dc[bus]:
@@ -626,6 +783,8 @@ class CompactState:
                 error = max(error, abs(float(initial[k]) - expected))
             if error <= self.owner.mip_feasibility_tolerance:
                 return initial
+            elif self.exact and self.relaxed:
+                return None  # The solve loop locks the regions of this relaxed block and solves again.
             elif self.exact:
                 self.owner.logger.add_error('Solved corrective droop exceeds the physical tolerance',
                                             device=str(self.index), value=error * self.owner.nc.Sbase)
@@ -634,6 +793,45 @@ class CompactState:
                 return self._find_numeric_witness(base, initial)
         else:
             return self._find_numeric_witness(base, initial)
+
+    def lock_regions(self: CompactState, base: OperatingPoint, point: Vec | None) -> None:
+        """Fix every droop region selector of this block at the region of a physical state.
+
+        With fixed selectors the clipped law is linear and exact, so the corrective block needs
+        no binaries. When the solution already obeys the law it stays feasible. 
+
+        :param base: Numerical base operating point.
+        :param point: Physical compact unknowns, or None to take the response the network
+                      settles to at this base point.
+        :return: None.
+        """
+        k: int
+        if point is None:
+            initial: Vec = evaluate_vector(self.owner.prob, cast(ObjVec, self.variables))
+            point = self._find_numeric_witness(base, initial)
+            if point is None:
+                point = initial  # Without a physical witness, keep the regions of the solution.
+            else:
+                pass  # The witness gives the physical regions at this base point.
+        else:
+            pass  # The solved state already obeys the clipped law.
+        for k in self.droops:
+            item: Converter = cast(Converter, self.converters[k])
+            demand: tuple[Vec, float | LpVar | LpExp] = self.demand(base, k)
+            unclipped: float = float(demand[1]) + float(demand[0] @ point)
+            upper_selector: LpVar | None = cast(LpVar | None, self.upper_selectors[k])
+            lower_selector: LpVar | None = cast(LpVar | None, self.lower_selectors[k])
+            if upper_selector is not None:
+                upper_value: float = 1.0 if unclipped > item.rate else 0.0
+                self.owner.prob.set_var_bounds(var=upper_selector, lb=upper_value, ub=upper_value)
+            else:
+                pass  # This droop cannot saturate upwards.
+            if lower_selector is not None:
+                lower_value: float = 1.0 if unclipped < -item.rate else 0.0
+                self.owner.prob.set_var_bounds(var=lower_selector, lb=lower_value, ub=lower_value)
+            else:
+                pass  # This droop cannot saturate downwards.
+        self.relaxed = False
 
     def _find_numeric_witness(self: CompactState, base: OperatingPoint, initial: Vec) -> Vec | None:
         """Search a bounded set of exact droop regions without modifying the master.
@@ -703,7 +901,7 @@ class CompactState:
                     evaluated_state: tuple[Vec, Vec] = self.evaluate(base, candidate)
                     potential: Vec = evaluated_state[0]
                     flow: Vec = evaluated_state[1]
-                    violations: tuple[IntVec, IntVec] = self.violations(potential, flow)
+                    violations: tuple[IntVec, IntVec] = self.violations(potential, flow, base.flow)
                     score: int = len(violations[0]) + len(violations[1])
                     if score < best_score:
                         best = candidate
@@ -733,17 +931,27 @@ class CompactState:
         flow[self.out] = 0.
         return potential, flow
 
-    def violations(self: CompactState, potential: Vec, flow: Vec) -> tuple[IntVec, IntVec]:
+    def violations(self: CompactState, potential: Vec, flow: Vec, base_flow: Vec) -> tuple[IntVec, IntVec]:
         """Locate potential and monitored thermal-limit violations.
+
+        A branch already overloaded in the base case (its limit relaxed there) is a violation
+        only when this outage worsens it by more than the worsening tolerance. Otherwise the
+        same unavoidable overload would flag every contingency group of the hour.
 
         :param potential: Post-contingency AC angles and DC voltages.
         :param flow: Post-contingency passive branch powers in per unit.
+        :param base_flow: Base-case passive branch powers in per unit.
         :return: Violating bus and branch indices.
         """
         owner: CompactContingencies = self.owner
         net: PassiveResponse = self.owner.net
         buses: IntVec = np.flatnonzero((potential < net.lower - 1e-7) | (potential > net.upper + 1e-7))
-        rows: IntVec = np.flatnonzero(owner.monitor & (np.abs(flow) > owner.rates + 1e-6))
+        base_magnitude: Vec = np.abs(base_flow)
+        # the contingency rating, raised to the base-case flow (plus the tolerance) where that is already over it
+        limit: Vec = np.where(base_magnitude > owner.rates,
+                              base_magnitude + owner.worsening_tolerance * owner.rates,
+                              owner.rates)
+        rows: IntVec = np.flatnonzero(owner.monitor & (np.abs(flow) > limit + 1e-6))
         return buses, rows
 
     def admit(self: CompactState, buses: IntVec, rows: IntVec) -> int:
@@ -797,11 +1005,19 @@ class CompactState:
                 local: int = droop_control[1]
                 p0: float = droop_control[2]
                 slope: float = droop_control[3]
-                a: float = slope * (owner.net.lower[ref] - owner.net.upper[local])
-                b: float = slope * (owner.net.upper[ref] - owner.net.lower[local])
-                add_clipped_flow(prob, self.variables[k], constant + linear_dot(owner.prob, row, self.variables),
-                                 item.rate, p0 + min(a, b), p0 + max(a, b), f'{prefix}_droop_{k}')
+                # The default +-2 pi bus angle limits give a big-M ~125 times the converter rating.
+                # AC angle differences beyond 90 degrees are not physical, so bound the span there
+                a: float = slope * max(owner.net.lower[ref] - owner.net.upper[local], -np.pi / 2)
+                b: float = slope * min(owner.net.upper[ref] - owner.net.lower[local], np.pi / 2)
+                selectors: tuple[LpVar | None, LpVar | None] = add_clipped_flow(
+                    prob, self.variables[k], constant + linear_dot(owner.prob, row, self.variables),
+                    item.rate, p0 + min(a, b), p0 + max(a, b), f'{prefix}_droop_{k}', binary=not owner.consider_slacks)
+                self.upper_selectors[k] = selectors[0]
+                self.lower_selectors[k] = selectors[1]
             self.exact = True
+            # With penalized limits the selectors start relaxed and the solve loop locks them at a
+            # physical region, so contingencies add no binaries. 
+            self.relaxed = owner.consider_slacks
             added += 1
         else:
             pass  # The exact clipped controller equations are already present.
@@ -817,7 +1033,7 @@ class CompactState:
         for branch in rows:
             if not self.rows[branch] and not self.out_mask[branch]:
                 expression = self.flow_constant(base, branch) + linear_dot(owner.prob, self.flow_row(branch), self.variables)
-                if owner.strict:
+                if not owner.consider_slacks:
                     up: float | LpVar = 0.0
                     dn: float | LpVar = 0.0
                 else:
@@ -843,7 +1059,7 @@ class CompactContingencies:
         'contingencies',
         'prob',
         'logger',
-        'strict',
+        'consider_slacks',
         'mip_feasibility_tolerance',
         'vsc_control_lookup',
         'hvdc_control_lookup',
@@ -856,37 +1072,46 @@ class CompactContingencies:
         'objective',
         'final_base',
         'complete',
+        'absorb_islands',
+        'worsening_tolerance',
     )
 
     def __init__(self: CompactContingencies,
                  nc: NumericalCircuit,
                  base_vars: BaseVariables,
-                 multi_contingencies: LinearMultiContingencies,
+                 multi_contingencies: NtcLinearMultiContingencies,
                  prob: LpModel,
                  logger: Logger,
-                 strict: bool = False,
-                 droop_tolerance_mw: float = 0.01) -> None:
+                 consider_slacks: bool = True,
+                 droop_tolerance_mw: float = 0.1,
+                 absorb_islands: bool = False,
+                 worsening_tolerance: float = 0.02) -> None:
         """Initialize shared responses and fixed-capacity contingency bookkeeping.
 
         :param nc: Compiled numerical circuit for the current time step.
-        :param base_vars: Existing standard or strict NTC variable containers.
+        :param base_vars: Existing NTC variable containers.
         :param multi_contingencies: Selected and compiled contingency groups.
         :param prob: Solver model owning the symbolic expressions.
         :param logger: Destination for diagnostics and certification failures.
-        :param strict: Enforce hard contingency limits instead of penalized overload slacks.
-        :param droop_tolerance_mw: Solved droop-law tolerance in MW, defaults to 10 kW.
+        :param consider_slacks: Add penalized overload slacks instead of hard contingency limits.
+        :param droop_tolerance_mw: Solved droop law tolerance in MW. 
+        :param absorb_islands: Absorb every part a contingency cuts off, even where converters could
+                               rebalance it. Used only as the feasibility retry.
+        :param worsening_tolerance: Fraction of the contingency rating by which an outage may worsen
+                                    a branch already overloaded.
         :return: None.
         """
-        event: LinearMultiContingency
         hvdc_control: HvdcControlType
         vsc_control: Control
+        self.absorb_islands: bool = absorb_islands
         self.nc: NumericalCircuit = nc
         self.base_vars: BaseVariables = base_vars
-        self.contingencies: LinearMultiContingencies = multi_contingencies
+        self.contingencies: NtcLinearMultiContingencies = multi_contingencies
         self.prob: LpModel = prob
         self.logger: Logger = logger
-        self.strict: bool = strict
+        self.consider_slacks: bool = consider_slacks
         self.mip_feasibility_tolerance: float = droop_tolerance_mw / nc.Sbase
+        self.worsening_tolerance: float = worsening_tolerance
         self.vsc_control_lookup: dict[int, Control] = dict()
         for vsc_control in Control:
             self.vsc_control_lookup[vsc_control.idx()] = vsc_control
@@ -898,7 +1123,6 @@ class CompactContingencies:
         self.monitor: BoolVec = (nc.passive_branch_data.monitor_loading.astype(bool)
                         & (base_vars.branch_vars.monitor_logic[0].astype(bool)
                            | nc.passive_branch_data.dc.astype(bool)))
-        base_vars.branch_vars.contingency_rates[0] = nc.passive_branch_data.contingency_rates
         self.symbolic_base: OperatingPoint = OperatingPoint(q=np.r_[base_vars.vsc_vars.flows[0], base_vars.hvdc_vars.flows[0]],
                                   flow=base_vars.branch_vars.flows[0], inj=base_vars.bus_vars.Pinj[0],
                                   potential=np.where(nc.bus_data.is_dc, base_vars.bus_vars.Vm[0], base_vars.bus_vars.Va[0]))
@@ -909,27 +1133,6 @@ class CompactContingencies:
         self.objective: LpExp = prob.sum(np.empty(0, dtype=object))
         self.final_base: OperatingPoint | None = None
         self.complete: bool = False
-        # A bridge with no converter response separates unchanged injections.
-        balanced_bridges: BoolVec = np.zeros(nc.nbr, dtype=bool)
-        for event in multi_contingencies.multi_contingencies:
-            live: IntVec = event.branch_indices[nc.passive_branch_data.active[event.branch_indices].astype(bool)]
-            if len(live) == 1 and len(event.bus_indices) == 0:
-                k: int = int(live[0])
-                if not balanced_bridges[k] and k in self.net.bridges:
-                    converter_response: Vec = (self.net.cut_injections(k, self.net.converter_f) - self.net.cut_injections(k, self.net.converter_t))
-                    if not np.any(converter_response):
-                        prob.add_cst(base_vars.branch_vars.flows[0, k] == 0., name=f'compact_island_balance_{k}')
-                        balanced_bridges[k] = True
-                    else:
-                        pass  # A converter can rebalance this cut, so retain its corrective equations.
-                else:
-                    pass  # This cut is already constrained or is not a bridge.
-            else:
-                pass  # Multiple outages and injection changes require the full compact balance.
-        if np.any(balanced_bridges):
-            logger.add_info('Islanding contingencies requiring zero pre-outage cut flow', value=int(np.count_nonzero(balanced_bridges)))
-        else:
-            pass  # No uncontrollable island cut requires a preliminary balance row.
 
     def converter_data(self: CompactContingencies, out: IntVec, vsc_out: IntVec, hvdc_out: IntVec) -> ObjVec:
         """Build surviving converter controls using hourly contingency ratings.
@@ -942,7 +1145,7 @@ class CompactContingencies:
         k: int
         nc: NumericalCircuit = self.nc
         bd: PassiveBranchData = nc.passive_branch_data
-        vd: VscData = nc.vsc_data
+        vd: ConverterData = nc.converter_data
         hd: HvdcData = nc.hvdc_data
         # A surviving converter is limited by the remaining incident DC capacity.
         active_dc: BoolVec = bd.active.astype(bool) & bd.dc.astype(bool)
@@ -950,42 +1153,63 @@ class CompactContingencies:
         dc_rate: Vec = np.zeros(nc.nbus)
         np.add.at(dc_rate, bd.F[active_dc], bd.contingency_rates[active_dc])
         np.add.at(dc_rate, bd.T[active_dc], bd.contingency_rates[active_dc])
-        result: ObjVec = np.empty(nc.nvsc + nc.nhvdc, dtype=object)
-        for k in range(nc.nvsc):
+        result: ObjVec = np.empty(nc.nconv + nc.nhvdc, dtype=object)
+        for k in range(nc.nconv):
             active: bool = bool(vd.active[k] and k not in vsc_out)
             item: Converter = Converter(active=active, rate=vd.rates[k] / nc.Sbase)
             if active:
-                c1: Control | None = self.vsc_control_lookup.get(int(vd.control1_int[k]), None)
-                c2: Control | None = self.vsc_control_lookup.get(int(vd.control2_int[k]), None)
-                if c1 == Control.Pdc_angle_droop and c2 == Control.Pac:
-                    if dc_rate[vd.F[k]] > 0:
-                        item.rate = min(item.rate, dc_rate[vd.F[k]] / nc.Sbase)
+                if int(vd.lcc_mode[k]) != 0:
+                    lcc_ctrl: int = int(vd.lcc_control[k])
+                    if lcc_ctrl == LccControlType.DcPowerAngleDroop.idx():
+                        if dc_rate[vd.F[k]] > 0:
+                            item.rate = min(item.rate, dc_rate[vd.F[k]] / nc.Sbase)
+                        else:
+                            pass
+                        if vd.control1_bus_idx[k] < 0:
+                            item.fixed = vd.lcc_setpoint[k] / nc.Sbase
+                        else:
+                            item.droop = (int(vd.control1_bus_idx[k]), int(vd.T[k]),
+                                          vd.lcc_setpoint[k] / nc.Sbase, vd.control1_val[k] * 57.295779513 / nc.Sbase)
+                    elif lcc_ctrl == LccControlType.DcVoltage.idx():
+                        lcc_v: float = float(vd.lcc_setpoint[k])
+                        if lcc_v != 0.0:
+                            item.voltage = (int(vd.F[k]), lcc_v)
+                        else:
+                            item.voltage = (int(vd.F[k]), 1.0)
                     else:
-                        pass  # Without a live incident DC rating, retain the converter rating.
-                    if vd.control1_bus_idx[k] < 0:
-                        item.fixed = vd.control2_val[k] / nc.Sbase
-                    else:
-                        item.droop = (int(vd.control1_bus_idx[k]), int(vd.T[k]),
-                                      vd.control2_val[k] / nc.Sbase, vd.control1_val[k] * 57.295779513 / nc.Sbase)
-                elif c1 == Control.Vm_dc or c2 == Control.Vm_dc:
-                    if c1 == Control.Vm_dc:
-                        value: float = vd.control1_val[k]
-                    else:
-                        value = vd.control2_val[k]
-
-                    if value != 0:
-                        item.voltage = (int(vd.F[k]), value)
-                    else:
-                        item.voltage = (int(vd.F[k]), 1.)
-
-                    if c2 == Control.Vm_ac:
-                        item.fixed = 0.
-                    else:
-                        pass  # The remaining active power follows the network balance.
-                elif c1 == Control.Pdc and c2 == Control.Vm_ac:
-                    item.fixed = float(np.clip(vd.control1_val[k] / nc.Sbase, -item.rate, item.rate))
+                        pass
                 else:
-                    pass  # The remaining control combination leaves active power dispatchable.
+                    c1: Control | None = self.vsc_control_lookup.get(int(vd.control1_int[k]), None)
+                    c2: Control | None = self.vsc_control_lookup.get(int(vd.control2_int[k]), None)
+                    if c1 == Control.Pdc_angle_droop and c2 == Control.Pac:
+                        if dc_rate[vd.F[k]] > 0:
+                            item.rate = min(item.rate, dc_rate[vd.F[k]] / nc.Sbase)
+                        else:
+                            pass  # Without a live incident DC rating, retain the converter rating.
+                        if vd.control1_bus_idx[k] < 0:
+                            item.fixed = vd.control2_val[k] / nc.Sbase
+                        else:
+                            item.droop = (int(vd.control1_bus_idx[k]), int(vd.T[k]),
+                                          vd.control2_val[k] / nc.Sbase, vd.control1_val[k] * 57.295779513 / nc.Sbase)
+                    elif c1 == Control.Vm_dc or c2 == Control.Vm_dc:
+                        if c1 == Control.Vm_dc:
+                            value: float = vd.control1_val[k]
+                        else:
+                            value = vd.control2_val[k]
+
+                        if value != 0:
+                            item.voltage = (int(vd.F[k]), value)
+                        else:
+                            item.voltage = (int(vd.F[k]), 1.)
+
+                        if c2 == Control.Vm_ac:
+                            item.fixed = 0.
+                        else:
+                            pass  # The remaining active power follows the network balance.
+                    elif c1 == Control.Pdc and c2 == Control.Vm_ac:
+                        item.fixed = float(np.clip(vd.control1_val[k] / nc.Sbase, -item.rate, item.rate))
+                    else:
+                        pass  # The remaining control combination leaves active power dispatchable.
             else:
                 pass  # An outaged converter is fixed to zero by the balance equations.
             result[k] = item
@@ -1002,27 +1226,26 @@ class CompactContingencies:
                     pass  # A dispatchable Pmode1 HVDC retains corrective power freedom.
             else:
                 pass  # An outaged HVDC is fixed to zero by the balance equations.
-            result[nc.nvsc + k] = item
+            result[nc.nconv + k] = item
         return result
 
     def solve(self: CompactContingencies,
               objective: float | LpVar | LpExp,
               status: int,
-              batch_size: int = 8,
               robust: bool = False,
               show_logs: bool = False,
               progress: SolverProgress | None = None) -> int:
         """Admit constraints until every selected contingency is certified.
 
-        Each pass that requires another solve must add a new block or limit.
-        Per group, at most two blocks (balance and exact control), one bound
-        pair per bus and one limit pair per monitored branch can be admitted.
+        Every pass admits all violated groups, as the Pmode1 path does. Each pass that
+        requires another solve must add a new block or limit, or lock a relaxed droop block.
+        Per group, at most three steps (balance, exact control and its locking), one bound
+        pair per bus and one limit pair per monitored branch can be added.
         This gives a finite pass bound, including a final pass
         to certify the last solution. Already admitted components stay in place.
 
         :param objective: Base-case optimization objective.
         :param status: Status of the preceding base-case solve.
-        :param batch_size: Positive number of pending groups to admit per solve.
         :param robust: Enable the backend's existing robust solution mode.
         :param show_logs: Display backend optimization logs.
         :param progress: Optional typed adapter for GUI progress messages.
@@ -1033,97 +1256,101 @@ class CompactContingencies:
         self.complete = False
         self.final_base = None
         self.witnesses.fill(None)
-        if batch_size <= 0:
+        components_per_group: int = 3 + self.nc.nbus + int(np.count_nonzero(self.monitor))
+        max_screening_passes: int = len(self.states) * components_per_group + 1
+        screening_pass: int = 0
+        # A bounded counter guarantees termination
+        while (screening_pass < max_screening_passes
+               and status == self.prob.OPTIMAL and not self.complete):
+            screening_pass += 1
+            base: OperatingPoint = self.symbolic_base.evaluate(self.prob)
+            # Fixed size work arrays avoid growing per contingency records.
+            pending: BoolVec = np.zeros(len(self.states), dtype=bool)
+            pending_buses: ObjVec = np.empty(len(self.states), dtype=object)
+            pending_rows: ObjVec = np.empty(len(self.states), dtype=object)
+            witnesses: ObjVec = np.empty(len(self.states), dtype=object)
+            witnesses.fill(None)
+            locked: int = 0
+            c = 0
+            while c < len(self.states) and status == self.prob.OPTIMAL:
+                state: CompactState | None = cast(CompactState | None, self.states[c])
+                if state is None:
+                    state = CompactState(self, c)
+                else:
+                    pass  # Reuse the admitted compact state for this contingency.
+                value: Vec | None = state.numeric(base)
+                if value is None:
+                    if state.exact and state.relaxed:
+                        # The relaxed droop law broke. Hold each droop at the region the network
+                        # response takes at this base point, which keeps the block linear.
+                        state.lock_regions(base, None)
+                        locked += 1
+                    elif state.exact:
+                        status = self.prob.NOT_SOLVED
+                    else:
+                        pending[c] = True
+                        pending_buses[c] = np.empty(0, dtype=int)
+                        pending_rows[c] = np.flatnonzero(self.monitor)
+                else:
+                    if state.exact and state.relaxed:
+                        # Lock a block that already obeys the law at its current regions, so later
+                        # passes cannot exploit its relaxation. The current optimum stays feasible.
+                        state.lock_regions(base, value)
+                    else:
+                        pass  # Binary, locked or not yet admitted droop control.
+                    evaluated_state: tuple[Vec, Vec] = state.evaluate(base, value)
+                    potential: Vec = evaluated_state[0]
+                    flow: Vec = evaluated_state[1]
+                    violations: tuple[IntVec, IntVec] = state.violations(potential, flow, base.flow)
+                    buses: IntVec = violations[0]
+                    rows: IntVec = violations[1]
+                    # Admitted thermal rows may have explicit penalized slacks.
+                    rows = rows[~state.rows[rows]]
+                    buses = buses[~state.bus_rows[buses]]
+                    if len(buses) or len(rows):
+                        pending[c] = True
+                        pending_buses[c] = buses
+                        pending_rows[c] = rows
+                    else:
+                        pass  # The witness already satisfies all unrepresented limits.
+                    witnesses[c] = value
+                c += 1
+
+            if status != self.prob.OPTIMAL:
+                pass  # A failed physical check cannot certify the partial pass.
+            else:
+                pending_indices: IntVec = np.flatnonzero(pending)
+                if len(pending_indices) == 0 and locked == 0:
+                    self.complete = True
+                    self.final_base = base
+                    self.witnesses = witnesses
+                else:
+                    # A locked block changed the master too, so it also needs another solve.
+                    added: int = locked
+                    for selected_index in range(len(pending_indices)):
+                        c = int(pending_indices[selected_index])
+                        state = cast(CompactState | None, self.states[c])
+                        if state is None:
+                            state = CompactState(self, c)
+                            self.states[c] = state
+                        else:
+                            pass  # Add new limits to the existing compact block.
+                        added += state.admit(pending_buses[c], pending_rows[c])
+                    if added <= 0:
+                        status = self.prob.NOT_SOLVED
+                    else:
+                        self.prob.minimize(objective + self.objective)
+                        if progress is not None:
+                            progress.report('Solving compact corrective NTC constraints...')
+                        else:
+                            pass  # The numerical solve also supports headless callers.
+                        status = ntc_solve_lp_model(self.prob, robust=robust, show_logs=show_logs)
+
+        if status == self.prob.OPTIMAL and not self.complete:
+            # Even an exhausted safety bound cannot accept an unchecked solution.
             status = self.prob.NOT_SOLVED
         else:
-            components_per_group: int = 2 + self.nc.nbus + int(np.count_nonzero(self.monitor))
-            max_screening_passes: int = len(self.states) * components_per_group + 1
-            screening_pass: int = 0
-            # A bounded counter guarantees termination
-            while (screening_pass < max_screening_passes
-                   and status == self.prob.OPTIMAL and not self.complete):
-                screening_pass += 1
-                base: OperatingPoint = self.symbolic_base.evaluate(self.prob)
-                # Fixed size work arrays avoid growing per contingency records.
-                scores: Vec = np.full(len(self.states), -np.inf, dtype=float)
-                pending_buses: ObjVec = np.empty(len(self.states), dtype=object)
-                pending_rows: ObjVec = np.empty(len(self.states), dtype=object)
-                witnesses: ObjVec = np.empty(len(self.states), dtype=object)
-                witnesses.fill(None)
-                c = 0
-                while c < len(self.states) and status == self.prob.OPTIMAL:
-                    state: CompactState | None = cast(CompactState | None, self.states[c])
-                    if state is None:
-                        state = CompactState(self, c)
-                    else:
-                        pass  # Reuse the admitted compact state for this contingency.
-                    value: Vec | None = state.numeric(base)
-                    if value is None:
-                        if state.exact:
-                            status = self.prob.NOT_SOLVED
-                        else:
-                            scores[c] = np.inf
-                            pending_buses[c] = np.empty(0, dtype=int)
-                            pending_rows[c] = np.flatnonzero(self.monitor)
-                    else:
-                        evaluated_state: tuple[Vec, Vec] = state.evaluate(base, value)
-                        potential: Vec = evaluated_state[0]
-                        flow: Vec = evaluated_state[1]
-                        violations: tuple[IntVec, IntVec] = state.violations(potential, flow)
-                        buses: IntVec = violations[0]
-                        rows: IntVec = violations[1]
-                        # Admitted thermal rows may have explicit penalized slacks.
-                        rows = rows[~state.rows[rows]]
-                        buses = buses[~state.bus_rows[buses]]
-                        if len(buses) or len(rows):
-                            score: float = max(np.max((np.abs(flow[rows]) - self.rates[rows])
-                                               / np.maximum(self.rates[rows], 1e-6), initial=0.),
-                                        np.max(np.maximum(potential[buses] - self.net.upper[buses],
-                                                          self.net.lower[buses] - potential[buses]), initial=0.))
-                            scores[c] = float(score)
-                            pending_buses[c] = buses
-                            pending_rows[c] = rows
-                        else:
-                            pass  # The witness already satisfies all unrepresented limits.
-                        witnesses[c] = value
-                    c += 1
-
-                if status != self.prob.OPTIMAL:
-                    pass  # A failed physical check cannot certify the partial pass.
-                else:
-                    pending_indices: IntVec = np.flatnonzero(scores > -np.inf)
-                    if len(pending_indices) == 0:
-                        self.complete = True
-                        self.final_base = base
-                        self.witnesses = witnesses
-                    else:
-                        order: IntVec = np.argsort(-scores[pending_indices], kind='stable')
-                        selected: IntVec = pending_indices[order[:batch_size]]
-                        added: int = 0
-                        for selected_index in range(len(selected)):
-                            c = int(selected[selected_index])
-                            state = cast(CompactState | None, self.states[c])
-                            if state is None:
-                                state = CompactState(self, c)
-                                self.states[c] = state
-                            else:
-                                pass  # Add new limits to the existing compact block.
-                            added += state.admit(pending_buses[c], pending_rows[c])
-                        if added <= 0:
-                            status = self.prob.NOT_SOLVED
-                        else:
-                            self.prob.minimize(objective + self.objective)
-                            if progress is not None:
-                                progress.report('Solving compact corrective NTC constraints...')
-                            else:
-                                pass  # The numerical solve also supports headless callers.
-                            status = self.prob.solve(robust=robust, show_logs=show_logs)
-
-            if status == self.prob.OPTIMAL and not self.complete:
-                # Even an exhausted safety bound cannot accept an unchecked solution.
-                status = self.prob.NOT_SOLVED
-            else:
-                pass  # Preserve a certified solution or the backend failure status.
+            pass  # Preserve a certified solution or the backend failure status.
         return status
 
     def numeric_state(self: CompactContingencies, c: int) -> tuple[Vec, Vec, Vec]:
@@ -1147,5 +1374,5 @@ class CompactContingencies:
             self.logger.add_error('Requested contingency has no certified physical state', device=str(c))
             potential = np.full(self.nc.nbus, np.nan, dtype=float)
             flow = np.full(self.nc.nbr, np.nan, dtype=float)
-            powers: Vec = np.full(self.nc.nvsc + self.nc.nhvdc, np.nan, dtype=float)
+            powers: Vec = np.full(self.nc.nconv + self.nc.nhvdc, np.nan, dtype=float)
             return potential, flow, powers

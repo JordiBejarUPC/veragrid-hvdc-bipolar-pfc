@@ -29,8 +29,8 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_mti import BackEulerImplicitIntegrationMTI
-from VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_template import get_bridge_2level_3ph_emt_template
+from trunk.tensygrid.numerical.back_euler_mti import BackEulerImplicitIntegrationMTI
+from VeraGridEngine.Templates.Emt.converters.bridge_2level_3ph_emt_template import get_bridge_2level_3ph_emt_template
 from VeraGridEngine.Utils.procedural_logic import ThreePhaseCarrierPwmLogic, build_boundary_updater_from_block
 from VeraGridEngine.Utils.Symbolic.block import Block, find_name_in_block
 from VeraGridEngine.Utils.Symbolic.symbolic_ml import (

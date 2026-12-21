@@ -1,3 +1,4 @@
+
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can see it at https://mozilla.org/MPL/2.0/.
@@ -13,26 +14,96 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
+from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import BoundaryUpdateWrapper, JitSymbolicSolver
+from VeraGridEngine.Templates.Emt.converters.converter_soft_switched_emt_template import (
+    get_soft_switched_emt_converter,
+)
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
+import VeraGridEngine.Utils.procedural_logic as procedural_logic_module
 from VeraGridEngine.Utils.procedural_logic import (
     aflipflop,
+    BlockProceduralLogicUpdater,
     DelayedThresholdLatchLogic,
     bool_and,
     bool_or,
     build_boundary_updater_from_block,
+    build_procedural_logic_entry,
     flipflop,
+    HardSaturationLogic,
     ifelse,
     lastvalue,
     picdro,
-    ProceduralLogicCodec,
+    ProceduralLogicBase,
+    procedural_logic_entry_to_dict,
+    procedural_logic_from_dict,
+    ProceduralExpressionMode,
+    SampledValueLogic,
+    hard_saturation,
     reset,
     sampled_value,
     select,
+    StartupHandoverLogic,
+    ThreePhaseCarrierPwmLogic,
+    ThreePhaseCarrierSampledModulationLogic,
+    ValveStateLogic,
 )
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonTraceCollector
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import atan2, Comparison, Const, Expr, Var
-from VeraGridEngine.enumerations import DynamicIntegrationMethod
+from VeraGridEngine.Utils.Symbolic.symbolic import atan2, Comparison, Const, Expr, sin, Var
+from VeraGridEngine.enumerations import DynamicIntegrationMethod, ProceduralLogicType
+
+from tests.symbolic_block_roundtrip import roundtrip_block
+
+
+@pytest.mark.parametrize("expression_mode", tuple(ProceduralExpressionMode))
+def test_retained_sample_advances_only_at_accepted_boundary(
+        expression_mode: ProceduralExpressionMode,
+) -> None:
+    """Keep the initial and accepted samples across trial updates.
+
+    :param expression_mode: Procedural execution path.
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    source: Var = factory.add_var("source")
+    held: Var = factory.add_var("held")
+    block: Block = Block(
+        name="Retained sample",
+        algebraic_vars=list((source,)),
+        algebraic_eqs=list((source,)),
+        mode_dict=dict(((held, Const(0.3)),)),
+        procedural_logic=list((SampledValueLogic(
+            output_var_name=held.name, source_expr=source,
+            output_var_uid=held.uid, retain_until_accepted=True,
+        ),)),
+    )
+    block.unify_blocks()
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=roundtrip_block(block),
+        glob_time=factory.add_var("t_glob_retained_sample"),
+        static_parameter_values_mapping=dict(),
+    )
+    updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(
+        problem=problem, expression_mode=expression_mode,
+    )
+    assert updater is not None
+    assert (updater._compiled_plan is not None) == (expression_mode == ProceduralExpressionMode.Compiled)
+    state: np.ndarray = problem.get_x0().copy()
+    params: np.ndarray = problem.event_params_values.copy()
+    output_index: int = problem.uid2idx_event_params[held.uid]
+    input_index: int = problem.get_var_idx(source)
+    # Supply the resolved startup value and vary the trial state independently.
+    params[output_index] = 0.3
+    state[input_index] = 0.8
+    updater.initialize_modes(t=0.0, x=state, params=params)
+    updater.update(t=0.0, x=state, params=params)
+    updater.update(t=0.2, x=state, params=params)
+    assert params[output_index] == pytest.approx(0.3)
+    updater.commit_boundary(t=0.1, x=state, params=params)
+    state[input_index] = -0.1
+    updater.update(t=0.2, x=state, params=params)
+    assert params[output_index] == pytest.approx(0.8)
 
 
 def _read_benchmark_float(
@@ -73,6 +144,114 @@ class GenericEmtProblem(EmtProblemTemplate):
     """Minimal generic EMT problem used for unit testing."""
 
     __slots__ = []
+
+
+def _simulate_runtime_parameter_evaluator(
+        use_compiled_runtime_parameters: bool,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Simulate one second through one selected runtime-parameter path.
+
+    The model contains coupled differential and algebraic equations, sequential
+    runtime-expression dependencies, and a delayed procedural protection trip.
+    A fresh problem is built for each path to keep their initial states and
+    mutable runtime vectors independent.
+
+    :param use_compiled_runtime_parameters: Select the compiled evaluator when
+        true, or the legacy interpreted evaluator when false.
+    :return: Time, state, and differential histories.
+    """
+    var_factory: VarFactory = VarFactory()
+    global_time: Var = var_factory.add_var("runtime_equivalence_time")
+    position: Var = var_factory.add_var("runtime_equivalence_position")
+    velocity: Var = var_factory.add_var("runtime_equivalence_velocity")
+    filtered_output: Var = var_factory.add_var("runtime_equivalence_filtered_output")
+    measured_output: Var = var_factory.add_var("runtime_equivalence_measured_output")
+    d_position: Var = var_factory.add_diff_var(
+        name="d_runtime_equivalence_position",
+        base_var=position,
+    )
+    d_velocity: Var = var_factory.add_diff_var(
+        name="d_runtime_equivalence_velocity",
+        base_var=velocity,
+    )
+    d_filtered_output: Var = var_factory.add_diff_var(
+        name="d_runtime_equivalence_filtered_output",
+        base_var=filtered_output,
+    )
+    runtime_mode: Var = var_factory.add_var("runtime_equivalence_mode")
+    runtime_drive: Var = var_factory.add_var("runtime_equivalence_drive")
+    runtime_gain: Var = var_factory.add_var("runtime_equivalence_gain")
+    runtime_bias: Var = var_factory.add_var("runtime_equivalence_bias")
+    drive_expression: Expr = Const(1.0) + Const(0.25) * sin(
+        Const(2.0 * math.pi) * global_time
+    )
+    gain_expression: Expr = runtime_drive * (
+        Const(1.0) + Const(0.1) * sin(Const(math.pi) * global_time)
+    )
+    bias_expression: Expr = Const(0.15) * runtime_gain + Const(0.05) * runtime_drive
+    block: Block = Block(
+        name="RuntimeParameterEvaluatorEquivalence",
+        state_vars=list((position, velocity, filtered_output)),
+        algebraic_vars=list((measured_output,)),
+        diff_vars=list((d_position, d_velocity, d_filtered_output)),
+        state_eqs=list((
+            velocity,
+            runtime_mode * (
+                runtime_gain
+                - Const(0.8) * velocity
+                - Const(1.7) * position
+                + runtime_bias
+            ),
+            Const(4.0) * (measured_output - filtered_output),
+        )),
+        algebraic_eqs=list((
+            measured_output
+            - (position + Const(0.3) * velocity + Const(0.2) * runtime_bias),
+        )),
+        event_dict=dict((
+            (runtime_drive, drive_expression),
+            (runtime_gain, gain_expression),
+            (runtime_bias, bias_expression),
+        )),
+        mode_dict=dict(((runtime_mode, Const(1.0)),)),
+    )
+    block.unify_blocks()
+
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=block,
+        glob_time=global_time,
+        static_parameter_values_mapping=dict(),
+    )
+    solver: JitAdSolver = JitAdSolver(
+        problem=problem,
+        t0=0.0,
+        t_end=1.0,
+        h=1.0e-3,
+        method=DynamicIntegrationMethod.DaeTrapezoidal,
+        verbose=False,
+        use_compiled_runtime_parameters=use_compiled_runtime_parameters,
+    )
+    protection: ThresholdDelayTripWrapper = ThresholdDelayTripWrapper(
+        problem=problem,
+        monitored_var=position,
+        mode_var=runtime_mode,
+        threshold=0.2,
+        delay=2.5e-2,
+    )
+    time_values: np.ndarray
+    state_values: np.ndarray
+    derivative_values: np.ndarray
+    well_initialized: bool
+    converged: bool
+    time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
+        params0=problem.event_params_values.copy(),
+        boundary_updater=protection,
+    )
+
+    assert well_initialized
+    assert converged
+    assert protection.tripped
+    return time_values, state_values, derivative_values
 
 
 class ThresholdDelayTripWrapper(BoundaryUpdateWrapper):
@@ -599,11 +778,10 @@ def _run_benchmark_simulation(
     solver: JitSymbolicSolver,
     logic_snapshot: list[dict[str, object]],
 ) -> Dict[str, object]:
-    problem.sys_block.procedural_logic = Block.reconstruct_procedural_logic_entries(
-        data=logic_snapshot,
-        procedural_logic_codec=ProceduralLogicCodec(),
+    problem.sys_block.procedural_logic = procedural_logic_from_dict(
+        entries=logic_snapshot,
     )
-    updater = build_boundary_updater_from_block(problem)
+    updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(problem)
 
     collector = NewtonTraceCollector()
     problem.set_newton_trace_collector(collector)
@@ -704,10 +882,7 @@ def test_block_roundtrip_preserves_procedural_logic() -> None:
     vf = VarFactory()
     block, _ = create_integrator_trip_system_with_logic(vf)
 
-    restored = Block.parse(
-        data=block.to_dict(),
-        procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    restored = roundtrip_block(block)
 
     assert len(restored.procedural_logic) == 1
     logic = restored.procedural_logic[0]
@@ -747,9 +922,534 @@ def test_boundary_updater_builds_from_block_logic() -> None:
     assert pytest.approx(forced_time, abs=1e-7) == 1.5e-3
 
 
-def test_sampled_value_uses_declarative_atan2_argument_order() -> None:
-    """Evaluate procedural ``atan2(imaginary, real)`` without generated code.
+def test_boundary_updater_re_evaluates_memoryless_mode_at_same_timestamp() -> None:
+    """Refresh a memoryless mode when its state snapshot changes at one time.
 
+    :return: None.
+    """
+    vf: VarFactory = VarFactory()
+    source: Var = vf.add_var("sample_source")
+    sampled_mode: Var = vf.add_var("sample_mode")
+    block: Block = Block(
+        algebraic_vars=list((source,)),
+        algebraic_eqs=list((source - Const(1.0),)),
+        mode_dict=dict(((sampled_mode, Const(0.0)),)),
+        procedural_logic=list((sampled_value(output=sampled_mode, source=source),)),
+        name="Procedural startup reevaluation",
+    )
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=block,
+        glob_time=vf.add_var("t_glob_startup"),
+        static_parameter_values_mapping=dict(),
+    )
+    updater = build_boundary_updater_from_block(problem)
+
+    assert updater is not None
+    state: np.ndarray = problem.get_x0().copy()
+    parameters: np.ndarray = problem.event_params_values.copy()
+    source_index: int = problem.get_var_idx(source)
+    mode_index: int = problem.uid2idx_event_params[sampled_mode.uid]
+    state[source_index] = 1.0
+
+    updater.initialize_modes(t=0.0, x=state, params=parameters)
+    assert parameters[mode_index] == 1.0
+
+    # Nonlinear initialization and equilibrium solves can improve the state
+    # without advancing time. The memoryless mode must follow that new state.
+    state[source_index] = 2.0
+    updater.update(t=0.0, x=state, params=parameters)
+    assert parameters[mode_index] == 2.0
+
+
+def test_boundary_updater_rejects_duplicate_procedural_mode_writers() -> None:
+    """Reject update order as an implicit owner for one retained mode.
+
+    :return: None.
+    """
+    vf: VarFactory = VarFactory()
+    source_a: Var = vf.add_var("source_a")
+    source_b: Var = vf.add_var("source_b")
+    sampled_mode: Var = vf.add_var("shared_mode")
+    block: Block = Block(
+        algebraic_vars=list((source_a, source_b)),
+        algebraic_eqs=list((source_a, source_b)),
+        mode_dict=dict(((sampled_mode, Const(0.0)),)),
+        procedural_logic=list((
+            sampled_value(output=sampled_mode, source=source_a),
+            sampled_value(output=sampled_mode, source=source_b),
+        )),
+        name="Duplicate procedural mode ownership",
+    )
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=block,
+        glob_time=vf.add_var("t_glob_duplicate_owner"),
+        static_parameter_values_mapping=dict(),
+    )
+
+    with pytest.raises(ValueError, match="Multiple procedural logic entries write runtime parameter"):
+        _ = build_boundary_updater_from_block(problem)
+
+
+def _build_named_pwm_block(vf: VarFactory, name: str) -> Tuple[Block, Dict[str, Var]]:
+    """Build one switched-PWM block whose variables carry the port names every bridge instance uses.
+
+    :param vf: Shared symbolic variable factory.
+    :param name: Block name.
+    :return: Block and its PWM variables by role.
+    """
+    m_a: Var = vf.add_var("m_a")
+    m_b: Var = vf.add_var("m_b")
+    m_c: Var = vf.add_var("m_c")
+    gate_a: Var = vf.add_var("gate_a_mode")
+    gate_b: Var = vf.add_var("gate_b_mode")
+    gate_c: Var = vf.add_var("gate_c_mode")
+    omega_sw: Var = vf.add_var("omega_sw")
+    carrier_phase: Var = vf.add_var("carrier_phase")
+    pwm: ThreePhaseCarrierPwmLogic = ThreePhaseCarrierPwmLogic(
+        mod_a_var_name=m_a.name,
+        mod_b_var_name=m_b.name,
+        mod_c_var_name=m_c.name,
+        gate_a_mode_var_name=gate_a.name,
+        gate_b_mode_var_name=gate_b.name,
+        gate_c_mode_var_name=gate_c.name,
+        omega_sw_var_name=omega_sw.name,
+        carrier_phase_var_name=carrier_phase.name,
+        name=f"{name}_pwm",
+        mod_a_var_uid=m_a.uid,
+        mod_b_var_uid=m_b.uid,
+        mod_c_var_uid=m_c.uid,
+        gate_a_mode_var_uid=gate_a.uid,
+        gate_b_mode_var_uid=gate_b.uid,
+        gate_c_mode_var_uid=gate_c.uid,
+        omega_sw_var_uid=omega_sw.uid,
+        carrier_phase_var_uid=carrier_phase.uid,
+    )
+    block: Block = Block(
+        name=name,
+        algebraic_vars=list((m_a, m_b, m_c)),
+        algebraic_eqs=list((m_a - Const(0.5), m_b + Const(0.25), m_c + Const(0.25))),
+        event_dict=dict(((omega_sw, Const(2.0 * np.pi * 1000.0)), (carrier_phase, Const(0.0)))),
+        mode_dict=dict(((gate_a, Const(0.0)), (gate_b, Const(0.0)), (gate_c, Const(0.0)))),
+        procedural_logic=list((pwm,)),
+    )
+    return block, dict((("m_a", m_a), ("m_b", m_b), ("m_c", m_c), ("gate_a", gate_a), ("gate_b", gate_b),
+                        ("gate_c", gate_c), ("omega_sw", omega_sw), ("carrier_phase", carrier_phase)))
+
+
+def _build_two_pwm_problem() -> Tuple[GenericEmtProblem, Block, List[Dict[str, Var]]]:
+    """Build one problem holding two switched-PWM blocks with identically named variables.
+
+    :return: Problem, its root block and the variables of each PWM block in declaration order.
+    """
+    vf: VarFactory = VarFactory()
+    first_block, first_vars = _build_named_pwm_block(vf, "bridge_1")
+    second_block, second_vars = _build_named_pwm_block(vf, "bridge_2")
+    root: Block = Block(name="two_bridges", children=list((first_block, second_block)))
+    root.unify_blocks()
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=root,
+        glob_time=vf.add_var("t_glob_two_bridges"),
+        static_parameter_values_mapping=dict(),
+    )
+    return problem, root, list((first_vars, second_vars))
+
+
+def test_pwm_logic_binds_each_bridge_to_its_own_namesake_variables() -> None:
+    """Two switched-PWM blocks with the same port names bind each PWM entry to its own variables.
+
+    The legacy name lookup cannot tell the two blocks apart and rejects the binding.
+
+    :return: None.
+    """
+    problem, root, block_vars = _build_two_pwm_problem()
+
+    updater = build_boundary_updater_from_block(problem)
+
+    assert updater is not None
+    assert len(updater.logic_entries) == 2
+    entry: ProceduralLogicBase
+    expected: Dict[str, Var]
+    for entry, expected in zip(updater.logic_entries, block_vars):
+        assert isinstance(entry, ThreePhaseCarrierPwmLogic)
+        assert entry.mod_a_idx == problem.get_var_idx(expected["m_a"])
+        assert entry.mod_b_idx == problem.get_var_idx(expected["m_b"])
+        assert entry.mod_c_idx == problem.get_var_idx(expected["m_c"])
+        assert entry.gate_a_idx == problem.uid2idx_event_params[expected["gate_a"].uid]
+        assert entry.gate_b_idx == problem.uid2idx_event_params[expected["gate_b"].uid]
+        assert entry.gate_c_idx == problem.uid2idx_event_params[expected["gate_c"].uid]
+        assert entry.omega_sw_idx == problem.uid2idx_event_params[expected["omega_sw"].uid]
+        assert entry.carrier_phase_idx == problem.uid2idx_event_params[expected["carrier_phase"].uid]
+
+    legacy_data = procedural_logic_entry_to_dict(root.procedural_logic[0])
+    legacy_key: str
+    for legacy_key in list(legacy_data.keys()):
+        if legacy_key.endswith("_var_uid"):
+            del legacy_data[legacy_key]
+        else:
+            pass
+    legacy_entry: ProceduralLogicBase = build_procedural_logic_entry(data=legacy_data)
+    with pytest.raises(KeyError, match="ambiguous"):
+        legacy_entry.bind(problem)
+
+
+def _uid_codec_entries() -> List[Tuple[ProceduralLogicBase, Tuple[str, ...]]]:
+    """Build one entry of every procedural class that gained variable UIDs, with distinct UIDs.
+
+    :return: Entries and the UID fields each one must keep.
+    """
+    return list((
+        (HardSaturationLogic("sat_out", Const(0.0), Const(-1.0), Const(1.0), "sat", output_var_uid=101),
+         ("output_var_uid",)),
+        (DelayedThresholdLatchLogic("x", "latch_mode", 1.0, 0.1, None, "latch",
+                                    monitored_var_uid=201, mode_var_uid=202),
+         ("monitored_var_uid", "mode_var_uid")),
+        (StartupHandoverLogic("handover_mode", "enable_time", "on_value", "handover",
+                              mode_var_uid=301, enable_time_var_uid=302, on_value_var_uid=303),
+         ("mode_var_uid", "enable_time_var_uid", "on_value_var_uid")),
+        (ValveStateLogic("valve_mode", "valve_type", "gate", "antiparallel", "voltage_eps", "current_eps",
+                         "v_valve", "i_valve", "valve",
+                         mode_var_uid=401, valve_type_var_uid=402, gate_var_uid=403, antiparallel_var_uid=404,
+                         voltage_eps_var_uid=405, current_eps_var_uid=406, valve_voltage_var_uid=407,
+                         valve_current_var_uid=408),
+         ("mode_var_uid", "valve_type_var_uid", "gate_var_uid", "antiparallel_var_uid", "voltage_eps_var_uid",
+          "current_eps_var_uid", "valve_voltage_var_uid", "valve_current_var_uid")),
+        (ThreePhaseCarrierPwmLogic("m_a", "m_b", "m_c", "gate_a", "gate_b", "gate_c", "omega_sw",
+                                   "carrier_phase", "pwm",
+                                   mod_a_var_uid=501, mod_b_var_uid=502, mod_c_var_uid=503,
+                                   gate_a_mode_var_uid=504, gate_b_mode_var_uid=505, gate_c_mode_var_uid=506,
+                                   omega_sw_var_uid=507, carrier_phase_var_uid=508),
+         ("mod_a_var_uid", "mod_b_var_uid", "mod_c_var_uid", "gate_a_mode_var_uid", "gate_b_mode_var_uid",
+          "gate_c_mode_var_uid", "omega_sw_var_uid", "carrier_phase_var_uid")),
+        (ThreePhaseCarrierSampledModulationLogic("m_a", "m_b", "m_c", "sample_a", "sample_b", "sample_c",
+                                                 "omega_sw", "carrier_phase", "sampled_pwm",
+                                                 mod_a_var_uid=601, mod_b_var_uid=602, mod_c_var_uid=603,
+                                                 sample_a_mode_var_uid=604, sample_b_mode_var_uid=605,
+                                                 sample_c_mode_var_uid=606, omega_sw_var_uid=607,
+                                                 carrier_phase_var_uid=608),
+         ("mod_a_var_uid", "mod_b_var_uid", "mod_c_var_uid", "sample_a_mode_var_uid", "sample_b_mode_var_uid",
+          "sample_c_mode_var_uid", "omega_sw_var_uid", "carrier_phase_var_uid")),
+    ))
+
+
+def test_procedural_codec_round_trips_every_variable_uid() -> None:
+    """Serialization keeps every variable UID; legacy data without UIDs loads with UIDs ``None``.
+
+    :return: None.
+    """
+    entry: ProceduralLogicBase
+    uid_fields: Tuple[str, ...]
+    for entry, uid_fields in _uid_codec_entries():
+        data = procedural_logic_entry_to_dict(entry)
+        serialized_uid_fields: set[str] = set(key for key in data.keys() if key.endswith("_var_uid"))
+        assert serialized_uid_fields == set(uid_fields)
+
+        restored: ProceduralLogicBase = build_procedural_logic_entry(data=data)
+        field: str
+        for field in uid_fields:
+            assert getattr(restored, field) == getattr(entry, field)
+
+        for field in uid_fields:
+            del data[field]
+        legacy: ProceduralLogicBase = build_procedural_logic_entry(data=data)
+        for field in uid_fields:
+            assert getattr(legacy, field) is None
+
+
+def test_legacy_entry_without_uid_binds_by_name() -> None:
+    """A PWM declaration saved in the format without variable UIDs still binds through its variable names.
+
+    The dictionary is written literally as the codec stored it before UID fields existed, so this test
+    passes on that format and must keep passing with name binding as the fallback.
+
+    :return: None.
+    """
+    vf: VarFactory = VarFactory()
+    m_a: Var = vf.add_var("m_a")
+    m_b: Var = vf.add_var("m_b")
+    m_c: Var = vf.add_var("m_c")
+    gate_a: Var = vf.add_var("gate_a_mode")
+    gate_b: Var = vf.add_var("gate_b_mode")
+    gate_c: Var = vf.add_var("gate_c_mode")
+    omega_sw: Var = vf.add_var("omega_sw")
+    carrier_phase: Var = vf.add_var("carrier_phase")
+    block: Block = Block(
+        name="legacy_bridge",
+        algebraic_vars=list((m_a, m_b, m_c)),
+        algebraic_eqs=list((m_a - Const(0.5), m_b + Const(0.25), m_c + Const(0.25))),
+        event_dict=dict(((omega_sw, Const(2.0 * np.pi * 1000.0)), (carrier_phase, Const(0.0)))),
+        mode_dict=dict(((gate_a, Const(0.0)), (gate_b, Const(0.0)), (gate_c, Const(0.0)))),
+    )
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=block,
+        glob_time=vf.add_var("t_glob_legacy"),
+        static_parameter_values_mapping=dict(),
+    )
+    legacy_data: Dict[str, object] = dict((
+        ("logic_type", ProceduralLogicType.ThreePhaseCarrierPwm.value),
+        ("name", "three_phase_pwm"),
+        ("mod_a_var_name", "m_a"),
+        ("mod_b_var_name", "m_b"),
+        ("mod_c_var_name", "m_c"),
+        ("gate_a_mode_var_name", "gate_a_mode"),
+        ("gate_b_mode_var_name", "gate_b_mode"),
+        ("gate_c_mode_var_name", "gate_c_mode"),
+        ("omega_sw_var_name", "omega_sw"),
+        ("carrier_phase_var_name", "carrier_phase"),
+    ))
+    legacy: ProceduralLogicBase = build_procedural_logic_entry(data=legacy_data)
+
+    legacy.bind(problem)
+
+    assert isinstance(legacy, ThreePhaseCarrierPwmLogic)
+    assert legacy.mod_a_idx == problem.get_var_idx(m_a)
+    assert legacy.gate_a_idx == problem.uid2idx_event_params[gate_a.uid]
+    assert legacy.gate_c_idx == problem.uid2idx_event_params[gate_c.uid]
+    assert legacy.omega_sw_idx == problem.uid2idx_event_params[omega_sw.uid]
+
+
+def test_remap_rewires_variable_uids_by_identity_only() -> None:
+    """Replacing a referenced variable rewires its UID; replacing an unrelated namesake does not.
+
+    :return: None.
+    """
+    vf: VarFactory = VarFactory()
+    _, pwm_vars = _build_named_pwm_block(vf, "bridge_remap")
+    m_a: Var = pwm_vars["m_a"]
+    gate_a: Var = pwm_vars["gate_a"]
+    namesake: Var = Var(name=m_a.name)
+    replacement: Var = Var(name="m_a_connected")
+    pwm: ThreePhaseCarrierPwmLogic = ThreePhaseCarrierPwmLogic(
+        "m_a", "m_b", "m_c", "gate_a_mode", "gate_b_mode", "gate_c_mode", "omega_sw", "carrier_phase", "pwm",
+        mod_a_var_uid=m_a.uid, gate_a_mode_var_uid=gate_a.uid,
+    )
+
+    unchanged = pwm.remap(dict(((namesake, replacement),)))
+    rewired = pwm.remap(dict(((m_a, replacement),)))
+
+    assert isinstance(unchanged, ThreePhaseCarrierPwmLogic)
+    assert isinstance(rewired, ThreePhaseCarrierPwmLogic)
+    assert unchanged.mod_a_var_uid == m_a.uid
+    assert rewired.mod_a_var_uid == replacement.uid
+    assert rewired.gate_a_mode_var_uid == gate_a.uid
+    assert rewired.mod_b_var_uid is None
+
+
+def test_updater_indexes_block_tree_once_per_binding(monkeypatch: pytest.MonkeyPatch) -> None:
+    """All entries of one updater binding resolve their variables through one walk of the block tree.
+
+    :param monkeypatch: Pytest fixture used to count block-tree walks.
+    :return: None.
+    """
+    problem, root, _ = _build_two_pwm_problem()
+    walked_roots: List[Block] = list()
+    original_iter_block_vars = procedural_logic_module._iter_block_vars
+
+    def counting_iter_block_vars(block: Block) -> List[Var]:
+        """Record each walk started at the root block, then walk it.
+
+        :param block: Block whose variables are collected.
+        :return: Variables reachable from the block.
+        """
+        if block is root:
+            walked_roots.append(block)
+        else:
+            pass
+        return original_iter_block_vars(block)
+
+    monkeypatch.setattr(procedural_logic_module, "_iter_block_vars", counting_iter_block_vars)
+
+    updater = build_boundary_updater_from_block(problem, expression_mode=ProceduralExpressionMode.Interpreted)
+    assert updater is not None
+    assert len(walked_roots) == 1
+
+    updater.reset()
+    assert len(walked_roots) == 2
+
+
+# Per class that stores variable UIDs: constructor arguments other than the referenced variables, and each
+# referenced field with the kind of variable it binds ("var" state/algebraic, "param" runtime parameter,
+# "output" parameter written by the logic) and the index attribute the binding fills.
+_UID_BINDING_CASES = (
+    (HardSaturationLogic, lambda: dict(u_expr=Const(0.0), u_min_expr=Const(-1.0), u_max_expr=Const(1.0)),
+     (("output", "output", "output_idx"),)),
+    (DelayedThresholdLatchLogic, lambda: dict(threshold=1.0, delay=0.1),
+     (("monitored", "var", "monitored_idx"), ("mode", "output", "mode_idx"))),
+    (StartupHandoverLogic, lambda: dict(),
+     (("mode", "output", "mode_idx"), ("enable_time", "param", "enable_time_idx"),
+      ("on_value", "param", "on_value_idx"))),
+    (ValveStateLogic, lambda: dict(),
+     (("mode", "output", "mode_idx"), ("valve_type", "param", "valve_type_idx"), ("gate", "param", "gate_idx"),
+      ("antiparallel", "param", "antiparallel_idx"), ("voltage_eps", "param", "voltage_eps_idx"),
+      ("current_eps", "param", "current_eps_idx"), ("valve_voltage", "var", "valve_voltage_idx"),
+      ("valve_current", "var", "valve_current_idx"))),
+    (ThreePhaseCarrierPwmLogic, lambda: dict(),
+     (("mod_a", "var", "mod_a_idx"), ("mod_b", "var", "mod_b_idx"), ("mod_c", "var", "mod_c_idx"),
+      ("gate_a_mode", "output", "gate_a_idx"), ("gate_b_mode", "output", "gate_b_idx"),
+      ("gate_c_mode", "output", "gate_c_idx"), ("omega_sw", "param", "omega_sw_idx"),
+      ("carrier_phase", "param", "carrier_phase_idx"))),
+    (ThreePhaseCarrierSampledModulationLogic, lambda: dict(),
+     (("mod_a", "var", "mod_a_idx"), ("mod_b", "var", "mod_b_idx"), ("mod_c", "var", "mod_c_idx"),
+      ("sample_a_mode", "output", "sample_a_idx"), ("sample_b_mode", "output", "sample_b_idx"),
+      ("sample_c_mode", "output", "sample_c_idx"), ("omega_sw", "param", "omega_sw_idx"),
+      ("carrier_phase", "param", "carrier_phase_idx"))),
+)
+
+
+def _build_uid_logic_block(vf: VarFactory, name: str, logic_cls: type, extra_kwargs: Dict[str, object],
+                           fields: Tuple[Tuple[str, str, str], ...]) -> Tuple[Block, Dict[str, Var]]:
+    """Build one block whose logic entry references, by name and UID, variables named after its fields.
+
+    :param vf: Shared symbolic variable factory.
+    :param name: Block name.
+    :param logic_cls: Procedural logic class under test.
+    :param extra_kwargs: Constructor arguments other than the referenced variables.
+    :param fields: Referenced fields with their variable kind and bound index attribute.
+    :return: Block and its referenced variables by field.
+    """
+    field_vars: Dict[str, Var] = dict()
+    logic_kwargs: Dict[str, object] = dict(extra_kwargs)
+    field: str
+    for field, _, _ in fields:
+        field_vars[field] = vf.add_var(field)
+        logic_kwargs[f"{field}_var_name"] = field
+        logic_kwargs[f"{field}_var_uid"] = field_vars[field].uid
+    states: List[Var] = list(field_vars[f] for f, kind, _ in fields if kind == "var")
+    block: Block = Block(
+        name=name,
+        algebraic_vars=states,
+        algebraic_eqs=list(var - Const(0.5) for var in states),
+        event_dict=dict((field_vars[f], Const(1.0)) for f, kind, _ in fields if kind == "param"),
+        mode_dict=dict((field_vars[f], Const(0.0)) for f, kind, _ in fields if kind == "output"),
+        procedural_logic=list((logic_cls(name=f"{name}_logic", **logic_kwargs),)),
+    )
+    return block, field_vars
+
+
+@pytest.mark.parametrize("logic_cls, extra_kwargs, fields", _UID_BINDING_CASES,
+                         ids=tuple(case[0].__name__ for case in _UID_BINDING_CASES))
+def test_uid_logic_binds_namesake_entries_to_their_own_variables(
+        monkeypatch: pytest.MonkeyPatch, logic_cls: type, extra_kwargs, fields: Tuple[Tuple[str, str, str], ...],
+) -> None:
+    """Two entries of one class whose variables share names bind each to its own variables, on build and reset.
+
+    Every field is checked, so a field resolved through the wrong UID fails; each binding walks the block
+    tree once, whatever the order of lookups inside the class ``bind``.
+
+    :param monkeypatch: Pytest fixture used to count block-tree walks.
+    :param logic_cls: Procedural logic class under test.
+    :param extra_kwargs: Factory of the constructor arguments other than the referenced variables.
+    :param fields: Referenced fields with their variable kind and bound index attribute.
+    :return: None.
+    """
+    vf: VarFactory = VarFactory()
+    blocks_and_vars = list(_build_uid_logic_block(vf, f"host_{index}", logic_cls, extra_kwargs(), fields)
+                           for index in (1, 2))
+    root: Block = Block(name="two_hosts", children=list(block for block, _ in blocks_and_vars))
+    root.unify_blocks()
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=root,
+        glob_time=vf.add_var("t_glob_two_hosts"),
+        static_parameter_values_mapping=dict(),
+    )
+    walked_roots: List[Block] = list()
+    original_iter_block_vars = procedural_logic_module._iter_block_vars
+
+    def counting_iter_block_vars(block: Block) -> List[Var]:
+        """Record each walk started at the root block, then walk it.
+
+        :param block: Block whose variables are collected.
+        :return: Variables reachable from the block.
+        """
+        if block is root:
+            walked_roots.append(block)
+        else:
+            pass
+        return original_iter_block_vars(block)
+
+    monkeypatch.setattr(procedural_logic_module, "_iter_block_vars", counting_iter_block_vars)
+
+    updater = build_boundary_updater_from_block(problem, expression_mode=ProceduralExpressionMode.Interpreted)
+    assert updater is not None
+    assert len(walked_roots) == 1
+    updater.reset()
+    assert len(walked_roots) == 2
+    assert all(entry._var_index is None for entry in updater.logic_entries)  # no index outlives its binding
+
+    assert len(updater.logic_entries) == 2
+    entry: ProceduralLogicBase
+    field_vars: Dict[str, Var]
+    for entry, (_, field_vars) in zip(updater.logic_entries, blocks_and_vars):
+        assert isinstance(entry, logic_cls)
+        field: str
+        kind: str
+        idx_attr: str
+        for field, kind, idx_attr in fields:
+            var: Var = field_vars[field]
+            expected: int = (problem.get_var_idx(var) if kind == "var"
+                             else problem.uid2idx_event_params[var.uid])
+            assert getattr(entry, idx_attr) == expected, (field, idx_attr)
+
+
+@pytest.mark.parametrize("build_converter", (get_switched_emt_converter, get_soft_switched_emt_converter),
+                         ids=("switched", "soft_switched"))
+def test_two_converters_of_one_template_bind_their_own_procedural_outputs(build_converter) -> None:
+    """Two converters built from one template bind in one system, each entry writing its own parameters.
+
+    :param build_converter: Converter template builder.
+    :return: None.
+    """
+    vf: VarFactory = VarFactory()
+    first: Block = build_converter(vf=vf, name="vsc_1").block
+    second: Block = build_converter(vf=vf, name="vsc_2").block
+    root: Block = Block(name="two_converters", children=list((first, second)))
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=root,
+        glob_time=vf.add_var("t_glob_two_converters"),
+        static_parameter_values_mapping=dict(),
+    )
+
+    updater = build_boundary_updater_from_block(problem)
+
+    assert updater is not None
+    entries: List[ProceduralLogicBase] = list(updater.logic_entries)
+    assert len(entries) > 0 and len(entries) % 2 == 0
+    half: int = len(entries) // 2
+    assert list(type(entry) for entry in entries[:half]) == list(type(entry) for entry in entries[half:])
+    first_outputs: set[int] = set(idx for entry in entries[:half] for idx in entry._output_parameter_indices)
+    second_outputs: set[int] = set(idx for entry in entries[half:] for idx in entry._output_parameter_indices)
+    assert len(first_outputs) > 0
+    assert len(first_outputs) == len(second_outputs)
+    assert first_outputs.isdisjoint(second_outputs)
+
+
+def test_procedural_codec_rejects_a_corrupt_variable_uid() -> None:
+    """A stored variable UID that is not an integer is corrupt data and fails loudly instead of binding by name.
+
+    :return: None.
+    """
+    entry: ProceduralLogicBase = _uid_codec_entries()[4][0]
+    data = procedural_logic_entry_to_dict(entry)
+    data["mod_a_var_uid"] = str(data["mod_a_var_uid"])
+
+    with pytest.raises(TypeError, match="mod_a_var_uid"):
+        build_procedural_logic_entry(data=data)
+
+    data["mod_a_var_uid"] = None
+    restored: ProceduralLogicBase = build_procedural_logic_entry(data=data)
+    assert isinstance(restored, ThreePhaseCarrierPwmLogic)
+    assert restored.mod_a_var_uid is None
+
+
+@pytest.mark.parametrize("expression_mode", tuple(ProceduralExpressionMode))
+@pytest.mark.parametrize("fused_support", (True, False))
+def test_sampled_value_uses_declarative_atan2_argument_order(
+        expression_mode: ProceduralExpressionMode,
+        fused_support: bool,
+) -> None:
+    """Preserve expression evaluation and reset across procedural execution paths.
+
+    :param expression_mode: Explicit compiled or interpreted expression execution.
+    :param fused_support: Select a fusible sample or a standalone saturation.
     :return: None.
     """
     vf: VarFactory = VarFactory()
@@ -769,17 +1469,27 @@ def test_sampled_value_uses_declarative_atan2_argument_order() -> None:
             ),
         )),
     )
+    # Saturation excludes fusion, exercising individual compound evaluators.
+    if fused_support:
+        pass
+    else:
+        block.procedural_logic = list((hard_saturation(
+            output=angle,
+            u=atan2(imaginary, real),
+            u_min=Const(-math.pi),
+            u_max=Const(math.pi),
+        ),))
     block.unify_blocks()
-    block = Block.parse(
-        data=block.to_dict(),
-        procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    block = roundtrip_block(block)
     problem: GenericEmtProblem = GenericEmtProblem(
         sys_block=block,
         glob_time=vf.add_var("t_glob_atan2"),
         static_parameter_values_mapping=dict(),
     )
-    updater: BoundaryUpdateWrapper | None = build_boundary_updater_from_block(problem)
+    updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(
+        problem=problem,
+        expression_mode=expression_mode,
+    )
 
     assert updater is not None
 
@@ -791,6 +1501,15 @@ def test_sampled_value_uses_declarative_atan2_argument_order() -> None:
 
     angle_idx: int = problem.uid2idx_event_params[angle.uid]
     assert parameters[angle_idx] == pytest.approx(math.pi / 2.0)
+    assert (updater._compiled_plan is not None) == (
+        fused_support and expression_mode == ProceduralExpressionMode.Compiled
+    )
+
+    # Reset must retain the selected mode when rebuilding expression evaluators.
+    updater.reset()
+    state[problem.get_var_idx(imaginary)] = -1.0
+    updater.update(t=0.0, x=state, params=parameters)
+    assert parameters[angle_idx] == pytest.approx(-math.pi / 2.0)
 
 
 def test_procedural_logic_demo_path_trips_mode_during_simulation() -> None:
@@ -827,6 +1546,48 @@ def test_procedural_logic_demo_path_trips_mode_during_simulation() -> None:
     assert logic.trip_applied_time > 0.0
     assert len(logic.trace_t) > 0
     assert np.max(y_hist[:, problem.get_var_idx(vars_map["y"])]) > 0.2
+
+
+def test_compiled_runtime_parameter_simulation_matches_interpreted_evaluator() -> None:
+    """Match one-second simulations using both runtime expression evaluators.
+
+    The first run preserves the legacy ``_evaluate_runtime_expression()`` path.
+    The second run uses the compiled runtime-parameter equations enabled by the
+    current AD solver. Their complete numerical histories must be equivalent.
+
+    :return: None.
+    """
+    interpreted_time: np.ndarray
+    interpreted_states: np.ndarray
+    interpreted_derivatives: np.ndarray
+    compiled_time: np.ndarray
+    compiled_states: np.ndarray
+    compiled_derivatives: np.ndarray
+
+    interpreted_time, interpreted_states, interpreted_derivatives = (
+        _simulate_runtime_parameter_evaluator(
+            use_compiled_runtime_parameters=False,
+        )
+    )
+    compiled_time, compiled_states, compiled_derivatives = (
+        _simulate_runtime_parameter_evaluator(
+            use_compiled_runtime_parameters=True,
+        )
+    )
+
+    np.testing.assert_array_equal(compiled_time, interpreted_time)
+    np.testing.assert_allclose(
+        compiled_states,
+        interpreted_states,
+        rtol=1.0e-12,
+        atol=1.0e-12,
+    )
+    np.testing.assert_allclose(
+        compiled_derivatives,
+        interpreted_derivatives,
+        rtol=1.0e-12,
+        atol=1.0e-12,
+    )
 
 
 def test_helper_based_logic_supports_and_or_picdro_flipflop_reset() -> None:
@@ -1208,3 +1969,40 @@ def test_internal_select_and_ifelse_have_same_benchmark_profile(
         _read_benchmark_float(internal_ifelse_stats, "max_newton_iterations"),
         abs=1e-9
     ) == _read_benchmark_float(internal_select_stats, "max_newton_iterations")
+
+
+@pytest.mark.parametrize("expression_mode", (ProceduralExpressionMode.Compiled, ProceduralExpressionMode.Interpreted))
+def test_picdro_keeps_declared_high_startup_with_positive_pickup_delay(
+        expression_mode: ProceduralExpressionMode) -> None:
+    """Preserve an already-picked-up relay until its input requests dropoff.
+
+    :param expression_mode: Procedural runtime implementation to verify.
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    signal: Var = factory.add_var("relay input")
+    derivative: Var = factory.add_diff_var(name="relay input derivative", base_var=signal)
+    output: Var = factory.add_var("relay retained output")
+    block: Block = Block(
+        state_vars=list((signal,)), diff_vars=list((derivative,)),
+        state_eqs=list((Const(0.0),)), init_eqs=dict(((signal, Const(1.0)),)),
+        mode_dict=dict(((output, Const(1.0)),)),
+        procedural_logic=list((picdro(signal > 0.5, Const(0.5), Const(0.0), output=output),)))
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=block, glob_time=factory.add_var("relay time"),
+        static_parameter_values_mapping=dict())
+    updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(
+        problem, expression_mode=expression_mode)
+    assert updater is not None
+    values: np.ndarray = problem.get_x0().copy()
+    parameters: np.ndarray = problem.event_params_values.copy()
+    output_index: int = problem.uid2idx_event_params[output.uid]
+    # The updater receives the already-initialized numerical operating point.
+    values[problem.get_var_idx(signal)] = 1.0
+    parameters[output_index] = 1.0
+    updater.initialize_modes(0.0, values, parameters)
+    assert parameters[output_index] == 1.0
+    assert updater.get_next_forced_event_time(0.0, 0.5) is None
+    values[problem.get_var_idx(signal)] = 0.0
+    updater.update(0.1, values, parameters)
+    assert parameters[output_index] == 0.0

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr &mdash; VeraGrid 6.5.26 documentation</title>
+  <title>VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=c62e3d9e"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -122,6 +128,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nb</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cf</span>
@@ -129,7 +136,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">DiscreteShuntControlState</span><span class="p">,</span>
                                                                                      <span class="n">QvDroopControlState</span><span class="p">,</span>
                                                                                      <span class="n">compute_slack_distribution</span><span class="p">,</span>
-                                                                                     <span class="n">control_q_inside_method</span><span class="p">)</span>
+                                                                                     <span class="n">control_q_inside_method</span><span class="p">,</span>
+                                                                                     <span class="n">get_reactive_power_control_contributions</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.helm_dpr</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">DprAdmittanceControlView</span><span class="p">,</span>
                                                                             <span class="n">DprCoefficientPath</span><span class="p">,</span>
                                                                             <span class="n">DprSegmentResult</span><span class="p">,</span>
@@ -137,6 +145,75 @@
                                                                             <span class="n">helm_coefficients_dpr_path</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.helm_power_flow</span><span class="w"> </span><span class="kn">import</span> <span class="n">sigma_function</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">CscMat</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Logger</span><span class="p">,</span> <span class="n">Vec</span>
+
+
+<div class="viewcode-block" id="sigma_distance">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.SigmaAnalysis.html#VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr.sigma_distance">[docs]</a>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">nopython</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sigma_distance</span><span class="p">(</span><span class="n">sigma_real</span><span class="p">,</span> <span class="n">sigma_imag</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Distance to the collapse in the sigma space</span>
+
+<span class="sd">    The boundary curve is given by y = sqrt(1/4 + x)</span>
+
+<span class="sd">    the distance is d = sqrt((x-a)^2 + (sqrt(1/4+ x) - b)^2)</span>
+
+<span class="sd">    the derivative of this is d&#39;=(2 (-a + x) + (-b + sqrt(1/4 + x))/sqrt(1/4 + x))/(2 sqrt((-a + x)^2 + (-b + sqrt(1/4 + x))^2))</span>
+
+<span class="sd">    Making d&#39;=0, and solving for x, we obtain:</span>
+
+<span class="sd">    x1 = 1/12 (-64 a^3 + 48 a^2</span>
+<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
+<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3) - (-256 a^2 + 128 a - 16)/</span>
+<span class="sd">         (192 (-64 a^3 + 48 a^2</span>
+<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
+<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3)) + 1/12 (8 a - 5)</span>
+
+<span class="sd">    x2 = 1/12 (-64 a^3 + 48 a^2</span>
+<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
+<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3) - (-256 a^2 + 128 a - 16) /</span>
+<span class="sd">         (192 (-64 a^3 + 48 a^2</span>
+<span class="sd">               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)</span>
+<span class="sd">               - 12 a + 216 b^2 + 1)^(1/3)) + 1/12 (8 a - 5)</span>
+<span class="sd">    :param sigma_real: Sigma real array</span>
+<span class="sd">    :param sigma_imag: Sigma imag array</span>
+<span class="sd">    :return: distance of the sigma point to the curve sqrt(0.25 + x)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sigma_real</span><span class="p">)</span>
+    <span class="n">x1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+
+    <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">sq3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sigma_real</span><span class="p">,</span> <span class="n">sigma_imag</span><span class="p">):</span>
+
+        <span class="n">t0</span> <span class="o">=</span> <span class="o">-</span><span class="mi">64</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> \
+             <span class="o">+</span> <span class="mi">48</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> \
+             <span class="o">-</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> \
+             <span class="o">+</span> <span class="mi">108</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span>
+
+        <span class="k">if</span> <span class="n">t0</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+
+            <span class="n">t1</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mi">64</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">3</span>
+                  <span class="o">+</span> <span class="mi">48</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span>
+                  <span class="o">+</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">sq3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span>
+                  <span class="o">-</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="mi">216</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
+
+            <span class="c1"># the value is within limits</span>
+            <span class="n">x1</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">t1</span> <span class="o">-</span> <span class="p">(</span><span class="o">-</span><span class="mi">256</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">128</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">16</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">192</span> <span class="o">*</span> <span class="n">t1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">5</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">t1</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mi">64</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">3</span>
+                  <span class="o">+</span> <span class="mi">48</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span>
+                  <span class="o">+</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">sq3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="o">-</span><span class="n">t0</span><span class="p">)</span>
+                  <span class="o">-</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="mi">216</span> <span class="o">*</span> <span class="n">b</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
+
+            <span class="c1"># here I set the value negative to indicate that it is off-limits</span>
+            <span class="n">x1</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">t1</span> <span class="o">-</span> <span class="p">(</span><span class="o">-</span><span class="mi">256</span> <span class="o">*</span> <span class="n">a</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">128</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">16</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">192</span> <span class="o">*</span> <span class="n">t1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">12</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">*</span> <span class="n">a</span> <span class="o">-</span> <span class="mi">5</span><span class="p">))</span>
+
+        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">return</span> <span class="n">x1</span></div>
+
 
 
 <div class="viewcode-block" id="DprSigmaPath">
@@ -241,7 +318,6 @@
 <span class="sd">    :return: Distance of each sigma point to the collapse curve.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.SigmaAnalysis.sigma_analysis_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">sigma_distance</span>
 
     <span class="k">return</span> <span class="n">sigma_distance</span><span class="p">(</span><span class="n">sigma_re</span><span class="p">,</span> <span class="n">sigma_im</span><span class="p">)</span></div>
 
@@ -508,6 +584,12 @@
         <span class="k">if</span> <span class="n">norm_f</span> <span class="o">&lt;</span> <span class="n">controls_tol</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">control_q</span> <span class="ow">and</span> <span class="n">Qmin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">Qmax</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">active_pv</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">active_p</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="n">Scalc_pu</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">cf</span><span class="o">.</span><span class="n">compute_power</span><span class="p">(</span><span class="n">active_Ybus</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">V</span><span class="p">)</span>
+                <span class="n">fixed_q</span><span class="p">:</span> <span class="n">Vec</span>
+                <span class="n">voltage_q</span><span class="p">:</span> <span class="n">Vec</span>
+                <span class="n">zero_injection</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+                <span class="n">fixed_q</span><span class="p">,</span> <span class="n">voltage_q</span> <span class="o">=</span> <span class="n">get_reactive_power_control_contributions</span><span class="p">(</span>
+                    <span class="n">nc</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">V</span><span class="p">),</span> <span class="n">zero_injection</span><span class="p">,</span> <span class="n">zero_injection</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+                <span class="n">fixed_q</span> <span class="o">+=</span> <span class="n">active_S0</span><span class="o">.</span><span class="n">imag</span> <span class="o">-</span> <span class="n">S0</span><span class="o">.</span><span class="n">imag</span>
                 <span class="n">changed</span><span class="p">,</span> <span class="n">active_pv</span><span class="p">,</span> <span class="n">active_pq</span><span class="p">,</span> <span class="n">active_pqv</span><span class="p">,</span> <span class="n">active_p</span> <span class="o">=</span> <span class="n">control_q_inside_method</span><span class="p">(</span>
                     <span class="n">Scalc</span><span class="o">=</span><span class="n">Scalc_pu</span><span class="p">,</span>
                     <span class="n">S0</span><span class="o">=</span><span class="n">active_S0</span><span class="p">,</span>
@@ -516,7 +598,10 @@
                     <span class="n">pqv</span><span class="o">=</span><span class="n">active_pqv</span><span class="p">,</span>
                     <span class="n">p</span><span class="o">=</span><span class="n">active_p</span><span class="p">,</span>
                     <span class="n">Qmin</span><span class="o">=</span><span class="n">Qmin</span><span class="p">,</span>
-                    <span class="n">Qmax</span><span class="o">=</span><span class="n">Qmax</span>
+                    <span class="n">Qmax</span><span class="o">=</span><span class="n">Qmax</span><span class="p">,</span>
+                    <span class="n">Qfixed</span><span class="o">=</span><span class="n">fixed_q</span><span class="p">,</span>
+                    <span class="n">Qvoltage</span><span class="o">=</span><span class="n">voltage_q</span><span class="p">,</span>
+                    <span class="n">voltage_control_bus</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">get_voltage_control_bus_indices</span><span class="p">()</span>
                 <span class="p">)</span>
                 <span class="n">controls_pending</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">changed</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
             <span class="k">else</span><span class="p">:</span>

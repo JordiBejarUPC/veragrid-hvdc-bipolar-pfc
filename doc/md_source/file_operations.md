@@ -11,21 +11,34 @@ From there you may further edit or export in any of the supported formats.
 
 VeraGrid supports a great deal of file formats. 
 
-|                    |read | write |
-|--------------------|-----|-------|
-| VeraGrid           |✅    | ✅     |
-| Json               |✅    | ✅     |
-| CIM 16             |✅    | ✅     |
-| CGMES 2.4.15       |✅    | ✅     |
-| CGMES 3.0          |✅    | ✅     |
-| raw/rawx (PSS/e)   |✅    | ✅     |
-| dgs (PowerFactory) |✅    | ✅     |
-| ucte (UCTE)        |✅    | ✅     |
-| m (Matpower)       |✅    | ✅     |
-| p (PandaPower)*    |✅    |       |
-| nc (PyPSA)*        |✅    |       |
-| epc (PSLF)         |✅    |       |
-| Power grid models  |     | ✅     |
+|                    | read | write | Comments |
+|--------------------|------|-------|----------|
+| VeraGrid           | ✅   | ✅    | Native `.veragrid` format. |
+| VeraGrid scenario  | ✅   | ✅    | Scenario/profile data. |
+| VeraGrid delta     | ✅   |       | Differential model format. |
+| VeraGrid SQLite    | ✅   | ✅    | Native SQLite storage. |
+| VeraGrid HDF5      | ✅   | ✅    | Native HDF5 storage. |
+| VeraGrid Excel     | ✅   | ✅    | VeraGrid workbook variants. |
+| Json               | ✅   | ✅    | Native JSON model format. |
+| CIM 16             | ✅   | ✅    | CIM XML/ZIP exchange. |
+| CGMES 2.4.15       | ✅   | ✅    | CGMES version-specific exchange. |
+| CGMES 3.0          | ✅   | ✅    | CGMES version-specific exchange. |
+| raw/rawx (PSS/e)   | ✅   | ✅    | PSS/e versions 29–35. |
+| dgs (PowerFactory) | ✅   | ✅    | PowerFactory exchange; not fully lossless. |
+| ucte (UCTE)        | ✅   | ✅    | UCTE network exchange. |
+| m (Matpower)       | ✅   | ✅    | Matpower case files. |
+| p (PandaPower)*    | ✅   |       | Requires optional `pandapower`. |
+| nc (PyPSA)*        | ✅   |       | Requires optional `pypsa`. |
+| hdf5 (PyPSA)*      | ✅   |       | PyPSA HDF5; requires optional `pypsa`. |
+| epc (PSLF)         | ✅   |       | PSLF exchange; not fully lossless. |
+| pwf (ANAREDE)      | ✅   |       | ANAREDE fixed-width import. |
+| dpx                | ✅   |       | Read-only DPX import. |
+| ech/dta (Eurostag) | ✅   |       | Eurostag multi-file import. |
+| iidm               | ✅   |       | IIDM XML/compressed XML import. |
+| RTE XML            | ✅   |       | RTE-specific XML import. |
+| IPA                | ✅   |       | Read-only IPA import. |
+| Generic Excel      | ✅   | ✅    | Generic workbook import/export. |
+| Power grid models  |      | ✅    | VeraGrid power-grid model export. |
 
 
 **Compatibility caveat**
@@ -36,21 +49,121 @@ VeraGrid supports a great deal of file formats.
 The other supported formats are handled natively.
 
 
-Some additional file settings are found at the Settings>File tab:
+See the [import window](import.md) and [export window](export.md) guides for
+the available format-specific settings.
 
-![img](figures/settings-file.png)
+---
 
-These are specially relevant for CGMES and raw/rawx formats.
+## 0. Zero-to-Hero Guide: Importing, Exporting & Serving Grid Files
 
+This section walks you through VeraGrid's multi-format import/export architecture—from loading PSS/e, Matpower, PowerFactory, UCTE, or CGMES files into `MultiCircuit` to exporting results and communicating with `VeraGridServer`.
+
+### 0.1 Conceptual & Architectural Foundations
+
+#### Level 1 — Why Power-System File Exchange Is Challenging
+Real-world grid models arrive in dozens of incompatible formats—PSS/e `.raw`/`.rawx` (versions 29–35), Matpower `.m`, PowerFactory `.dgs`, UCTE, PSLF `.epc`, ANAREDE `.pwf`, Eurostag `.ech`/`.dta`, IIDM, Excel, and multi-file CIM 16 / CGMES 2.4.15 & 3.0 XML/ZIP archives—each with different conventions for per-unit bases, shunts, transformers, and time-series profiles.
+
+#### Level 2 — Core Architecture: Hub-and-Spoke Conversion via `MultiCircuit`
+VeraGrid uses a **hub-and-spoke** conversion model centered on its native `MultiCircuit` representation:
+
+| Format Family | Examples | Import / Export Behavior |
+| :--- | :--- | :--- |
+| **Native VeraGrid** | `.veragrid`, SQLite, HDF5, JSON, Excel, scenario, delta | Lossless native persistence of `MultiCircuit` and profiles (delta is read-only). |
+| **Standard Power-System** | PSS/e `raw`/`rawx` (v29–35), Matpower `.m`, UCTE, PowerFactory `.dgs`, PSLF `.epc`, ANAREDE `.pwf` | Parsed into `MultiCircuit`; `.dgs` and `.epc` exports/imports are not fully lossless. |
+| **CIM / CGMES** | CIM 16, CGMES 2.4.15 & 3.0 (`.xml` lists or `.zip`) | Multi-file XML/ZIP parsing; export uses `save_cgmes_file(...)` with a boundary set. |
+| **Optional Python Libraries** | PandaPower (`.p`), PyPSA (`.nc`, `.hdf5`) | Read-only (`.p`) or read/write (PyPSA) when `pandapower` / `pypsa` is installed. |
+
+- **Profile-aware export rule**: Formats supporting time-series exports follow a uniform convention: `t_idx=None` exports snapshot values, `t_idx=0, 1, ...` exports a single time step, and `BatchZip` exports one independent file per time step inside a ZIP archive.
+
+#### Level 3 — How VeraGrid Implements File I/O, CGMES & Result Export
+- **Unified Python entry points**: `gce.open_file(...)` accepts a single file path, a list of CGMES XML files, or a CGMES `.zip` archive; `gce.save_file(grid, path)` saves native and standard formats.
+- **CGMES-specific tooling**: For CGMES 2.4.15 / 3.0, `gce.save_cgmes_file(...)` takes a `cgmes_boundary_set_path`, `cgmes_version`, and optional `pf_results` (to populate the State Variables `SV` profile). For low-level inspection before conversion, `CgmesDataParser`, `CgmesCircuit`, and `Logger` expose raw assets such as `ACLineSegment_list`.
+- **Result archiving & remote server**: `gce.export_drivers(...)` and `gce.export_results(...)` package simulation outputs into a ZIP of CSV files, while `VeraGridServer` (`veragridserver` on `https://localhost:8000`) accepts JSON payloads via `gather_model_as_jsons_for_communication(...)` and `send_json_data(...)`.
+
+#### Level 4 — Common Pitfalls & Best Practices
+- **Optional dependencies for `.p` and `.nc`/PyPSA `.hdf5`**: All formats except PandaPower (`.p`) and PyPSA (`.nc`, `.hdf5`) are handled natively; install `pip install pandapower` or `pip install pypsa` if you need those readers.
+- **Non-lossless external conversions**: Formats such as PowerFactory `.dgs` and PSLF `.epc` are not fully lossless—always review the conversion logs dialog (or `logger.print()`) after import.
+- **CGMES boundary sets and format options**: Configure the relevant [import](import.md) or [export](export.md) page and supply a boundary set for CGMES export.
+
+---
+
+### 0.2 Step-by-Step Practical Guide
+
+#### Step 1 — Prerequisites Checklist
+1. Verify your input format in the compatibility table above (and install `pandapower` or `pypsa` only if loading `.p` or `.nc`/PyPSA `.hdf5` files).
+2. For **CGMES** exports, locate your CGMES boundary set archive (`boundary.zip`).
+3. For **client-server** workflows, install `VeraGridServer` and start `veragridserver` (serves `https://localhost:8000`).
+
+#### Step 2 — Path A: Loading & Exporting in the VeraGrid GUI
+1. **Load a grid**: Drag and drop the grid file (or multiple CGMES XML/ZIP files) directly onto the VeraGrid window, or use the **Open** dialog.
+2. **Review conversion feedback**: Inspect the logs dialog (and the dedicated CGMES information window when loading CGMES). Adjust format-specific options in the import window if needed.
+3. **Save or export**: Save the converted model as a native `.veragrid` file for lossless future reloads, or export to any supported target format.
+
+#### Step 3 — Path B: Python File I/O, CGMES Export & Result Packaging
+```python
+import VeraGridEngine as gce
+
+# 1. Load a grid (single file, or list of CGMES XMLs / ZIP)
+grid = gce.open_file("path/to/grid.raw")
+# cgmes_grid = gce.open_file(["grid_EQ.xml", "grid_TP.xml", "grid_SV.xml", "boundary.zip"])
+
+# 2. Save in native VeraGrid format
+gce.save_file(grid, "converted_grid.veragrid")
+
+# 3. Run power flow and export to CGMES 2.4.15 (including SV profile)
+pf_results = gce.power_flow(grid)
+gce.save_cgmes_file(
+    grid=grid,
+    filename="exported_cgmes.zip",
+    cgmes_boundary_set_path="path/to/boundary_set.zip",
+    cgmes_version=gce.CGMESVersions.v2_4_15,
+    pf_results=pf_results,
+)
+
+# 4. Package simulation results into a ZIP of CSV files
+gce.export_results(results_list=[pf_results], file_name="pf_results.zip")
+```
+
+#### Step 4 — Verification & Next Steps
+| Check / Goal | Action | Expected Outcome |
+| :--- | :--- | :--- |
+| **Inspect conversion warnings** | Review GUI logs dialog or `logger.print()` (for `CgmesCircuit`) | Identifies any mapped/assumed parameters after import. |
+| **Verify round-trip integrity** | Re-open `converted_grid.veragrid` with `gce.open_file(...)` | Bus/branch counts and power-flow results match the imported state. |
+| **Explore raw CGMES assets** | Use `CgmesDataParser()` + `CgmesCircuit(...)` | Lets you inspect `ACLineSegment_list` before converting to `MultiCircuit`. |
+
+---
 
 ## API
+
+### Preserving remedial action conditions
+
+`MultiCircuit.copy()` copies the complete circuit asset graph, including remedial
+action groups and actions. Copied conditions and actions reference the equipment,
+contingency groups and predecessor groups in the copied circuit. Diagram locations
+are also rebound to the copied equipment; edits to the copy remain independent
+from the source. Multiverse checkouts use the same copy operation.
+
+`RemedialActionGroup` accepts `monitored_device`, `property_type`, `conn_group` and
+`remedial_action_dependency` in its constructor. The monitored equipment is assigned
+before its limit is validated. Incompatible device/limit combinations raise the
+same validation errors as assigning those properties explicitly.
+
+During native JSON or legacy DataFrame loading, `RemedialActionGroup` can receive
+a limit through `set_snapshot_value()` before its equipment reference resolves.
+The class keeps that limit pending and validates it when the monitored equipment
+is assigned; the generic reader does not need special handling for this class.
+An unresolved limit remains visible and cannot be evaluated as an unconditional
+group. Explicit assignments through `property_type` still validate immediately.
+Group rows and DataFrame columns do not need to be arranged in dependency order.
+These rules preserve serialized conditions; they do not reconstruct metadata
+that was already missing from an input file.
 
 ### Loading a grid
 
 ```python
 import VeraGridEngine as gce
 
-# load a grid (.veragrid, .m (Matpower), .raw (PSS/e) .rawx (PSS/e), .epc (PSLF), .dgs (PowerFactory)
+# load a grid (.veragrid, .m (Matpower), .raw (PSS/e), .rawx (PSS/e), .epc (PSLF), .dgs (PowerFactory), .pwf (ANAREDE))
 my_grid = gce.open_file("my_file.veragrid")
 ```
 
@@ -228,6 +341,36 @@ batch_options = gce.FileSavingOptions(
 gce.FileSave(circuit=grid, file_name="network_profiles.zip", options=batch_options).save()
 ```
 
+### ANAREDE PWF
+
+#### Import assumptions
+
+ANAREDE `.pwf` files are read-only imports. They are converted into the native
+`MultiCircuit` model; the original fixed-width PWF structure is not retained
+as the working grid format.
+
+The importer supports the main ANAREDE steady-state records, including:
+
+- AC buses, loads, generators, lines, transformers and shunts;
+- switched shunts, static var compensators and series compensation;
+- areas, zones, voltage-limit groups and transformer tap settings;
+- classical HVDC links assembled from `DELO`, `DCBA`, `DCLI`, `DCNV` and `DCCV`;
+- VSC links from `DVSC`.
+
+ANAREDE study-control sections such as solver options, measurements and
+incremental-control records are preserved as parser study records when they do
+not correspond to native electrical devices. Latin-1 is the default text
+encoding, with detector-assisted recovery for files containing other encoding
+patterns.
+
+#### Example
+
+```python
+import VeraGridEngine as gce
+
+grid = gce.open_file("network.pwf")
+```
+
 ### DGS
 
 #### Import assumptions
@@ -244,6 +387,301 @@ Typical assumptions are:
 
 So DGS import is best understood as "bring the electrical model into VeraGrid", not "reproduce the full
 PowerFactory project database exactly".
+
+For balanced AC/DC power flow, native `ElmVsc` converters retain their AC,
+positive DC and negative DC terminals. DC voltage targets are converted from
+the converter's pole-to-pole voltage base to the connected bus base. Two-level
+converters do not use stored MMC arm parameters. A supported remote Q reference
+uses the existing converter control and the measured passive-branch flow;
+solved PowerFactory powers are not substituted for configured targets.
+The current native `.veragrid` loader does not restore VSC control references
+to transformers. For these remote Q cases, import the DGS again before solving;
+reopening a saved native file loses the measurement reference. At an empty
+two-branch boundary, a closed ideal AC switch's terminal powers and currents
+are recovered by KCL after topology reduction.
+
+Three-phase `ElmVac` voltage sources use an `ExternalGrid` reference at the source.
+When the export declares series impedance, it is retained between the source
+and its terminal. Two-terminal `ElmDcibi` sources with zero internal conductance and
+capacitance become paired fixed-axis `CurrentInjection` devices. Their currents
+retain their signs on negative DC poles. Explicit DC `ElmSind` resistance data
+are converted from ohms to the existing `DcLine` representation. Blocked IGBT
+valves with no leakage or antiparallel conduction become open switches; DC
+capacitors with zero conductance also remain open in steady state. These static
+equivalents do not represent semiconductor switching or capacitor dynamics.
+
+An isolated floating DC pole pair receives a mathematical voltage reference
+when its current balance and absence of earth connections permit it. This does
+not change the buses' physical grounding. Unreferenced disconnected chopper
+nodes do not have uniquely determined absolute potentials.
+
+Scalar line records declaring `ElmLne.i_dist=1` are converted to their exact
+distributed-parameter equivalent pi circuit at the exported length. The existing
+line R/X/G/B parameters carry that equivalent; `i_dist=0` retains the ordinary
+pi circuit.
+
+Without explicit VSC import, voltage-droop `ElmSvs` elements (`i_ctrl=1`, `i_droop!=0`)
+become [ControllableShunt](devices/controllable_shunt.md) devices in Q-V droop mode.
+`Srated` and `ddroop` set `Qdroop = 100 * Srated / ddroop`. The capacitor and
+reactor bank define the susceptance limits. The DGS control node and voltage target
+set the reference. Positive-sequence power flow supports remote voltage measurement.
+ABC power flow uses local `abs(U1)` and adjusts one physical AB/BC/CA susceptance,
+which retains I2 and blocks terminal I0. The explicit VSC import route uses its
+converter droop settings. Native `.veragrid` files retain the shunt settings.
+The reverse DGS exporter does not yet represent this shunt droop control.
+Reimport the original DGS to replace older SVC equivalents saved as static generators;
+generic static generators and batteries with droop keep their existing current-source model.
+
+Voltage-controlled `ElmSvs` without droop remains a
+[ControllableShunt](devices/controllable_shunt.md), with its physical AB/BC/CA connection.
+Continuous ABC shunts now regulate `abs(U1)` by adjusting a common susceptance, so phase
+voltage magnitudes can differ. The bank's available capacitor/reactor data determine
+the nominal susceptance limits using the same range as the existing VSC import route;
+native `qmin` alone is a single capacitor step. Reimport the DGS to refresh those limits
+and the connection. The control uses existing solvers and Jacobian routines.
+
+Discrete controllable shunts use their actual cumulative step admittance in ABC;
+step zero contributes exactly zero. Each device occupies its own NABC block.
+Locked shunts retain explicit phase admittances when supplied, otherwise they use
+the scalar G/B value and their connection.
+
+Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
+use the existing PV generator model and retain their active-power and voltage setpoints.
+All PV generators in three-phase power flow regulate `abs(U1)` to `Vset`, where
+`U1 = (Ua + a*Ub + a^2*Uc)/3` and `a = exp(j*2*pi/3)`.
+The three phase magnitudes may differ. Balanced power flow continues to use the existing PV model.
+
+This behaviour applies automatically to manually created and imported generators in
+voltage-control mode (`control_mode = V`) on non-slack buses. There is no option to fix
+the three phase magnitudes independently. Existing files use the same U1 regulation;
+an older phase/sequence selector has no effect. The ideal ABC slack retains its equations.
+
+The U1 model fixes total active power and solves for total reactive power. Its controlled
+positive-sequence current can coexist with passive negative- and zero-sequence responses.
+When reactive limits are enabled,
+the generator's compiled `Qmin`/`Qmax` replace voltage regulation with fixed Q at a violated
+bound. Colocated U1 generators must have the same setpoint and share their aggregate Q
+capability. Remote U1 control and missing phases are rejected explicitly.
+
+U1 generators automatically use `R2 + j*X2`. The existing `conn` property determines
+the homopolar response: **Yg** uses `R0 + j*X0`, whereas **Y** and **D** block terminal
+zero-sequence current. There are no separate switches for using the impedances. All
+required impedances are finite and in system-base pu. Impedance magnitudes below
+1e-12 pu are treated as ideal. An ideal Z0 imposes U0 = 0 for Yg, and an ideal Z2
+imposes U2 = 0 for any supported connection. Terminal KCL determines the ideal
+source currents. Nonfinite required impedances are rejected before the U1 calculation.
+Supply physical sequence data for three-phase voltage-controlled generators. The explicit
+neutral connection **Yn** is not supported by this U1 controller and is rejected rather
+than interpreted as a direct earth connection. Connection and impedance data persist
+in native VeraGrid files. Balanced positive-sequence power flow and the ideal ABC slack
+retain their existing equations.
+
+The ABC solver reuses the Fortescue transformation to form the passive admittance
+`Yabc = T * diag(Y0, 0, Y2) * inverse(T)`. It uses `Y2 = 1/Z2` and, for Yg,
+`Y0 = 1/Z0` when the corresponding impedance magnitude is at least 1e-12 pu.
+It adds `-Yabc * Uabc` to the controlled positive-sequence
+current. The positive-sequence source compensates the powers absorbed by these passive
+responses so that the specified P and solved/limited Q remain **total terminal powers**.
+The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blocked
+zero-sequence path means `Y0 = 0` with no U0 constraint. For an ideal impedance the ABC
+formulation eliminates the unknown sequence current from KCL and sets the
+corresponding sequence voltage to zero. This is a physical source condition, distinct
+from choosing a reference for a floating voltage mode. Colocated ideal sources share
+one condition per sequence, and KCL determines their total current in that sequence.
+The ideal current contributes no terminal power because its sequence voltage is zero.
+
+Fixed-PQ `ElmGenstat` devices imported as `StaticGenerator` use the same connection
+and impedance conversion. Without explicit phase powers, ABC injects positive-sequence
+current from P1/Q1 and adds passive I2 and connection-dependent I0. This matches the
+native constq cases validated against PowerFactory; total terminal power includes
+passive sequence absorption, unlike the PV compensation described above. Existing
+explicit phase-power inputs keep their model. No additional earth connection or U0
+constraint is introduced. See [StaticGenerator](devices/static_generator.md) for
+units, legacy defaults and the distinction between PQ and Q-V droop.
+
+Storage `ElmGenstat` records with `av_mode=constq` remain `Battery` devices.
+Their connection and sequence impedances use the same conversion as other
+`ElmGenstat` injections. ABC includes their fixed positive-sequence P/Q and passive
+I0/I2 response, following the fixed-PQ convention above. Positive P discharges into
+the network; negative P charges. Manually created voltage-controlled batteries
+reuse the generator U1 controller and its total-terminal-power convention, including
+Q limits and colocated generators/shunts. Both battery modes use the same finite
+impedance and ideal U0/U2 rules for their connection. The storage identity, energy
+parameters and profiles remain available; this snapshot electrical model does not
+simulate state-of-charge evolution.
+
+Storage records with `av_mode=vdroop` instead become `StaticGenerator` devices with
+the existing Q-V droop control by default. They retain P/Q, `sgn`, `usetp`, `ddroop`,
+the `usp_min`/`usp_max` voltage clamps, connection and sequence impedances.
+ABC evaluates the droop using U1. With the explicit VSC import option enabled,
+these records keep the VSC representation and its auxiliary DC bus. Fixed-Q storage
+continues to use `Battery` under either option.
+
+For DGS `ElmGenstat` PV and PQ import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
+Include these permanent variables in the **Static Generator (ElmGenstat)** variable set
+of the PowerFactory DGS export definition (for example, **DGS Export Definitions 8 - VeraGrid**).
+Their variable-set identifiers are `e:phtech`, `e:nneutral`, `e:r0`, `e:x0`, `e:r2` and `e:x2`.
+Updating this definition affects subsequent exports; an existing DGS must be exported again.
+The importer converts machine-base impedances using `Z_system = Z_machine * Sbase/sgn`
+for each parallel machine. `3PH` (`phtech=0`) maps to **Y**, an ungrounded three-wire
+equivalent, and retains `I0=0` even when Z0 data exist. `3PH-E` (`phtech=1`) with
+`nneutral=0` maps to **Yg**. Explicit terminal/separate neutral connections map to **Yn**
+with an import warning and are rejected by the U1 calculation. Missing connection data
+or missing/invalid impedance data also produce import warnings. In the generator
+and battery models, any impedance left at a finite near-zero default receives the
+ideal treatment described above. Supply verified impedances to reproduce the
+physical sequence response. Other phase technologies and externally
+controlled negative-sequence currents are outside this passive three-phase model.
+
+For synchronous machines (`ElmSym` / `TypSym`), export `nslty`, `r0sy`, `x0sy`,
+`r2sy` and `x2sy` from the type, and `cgnd`, `iintgnd`, `resy`, `xesy` and `bus1n`
+from the element. The element variable identifiers are `e:cgnd`, `e:iintgnd`,
+`e:resy`, `e:xesy` and `e:bus1n`. All sequence impedances are converted using
+`Z_system = Z_machine * Sbase/sgn * (ugn/Vnom_bus)^2`.
+For a grounded YN machine without an explicit neutral conductor, the importer adds
+`3 * (resy + j*xesy) / Zbase_bus` to Z0; `resy` and `xesy` are in ohms.
+D and isolated Y block terminal I0. An explicit neutral remains unsupported by the
+U1 controller. Older exports with missing connection/grounding fields retain the
+legacy grounded assumption with a warning. An exported zero impedance is preserved
+as zero, distinct from an absent field; it is not replaced with an assumed value.
+
+In ABC power flow, synchronous PQ machines use the same sequence response as PV
+machines. For impedance magnitudes at least 1e-12 pu, `I2 = -U2/Z2` and, for Yg,
+`I0 = -U0/Z0_effective`. An ideal impedance sets the corresponding sequence voltage
+to zero according to the connection rules above.
+The positive-sequence current preserves **total terminal P/Q**: in system pu,
+`S1 = (P + j*Q)/Sbase - U0*conj(I0) - U2*conj(I2)` and `I1 = conj(S1/U1)`.
+PQ fixes P and Q; PV instead solves Q to meet the U1 setpoint. This differs from
+the positive-sequence power convention of fixed-Q `ElmGenstat`/storage equivalents.
+Both synchronous modes require valid passive sequence impedances for the actual
+connection; selecting PQ does not bypass those checks or create an earth path.
+
+An older DGS without these optional columns cannot reproduce the corresponding sequence
+response. Re-export the required fields or supply verified data manually. The
+importer warns about missing or invalid data. The three-phase solver identifies
+**Z0 or Z2**, the affected generator and the resistance/reactance fields to check
+when a required impedance is nonfinite.
+The three-phase GUI displays the simulation error log instead of suggesting a missing
+slack when the engine has reported such an error.
+
+Synchronous fixed reactive limits `q_min/q_max` are in pu on the machine's nominal
+`sgn` (MVA), so the importer multiplies them by `sgn`, independently of `qgini`
+and the system base. `iqtype=1` selects the type limits; otherwise the element
+limits apply. Explicit zero limits remain zero. Parallel machines retain these
+per-machine limits. Export `ElmSym.iqtype` and `q_min/q_max` from both `ElmSym`
+and `TypSym` to preserve that selection. If the type is missing, the importer warns and retains the
+raw limits, which must be checked before enabling Q-limit control. This conversion
+does not add support for capability curves or enable limits that were disabled
+in the load-flow settings. These additions do not establish complete PowerFactory equivalence
+for other equipment or control functions.
+
+Lines defined by `TypLne` sequence parameters use the line length, connected-bus voltage base
+and system power base for both scalar parameters and ABC matrices. Capacitance inputs use
+the network frequency. Geometrical tower and cable templates retain their physical matrix calculation.
+
+Series reactors (`ElmSind` / `SeriesReactance`) participate in ABC power flow using
+their existing `R/X`, `R0/X0` and `R2/X2` on the system base. The compiler transforms
+the three sequence admittances to ABC and stamps a series-only branch, without
+charging. Missing legacy Z0 or Z2 values inherit Z1, as in the line fallback.
+
+Common impedances (`ElmZpu`) reuse this `SeriesReactance` ABC model. Include
+`e:r0_pu`, `e:x0_pu`, `e:r2_pu`, `e:x2_pu`, `e:iz2eqz1` and `e:iequalz`
+in the Common Impedance variable set of **DGS Export Definitions 8 - VeraGrid**,
+alongside the existing `Sn`, `r_pu` and `x_pu`. The importer converts all exported
+sequence impedances using `Z_system = Z_PF * Sbase/Sn`. With `iz2eqz1=1`, Z2 uses
+Z1 even if separate negative-sequence fields contain older values. Old exports
+without the sequence fields retain the existing ABC Z1 fallback and report the
+missing fields. Re-export to obtain the physical sequence response.
+This equivalence covers reciprocal, series-only common impedances with unit ratio
+and no phase shift. Unequal forward/reverse impedances produce a warning and keep
+the existing forward-value approximation; general ElmZpu shunts and complex ratios
+are not added by this sequence extension.
+
+Series capacitors (`ElmScap`) already use the same `SeriesReactance` model with
+negative `X`, so this ABC calculation also applies to them. The current scalar
+import uses `xcap` and does not import separate capacitor sequence or phase data;
+the missing Z0/Z2 values therefore inherit the capacitive Z1. No separate ABC
+capacitor model is needed for this representation.
+
+Standard single-cage asynchronous generators (`ElmAsm`, `GeneratorType.Asynchronous`)
+also participate in ABC power flow. Use `Q` control mode: the machine model computes
+reactive power; the stored Q setpoint is not imposed. The existing `Rs/Xs/Xm/Rr/Xr`
+parameters use the machine `Snom` base. A common slip is solved from U1 and the
+positive-sequence electrical P setpoint, matching PF's AS mode. Positive sequence
+uses slip `s`; negative sequence uses `2-s`. Passive negative- and zero-sequence
+losses reduce total terminal active injection under imbalance, without redispatching
+P1. The existing generating slip solver and interval are retained.
+No Jacobian selection or derivative formulas are changed.
+
+`TypAsmo.nslty` maps `D` and isolated `Y` to connections that block zero-sequence
+current. A manually defined `Yg` machine uses effective `R0/X0` on the system base,
+including any neutral grounding contribution. Missing or invalid required Z0 produces
+an explicit error. DGS `YN` machines retain an explicit-neutral connection with an
+import warning: their neutral/grounding network is not represented by this extension.
+Double-cage, saturated, DFIG, motor and mechanical-power/torque modes are not added.
+Validate machine reactive power as well as bus voltages: a colocated voltage regulator
+can hide an incorrect machine Q. The general ABC device-Q result partition remains
+unimplemented; its zero-filled per-generator tables are not machine Q measurements.
+
+For three-phase two-winding transformers, `TypTr2.nt2ag` is imported as
+`vector_group_number` (0 to 11). In ABC and positive-sequence power flow it specifies the **total**
+positive-sequence HV-to-LV lag in steps of 30 degrees, rather than an additional
+shift on top of the winding connection. Clock 0 therefore gives no structural
+shift, including for Y-D and D-Y connections; clock 1 gives a 30-degree lag and
+clock 11 a 30-degree lead. In ABC the negative sequence rotates in the opposite direction,
+preserving the zero-sequence connection and neutral paths. The clock
+direction is reversed when LV is the from terminal, and the existing `tap_phase`
+remains separate. Applying a transformer catalogue template also copies its clock.
+The shared `get_clock_phase()` derives the oriented angle from this existing field.
+Positive-sequence compilation stores that derived fixed angle in passive branch data;
+the electrical tap angle is its sum with the existing changer angle. Changer profiles,
+limits, discrete positions, OPF results supplied to a power flow and reported changer angles retain their own
+reference. The full control formulation reuses this same sum for admittances and
+derivative inputs, including branches with fixed changer settings. Single-phase
+transformer primitives retain their existing winding representation.
+The current Linear AC (`LACPF`) approximation does not represent fixed clock
+displacements and rejects active transformers with a nonzero clock explicitly;
+use Newton-Raphson or Linear (DC) power flow for these models.
+
+On a fresh ABC solve, the solver propagates initial angles from the slack buses
+using the positive-sequence projections of the existing NABC terminal admittance
+blocks. This accounts for transformer clocks and taps, including the 3W arms.
+It supplies only an initial guess: network equations and Jacobians are unchanged.
+Explicit voltage guesses and `use_stored_guess=True` bypass this initialization.
+
+Three-winding transformers use their existing internal bus and three `Winding`
+branches in ABC power flow. Export `TypTr3.uk0hm`, `uk0ml`, `uk0hl` and
+`ur0hm`, `ur0ml`, `ur0hl` to preserve the separate zero-sequence leakage data.
+The pairwise percentages are converted on the smaller rating of each pair before
+forming the star equivalent. Negative-sequence leakage uses `Z2 = Z1` for this
+passive PF model. Each winding clock is its terminal lag relative to the common
+internal reference, so terminal-to-terminal shifts are clock differences in both
+ABC and positive-sequence power flow.
+The existing winding fields retain these values when saving a native model;
+DGS export reconstructs the zero-sequence pairwise tests and connections.
+See [Transformer3W](devices/transformer_3w.md) for supported connections and limits.
+
+For coupled overhead lines (`ElmTow`), include `e:dphasing`, `e:dpolar` and
+`e:ctransp` in the PowerFactory export definition, together with `pGeo` and
+`plines`. Export the DGS again after updating the definition. `dphasing` maps
+the physical conductor positions to electrical ABC phases; the importer creates
+a separate geometric template variant when needed, preserving the shared catalogue.
+`dpolar` preserves circuit orientation.
+
+Each imported physical tower section has a common `Line.coupling_group` and
+per-line `coupling_reversed` flag. ABC compilation retains the complete series
+and shunt matrices between its circuits. Merely sharing a catalogue template
+does not couple unrelated lines. The existing tower calculation supplies the
+matrices, including its earth-wire reduction; a tower guard wire is not exposed
+as a load neutral. These associations survive native `.veragrid` save/load.
+
+This supports one untransposed geometry and distinct ABC circuits. Each self block
+uses its circuit's own length; mutual blocks use the shorter of the two circuit
+lengths, preserving unequal lengths as in PowerFactory. Transposed or multi-section
+couplings retain the previous independent templates with an import warning.
+Older exports without `dphasing` are readable,
+but warn that ABC is assumed: their original phase arrangement cannot be recovered.
+DGS export from VeraGrid does not currently reconstruct these `ElmTow` associations.
 
 #### Export assumptions
 

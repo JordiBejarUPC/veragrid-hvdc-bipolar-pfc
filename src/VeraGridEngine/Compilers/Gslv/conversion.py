@@ -31,6 +31,7 @@ from typing import (
     Tuple,
     Union,
 )
+from VeraGridEngine.Compilers.Gslv.Devices.remedial_actions import bind_event_devices
 from VeraGridEngine.Compilers.Gslv.Devices.areas import add_areas
 from VeraGridEngine.Compilers.Gslv.Devices.zones import add_zones
 from VeraGridEngine.Compilers.Gslv.Devices.countries import add_countries
@@ -50,6 +51,7 @@ from VeraGridEngine.Compilers.Gslv.Devices.loads import add_loads
 from VeraGridEngine.Compilers.Gslv.Devices.static_generators import add_static_generators
 from VeraGridEngine.Compilers.Gslv.Devices.shunts import add_shunts
 from VeraGridEngine.Compilers.Gslv.Devices.controllable_shunts import add_controllable_shunts
+from VeraGridEngine.Compilers.Gslv.Devices.facts_shunts import add_facts_shunts
 from VeraGridEngine.Compilers.Gslv.Devices.generators import add_generators
 from VeraGridEngine.Compilers.Gslv.Devices.batteries import add_battery_data
 from VeraGridEngine.Compilers.Gslv.Devices.lines import add_lines
@@ -57,7 +59,11 @@ from VeraGridEngine.Compilers.Gslv.Devices.dc_lines import add_dc_lines
 from VeraGridEngine.Compilers.Gslv.Devices.transformers import add_transformers
 from VeraGridEngine.Compilers.Gslv.Devices.transformers3w import add_transformers3w
 from VeraGridEngine.Compilers.Gslv.Devices.vsc import add_vscs
+from VeraGridEngine.Compilers.Gslv.Devices.lcc import add_lccs
+from VeraGridEngine.Compilers.Gslv.Devices.upfc import add_upfcs
+from VeraGridEngine.Compilers.Gslv.Devices.series_controllers import add_series_controllers
 from VeraGridEngine.Compilers.Gslv.Devices.hvdc_line import add_hvdcs
+from VeraGridEngine.Compilers.Gslv.Devices.fluid import add_fluid_injections, add_fluid_nodes, add_fluid_paths
 
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
@@ -127,6 +133,7 @@ class GslvDicts:
 
 def to_gslv(circuit: MultiCircuit,
             use_time_series: bool,
+            scn_idx: int,
             time_indices: Union[IntVec, None] = None,
             override_branch_controls: bool = False,
             opf_results: Union[None, OptimalPowerFlowResults] = None,
@@ -139,6 +146,7 @@ def to_gslv(circuit: MultiCircuit,
     :param override_branch_controls: If true the branch controls are set to Fix
     :param opf_results:
     :param add_three_phase_data: Export explicit three-phase device data when possible.
+    :param scn_idx: Stochastic scenario column selected for profile export.
     :return: pg.MultiCircuit instance
     """
 
@@ -211,6 +219,7 @@ def to_gslv(circuit: MultiCircuit,
         substation_dict=dicts.substation_dict,
         voltage_level_dict=dicts.voltage_level_dict,
         country_dict=dicts.country_dict,
+        scn_idx=scn_idx,
     )
 
     add_loads(
@@ -223,6 +232,7 @@ def to_gslv(circuit: MultiCircuit,
         n_time=n_time,
         time_indices=time_indices,
         add_three_phase_data=add_three_phase_data,
+        scn_idx=scn_idx,
     )
 
     add_static_generators(
@@ -234,6 +244,7 @@ def to_gslv(circuit: MultiCircuit,
         time_series=use_time_series,
         n_time=n_time,
         time_indices=time_indices,
+        scn_idx=scn_idx,
     )
 
     add_shunts(
@@ -246,6 +257,7 @@ def to_gslv(circuit: MultiCircuit,
         n_time=n_time,
         time_indices=time_indices,
         add_three_phase_data=add_three_phase_data,
+        scn_idx=scn_idx,
     )
 
     add_controllable_shunts(
@@ -258,7 +270,13 @@ def to_gslv(circuit: MultiCircuit,
         n_time=n_time,
         time_indices=time_indices,
         add_three_phase_data=add_three_phase_data,
+        scn_idx=scn_idx,
     )
+
+    add_facts_shunts(
+        circuit=circuit, gslv_grid=pg_grid, bus_dict=bus_dict,
+        facility_dict=dicts.facility_dict, technology_dict=dicts.technology_dict,
+        use_time_series=use_time_series, time_indices=time_indices, n_time=n_time, scn_idx=scn_idx)
 
     add_generators(
         circuit=circuit,
@@ -274,6 +292,7 @@ def to_gslv(circuit: MultiCircuit,
         time_indices=time_indices,
         opf_results=opf_results,
         add_three_phase_data=add_three_phase_data,
+        scn_idx=scn_idx,
     )
 
     add_battery_data(
@@ -290,6 +309,7 @@ def to_gslv(circuit: MultiCircuit,
         time_indices=time_indices,
         opf_results=opf_results,
         add_three_phase_data=add_three_phase_data,
+        scn_idx=scn_idx,
     )
 
     add_lines(
@@ -301,6 +321,7 @@ def to_gslv(circuit: MultiCircuit,
         n_time=n_time,
         time_indices=time_indices,
         add_three_phase_data=add_three_phase_data,
+        scn_idx=scn_idx,
     )
 
     add_transformers(
@@ -313,6 +334,7 @@ def to_gslv(circuit: MultiCircuit,
         time_indices=time_indices,
         override_controls=override_branch_controls,
         add_three_phase_data=add_three_phase_data,
+        scn_idx=scn_idx,
     )
 
     add_transformers3w(
@@ -322,7 +344,8 @@ def to_gslv(circuit: MultiCircuit,
         time_series=use_time_series,
         n_time=n_time,
         time_indices=time_indices,
-        override_controls=override_branch_controls
+        override_controls=override_branch_controls,
+        scn_idx=scn_idx,
     )
 
     add_vscs(
@@ -331,8 +354,12 @@ def to_gslv(circuit: MultiCircuit,
         bus_dict=bus_dict,
         time_series=use_time_series,
         n_time=n_time,
-        time_indices=time_indices
+        time_indices=time_indices,
+        scn_idx=scn_idx,
     )
+
+    add_lccs(circuit, pg_grid, bus_dict, dicts.branch_groups_dict, use_time_series,
+             n_time, time_indices, scn_idx)
 
     add_dc_lines(
         circuit=circuit,
@@ -340,7 +367,20 @@ def to_gslv(circuit: MultiCircuit,
         bus_dict=bus_dict,
         time_series=use_time_series,
         n_time=n_time,
-        time_indices=time_indices
+        time_indices=time_indices,
+        scn_idx=scn_idx,
+    )
+
+    add_upfcs(
+        circuit=circuit, gslv_grid=pg_grid, bus_dict=bus_dict,
+        branch_groups_dict=dicts.branch_groups_dict, use_time_series=use_time_series,
+        n_time=n_time, time_indices=time_indices, scn_idx=scn_idx,
+    )
+
+    add_series_controllers(
+        circuit=circuit, gslv_grid=pg_grid, bus_dict=bus_dict,
+        branch_groups_dict=dicts.branch_groups_dict, use_time_series=use_time_series,
+        n_time=n_time, time_indices=time_indices, scn_idx=scn_idx,
     )
 
     add_hvdcs(
@@ -349,8 +389,29 @@ def to_gslv(circuit: MultiCircuit,
         bus_dict=bus_dict,
         time_series=use_time_series,
         n_time=n_time,
-        time_indices=time_indices
+        time_indices=time_indices,
+        scn_idx=scn_idx,
     )
+
+    # Fluid assets depend on already-exported buses and generators, and paths depend on fluid nodes.
+    fluid_node_dict = add_fluid_nodes(
+        circuit=circuit, gslv_grid=pg_grid, bus_dict=bus_dict,
+        use_time_series=use_time_series, n_time=n_time, time_indices=time_indices,
+        scn_idx=scn_idx,
+    )
+    add_fluid_paths(
+        circuit=circuit, gslv_grid=pg_grid, fluid_node_dict=fluid_node_dict,
+        use_time_series=use_time_series, n_time=n_time, time_indices=time_indices,
+        scn_idx=scn_idx,
+    )
+    add_fluid_injections(
+        circuit=circuit, gslv_grid=pg_grid, fluid_node_dict=fluid_node_dict,
+        facility_dict=dicts.facility_dict, use_time_series=use_time_series,
+        n_time=n_time, time_indices=time_indices,
+        scn_idx=scn_idx,
+    )
+
+    bind_event_devices(circuit=circuit, gslv_grid=pg_grid)
 
     return pg_grid, dicts
 
@@ -377,17 +438,21 @@ class FakeAdmittances:
         self.Yt = None
 
 
-def get_snapshots_from_gslv(circuit: MultiCircuit, override_branch_controls: bool = False) -> List[NumericalCircuit]:
+def get_snapshots_from_gslv(circuit: MultiCircuit,
+                            scn_idx: int,
+                            override_branch_controls: bool = False) -> List[NumericalCircuit]:
     """
 
     :param circuit:
     :param override_branch_controls:
+    :param scn_idx: Stochastic scenario column selected for profile export.
     :return:
     """
 
     gslv_grid, _ = to_gslv(circuit,
                            use_time_series=False,
-                           override_branch_controls=override_branch_controls)
+                           override_branch_controls=override_branch_controls,
+                           scn_idx=scn_idx)
 
     logger = pg.Logger()
     npa_data_lst = pg.compile(gslv_grid, logger=logger, t_idx=0).split_into_islands(logger=logger)

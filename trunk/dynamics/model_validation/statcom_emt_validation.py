@@ -16,13 +16,14 @@ from matplotlib import pyplot as plt
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src')))
 
 from VeraGridEngine.Utils.Symbolic.block import Block, Const
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.vsc_gfl_emt import VscGflEmtBuild
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.converters.vsc_gfl_emt import VscGflEmtBuild
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.block_helpers import tf_to_block
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Simulations.EMT.initialization_emt import _compute_missing_dx0, build_uid_bindings
+from VeraGridEngine.Simulations.EMT.initialization_emt import _compute_missing_dx0
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_uid_bindings
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import (
@@ -100,8 +101,28 @@ def set_event_value_in_block(name: str, block: Block, value: float) -> bool:
     return False
 
 
+def set_internal_runtime_value(problem, block: Block, name: str, value: float) -> None:
+    """Override a named runtime parameter for this validation experiment.
+
+    Update the owning model as well as the solver's runtime stores so a later
+    parameter refresh retains the override. Missing parameters are ignored.
+    """
+    for owner in block.get_all_blocks():
+        for parameter in owner.event_dict:
+            if parameter.name == name:
+                owner.event_dict[parameter] = Const(float(value))
+                source_parameters = problem._runtime_all_parameters_source
+                source_equations = problem._runtime_all_eqs_source
+                if isinstance(source_parameters, list) and isinstance(source_equations, list):
+                    for index, source_parameter in enumerate(source_parameters):
+                        if source_parameter.uid == parameter.uid:
+                            source_equations[index] = Const(float(value))
+                problem._set_runtime_parameter_value_by_uid(parameter.uid, float(value))
+                return
+
+
 def set_problem_runtime_value(problem, block: Block, name: str, value: float) -> None:
-    problem.set_internal_runtime_if_exists(block, name, value)
+    set_internal_runtime_value(problem, block, name, value)
     uid2idx = getattr(problem, "_uid2idx_event_params", getattr(problem, "uid2idx_event_params", {}))
     runtime_vars = []
     var = find_name_in_block(name, block)

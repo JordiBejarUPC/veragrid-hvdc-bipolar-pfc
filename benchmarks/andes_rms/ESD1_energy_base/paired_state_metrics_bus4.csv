@@ -1,0 +1,4 @@
+andes_state,veragrid_state,first_compared_time_s,max_abs_error,rmse
+Ipout_y,Ipout_y,0.01,2.0289325775024736e-14,1.0337754632164927e-14
+Iqout_y,Iqout_y,0.01,0.017980595745770933,0.01798059574576289
+pIG_y,Soc,0.01,6.111111111595235e-05,3.541479842847594e-05

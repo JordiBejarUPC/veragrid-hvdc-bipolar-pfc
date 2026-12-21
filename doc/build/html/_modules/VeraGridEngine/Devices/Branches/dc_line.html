@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.dc_line &mdash; VeraGrid 6.5.37 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.dc_line &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=069969c3"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -112,7 +118,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.dc_cable_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">DcCableType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.underground_line_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">UndergroundLineType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.branch_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">BranchParent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Profiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProfileFloat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceType</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">SubObjectType</span><span class="p">,</span> <span class="n">PrpCat</span><span class="p">,</span> <span class="n">ParamPowerFlowReferenceType</span>
@@ -131,10 +137,14 @@
         <span class="s1">&#39;_fault_pos&#39;</span><span class="p">,</span>
         <span class="s1">&#39;_R&#39;</span><span class="p">,</span>
         <span class="s1">&#39;template&#39;</span><span class="p">,</span>
+        <span class="s1">&#39;dc_conductor&#39;</span><span class="p">,</span>
         <span class="s1">&#39;_locations&#39;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="n">LOCAL_PROPERTY_DECLARATIONS</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">GCProp</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;dc_conductor&#39;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Global conductor number in the Cable System (one-based).&#39;</span><span class="p">,</span>
+               <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">]),</span>
         <span class="n">GCProp</span><span class="p">(</span>
             <span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;R&#39;</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="s1">&#39;p.u.&#39;</span><span class="p">,</span>
@@ -169,8 +179,8 @@
         <span class="n">GCProp</span><span class="p">(</span>
             <span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;template&#39;</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span>
-            <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">DcCableTypeDevice</span><span class="p">,</span>
-            <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Physical DC cable type applied to this line.&#39;</span><span class="p">,</span>
+            <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">UnderGroundLineDevice</span><span class="p">,</span>
+            <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Cable System applied to this DC line.&#39;</span><span class="p">,</span>
             <span class="n">editable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
             <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">],</span>
         <span class="p">),</span>
@@ -204,14 +214,15 @@
                  <span class="n">temp_base</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
                  <span class="n">temp_oper</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
                  <span class="n">alpha</span><span class="o">=</span><span class="mf">0.00330</span><span class="p">,</span>
-                 <span class="n">template</span><span class="p">:</span> <span class="n">DcCableType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">template</span><span class="p">:</span> <span class="n">UndergroundLineType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">contingency_factor</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
                  <span class="n">protection_rating_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.4</span><span class="p">,</span>
                  <span class="n">contingency_enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                  <span class="n">monitor_loading</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                  <span class="n">capex</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
                  <span class="n">opex</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-                 <span class="n">build_status</span><span class="p">:</span> <span class="n">BuildStatus</span> <span class="o">=</span> <span class="n">BuildStatus</span><span class="o">.</span><span class="n">Commissioned</span><span class="p">):</span>
+                 <span class="n">build_status</span><span class="p">:</span> <span class="n">BuildStatus</span> <span class="o">=</span> <span class="n">BuildStatus</span><span class="o">.</span><span class="n">Commissioned</span><span class="p">,</span>
+                 <span class="n">dc_conductor</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        DC current line</span>
 <span class="sd">        :param bus_from: Bus from</span>
@@ -233,7 +244,8 @@
 <span class="sd">        :param temp_base: base temperature (i.e 25º °C)</span>
 <span class="sd">        :param temp_oper: Operational temperature (°C)</span>
 <span class="sd">        :param alpha: Thermal constant of the material (°C)</span>
-<span class="sd">        :param template: Basic branch template</span>
+<span class="sd">        :param template: Cable System supplying the DC equivalent</span>
+<span class="sd">        :param dc_conductor: One-based global conductor number in the Cable System</span>
 <span class="sd">        :param contingency_factor: Rating factor in case of contingency</span>
 <span class="sd">        :param contingency_enabled: enabled for contingencies (Legacy)</span>
 <span class="sd">        :param monitor_loading: monitor the loading (used in OPF)</span>
@@ -284,7 +296,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">if</span> <span class="n">r</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">0.0001</span>
 
         <span class="c1"># type template</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="p">:</span> <span class="n">DcCableType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">template</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="p">:</span> <span class="n">UndergroundLineType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">template</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dc_conductor</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">dc_conductor</span><span class="p">)</span>
 
         <span class="c1"># Line locations</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_locations</span><span class="p">:</span> <span class="n">LineLocations</span> <span class="o">=</span> <span class="n">LineLocations</span><span class="p">()</span>
@@ -349,7 +362,7 @@
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">val</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
 
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_update_enabled</span><span class="p">:</span>
                     <span class="n">factor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">val</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_length</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>  <span class="c1"># new length / old length</span>
 
                     <span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">*=</span> <span class="n">factor</span>
@@ -387,19 +400,19 @@
 <div class="viewcode-block" id="DcLine.apply_template">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.dc_line.DcLine.apply_template">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">apply_template</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-                       <span class="n">obj</span><span class="p">:</span> <span class="n">DcCableType</span><span class="p">,</span>
+                       <span class="n">obj</span><span class="p">:</span> <span class="n">UndergroundLineType</span><span class="p">,</span>
                        <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Apply one physical DC cable type to this line atomically.</span>
+<span class="sd">        Apply one Cable System to this line atomically.</span>
 
 <span class="sd">        The resistance copied to ``DcLine`` is the static per-unit value used</span>
 <span class="sd">        by network compilation. Inductance and capacitance remain canonical in</span>
-<span class="sd">        ``DcCableType`` and are converted on demand by the dynamic consumers.</span>
+<span class="sd">        ``UndergroundLineType`` and are converted on demand by the dynamic consumers.</span>
 <span class="sd">        The branch rating is intentionally preserved until the public DC pole</span>
 <span class="sd">        voltage convention is defined.</span>
 
-<span class="sd">        :param obj: DC cable type to apply.</span>
+<span class="sd">        :param obj: Cable System to apply.</span>
 <span class="sd">        :param Sbase: System power base in MVA.</span>
 <span class="sd">        :param logger: Optional logger receiving validation failures.</span>
 <span class="sd">        :return: None.</span>
@@ -410,38 +423,25 @@
             <span class="n">calculation_logger</span> <span class="o">=</span> <span class="n">logger</span>
 
         <span class="n">line_voltage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_max_bus_nominal_voltage</span><span class="p">()</span>
-        <span class="n">valid_type</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">DcCableType</span><span class="p">)</span>
-        <span class="n">valid_bases</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">Sbase</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">line_voltage</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
-        <span class="n">valid_parameters</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">valid_type</span>
-            <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">Vnom</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
-            <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">Imax</span> <span class="o">&gt;=</span> <span class="mf">0.0</span>
-            <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">R</span> <span class="o">&gt;=</span> <span class="mf">0.0</span>
-            <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">L</span> <span class="o">&gt;=</span> <span class="mf">0.0</span>
-            <span class="ow">and</span> <span class="n">obj</span><span class="o">.</span><span class="n">C</span> <span class="o">&gt;=</span> <span class="mf">0.0</span>
-        <span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">valid_type</span> <span class="ow">and</span> <span class="n">valid_bases</span> <span class="ow">and</span> <span class="n">valid_parameters</span><span class="p">:</span>
-            <span class="n">resistance_pu</span><span class="p">:</span> <span class="nb">float</span>
-            <span class="n">inductance_pu_seconds</span><span class="p">:</span> <span class="nb">float</span>
-            <span class="n">capacitance_pu_seconds</span><span class="p">:</span> <span class="nb">float</span>
-            <span class="n">resistance_pu</span><span class="p">,</span> <span class="n">inductance_pu_seconds</span><span class="p">,</span> <span class="n">capacitance_pu_seconds</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_values</span><span class="p">(</span>
-                <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span>
-                <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
-                <span class="n">line_Vnom</span><span class="o">=</span><span class="n">line_voltage</span><span class="p">,</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">UndergroundLineType</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Select a Cable System&#39;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">Vnom</span><span class="p">)</span> <span class="ow">or</span> <span class="n">obj</span><span class="o">.</span><span class="n">Vnom</span> <span class="o">&lt;=</span> <span class="mf">0.0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">Imax</span><span class="p">)</span> <span class="ow">or</span> <span class="n">obj</span><span class="o">.</span><span class="n">Imax</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Invalid Cable System rating&#39;</span><span class="p">)</span>
+            <span class="n">resistance_pu</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_dc_values</span><span class="p">(</span>
+                <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">line_Vnom</span><span class="o">=</span><span class="n">line_voltage</span><span class="p">,</span>
+                <span class="n">conductor</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dc_conductor</span><span class="p">,</span>
             <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="n">calculation_logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s1">&#39;DC cable template could not be applied&#39;</span><span class="p">,</span>
+                                         <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
+            <span class="k">return</span>
 
-            <span class="c1"># All validation and conversion finishes before the branch changes,</span>
-            <span class="c1"># so a failed application cannot leave a mixed old/new state.</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">=</span> <span class="n">resistance_pu</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="n">obj</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">rms_template</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">rms_template</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">emt_template</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">emt_template</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">calculation_logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span>
-                <span class="n">msg</span><span class="o">=</span><span class="s1">&#39;DC cable template could not be applied&#39;</span><span class="p">,</span>
-                <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-            <span class="p">)</span></div>
+        <span class="c1"># Conversion succeeds before changing the branch; preserve its rating.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">=</span> <span class="n">resistance_pu</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="n">obj</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rms_template</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">emt_template</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_branch_dynamic_templates</span><span class="p">(</span>
+            <span class="n">device_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">calculation_logger</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DcLine.get_applied_dynamic_values_pu_seconds">
@@ -463,10 +463,11 @@
             <span class="n">resistance_pu</span><span class="p">:</span> <span class="nb">float</span>
             <span class="n">inductance_pu_seconds</span><span class="p">:</span> <span class="nb">float</span>
             <span class="n">capacitance_pu_seconds</span><span class="p">:</span> <span class="nb">float</span>
-            <span class="n">resistance_pu</span><span class="p">,</span> <span class="n">inductance_pu_seconds</span><span class="p">,</span> <span class="n">capacitance_pu_seconds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="o">.</span><span class="n">get_values</span><span class="p">(</span>
+            <span class="n">resistance_pu</span><span class="p">,</span> <span class="n">inductance_pu_seconds</span><span class="p">,</span> <span class="n">capacitance_pu_seconds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="o">.</span><span class="n">get_dc_values</span><span class="p">(</span>
                 <span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span>
                 <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
                 <span class="n">line_Vnom</span><span class="o">=</span><span class="n">line_voltage</span><span class="p">,</span>
+                <span class="n">conductor</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dc_conductor</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">return</span> <span class="n">inductance_pu_seconds</span><span class="p">,</span> <span class="n">capacitance_pu_seconds</span>
         <span class="k">else</span><span class="p">:</span>
@@ -477,7 +478,7 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.dc_line.DcLine.get_dynamic_values_pu_seconds">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_dynamic_values_pu_seconds</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                                       <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                                      <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+                                      <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Get the physical cable coefficients required by a dynamic simulation.</span>
 
@@ -486,7 +487,7 @@
 <span class="sd">        of stopping the simulation.</span>
 
 <span class="sd">        :param Sbase: System power base in MVA.</span>
-<span class="sd">        :param logger: Simulation logger receiving the resistive-fallback warning.</span>
+<span class="sd">        :param logger: Optional driver logger receiving the resistive-fallback warning.</span>
 <span class="sd">        :return: Total series inductance and shunt capacitance in p.u. seconds.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">physical_values</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_applied_dynamic_values_pu_seconds</span><span class="p">(</span>
@@ -497,37 +498,34 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># No physical L/C default exists for a DC cable. Returning zero</span>
             <span class="c1"># selects the existing resistive simulation reduction without</span>
-            <span class="c1"># creating a fictitious physical DcCableType.</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
-                <span class="n">msg</span><span class="o">=</span><span class="s1">&#39;DC line has no cable template; using the resistive fallback&#39;</span><span class="p">,</span>
-                <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                <span class="n">value</span><span class="o">=</span><span class="s1">&#39;L=0, C=0&#39;</span><span class="p">,</span>
-            <span class="p">)</span>
+            <span class="c1"># creating a fictitious physical UndergroundLineType.</span>
+            <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># Direct low-level calls may intentionally run without a</span>
+                <span class="c1"># driver; the numerical resistive fallback remains identical.</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
+                    <span class="n">msg</span><span class="o">=</span><span class="s1">&#39;DC line has no cable template; using the resistive fallback&#39;</span><span class="p">,</span>
+                    <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                    <span class="n">value</span><span class="o">=</span><span class="s1">&#39;L=0, C=0&#39;</span><span class="p">,</span>
+                <span class="p">)</span>
             <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span></div>
 
 
 <div class="viewcode-block" id="DcLine.copy">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.dc_line.DcLine.copy">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">copy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-             <span class="n">bus_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Bus</span><span class="p">,</span> <span class="n">Bus</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">&#39;DcLine&#39;</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">copy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">forced_new_idtag</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">&#39;DcLine&#39;</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Copy the DC line and keep its physical span.</span>
 
-<span class="sd">        :param bus_dict: Optional mapping from source buses to copied buses.</span>
+<span class="sd">        :param forced_new_idtag: Generate a new idtag instead of preserving the existing one.</span>
 <span class="sd">        :return: New DC line with the same electrical data and cable template.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-
-        <span class="k">if</span> <span class="n">bus_dict</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">bus_from</span><span class="p">:</span> <span class="n">Bus</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span>
-            <span class="n">bus_to</span><span class="p">:</span> <span class="n">Bus</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">bus_from</span> <span class="o">=</span> <span class="n">bus_dict</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="p">]</span>
-            <span class="n">bus_to</span> <span class="o">=</span> <span class="n">bus_dict</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="p">]</span>
-
         <span class="n">copied_line</span><span class="p">:</span> <span class="n">DcLine</span> <span class="o">=</span> <span class="n">DcLine</span><span class="p">(</span>
-            <span class="n">bus_from</span><span class="o">=</span><span class="n">bus_from</span><span class="p">,</span>
-            <span class="n">bus_to</span><span class="o">=</span><span class="n">bus_to</span><span class="p">,</span>
+            <span class="n">bus_from</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span><span class="p">,</span>
+            <span class="n">bus_to</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span><span class="p">,</span>
             <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+            <span class="n">idtag</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">forced_new_idtag</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span>
             <span class="n">r</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span><span class="p">,</span>
             <span class="n">rate</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span>
             <span class="n">active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
@@ -538,6 +536,7 @@
             <span class="n">temp_oper</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">temp_oper</span><span class="p">,</span>
             <span class="n">alpha</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">,</span>
             <span class="n">template</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="p">,</span>
+            <span class="n">dc_conductor</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dc_conductor</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="n">copied_line</span><span class="o">.</span><span class="n">measurements</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">measurements</span>

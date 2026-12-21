@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Callable, Dict, List, Set, Tuple, Optional
+from functools import partial
+from typing import Any, Callable, Dict, List, Mapping, NamedTuple, Set, Tuple, Optional
 import hashlib
 import time
 
@@ -24,27 +25,38 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
     dense_lstsq_fallback,
     maybe_apply_backtracking,
     maybe_check_index1,
-    sparse_lsqr_fallback,
     with_newton_diagnostics,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnOp, Var
-from VeraGridEngine.Utils.Symbolic.jit_compiler import EagerEquationCompiler, _compile_to_file
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Symbolic.jit_compiler import (
+    EagerEquationCompiler, compile_to_file, fingerprint_codegen_expr, StructuralExpressionContext,
+)
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import (
+    permute_csc_data_by_columns,
+    scatter_permuted_solution_to_original_order,
+)
+from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
+    get_adaptive_recompute_threshold, needs_confirming_correction,
+    confirms_with_fresh_factors, factorization_inputs_changed, needs_factor_refresh,
+)
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    SparseFactorizationManager as StructuralCompiledSparseFactorizationManager,
+)
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
-    SparseLinearFactorizationHandle,
-    SparseLinearSolverBackend,
     SparseLinearSolverBackendProvider,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     get_solver_forced_event_time,
     resolve_solver_boundary_step,
+    prepare_solver_boundary_interval,
     resolve_solver_boundary_updater,
 )
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.basic_structures import Mat, Vec
+from VeraGridEngine.basic_structures import IntVec, Mat, Vec
 
 
 Float64Vector = npt.NDArray[np.float64]
@@ -312,7 +324,7 @@ def _sparse_factor_manager_solve(factor_manager: "StructuralCompiledSparseFactor
     return factor_manager.solve(rhs)
 
 
-def _sparse_factor_manager_fallback(factor_manager: "StructuralCompiledSparseFactorizationManager", rhs: Vec) -> Vec:
+def sparse_factor_manager_fallback(factor_manager: "StructuralCompiledSparseFactorizationManager", rhs: Vec) -> Vec:
     """
     Solve one sparse fallback least-squares system.
 
@@ -331,30 +343,6 @@ def _sparse_factor_manager_matrix(factor_manager: "StructuralCompiledSparseFacto
     :return: Active sparse Jacobian matrix.
     """
     return factor_manager.get_active_matrix()
-
-
-def _build_permute_csc_signature() -> Any:
-    """
-    Return the eager signature of the CSC permutation helper.
-
-    :return: Eager helper signature.
-    :rtype: Any
-    """
-    float64_vector_tpe: Any = types.Array(types.float64, 1, "C")
-    int32_vector_tpe: Any = types.Array(types.int32, 1, "C")
-    return types.void(float64_vector_tpe, int32_vector_tpe, int32_vector_tpe, int32_vector_tpe, float64_vector_tpe)
-
-
-def _build_scatter_permuted_solution_signature() -> Any:
-    """
-    Return the eager signature of the solution scatter helper.
-
-    :return: Eager helper signature.
-    :rtype: Any
-    """
-    float64_vector_tpe: Any = types.Array(types.float64, 1, "C")
-    int32_vector_tpe: Any = types.Array(types.int32, 1, "C")
-    return types.void(float64_vector_tpe, int32_vector_tpe, float64_vector_tpe)
 
 
 def _get_runtime_uid(var_obj: Var) -> int:
@@ -376,143 +364,156 @@ def _get_runtime_uid(var_obj: Var) -> int:
     return runtime_uid
 
 
-def _canonicalize_symbolic_node(
-        node: Expr,
-        runtime_uids: Set[int],
-        parameter_uids: Set[int],
-        runtime_slots: Dict[int, str],
-        parameter_slots: Dict[int, str],
-        ordered_runtime_vars: List[Var],
-        visited_runtime_uids: Set[int],
-) -> str:
-    """
-    Convert a symbolic expression into a structural canonical string.
-
-    :param node: Symbolic node to canonicalize.
-    :type node: Expr
-    :param runtime_uids: UIDs that belong to the state or algebraic runtime vector.
-    :type runtime_uids: Set[int]
-    :param parameter_uids: UIDs that belong to the parameter vector.
-    :type parameter_uids: Set[int]
-    :param runtime_slots: Runtime placeholder mapping.
-    :type runtime_slots: Dict[int, str]
-    :param parameter_slots: Parameter placeholder mapping.
-    :type parameter_slots: Dict[int, str]
-    :param ordered_runtime_vars: Ordered runtime variables found in the expression.
-    :type ordered_runtime_vars: List[Var]
-    :param visited_runtime_nodes: Visited node identifiers for stable collection.
-    :type visited_runtime_nodes: Set[int]
-    :return: Canonical structural representation.
-    :rtype: str
-    """
-    if isinstance(node, Var):
-        runtime_uid: int = _get_runtime_uid(node)
-        if runtime_uid in runtime_uids:
-            if runtime_uid in runtime_slots:
-                pass
-            else:
-                runtime_slots[runtime_uid] = f"__RVAR_{len(runtime_slots)}__"
-
-            if runtime_uid in visited_runtime_uids:
-                pass
-            else:
-                visited_runtime_uids.add(runtime_uid)
-                ordered_runtime_vars.append(node)
-
-            return runtime_slots[runtime_uid]
-        elif runtime_uid in parameter_uids:
-            if runtime_uid in parameter_slots:
-                pass
-            else:
-                parameter_name: str = node.name
-                parameter_slots[runtime_uid] = f"__PARAM_{parameter_name}_{runtime_uid}__"
-
-            return parameter_slots[runtime_uid]
-        else:
-            raise RuntimeError(f"Unclassified symbolic variable uid={runtime_uid}")
-    elif isinstance(node, Const):
-        return f"{float(node.value):.16g}"
-    elif isinstance(node, BinOp):
-        left_str: str = _canonicalize_symbolic_node(
-            node.left,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-        right_str: str = _canonicalize_symbolic_node(
-            node.right,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-
-        if node.op in ['+', '*'] and left_str > right_str:
-            left_str, right_str = right_str, left_str
-
-        return f"({left_str}{node.op}{right_str})"
-    elif isinstance(node, UnOp):
-        operand_str: str = _canonicalize_symbolic_node(
-            node.operand,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-        return f"{node.op}({operand_str})"
-    elif isinstance(node, Func):
-        argument_str: str = _canonicalize_symbolic_node(
-            node.arg,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-        return f"{node.op}({argument_str})"
-    else:
-        return str(node)
-
-
 def canonicalize_expression(
         expr: Expr,
         runtime_uids: Set[int],
         parameter_uids: Set[int],
 ) -> Tuple[str, List[Var]]:
     """
-    Return the canonical signature and ordered runtime variables of an expression.
+    Return the shared structural signature and first-occurrence runtime gathers.
 
-    :param expr: Symbolic expression to analyze.
-    :type expr: Expr
-    :param runtime_uids: UIDs that belong to the runtime vector.
-    :type runtime_uids: Set[int]
-    :param parameter_uids: UIDs that belong to the parameter vector.
-    :type parameter_uids: Set[int]
-    :return: Canonical structural string and ordered runtime variables.
-    :rtype: Tuple[str, List[Var]]
+    :param expr: Symbolic expression whose literal values must remain exact.
+    :param runtime_uids: UIDs belonging to the runtime state/algebraic vector.
+    :param parameter_uids: UIDs belonging to the shared parameter vector.
+    :return: Structural fingerprint and one gathered variable per runtime UID.
+    :raises RuntimeError: If a supported variable has no runtime/parameter classification.
     """
-    runtime_slots: Dict[int, str] = dict()
-    parameter_slots: Dict[int, str] = dict()
-    ordered_runtime_vars: List[Var] = list()
-    visited_runtime_uids: Set[int] = set()
-    signature_str: str = _canonicalize_symbolic_node(
-        expr,
-        runtime_uids,
-        parameter_uids,
-        runtime_slots,
-        parameter_slots,
-        ordered_runtime_vars,
-        visited_runtime_uids,
-    )
-    return signature_str, ordered_runtime_vars
+    # Bind structural roles only for this expression. The existing compiler walk
+    # preserves exact constants; its code-generation maps are unused in this context.
+    context: StructuralExpressionContext = StructuralExpressionContext(runtime_uids, parameter_uids)
+    signature: str = fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context)
+    return signature, context.runtime_variables
+
+
+class StructuralCompiledTemplate(NamedTuple):
+    """
+    One structural template and the gather tables of every instance that shares it.
+
+    Row ``k`` of each table belongs to instance ``k``: its runtime-vector positions and
+    parameter-vector positions in the template's slot order, and the residual rows it owns in
+    template equation order.
+    """
+    signature: str
+    template_eqs: List[Expr]
+    runtime_vars: List[Var]
+    parameter_vars: List[Var]
+    indices: Int32Matrix
+    parameter_indices: Int32Matrix
+    rows: Int32Matrix
+
+
+def _fingerprint_unit(equations: List[Expr],
+                      unit_rows: List[int],
+                      runtime_uids: Set[int],
+                      parameter_uids: Set[int]) -> Tuple[str, List[Var], List[Var]]:
+    """
+    Canonicalize the rows of one unit with a single structural context.
+
+    Runtime variables and parameters become first-occurrence slots shared by all the rows, so two
+    units with the same equations over different variables and parameters get one signature.
+
+    :param equations: Full residual equations in system row order.
+    :param unit_rows: Rows of the unit in system order.
+    :param runtime_uids: UIDs of the runtime vector.
+    :param parameter_uids: UIDs of the parameter vector.
+    :return: Signature, runtime gathers and parameter gathers in slot order.
+    """
+    context: StructuralExpressionContext = StructuralExpressionContext(runtime_uids, parameter_uids,
+                                                                         slot_parameters=True)
+    signature: str = "||".join(
+        fingerprint_codegen_expr(equations[unit_row], dict(), dict(), "", None, None, context)
+        for unit_row in unit_rows)
+    return signature, list(context.runtime_variables), list(context.parameter_variables)
+
+
+def build_structural_templates(
+        equations: List[Expr],
+        row_vars: List[Var | None],
+        owners: Mapping[int, Any],
+        var_index: Dict[int, int],
+        parameter_index: Dict[int, int],
+) -> Tuple[List[StructuralCompiledTemplate], List[int]]:
+    """
+    Split the residual rows into repeated structural templates and a remainder.
+
+    The units are the devices when the problem exposes which device owns each variable (rows of
+    unowned variables are single-row units), and single rows otherwise. Units with the same
+    canonical equations, where variables and parameters are slots, share one template; a template
+    needs two or more units. Every row of a unit whose signature is unique goes to the remainder,
+    which keeps exact constants: devices that bake different literals do not share a template.
+
+    :param equations: Full residual equations in system row order.
+    :param row_vars: Variable that owns each residual row, or ``None`` when no variable does.
+    :param owners: Variable UID to owning device; an empty mapping makes every row a unit.
+    :param var_index: Runtime UID to runtime-vector position.
+    :param parameter_index: Parameter UID to parameter-vector position.
+    :return: Templates in deterministic signature order, and the sorted remainder rows.
+    :raises RuntimeError: If a gathered variable has no runtime or parameter position.
+    """
+    runtime_uids: Set[int] = set(var_index.keys())
+    parameter_uids: Set[int] = set(parameter_index.keys())
+    unit_rows_list: List[List[int]] = list()
+    if len(owners) > 0:
+        device_rows: Dict[int, List[int]] = dict()
+        row: int
+        row_var: Var | None
+        for row, row_var in enumerate(row_vars):
+            owner: Any = None if row_var is None else owners.get(row_var.uid, None)
+            if owner is None:
+                unit_rows_list.append([row])
+            else:
+                device_rows.setdefault(id(owner), list()).append(row)
+        unit_rows_list.extend(device_rows.values())
+    else:
+        unit_rows_list.extend([row] for row in range(len(equations)))
+
+    members: Dict[str, List[Tuple[List[int], List[Var], List[Var]]]] = dict()
+    unit_rows: List[int]
+    for unit_rows in unit_rows_list:
+        signature, runtime_vars, parameter_vars = _fingerprint_unit(equations, unit_rows, runtime_uids,
+                                                                    parameter_uids)
+        members.setdefault(signature, list()).append((unit_rows, runtime_vars, parameter_vars))
+
+    templates: List[StructuralCompiledTemplate] = list()
+    remainder_rows: List[int] = list()
+    signature: str
+    for signature in sorted(members.keys()):
+        instances: List[Tuple[List[int], List[Var], List[Var]]] = members[signature]
+        if len(instances) < 2:
+            remainder_rows.extend(instances[0][0])
+        else:
+            representative_rows, representative_runtime, representative_parameters = instances[0]
+            indices: Int32Matrix = np.zeros((len(instances), len(representative_runtime)), dtype=np.int32)
+            parameter_indices: Int32Matrix = np.zeros((len(instances), len(representative_parameters)),
+                                                      dtype=np.int32)
+            rows: Int32Matrix = np.zeros((len(instances), len(representative_rows)), dtype=np.int32)
+            instance: int
+            for instance, (instance_rows, runtime_vars, parameter_vars) in enumerate(instances):
+                rows[instance, :] = instance_rows
+                column: int
+                gathered: Var
+                for column, gathered in enumerate(runtime_vars):
+                    position: int | None = var_index.get(_get_runtime_uid(gathered), None)
+                    if position is None:
+                        raise RuntimeError(f"Missing runtime variable mapping for uid={_get_runtime_uid(gathered)}")
+                    else:
+                        indices[instance, column] = position
+                for column, gathered in enumerate(parameter_vars):
+                    position = parameter_index.get(gathered.uid, None)
+                    if position is None:
+                        raise RuntimeError(f"Missing parameter mapping for uid={gathered.uid}")
+                    else:
+                        parameter_indices[instance, column] = position
+            templates.append(StructuralCompiledTemplate(
+                signature=signature,
+                template_eqs=list(equations[representative_row] for representative_row in representative_rows),
+                runtime_vars=representative_runtime,
+                parameter_vars=representative_parameters,
+                indices=indices,
+                parameter_indices=parameter_indices,
+                rows=rows,
+            ))
+    return templates, sorted(remainder_rows)
 
 
 def _build_full_residual_equations(
@@ -1005,104 +1006,59 @@ def _fill_full_parameter_buffer(
         index += 1
 
 
-@nb.jit(cache=True, fastmath=True)
-def _max_abs_diff_vectors(left_values: Float64Vector, right_values: Float64Vector) -> float:
+def reject_states_without_trapezoidal_history(method: DynamicIntegrationMethod, state_vars: List[Var],
+                                               diff_base_var_indices: IntVec) -> None:
     """
-    Return the maximum absolute difference between two vectors.
+    Reject a trapezoidal model that declares differentials but leaves some state without one.
 
-    :param left_values: Left vector.
-    :type left_values: Float64Vector
-    :param right_values: Right vector.
-    :type right_values: Float64Vector
-    :return: Maximum absolute difference.
-    :rtype: float
+    The trapezoidal kernels read a derivative history for every state, and a state without a declared differential
+    would keep a zero history. A model that declares no differential keeps the caller's runtime-order vector as its
+    history. The other rules do not read the history in their kernels; backward Euler reads it only as the
+    predictor's initial guess.
+
+    :param method: Requested integration rule.
+    :param state_vars: State variables in runtime order.
+    :param diff_base_var_indices: Base variable index per differential, -1 without base.
+    :return: None.
+    :raises ValueError: When the rule is trapezoidal, at least one differential is declared and some state has no
+        declared differential.
     """
-    max_value: float = 0.0
+    missing_states: IntVec
+    if method == DynamicIntegrationMethod.DaeTrapezoidal and diff_base_var_indices.size > 0:
+        missing_states = np.setdiff1d(np.arange(len(state_vars)), diff_base_var_indices)
+        if missing_states.size > 0:
+            raise ValueError(
+                "The trapezoidal rule needs a declared differential for every state once any is declared; "
+                f"missing for {list([state_vars[i].name for i in missing_states])}"
+            )
+        else:
+            pass
+    else:
+        pass
+
+
+@nb.jit(cache=True, fastmath=False)
+def all_finite(values: Float64Vector) -> bool:
+    """
+    Return whether every entry of a vector is finite.
+
+    It replaces np.all(np.isfinite(values)) in the Newton loops without allocating a mask. It is compiled without
+    fastmath, which would let the compiler assume finite values and fold the check away.
+
+    :param values: Vector to inspect.
+    :type values: Float64Vector
+    :return: True when no entry is NaN or infinite.
+    :rtype: bool
+    """
     index: int = 0
 
-    while index < left_values.shape[0]:
-        diff_value: float = left_values[index] - right_values[index]
-
-        if diff_value < 0.0:
-            diff_value = -diff_value
+    while index < values.shape[0]:
+        if np.isfinite(values[index]):
+            index += 1
         else:
-            diff_value = diff_value
+            return False
 
-        if diff_value > max_value:
-            max_value = diff_value
-        else:
-            max_value = max_value
-
-        index += 1
-
-    return max_value
-
-
-
-
-@nb.jit(_build_permute_csc_signature(), cache=True, fastmath=True)
-def _permute_csc_data_by_columns(
-        source_data: Float64Vector,
-        source_indptr: Int32Vector,
-        column_perm: Int32Vector,
-        target_indptr: Int32Vector,
-        target_data: Float64Vector,
-) -> None:
-    """
-    Reorder CSC numeric values according to a persistent column permutation.
-
-    :param source_data: Numeric values in the original column order.
-    :type source_data: Float64Vector
-    :param source_indptr: Original CSC column pointer.
-    :type source_indptr: Int32Vector
-    :param column_perm: Persistent destination-to-source column permutation.
-    :type column_perm: Int32Vector
-    :param target_indptr: Target CSC column pointer.
-    :type target_indptr: Int32Vector
-    :param target_data: Destination numeric buffer.
-    :type target_data: Float64Vector
-    :return: None
-    :rtype: None
-    """
-    dst_col: int = 0
-
-    while dst_col < column_perm.shape[0]:
-        src_col: int = int(column_perm[dst_col])
-        src_ptr_0: int = int(source_indptr[src_col])
-        src_ptr_1: int = int(source_indptr[src_col + 1])
-        dst_ptr_0: int = int(target_indptr[dst_col])
-        local_index: int = 0
-
-        while src_ptr_0 + local_index < src_ptr_1:
-            target_data[dst_ptr_0 + local_index] = source_data[src_ptr_0 + local_index]
-            local_index += 1
-
-        dst_col += 1
-
-
-@nb.jit(_build_scatter_permuted_solution_signature(), cache=True, fastmath=True)
-def _scatter_permuted_solution_to_original_order(
-        permuted_solution: Float64Vector,
-        inverse_column_perm: Int32Vector,
-        out_solution: Float64Vector,
-) -> None:
-    """
-    Scatter a solution computed on a column-permuted system back to original order.
-
-    :param permuted_solution: Solution in the permuted variable order.
-    :type permuted_solution: Float64Vector
-    :param inverse_column_perm: Mapping from original index to permuted index.
-    :type inverse_column_perm: Int32Vector
-    :param out_solution: Destination vector in original solver order.
-    :type out_solution: Float64Vector
-    :return: None
-    :rtype: None
-    """
-    var_index: int = 0
-
-    while var_index < out_solution.shape[0]:
-        out_solution[var_index] = permuted_solution[int(inverse_column_perm[var_index])]
-        var_index += 1
+    return True
 
 
 def _warmup_compiled_numba_helpers() -> None:
@@ -1128,10 +1084,11 @@ def _warmup_compiled_numba_helpers() -> None:
     sample_data_idx: Int32Vector = np.array([0, 1], dtype=np.int32)
 
     _max_abs_value(sample_vector)
+    all_finite(sample_vector)
     _copy_negated_vector(sample_vector, sample_out_vector)
     _fill_full_parameter_buffer(sample_runtime_params, sample_static_params, sample_full_params)
-    _permute_csc_data_by_columns(sample_source_data, sample_indptr, sample_perm, sample_indptr, sample_target_data)
-    _scatter_permuted_solution_to_original_order(sample_vector, sample_inverse_perm, sample_out_vector)
+    permute_csc_data_by_columns(sample_source_data, sample_indptr, sample_perm, sample_indptr, sample_target_data)
+    scatter_permuted_solution_to_original_order(sample_vector, sample_inverse_perm, sample_out_vector)
     _scatter_color_jvp_to_csc_data(
         sample_vector,
         sample_target_data,
@@ -1145,21 +1102,15 @@ def _warmup_compiled_numba_helpers() -> None:
 
 def _should_run_full_backend_warmup(
         warmup_policy: StructuralCompiledWarmupPolicy,
-        n_vars: int,
         estimated_steps: int,
-        use_direct_residual: bool,
 ) -> bool:
     """
     Decide whether the backend should perform a full residual/Jacobian warmup.
 
     :param warmup_policy: Configured warmup policy.
     :type warmup_policy: StructuralCompiledWarmupPolicy
-    :param n_vars: Number of runtime variables.
-    :type n_vars: int
     :param estimated_steps: Estimated macro time steps.
     :type estimated_steps: int
-    :param use_direct_residual: Whether the backend uses the direct residual path.
-    :type use_direct_residual: bool
     :return: ``True`` when a full warmup should run.
     :rtype: bool
     """
@@ -1170,17 +1121,10 @@ def _should_run_full_backend_warmup(
     else:
         pass
 
-    # Adaptive mode only pays the full warmup when the run is large enough for
-    # the saved runtime to amortize the up-front cost. The direct residual path
-    # especially benefits on long trajectories because it is called every Newton step.
-    if estimated_steps >= 1000:
-        return True
-    elif estimated_steps >= 200 and n_vars >= 48:
-        return True
-    elif use_direct_residual and estimated_steps >= 100:
-        return True
-    else:
-        return False
+    # Adaptive mode compiles the kernels before the loop from 100 steps on every structural path (direct
+    # residual or template kernels): both call compiled kernels at every Newton step, and the compiled
+    # kernels are cached, so the one-time cold compile is amortized over later runs of the same system.
+    return estimated_steps >= 100
 
 
 class StructuralCompiledBoundaryUpdateWrapper:
@@ -1225,58 +1169,32 @@ class StructuralCompiledBoundaryUpdateWrapper:
         return None
 
 
-class StructuralCompiledPredictor:
+@nb.njit(cache=True)
+def _structural_compiled_predict(
+        x_iter: Vec,
+        x_prev: Vec,
+        dx_prev: Vec,
+        h: float,
+        n_states: int,
+        use_euler: bool,
+) -> Vec:
+    """Write the explicit predictor guess in place using Numba.
+
+    :param x_iter: Destination vector for the predictor guess.
+    :param x_prev: Previous variable vector.
+    :param dx_prev: Previous differential vector.
+    :param h: Local time step.
+    :param n_states: Number of differential states.
+    :param use_euler: Whether explicit Euler predictor is enabled.
+    :return: Updated predictor vector.
     """
-    Explicit predictor used to initialize the Newton iteration.
-    """
-
-    __slots__ = ["_n_states"]
-
-    def __init__(self, n_states: int) -> None:
-        """
-        Create the predictor.
-
-        :param n_states: Number of differential states.
-        :type n_states: int
-        :return: None
-        :rtype: None
-        """
-        self._n_states = n_states
-
-    def predict(
-            self,
-            x_iter: Vec,
-            x_prev: Vec,
-            dx_prev: Vec,
-            h: float,
-            pred_method: DynamicIntegrationMethod | None,
-    ) -> Vec:
-        """
-        Write the predictor guess in place.
-
-        :param x_iter: Destination vector for the predictor guess.
-        :type x_iter: Vec
-        :param x_prev: Previous variable vector.
-        :type x_prev: Vec
-        :param dx_prev: Previous differential vector.
-        :type dx_prev: Vec
-        :param h: Local time step.
-        :type h: float
-        :param pred_method: Predictor integration method.
-        :type pred_method: DynamicIntegrationMethod | None
-        :return: Updated predictor vector.
-        :rtype: Vec
-        """
-        # The default predictor is a no-op copy because it is always safe.
-        x_iter[:] = x_prev
-
-        # Explicit Euler is only applied to the differential subset.
-        if pred_method == DynamicIntegrationMethod.OdeEuler:
-            x_iter[:self._n_states] = x_prev[:self._n_states] + h * dx_prev[:self._n_states]
-        else:
-            pass
-
-        return x_iter
+    n_vars: int = x_prev.size
+    for idx in range(n_vars):
+        x_iter[idx] = x_prev[idx]
+    if use_euler:
+        for idx in range(n_states):
+            x_iter[idx] = x_prev[idx] + h * dx_prev[idx]
+    return x_iter
 
 
 class StructuralCompiledResidualTrialEvaluator:
@@ -1293,7 +1211,7 @@ class StructuralCompiledResidualTrialEvaluator:
         :return: None
         :rtype: None
         """
-        self._residual_assembler: StructuralCompiledResidualAssembler | StructuralCompiledDirectResidualAssembler | None = None
+        self._residual_assembler: StructuralCompiledTemplateResidualAssembler | StructuralCompiledDirectResidualAssembler | None = None
         self._full_params: Vec | None = None
         self._x_prev: Vec | None = None
         self._dx_prev: Vec | None = None
@@ -1302,7 +1220,7 @@ class StructuralCompiledResidualTrialEvaluator:
 
     def set_context(
             self,
-            residual_assembler: StructuralCompiledResidualAssembler | StructuralCompiledDirectResidualAssembler,
+            residual_assembler: StructuralCompiledTemplateResidualAssembler | StructuralCompiledDirectResidualAssembler,
             full_params: Vec,
             x_prev: Vec,
             dx_prev: Vec,
@@ -1313,7 +1231,7 @@ class StructuralCompiledResidualTrialEvaluator:
         Store the residual-evaluation context of the current Newton step.
 
         :param residual_assembler: Residual assembler.
-        :type residual_assembler: StructuralCompiledResidualAssembler | StructuralCompiledDirectResidualAssembler
+        :type residual_assembler: StructuralCompiledTemplateResidualAssembler | StructuralCompiledDirectResidualAssembler
         :param full_params: Full parameter vector.
         :type full_params: Vec
         :param x_prev: Previous accepted state.
@@ -1367,199 +1285,49 @@ class StructuralCompiledResidualTrialEvaluator:
         return _max_abs_value(out_res)
 
 
-class StructuralCompiledEquationGroup:
+def _dispatch_master_jacobian(
+        ad_kernel: Callable[..., Any],
+        n_colors: int,
+        states: Vec,
+        seed_matrix: Float64Matrix,
+        params: Vec,
+        history: Vec,
+        d_history: Vec,
+        h: float,
+        history2: Vec,
+        data: Vec,
+        color_ptr: Int32Vector,
+        col_ptr: Int32Vector,
+        row_idx: Int32Vector,
+        data_idx: Int32Vector,
+        work_jvp: Float64Matrix,
+) -> None:
+    """Evaluate one full structural AD sweep and scatter it into CSC storage.
+
+    :param ad_kernel: Generic AD kernel reused across colors.
+    :param n_colors: Number of graph colors.
+    :param states: Current Newton iterate.
+    :param seed_matrix: Coloring seed matrix.
+    :param params: Full parameter vector.
+    :param history: Previous accepted state.
+    :param d_history: Previous derivative vector.
+    :param h: Effective time step.
+    :param history2: Secondary history vector.
+    :param data: CSC numeric data buffer.
+    :param color_ptr: Color-to-column pointer array.
+    :param col_ptr: Column-to-scatter pointer array.
+    :param row_idx: Row indices used by the scatter map.
+    :param data_idx: CSC data positions used by the scatter map.
+    :param work_jvp: Reusable JVP work buffer.
+    :return: None.
     """
-    Structural group of equations that share the same vectorized template.
-    """
+    color_index: int = 0
 
-    __slots__ = ["_index_matrix", "_row_indices", "_template_eq", "_template_vars"]
-
-    def __init__(self) -> None:
-        """
-        Create an empty structural group.
-
-        :return: None
-        :rtype: None
-        """
-        self._index_matrix: List[List[int]] = list()
-        self._row_indices: List[int] = list()
-        self._template_eq: Expr | None = None
-        self._template_vars: List[Var] | None = None
-
-    def set_template(self, template_eq: Expr, template_vars: List[Var]) -> None:
-        """
-        Store the canonical template of the group.
-
-        :param template_eq: Canonical structural equation.
-        :type template_eq: Expr
-        :param template_vars: Ordered runtime variables of the template.
-        :type template_vars: List[Var]
-        :return: None
-        :rtype: None
-        """
-        self._template_eq = template_eq
-        self._template_vars = list(template_vars)
-
-    def add_indices(self, variable_indices: List[int], row_index: int) -> None:
-        """
-        Append one grouped equation instance.
-
-        :param variable_indices: Runtime indices used by this equation instance.
-        :type variable_indices: List[int]
-        :param row_index: Global residual row index.
-        :type row_index: int
-        :return: None
-        :rtype: None
-        """
-        self._index_matrix.append(list(variable_indices))
-        self._row_indices.append(row_index)
-
-    def get_index_matrix(self) -> List[List[int]]:
-        """
-        Return the grouped runtime index matrix.
-
-        :return: Grouped runtime index matrix.
-        :rtype: List[List[int]]
-        """
-        return self._index_matrix
-
-    def get_row_indices(self) -> List[int]:
-        """
-        Return the residual rows covered by the group.
-
-        :return: Residual row indices.
-        :rtype: List[int]
-        """
-        return self._row_indices
-
-    def get_template_eq(self) -> Expr | None:
-        """
-        Return the template equation.
-
-        :return: Template equation or ``None``.
-        :rtype: Expr | None
-        """
-        return self._template_eq
-
-    def get_template_vars(self) -> List[Var] | None:
-        """
-        Return the template runtime variables.
-
-        :return: Ordered template runtime variables or ``None``.
-        :rtype: List[Var] | None
-        """
-        return self._template_vars
-
-
-class StructuralCompiledVectorKernel:
-    """
-    Typed container for one vectorized residual kernel.
-    """
-
-    __slots__ = ["_kernel", "_indices", "_target_rows", "_row_count"]
-
-    def __init__(self, kernel: Callable[..., Any], indices: Int32Matrix, target_rows: Int32Vector) -> None:
-        """
-        Create the vectorized kernel container.
-
-        :param kernel: Compiled eager kernel.
-        :type kernel: Callable[..., Any]
-        :param indices: Runtime gather matrix.
-        :type indices: Int32Matrix
-        :param target_rows: Residual rows written by the kernel.
-        :type target_rows: Int32Vector
-        :return: None
-        :rtype: None
-        """
-        self._kernel = kernel
-        self._indices = indices
-        self._target_rows = target_rows
-        self._row_count = int(target_rows.shape[0])
-
-    def get_kernel(self) -> Callable[..., Any]:
-        """
-        Return the compiled kernel.
-
-        :return: Compiled kernel.
-        :rtype: Callable[..., Any]
-        """
-        return self._kernel
-
-    def get_indices(self) -> Int32Matrix:
-        """
-        Return the runtime gather matrix.
-
-        :return: Runtime gather matrix.
-        :rtype: Int32Matrix
-        """
-        return self._indices
-
-    def get_target_rows(self) -> Int32Vector:
-        """
-        Return the residual target rows.
-
-        :return: Residual target rows.
-        :rtype: Int32Vector
-        """
-        return self._target_rows
-
-    def get_row_count(self) -> int:
-        """
-        Return the number of rows emitted by the kernel.
-
-        :return: Number of grouped rows.
-        :rtype: int
-        """
-        return self._row_count
-
-
-class StructuralCompiledResidualDispatcher:
-    """
-    Residual dispatcher that orchestrates compiled group kernels explicitly.
-
-    The structural group kernels are already eagerly compiled with Numba. Keeping
-    the final scatter loop in Python avoids fragile JIT/global binding behavior in
-    the dispatcher layer and mirrors the residual assembly strategy used by the
-    vectorized solver.
-    """
-
-    __slots__ = ["_kernel_specs"]
-
-    def __init__(self, kernel_specs: List[StructuralCompiledVectorKernel]) -> None:
-        self._kernel_specs = kernel_specs
-
-    def __call__(
-            self,
-            states: Vec,
-            params: Vec,
-            history: Vec,
-            d_history: Vec,
-            h: float,
-            history2: Vec,
-            data_out: Vec,
-            work_buffers: Float64Matrix,
-    ) -> None:
-        data_out[:] = 0.0
-
-        kernel_index: int = 0
-        while kernel_index < len(self._kernel_specs):
-            kernel_spec: StructuralCompiledVectorKernel = self._kernel_specs[kernel_index]
-            row_count: int = kernel_spec.get_row_count()
-            local_out: Float64Vector = work_buffers[kernel_index, :row_count]
-
-            kernel_spec.get_kernel()(
-                states,
-                params,
-                history,
-                d_history,
-                h,
-                kernel_spec.get_indices(),
-                local_out,
-                history2,
-            )
-
-            data_out[kernel_spec.get_target_rows()] = local_out[:row_count]
-            kernel_index += 1
+    while color_index < n_colors:
+        local_jvp: Float64Vector = work_jvp[color_index]
+        ad_kernel(states, seed_matrix[color_index], params, history, d_history, h, local_jvp, history2)
+        _scatter_color_jvp_to_csc_data(local_jvp, data, color_ptr, col_ptr, row_idx, data_idx, color_index)
+        color_index += 1
 
 
 def _compile_master_jacobian_kernel(
@@ -1579,26 +1347,343 @@ def _compile_master_jacobian_kernel(
     """
     _unused = cache_token
 
-    return StructuralCompiledMasterJacobianDispatcher(ad_kernel=ad_kernel, n_colors=n_colors)
+    return partial(_dispatch_master_jacobian, ad_kernel, n_colors)
 
 
-class StructuralCompiledMasterJacobianDispatcher:
+def _emit_kernel_binding(name: str, py_func: Callable[..., Any], machine_code: bool) -> List[str]:
     """
-    Callable dispatcher that evaluates structural AD colors into CSC storage.
+    Emit the import of a generated kernel and its binding inside an assembler module.
+
+    :param name: Local name of the kernel in the assembler.
+    :param py_func: Generated Python kernel; its module is the content-hash file that holds it.
+    :param machine_code: Whether the assembler calls the kernel as Numba machine code.
+    :return: Source lines.
+    """
+    lines: List[str] = [f"from {py_func.__module__} import {py_func.__name__} as {name}_py"]
+    if machine_code:
+        lines.append(f"{name} = nb.njit(cache=True, fastmath=True)({name}_py)")
+    else:
+        lines.append(f"{name} = {name}_py")
+    return lines
+
+
+def _pack_index_table(remainder_rows: Int32Vector, template_arrays: List[Int32Matrix]) -> Int32Vector:
+    """
+    Pack the remainder rows and every template index matrix into one int32 table.
+
+    The table starts with a header: the remainder rows' start and length, then, for each template
+    matrix, its start, row count and column count; the flattened arrays follow. The assemblers take
+    this single argument and slice it, so a call pays the dispatcher's type check once instead of
+    once per array, and their source does not depend on the system size.
+
+    :param remainder_rows: Rows evaluated by the remainder kernels.
+    :param template_arrays: Index matrices of every template, in assembler order.
+    :return: Packed C-contiguous int32 table.
+    """
+    header_size: int = 2 + 3 * len(template_arrays)
+    header: List[int] = [header_size, int(remainder_rows.shape[0])]
+    start: int = header_size + int(remainder_rows.shape[0])
+    array: Int32Matrix
+    for array in template_arrays:
+        header.extend((start, int(array.shape[0]), int(array.shape[1])))
+        start += int(array.size)
+    parts: List[np.ndarray] = [np.asarray(header, dtype=np.int32), remainder_rows]
+    parts.extend(array.ravel() for array in template_arrays)
+    return np.ascontiguousarray(np.concatenate(parts), dtype=np.int32)
+
+
+def _emit_index_table_views(n_arrays: int) -> List[str]:
+    """
+    Emit the assembler lines that view the packed index table (see _pack_index_table).
+
+    :param n_arrays: Number of template index matrices (three per template).
+    :return: Source lines binding rest_rows and i{k}, p{k}, r{k}.
+    """
+    lines: List[str] = ["    rest_rows = table[table[0]:table[0] + table[1]]"]
+    names: List[str] = list(f"{prefix}{k}" for k in range(n_arrays // 3) for prefix in ("i", "p", "r"))
+    position: int
+    name: str
+    for position, name in enumerate(names):
+        h: int = 2 + 3 * position
+        lines.append(f"    {name} = table[table[{h}]:table[{h}] + table[{h + 1}] * table[{h + 2}]]"
+                     f".reshape((table[{h + 1}], table[{h + 2}]))")
+    return lines
+
+
+class StructuralCompiledTemplateAssembly:
+    """
+    Generated assemblers that evaluate every template and the remainder in one call.
+
+    Each template kernel and the two remainder kernels live in their own content-hash modules; two
+    small assembler modules import them and call them in nopython mode, so one residual or one
+    colored Jacobian evaluation is a single call from Python. Only the assemblers depend on which
+    templates a system holds; the template kernels are shared by every system that has them. The
+    assemblers own the Newton evaluation ABI, so later steps of the Newton update can be added to
+    them without changing the kernels.
     """
 
-    __slots__ = ("_ad_kernel", "_n_colors")
+    __slots__ = ["_templates", "_remainder_rows", "_remainder_values", "_remainder_jvp", "_index_table",
+                 "_residual_assembler", "_jacobian_assembler", "_template_kernel_names", "_build_stats"]
 
-    def __init__(self, ad_kernel: Callable[..., Any], n_colors: int) -> None:
+    def __init__(self,
+                 templates: List[StructuralCompiledTemplate],
+                 remainder_rows: List[int],
+                 equations: List[Expr],
+                 compiler: EagerEquationCompiler,
+                 use_cse: bool,
+                 machine_code: bool) -> None:
         """
-        Store the generic AD kernel and the number of graph colors.
+        Generate the template, remainder and assembler kernels.
 
-        :param ad_kernel: Generic AD kernel reused across colors.
-        :param n_colors: Number of graph colors.
+        :param templates: Repeated structural templates (at least one).
+        :param remainder_rows: Sorted rows evaluated by the remainder kernels.
+        :param equations: Full residual equations in system row order.
+        :param compiler: System-wide eager compiler (variable and parameter positions).
+        :param use_cse: Whether kernels emit common subexpressions.
+        :param machine_code: Whether the assemblers run as Numba machine code.
         :return: None.
         """
-        self._ad_kernel: Callable[..., Any] = ad_kernel
-        self._n_colors: int = n_colors
+        t_kernels_start: float = time.perf_counter()
+        self._templates: List[StructuralCompiledTemplate] = templates
+        self._remainder_rows: Int32Vector = np.asarray(remainder_rows, dtype=np.int32)
+        self._remainder_values: Vec = np.zeros(len(remainder_rows), dtype=np.float64)
+        self._remainder_jvp: Vec = np.zeros(len(remainder_rows), dtype=np.float64)
+        template_arrays: List[Int32Matrix] = list(
+            array for template in templates
+            for array in (template.indices, template.parameter_indices, template.rows))
+        self._index_table: Int32Vector = _pack_index_table(self._remainder_rows, template_arrays)
+
+        residual_kernels: List[Callable[..., Any]] = list()
+        ad_kernels: List[Callable[..., Any]] = list()
+        template: StructuralCompiledTemplate
+        for template in templates:
+            # Python source only: each kernel is compiled once, as a callee, when its assembler compiles.
+            residual_kernel, _ = compiler.compile_class_kernel(
+                template.template_eqs, template.runtime_vars, template.parameter_vars, False, use_cse)
+            ad_kernel, _ = compiler.compile_class_kernel(
+                template.template_eqs, template.runtime_vars, template.parameter_vars, True, use_cse)
+            residual_kernels.append(residual_kernel)
+            ad_kernels.append(ad_kernel)
+
+        remainder_eqs: List[Expr] = list(equations[row] for row in remainder_rows)
+        remainder_residual: Callable[..., Any] | None = None
+        remainder_ad: Callable[..., Any] | None = None
+        if len(remainder_eqs) > 0:
+            remainder_residual, _ = compiler.compile(
+                equations=remainder_eqs, func_name="structural_remainder_residual", use_cse=use_cse, offset=0,
+                inplace=True)
+            remainder_ad, _ = compiler.compile_ad_kernel(
+                equations=remainder_eqs, func_name="structural_remainder_ad", use_cse=use_cse, active_indices=None)
+        else:
+            pass
+        kernels_s: float = time.perf_counter() - t_kernels_start
+
+        t_assemblers_start: float = time.perf_counter()
+        header: List[str] = ["import numba as nb"]
+        header.append("from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import "
+                      "_scatter_color_jvp_to_csc_data as scatter")
+
+        residual_lines: List[str] = list(header)
+        jacobian_lines: List[str] = list(header)
+        k: int
+        for k in range(len(templates)):
+            residual_lines.extend(_emit_kernel_binding(f"t{k}", residual_kernels[k], machine_code))
+            jacobian_lines.extend(_emit_kernel_binding(f"t{k}", ad_kernels[k], machine_code))
+        if remainder_residual is not None and remainder_ad is not None:
+            residual_lines.extend(_emit_kernel_binding("rest", remainder_residual, machine_code))
+            jacobian_lines.extend(_emit_kernel_binding("rest", remainder_ad, machine_code))
+        else:
+            pass
+
+        residual_lines.append("def assemble_residual(states, params, history, d_history, h, data_out, history2, "
+                              "rest_values, table):")
+        residual_lines.extend(_emit_index_table_views(len(template_arrays)))
+        for k in range(len(templates)):
+            residual_lines.append(f"    t{k}(states, params, history, d_history, h, data_out, history2, i{k}, p{k}, r{k})")
+        if remainder_residual is not None:
+            residual_lines.append("    rest(states, params, history, d_history, h, rest_values, history2)")
+            residual_lines.append("    for j in range(rest_rows.shape[0]):")
+            residual_lines.append("        data_out[rest_rows[j]] = rest_values[j]")
+        else:
+            pass
+
+        jacobian_lines.append("def assemble_jacobian(states, seed_matrix, params, history, d_history, h, history2, "
+                              "data, color_ptr, col_ptr, row_idx, data_idx, work_jvp, rest_jvp, table):")
+        jacobian_lines.extend(_emit_index_table_views(len(template_arrays)))
+        for k in range(len(templates)):
+            jacobian_lines.append(f"    t{k}(states, seed_matrix, params, history, d_history, h, work_jvp, history2, "
+                                  f"i{k}, p{k}, r{k})")
+        jacobian_lines.append("    for c in range(seed_matrix.shape[0]):")
+        if remainder_ad is not None:
+            jacobian_lines.append("        rest(states, seed_matrix[c], params, history, d_history, h, rest_jvp, "
+                                  "history2)")
+            jacobian_lines.append("        for j in range(rest_rows.shape[0]):")
+            jacobian_lines.append("            work_jvp[c, rest_rows[j]] = rest_jvp[j]")
+        else:
+            pass
+        jacobian_lines.append("        scatter(work_jvp[c], data, color_ptr, col_ptr, row_idx, data_idx, c)")
+
+        residual_py: Callable[..., Any] = compile_to_file("\n".join(residual_lines), "assemble_residual")
+        jacobian_py: Callable[..., Any] = compile_to_file("\n".join(jacobian_lines), "assemble_jacobian")
+        if machine_code:
+            self._residual_assembler: Callable[..., Any] = _safe_njit(residual_py, signature_tpe=None,
+                                                                      fastmath=True, cache=True)
+            self._jacobian_assembler: Callable[..., Any] = _safe_njit(jacobian_py, signature_tpe=None,
+                                                                      fastmath=True, cache=True)
+        else:
+            self._residual_assembler = residual_py
+            self._jacobian_assembler = jacobian_py
+        self._template_kernel_names: List[str] = list(kernel.__name__ for kernel in residual_kernels)
+        self._build_stats: Dict[str, float] = {
+            "template_kernels_s": kernels_s,
+            "assembler_source_s": time.perf_counter() - t_assemblers_start,
+        }
+
+    def evaluate_residual(self, states: Vec, params: Vec, history: Vec, d_history: Vec, h: float, history2: Vec,
+                          data_out: Vec) -> None:
+        """
+        Evaluate every residual row in place with one call.
+
+        :return: None.
+        """
+        self._residual_assembler(states, params, history, d_history, h, data_out, history2, self._remainder_values,
+                                 self._index_table)
+
+    def evaluate_jacobian(self, states: Vec, seed_matrix: Float64Matrix, params: Vec, history: Vec, d_history: Vec,
+                          h: float, history2: Vec, data: Vec, color_ptr: Int32Vector, col_ptr: Int32Vector,
+                          row_idx: Int32Vector, data_idx: Int32Vector, work_jvp: Float64Matrix) -> None:
+        """
+        Evaluate the colored JVP of every row and scatter it into CSC storage with one call.
+
+        :return: None.
+        """
+        self._jacobian_assembler(states, seed_matrix, params, history, d_history, h, history2, data, color_ptr,
+                                 col_ptr, row_idx, data_idx, work_jvp, self._remainder_jvp, self._index_table)
+
+    def get_templates(self) -> List[StructuralCompiledTemplate]:
+        """
+        :return: Repeated structural templates.
+        """
+        return self._templates
+
+    def get_remainder_rows(self) -> Int32Vector:
+        """
+        :return: Rows evaluated by the remainder kernels.
+        """
+        return self._remainder_rows
+
+    def get_template_kernel_names(self) -> List[str]:
+        """
+        :return: Generated residual kernel name of each template (content-derived).
+        """
+        return self._template_kernel_names
+
+    def get_build_stats(self) -> Dict[str, float]:
+        """
+        :return: Kernel and assembler generation timings.
+        """
+        return dict(self._build_stats)
+
+
+class StructuralCompiledTemplateResidualAssembler:
+    """
+    Residual assembler backed by the generated template assembler (one call per evaluation).
+    """
+
+    __slots__ = ["_assembly", "_equations", "_variables", "_parameters", "_method", "_debug_info", "_build_stats"]
+
+    def __init__(self,
+                 assembly: StructuralCompiledTemplateAssembly,
+                 equations: List[Expr],
+                 variables: List[Var],
+                 parameters: List[Var],
+                 method: DynamicIntegrationMethod,
+                 debug_info: List[Dict[str, Any]] | None) -> None:
+        """
+        Create the template residual assembler.
+
+        :param assembly: Generated template assembly.
+        :param equations: Full residual equations, for the divide-by-zero diagnostic.
+        :param variables: Ordered runtime variables.
+        :param parameters: Ordered parameter list.
+        :param method: Implicit integration method.
+        :param debug_info: Residual metadata aligned with the system rows.
+        :return: None.
+        """
+        self._assembly: StructuralCompiledTemplateAssembly = assembly
+        self._equations: List[Expr] = equations
+        self._variables: List[Var] = variables
+        self._parameters: List[Var] = parameters
+        self._method: DynamicIntegrationMethod = method
+        self._debug_info: List[Dict[str, Any]] | None = debug_info
+        self._build_stats: Dict[str, float] = {"dispatcher_build_s": 0.0, "buffer_alloc_s": 0.0, "total_s": 0.0}
+
+    def evaluate(
+            self,
+            states: Vec,
+            params: Vec,
+            history: Vec,
+            d_history: Vec,
+            h: float,
+            history2: Vec,
+            data_out: Vec,
+    ) -> None:
+        """
+        Evaluate the full residual in place.
+
+        :raises ZeroDivisionError: With the structural diagnostic of the direct path.
+        """
+        try:
+            self._assembly.evaluate_residual(states, params, history, d_history, h, history2, data_out)
+        except ZeroDivisionError as exc:
+            failed_index: int | None = _locate_failing_residual_with_single_equation_kernels(
+                equations=self._equations,
+                variables=self._variables,
+                parameters=self._parameters,
+                method=self._method,
+                states=states,
+                params=params,
+                history=history,
+                d_history=d_history,
+                h=h,
+                history2=history2,
+            )
+            raise ZeroDivisionError(
+                _format_structural_residual_zero_division_message(failed_index, self._debug_info)
+            ) from exc
+
+    def get_assembly(self) -> StructuralCompiledTemplateAssembly:
+        """
+        :return: Generated template assembly.
+        """
+        return self._assembly
+
+    def get_work_buffer(self) -> None:
+        """
+        :return: None; the assembler writes the residual rows in place.
+        """
+        return None
+
+    def get_build_stats(self) -> Dict[str, float]:
+        """
+        :return: Residual assembler build timings.
+        """
+        return dict(self._build_stats)
+
+
+class StructuralCompiledTemplateJacobianDispatcher:
+    """
+    Colored JVP sweep and CSC scatter through the generated template assembler (one call).
+    """
+
+    __slots__ = ("_assembly",)
+
+    def __init__(self, assembly: StructuralCompiledTemplateAssembly) -> None:
+        """
+        :param assembly: Generated template assembly.
+        :return: None.
+        """
+        self._assembly: StructuralCompiledTemplateAssembly = assembly
 
     def __call__(self,
                  states: Vec,
@@ -1615,125 +1700,12 @@ class StructuralCompiledMasterJacobianDispatcher:
                  data_idx: Int32Vector,
                  work_jvp: Float64Matrix) -> None:
         """
-        Evaluate one full structural AD sweep and scatter it into CSC storage.
+        Arguments follow :class:`StructuralCompiledMasterJacobianDispatcher`.
 
-        :param states: Current Newton iterate.
-        :param seed_matrix: Coloring seed matrix.
-        :param params: Full parameter vector.
-        :param history: Previous accepted state.
-        :param d_history: Previous derivative vector.
-        :param h: Effective time step.
-        :param history2: Secondary history vector.
-        :param data: CSC numeric data buffer.
-        :param color_ptr: Color-to-column pointer array.
-        :param col_ptr: Column-to-scatter pointer array.
-        :param row_idx: Row indices used by the scatter map.
-        :param data_idx: CSC data positions used by the scatter map.
-        :param work_jvp: Reusable JVP work buffer.
         :return: None.
         """
-        color_index: int = 0
-
-        while color_index < self._n_colors:
-            local_jvp: Float64Vector = work_jvp[color_index]
-            self._ad_kernel(states, seed_matrix[color_index], params, history, d_history, h, local_jvp, history2)
-            _scatter_color_jvp_to_csc_data(local_jvp, data, color_ptr, col_ptr, row_idx, data_idx, color_index)
-            color_index += 1
-
-
-class StructuralCompiledResidualAssembler:
-    """
-    Residual dispatcher that reuses preallocated grouped work buffers.
-    """
-
-    __slots__ = ["_kernel_specs", "_dispatcher", "_work_buffer", "_build_stats"]
-
-    def __init__(self, kernel_specs: List[StructuralCompiledVectorKernel], cache_token: str) -> None:
-        """
-        Create the residual assembler.
-
-        :param kernel_specs: Vectorized residual kernels.
-        :type kernel_specs: List[StructuralCompiledVectorKernel]
-        :return: None
-        :rtype: None
-        """
-        t_start: float = time.perf_counter()
-        self._kernel_specs: List[StructuralCompiledVectorKernel] = kernel_specs
-        _unused_cache_token: str = cache_token
-
-        t_dispatcher_start: float = time.perf_counter()
-        self._dispatcher: Callable[..., Any] = StructuralCompiledResidualDispatcher(kernel_specs)
-        dispatcher_build_s: float = time.perf_counter() - t_dispatcher_start
-
-        max_kernel_size: int = 0
-        kernel_spec: StructuralCompiledVectorKernel
-        for kernel_spec in kernel_specs:
-            if kernel_spec.get_row_count() > max_kernel_size:
-                max_kernel_size = kernel_spec.get_row_count()
-            else:
-                pass
-
-        t_buffer_start: float = time.perf_counter()
-
-        # The work matrix has one row per structural group and enough columns for the largest group.
-        self._work_buffer: Float64Matrix = np.zeros((len(kernel_specs), max_kernel_size), dtype=np.float64)
-
-        buffer_alloc_s: float = time.perf_counter() - t_buffer_start
-        self._build_stats: Dict[str, float] = {
-            "dispatcher_build_s": dispatcher_build_s,
-            "buffer_alloc_s": buffer_alloc_s,
-            "total_s": time.perf_counter() - t_start,
-        }
-
-    def evaluate(
-            self,
-            states: Vec,
-            params: Vec,
-            history: Vec,
-            d_history: Vec,
-            h: float,
-            history2: Vec,
-            data_out: Vec,
-    ) -> None:
-        """
-        Evaluate the grouped residual system in place.
-
-        :param states: Current Newton iterate.
-        :type states: Vec
-        :param params: Full parameter vector.
-        :type params: Vec
-        :param history: Previous state vector.
-        :type history: Vec
-        :param d_history: Previous differential vector.
-        :type d_history: Vec
-        :param h: Local time step.
-        :type h: float
-        :param history2: Secondary history vector.
-        :type history2: Vec
-        :param data_out: Residual output buffer.
-        :type data_out: Vec
-        :return: None
-        :rtype: None
-        """
-        self._dispatcher(states, params, history, d_history, h, history2, data_out, self._work_buffer)
-
-    def get_work_buffer(self) -> Float64Matrix:
-        """
-        Return the grouped work buffer.
-
-        :return: Grouped work buffer.
-        :rtype: Float64Matrix
-        """
-        return self._work_buffer
-
-    def get_build_stats(self) -> Dict[str, float]:
-        """
-        Return residual assembler setup timings.
-
-        :return: Residual assembler build timings.
-        :rtype: Dict[str, float]
-        """
-        return dict(self._build_stats)
+        self._assembly.evaluate_jacobian(states, seed_matrix, params, history, d_history, h, history2, data,
+                                         color_ptr, col_ptr, row_idx, data_idx, work_jvp)
 
 
 class StructuralCompiledDirectResidualAssembler:
@@ -1857,6 +1829,7 @@ class StructuralCompiledSparseADJacobian:
             use_cse: bool = True,
             eager_machine_code: bool = True,
             cache_token: str = "default",
+            template_assembly: StructuralCompiledTemplateAssembly | None = None,
     ) -> None:
         """
         Create the sparse AD Jacobian evaluator.
@@ -1873,6 +1846,9 @@ class StructuralCompiledSparseADJacobian:
         :type dtype: Any
         :param use_cse: Whether color kernels should emit CSE temporaries.
         :type use_cse: bool
+        :param template_assembly: When given, the colored JVP and the CSC scatter run through its
+            generated assembler in one call; the sparsity pattern and coloring stay system-wide.
+        :type template_assembly: StructuralCompiledTemplateAssembly | None
         :return: None
         :rtype: None
         """
@@ -1907,11 +1883,17 @@ class StructuralCompiledSparseADJacobian:
         self._compiler = EagerEquationCompiler(variables=variables, parameters=parameters, method=method)
 
         t_ad_kernels_start: float = time.perf_counter()
-        self._ad_kernel = self._build_ad_kernel(use_cse, eager_machine_code)
+        if template_assembly is None:
+            self._ad_kernel = self._build_ad_kernel(use_cse, eager_machine_code)
+        else:
+            self._ad_kernel = None
         ad_kernels_s: float = time.perf_counter() - t_ad_kernels_start
 
         t_dispatcher_start: float = time.perf_counter()
-        self._master_dispatcher = _compile_master_jacobian_kernel(self._ad_kernel, self._n_colors, cache_token)
+        if template_assembly is None:
+            self._master_dispatcher = _compile_master_jacobian_kernel(self._ad_kernel, self._n_colors, cache_token)
+        else:
+            self._master_dispatcher = StructuralCompiledTemplateJacobianDispatcher(template_assembly)
         dispatcher_build_s: float = time.perf_counter() - t_dispatcher_start
 
         self._seed_matrix = np.zeros((self._n_colors, self._n_cols), dtype=self._dtype)
@@ -2186,150 +2168,6 @@ class StructuralCompiledSparseADJacobian:
         return dict(self._build_stats)
 
 
-class StructuralCompiledSparseFactorizationManager:
-    """
-    Sparse linear-solve manager for ``StructuralCompiledSolver``.
-
-    The manager keeps the current numeric factorization alive across time steps,
-    caches one column ordering once it has been discovered, and reuses
-    persistent numeric buffers so the solver hot loop does not rebuild sparse
-    matrix shells.
-    """
-
-    __slots__ = ["_base_matrix", "_backend", "_analysis_handle", "_cached_handle", "_solution_buffer", "_stats"]
-
-    def __init__(self,
-                 base_matrix: csc_matrix,
-                 base_data: Vec,
-                 backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
-        """
-        Create the sparse factorization manager.
-
-        :param base_matrix: Reusable Jacobian CSC shell in original variable order.
-        :type base_matrix: csc_matrix
-        :param base_data: Reusable CSC numeric buffer of ``base_matrix``.
-        :type base_data: Vec
-        :return: None
-        :rtype: None
-        """
-        n_cols: int = int(base_matrix.shape[1])
-        resolved_provider: SparseLinearSolverBackendProvider
-
-        if backend_provider is None:
-            resolved_provider = SuperLUSparseBackendProvider()
-        else:
-            resolved_provider = backend_provider
-
-        self._base_matrix: csc_matrix = base_matrix
-        self._backend: SparseLinearSolverBackend = resolved_provider.create_backend(base_matrix, base_data)
-        self._analysis_handle: Any | None = None
-        self._cached_handle: SparseLinearFactorizationHandle | None = None
-        self._solution_buffer: Vec = np.zeros(n_cols, dtype=np.float64)
-        self._stats: Dict[str, float] = {
-            "numeric_factorizations": 0.0,
-            "invalidations": 0.0,
-            "solve_calls": 0.0,
-            "fallback_solves": 0.0,
-        }
-
-        if self._backend.supports_symbolic_analysis_reuse():
-            self._analysis_handle = self._backend.analyze(base_matrix)
-        else:
-            self._analysis_handle = None
-
-    def invalidate(self) -> None:
-        """
-        Drop the current numeric factorization while keeping all persistent shells.
-
-        :return: None
-        :rtype: None
-        """
-        self._cached_handle = None
-        self._stats["invalidations"] += 1.0
-
-    def has_factorization(self) -> bool:
-        """
-        Return whether one numeric factorization is currently cached.
-
-        :return: ``True`` when a factorization is available.
-        :rtype: bool
-        """
-        return self._cached_handle is not None
-
-    def factorize(self) -> SparseLinearFactorizationHandle:
-        """
-        Factorize the current Jacobian numeric values.
-
-        :return: Active sparse factorization handle.
-        :rtype: SparseLinearFactorizationHandle
-        """
-        self._cached_handle = self._backend.factorize(self._base_matrix, self._analysis_handle)
-        self._stats["numeric_factorizations"] += 1.0
-        return self._cached_handle
-
-    def solve(self, rhs: Vec) -> Vec:
-        """
-        Solve the linear system using the current numeric factorization.
-
-        :param rhs: Right-hand side vector.
-        :type rhs: Vec
-        :return: Solution buffer in original solver order.
-        :rtype: Vec
-        """
-        self._stats["solve_calls"] += 1.0
-
-        if self._cached_handle is None:
-            self._solution_buffer[:] = 0.0
-        else:
-            self._cached_handle.solve_into(rhs, self._solution_buffer)
-
-        return self._solution_buffer
-
-    def solve_fallback(self, rhs: Vec) -> Vec:
-        """
-        Solve the linear system with an iterative sparse fallback.
-
-        :param rhs: Right-hand side vector.
-        :type rhs: Vec
-        :return: Solution buffer in original solver order.
-        :rtype: Vec
-        """
-        active_matrix: csc_matrix = self.get_active_matrix()
-        raw_solution: Vec = np.asarray(sparse_lsqr_fallback(active_matrix, rhs), dtype=np.float64)
-        self._stats["fallback_solves"] += 1.0
-
-        self._solution_buffer[:] = raw_solution
-
-        return self._solution_buffer
-
-    def get_active_matrix(self) -> csc_matrix:
-        """
-        Return the matrix used by the active numeric factorization path.
-
-        :return: Active sparse matrix.
-        :rtype: csc_matrix
-        """
-        if self._cached_handle is None:
-            return self._base_matrix
-        else:
-            return self._cached_handle.get_active_matrix()
-
-    def get_stats(self) -> Dict[str, float]:
-        """
-        Return cumulative factorization-manager statistics.
-
-        :return: Cumulative statistics dictionary.
-        :rtype: Dict[str, float]
-        """
-        merged_stats: Dict[str, float] = dict(self._stats)
-        backend_stats: Dict[str, float] = self._backend.get_backend_stats()
-
-        for key, value in backend_stats.items():
-            merged_stats[key] = float(value)
-
-        return merged_stats
-
-
 class StructuralCompiledSolver:
     """
     Standalone structural EMT solver with eager kernels and reusable buffers.
@@ -2351,6 +2189,7 @@ class StructuralCompiledSolver:
         "_state_vars",
         "_algebraic_vars",
         "_diff_vars",
+        "_diff_base_var_indices",
         "_state_eqs",
         "_algebraic_eqs",
         "_sorted_vars",
@@ -2379,11 +2218,14 @@ class StructuralCompiledSolver:
         "_vectorized_ready",
         "_backend_warmup_done",
         "_last_macro_newton_iterations",
+        "_confirming_base_state",
+        "_last_factorization_step",
         "_last_sim_loop_time",
         "_last_runtime_stats",
-        "_predictor",
         "_backend_build_stats",
         "_newton_max_iter",
+        "_newton_tolerance",
+        "_use_compiled_runtime_parameters",
         "_newton_diag_config",
         "_sparse_factorization_manager",
         "_sparse_solver_backend_provider",
@@ -2408,6 +2250,8 @@ class StructuralCompiledSolver:
             newton_diag_config: NewtonDiagnosticsConfig | None = None,
             progress_signal: DummySignal | None = None,
             cancel_checker: Callable[[], bool] | None = None,
+            newton_tolerance: float = 1.0e-6,
+            use_compiled_runtime_parameters: bool = True,
     ) -> None:
         """
         Create the structural compiled EMT solver.
@@ -2428,8 +2272,14 @@ class StructuralCompiledSolver:
         :type dense_threshold: int
         :param verbose: Whether to print build and simulation timings.
         :type verbose: bool
-        :param newton_max_iter: Maximum Newton iterations per local EMT substep.
+        :param newton_max_iter: Maximum Newton corrections per local EMT substep.
+            The final corrected candidate is checked without another correction.
         :type newton_max_iter: int
+        :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
+        :type newton_tolerance: float
+        :param use_compiled_runtime_parameters: Use the problem's compiled runtime-parameter evaluator, as solver_AD
+            does. Disable only to keep the interpreted evaluator.
+        :type use_compiled_runtime_parameters: bool
         :param auto_build: Whether to build the vectorized backend during construction.
         :type auto_build: bool
         :param warmup_policy: Warmup policy used during backend build.
@@ -2450,6 +2300,10 @@ class StructuralCompiledSolver:
         self._dense_threshold = dense_threshold
         self._verbose = verbose
         self._newton_max_iter: int = int(newton_max_iter)
+        self._newton_tolerance: float = float(newton_tolerance)
+        if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
+            raise ValueError("newton_tolerance must be finite and greater than zero.")
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         self._warmup_policy = warmup_policy
         self._sparse_solver_backend_provider = sparse_solver_backend_provider
         self._newton_diag_config = newton_diag_config or NewtonDiagnosticsConfig(
@@ -2485,6 +2339,8 @@ class StructuralCompiledSolver:
             variable_obj: Var = self._sorted_vars[variable_index]
             self._uid2idx_vars[variable_obj.uid] = variable_index
             variable_index += 1
+        self._diff_base_var_indices: IntVec = self._problem.get_diff_base_var_indices()
+        reject_states_without_trapezoidal_history(self._method, self._state_vars, self._diff_base_var_indices)
 
         # The residual and right-hand-side buffers are persistent across all Newton iterations.
         self._residual_buffer = np.zeros(self._n_vars, dtype=np.float64)
@@ -2508,12 +2364,16 @@ class StructuralCompiledSolver:
             dtype=np.float64,
         )
         self._has_factorization_parameter_snapshot = False
+        # Substep size of the retained factorization, compared with the current one on every substep.
+        self._last_factorization_step: float = 0.0
         self._delta_buffer = np.zeros(self._n_vars, dtype=np.float64)
         self._trial_state_buffer = np.zeros(self._n_vars, dtype=np.float64)
+        # Passing iterate kept while its confirming correction runs.
+        self._confirming_base_state: Vec = np.zeros(self._n_vars, dtype=np.float64)
         self._trial_residual_buffer = np.zeros(self._n_vars, dtype=np.float64)
         self._trial_residual_evaluator = StructuralCompiledResidualTrialEvaluator()
 
-        self._residual_assembler: StructuralCompiledResidualAssembler | None = None
+        self._residual_assembler: StructuralCompiledTemplateResidualAssembler | StructuralCompiledDirectResidualAssembler | None = None
         self._jacobian_evaluator: StructuralCompiledSparseADJacobian | None = None
         self._sparse_factorization_manager: StructuralCompiledSparseFactorizationManager | None = None
         self._vectorized_ready = False
@@ -2521,7 +2381,6 @@ class StructuralCompiledSolver:
         self._last_macro_newton_iterations = 0
         self._last_sim_loop_time = 0.0
         self._last_runtime_stats: Dict[str, float] = dict()
-        self._predictor = StructuralCompiledPredictor(self._n_state)
         self._backend_build_stats: Dict[str, float] = dict()
         self._progress_signal: DummySignal | None = progress_signal
         self._cancel_checker = cancel_checker
@@ -2541,69 +2400,11 @@ class StructuralCompiledSolver:
         :rtype: None
         """
         t_start: float = time.perf_counter()
-        groups: Dict[str, StructuralCompiledEquationGroup] = dict()
-        runtime_uids: Set[int] = set(self._uid2idx_vars.keys())
-        parameter_uids: Set[int] = _build_parameter_uid_set(self._event_parameters, self._constant_parameters)
         full_eqs: List[Expr] = _build_full_residual_equations(
             self._state_vars,
             self._state_eqs,
             self._algebraic_eqs,
         )
-        equation_index: int = 0
-
-        t_grouping_start: float = time.perf_counter()
-
-        # Structural grouping uses the full canonical string as the lookup key to avoid hash collisions.
-        while equation_index < len(full_eqs):
-            equation: Expr = full_eqs[equation_index]
-            signature_str: str
-            runtime_vars: List[Var]
-            group: StructuralCompiledEquationGroup
-            variable_indices: List[int] = list()
-            runtime_var_index: int = 0
-
-            signature_str, runtime_vars = canonicalize_expression(equation, runtime_uids, parameter_uids)
-
-            if signature_str in groups:
-                group = groups[signature_str]
-            else:
-                group = StructuralCompiledEquationGroup()
-                groups[signature_str] = group
-
-            while runtime_var_index < len(runtime_vars):
-                runtime_uid: int = _get_runtime_uid(runtime_vars[runtime_var_index])
-                mapped_index: int | None = self._uid2idx_vars.get(runtime_uid, None)
-
-                if mapped_index is None:
-                    raise RuntimeError(f"Missing runtime variable mapping for uid={runtime_uid}")
-                else:
-                    variable_indices.append(mapped_index)
-
-                runtime_var_index += 1
-
-            if group.get_template_eq() is None:
-                group.set_template(equation, runtime_vars)
-            else:
-                template_vars: List[Var] | None = group.get_template_vars()
-
-                if template_vars is None:
-                    raise RuntimeError("Internal structural group without template variables")
-                else:
-                    if len(template_vars) == len(variable_indices):
-                        pass
-                    else:
-                        raise RuntimeError("Inconsistent runtime variable count inside structural group")
-
-            group.add_indices(variable_indices, equation_index)
-            equation_index += 1
-
-        grouping_s: float = time.perf_counter() - t_grouping_start
-
-        if self._verbose:
-            print(f"--- [STRUCT-COMPILED] Detected {len(groups)} structural groups ---", flush=True)
-        else:
-            pass
-
         all_parameters: List[Var] = list()
         all_parameters.extend(self._event_parameters)
         all_parameters.extend(self._constant_parameters)
@@ -2613,25 +2414,47 @@ class StructuralCompiledSolver:
             method=method,
         )
 
-        # Group kernels are compiled in deterministic order so disk cache keys remain stable.
-        group_keys: List[str] = sorted(list(groups.keys()))
+        t_grouping_start: float = time.perf_counter()
+
+        # A residual row belongs to the device of its variable: state rows follow the state variables
+        # and algebraic rows the algebraic variables, by position. Algebraic rows past the algebraic
+        # variables have no owner and are grouped by equation like every row of an ownerless problem.
+        row_vars: List[Var | None] = list(self._state_vars)
+        algebraic_index: int
+        for algebraic_index in range(len(self._algebraic_eqs)):
+            if algebraic_index < len(self._algebraic_vars):
+                row_vars.append(self._algebraic_vars[algebraic_index])
+            else:
+                row_vars.append(None)
+        templates: List[StructuralCompiledTemplate]
+        remainder_rows: List[int]
+        templates, remainder_rows = build_structural_templates(
+            full_eqs, row_vars, self._problem.get_variable_owners(), self._uid2idx_vars, eager_compiler.param_map)
+
+        grouping_s: float = time.perf_counter() - t_grouping_start
+
+        if self._verbose:
+            print(f"--- [STRUCT-COMPILED] Detected {len(templates)} structural templates and "
+                  f"{len(remainder_rows)} remainder rows ---", flush=True)
+        else:
+            pass
+
+        # Templates are already in deterministic signature order, so disk cache keys remain stable.
+        group_keys: List[str] = list(template.signature for template in templates)
         backend_cache_token: str = _build_backend_cache_token(method, len(full_eqs), self._n_vars, group_keys)
-        avg_group_size: float = float(len(full_eqs) / max(len(group_keys), 1))
-        use_direct_residual: bool = len(group_keys) >= 20 and avg_group_size <= 3.0
+        # Without a repeated unit the remainder is the whole system: the direct path, unchanged.
+        use_direct_residual: bool = len(templates) == 0
         estimated_steps: int = int(max(1.0, round((self._t_end - self._t0) / self._h)))
         full_warmup_enabled: bool = _should_run_full_backend_warmup(
             self._warmup_policy,
-            self._n_vars,
             estimated_steps,
-            use_direct_residual,
         )
         residual_use_cse: bool = True
         jacobian_use_cse: bool = True
         # Short runs should avoid paying the full Numba compilation cost up front. In those cases the
         # generated Python kernels are fast enough and keep the structural backend usable.
         eager_machine_code: bool = full_warmup_enabled
-        kernel_specs: List[StructuralCompiledVectorKernel] = list()
-        group_key_index: int = 0
+        template_assembly: StructuralCompiledTemplateAssembly | None = None
 
         if self._verbose:
             print(
@@ -2659,36 +2482,8 @@ class StructuralCompiledSolver:
             else:
                 compiled_residual = py_func
         else:
-            while group_key_index < len(group_keys):
-                group_key: str = group_keys[group_key_index]
-                group: StructuralCompiledEquationGroup = groups[group_key]
-                template_eq: Expr | None = group.get_template_eq()
-                template_vars: List[Var] | None = group.get_template_vars()
-
-                if template_eq is None or template_vars is None:
-                    raise RuntimeError("Invalid structural group without template information")
-                else:
-                    pass
-
-                kernel_name: str = f"structural_compiled_vec_{method.name}_{group_key_index}"
-                py_func: Callable[..., Any]
-                signature_tpe: Any
-                compiled_kernel: Callable[..., Any]
-                indices: Int32Matrix = np.asarray(group.get_index_matrix(), dtype=np.int32)
-                target_rows: Int32Vector = np.asarray(group.get_row_indices(), dtype=np.int32)
-
-                py_func, signature_tpe = eager_compiler.compile_matrix_kernel(
-                    template_eq=template_eq,
-                    func_name=kernel_name,
-                    template_vars=template_vars,
-                )
-                if eager_machine_code:
-                    compiled_kernel = _safe_njit(py_func, signature_tpe=signature_tpe, fastmath=True, cache=True)
-                else:
-                    compiled_kernel = py_func
-                kernel_specs.append(StructuralCompiledVectorKernel(compiled_kernel, indices, target_rows))
-
-                group_key_index += 1
+            template_assembly = StructuralCompiledTemplateAssembly(templates, remainder_rows, full_eqs, eager_compiler,
+                                                                   residual_use_cse, eager_machine_code)
 
         vec_kernel_compile_s: float = time.perf_counter() - t_vec_kernel_compile_start
 
@@ -2697,7 +2492,6 @@ class StructuralCompiledSolver:
         else:
             pass
 
-        # The residual assembler owns the reusable grouped work buffers.
         t_residual_assembler_start: float = time.perf_counter()
         residual_debug_info: List[Dict[str, Any]] = _build_structural_residual_debug_info(
             self._state_vars,
@@ -2717,7 +2511,14 @@ class StructuralCompiledSolver:
                 residual_debug_info,
             )
         else:
-            self._residual_assembler = StructuralCompiledResidualAssembler(kernel_specs, backend_cache_token)
+            self._residual_assembler = StructuralCompiledTemplateResidualAssembler(
+                template_assembly,
+                full_eqs,
+                self._sorted_vars,
+                all_parameters,
+                method,
+                residual_debug_info,
+            )
         residual_assembler_s: float = time.perf_counter() - t_residual_assembler_start
 
         if self._verbose:
@@ -2736,6 +2537,7 @@ class StructuralCompiledSolver:
             use_cse=jacobian_use_cse,
             eager_machine_code=eager_machine_code,
             cache_token=backend_cache_token,
+            template_assembly=template_assembly,
         )
         jacobian_evaluator_s: float = time.perf_counter() - t_jacobian_evaluator_start
         self._jacobian_data_buffer = self._jacobian_evaluator.get_data_buffer()
@@ -2761,7 +2563,8 @@ class StructuralCompiledSolver:
 
         if full_warmup_enabled:
             warmup_x: Vec = self._problem.get_x0().copy()
-            warmup_dx: Vec = self._problem.get_dx0().copy()
+            # Kernel history is in runtime-variable order.
+            warmup_dx: Vec = np.zeros(self._n_vars, dtype=np.float64)
             warmup_x2: Vec = warmup_x.copy()
             warmup_runtime_params: Vec = self._problem.event_params_values.copy()
             warmup_full_params: Vec = self._full_parameter_buffer
@@ -2800,6 +2603,11 @@ class StructuralCompiledSolver:
         jacobian_stats: Dict[str, float] = self._jacobian_evaluator.get_build_stats()
         self._backend_build_stats = {
             "grouping_s": grouping_s,
+            "structural_templates": float(len(templates)),
+            "remainder_rows": float(len(remainder_rows)),
+            "template_kernels_s": 0.0 if template_assembly is None else
+            template_assembly.get_build_stats()["template_kernels_s"],
+            "direct_residual_mode": 1.0 if use_direct_residual else 0.0,
             "vec_kernel_compile_s": vec_kernel_compile_s,
             "residual_assembler_s": residual_assembler_s,
             "residual_dispatcher_s": residual_stats.get("dispatcher_build_s", 0.0),
@@ -2901,16 +2709,31 @@ class StructuralCompiledSolver:
         :type params0: Vec | None
         :param boundary_updater: Optional override for the problem boundary updater.
         :type boundary_updater: EmtBoundaryUpdateProtocol | None
-        :return: Time vector, state trajectory and differential trajectory.
-        :rtype: Tuple[Vec, Mat, Mat]
+        :return: Matching completed macro prefixes for time, state and derivative,
+                 followed by initialization and convergence flags.
+        :rtype: Tuple[Vec, Mat, Mat, bool, bool]
         """
         converged: bool = True
         well_initialized: bool = True
 
-        if self._vectorized_ready:
+        # Problem construction, initialization and event-group selection are complete
+        # here. Activate the compiled runtime-parameter evaluator before the boundary
+        # updater reset evaluates the runtime parameters, as solver_AD does.
+        if self._use_compiled_runtime_parameters:
+            self._problem.enable_compiled_runtime_parameter_evaluator()
+        else:
+            pass
+
+        bdf2_startup_pending: bool = self._method == DynamicIntegrationMethod.DaeBDF2
+        prepared_method: DynamicIntegrationMethod = (
+            DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else self._method
+        )
+        method_transition_s: float = 0.0
+        # A fresh BDF2 call must reset the complete backend and its factors.
+        if self._vectorized_ready and not bdf2_startup_pending:
             pass
         else:
-            self._build_vectorized_backend(self._method)
+            self._build_vectorized_backend(prepared_method)
 
         if self._residual_assembler is None or self._jacobian_evaluator is None:
             raise RuntimeError("Structural compiled backend was not built correctly")
@@ -2933,8 +2756,23 @@ class StructuralCompiledSolver:
             dx_prev = np.array(dx0, dtype=np.float64, copy=True)
 
         active_boundary_updater = resolve_solver_boundary_updater(self._problem, boundary_updater, float(self._t0))
+        # Optional updater APIs are resolved once instead of on every substep.
+        boundary_capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(active_boundary_updater)
 
         x_prev2: Vec = x_prev.copy()
+        # Compiler history is in runtime-variable order, public dy in diff UID order.
+        base_slopes: Vec = np.zeros(x_prev.size, dtype=np.float64)
+        # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
+        diff_rows_with_base: np.ndarray = np.flatnonzero(self._diff_base_var_indices >= 0)
+        diff_base_rows: np.ndarray = self._diff_base_var_indices[diff_rows_with_base]
+        kernel_derivatives: Vec = base_slopes
+        if bdf2_startup_pending:
+            pass
+        elif self._n_diff == 0:
+            # Without declared differentials the caller's vector already is the history in runtime-variable order.
+            kernel_derivatives = dx_prev
+        else:
+            kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
         x_iter: Vec = x_prev.copy()
         trial_state: Vec = self._trial_state_buffer
         trial_residual: Vec = self._trial_residual_buffer
@@ -2990,11 +2828,15 @@ class StructuralCompiledSolver:
             sparse_stats_start: Dict[str, float] = dict()
         else:
             sparse_stats_start = sparse_factor_manager.get_stats()
+        startup_sparse_stats: Dict[str, float] | None = None
+        main_sparse_stats_start: Dict[str, float] | None = None
 
         jacobian_eval_count: int = 0
         dense_factorization_count: int = 0
         factorization_reuse_hits: int = 0
         forced_factorization_invalidations: int = 0
+        inherited_factor_retries: int = 0
+        confirming_corrections_discarded: int = 0
 
         if diagnostics_enabled:
             dense_solve = with_newton_diagnostics(
@@ -3007,7 +2849,7 @@ class StructuralCompiledSolver:
             )
             sparse_solve = with_newton_diagnostics(
                 _sparse_factor_manager_solve,
-                fallback_solve=_sparse_factor_manager_fallback,
+                fallback_solve=sparse_factor_manager_fallback,
                 collector=trace_collector,
                 config=diag_cfg,
                 solver_name="superlu",
@@ -3021,10 +2863,12 @@ class StructuralCompiledSolver:
         if self._backend_warmup_done:
             pass
         else:
-            self._residual_assembler.evaluate(x_prev, full_params, x_prev, dx_prev, self._h, x_prev2, self._residual_buffer)
-            self._jacobian_evaluator.evaluate(x_prev, full_params, x_prev, dx_prev, self._h, x_prev2)
+            self._residual_assembler.evaluate(x_prev, full_params, x_prev, kernel_derivatives, self._h, x_prev2, self._residual_buffer)
+            self._jacobian_evaluator.evaluate(x_prev, full_params, x_prev, kernel_derivatives, self._h, x_prev2)
             self._backend_warmup_done = True
 
+        # Only completed macro rows are published after a local rejection.
+        completed_samples: int = 1
         loop_start: float = time.perf_counter()
 
         if self._verbose:
@@ -3054,6 +2898,7 @@ class StructuralCompiledSolver:
                     active_boundary_updater,
                     float(t_local_prev),
                     float(t_step_target),
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -3077,6 +2922,29 @@ class StructuralCompiledSolver:
 
                 h_eff: float = float(t_curr - t_local_prev)
 
+                effective_method: DynamicIntegrationMethod = (
+                    DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else self._method
+                )
+                if prepared_method != effective_method:
+                    # Rebuild residual, Jacobian, argument layouts and factors
+                    # together before Newton sees the new BDF coefficient.
+                    transition_start: float = time.perf_counter()
+                    if sparse_factor_manager is not None:
+                        startup_sparse_stats = sparse_factor_manager.get_stats()
+                    else:
+                        pass
+                    self._build_vectorized_backend(effective_method)
+                    if use_dense_solver:
+                        sparse_factor_manager = None
+                    else:
+                        sparse_factor_manager = self._sparse_factorization_manager
+                        assert sparse_factor_manager is not None
+                        main_sparse_stats_start = sparse_factor_manager.get_stats()
+                    prepared_method = effective_method
+                    method_transition_s += time.perf_counter() - transition_start
+                else:
+                    pass
+
                 # Runtime parameters are refreshed before every Newton solve because events may move them.
                 if self._n_event_parameters > 0:
                     runtime_params[:] = self._problem.def_event_params_fn(runtime_params, float(t_curr))
@@ -3088,10 +2956,13 @@ class StructuralCompiledSolver:
                 if active_boundary_updater is None:
                     state_event_retry_time: float | None = None
                 else:
-                    state_event_retry_time = active_boundary_updater.update(
+                    state_event_retry_time = prepare_solver_boundary_interval(
+                        active_boundary_updater,
                         float(t_curr),
                         x_prev,
                         full_params,
+                        one_sided=effective_method == DynamicIntegrationMethod.DaeBackEuler,
+                        capabilities=boundary_capabilities,
                     )
 
                 if self._n_event_parameters > 0:
@@ -3103,19 +2974,17 @@ class StructuralCompiledSolver:
                 last_res_norm: float = 1.0
                 cached_lu_dense: DenseSolveBundle | None = None
 
+                # Dense LU factors stay local to each substep. The sparse factorization is kept across
+                # substeps (chord Newton): the residual is always exact, so a stale Jacobian only slows the
+                # contraction, which the refresh rules below detect. A substep whose step size, or an aligned
+                # substep whose parameters, moved since the factorization starts from a fresh one.
                 if sparse_factor_manager is None:
                     pass
                 else:
-                    if is_aligned_substep and sparse_factor_manager.has_factorization():
-                        params_changed: bool = True
-
-                        if self._has_factorization_parameter_snapshot:
-                            params_changed = _max_abs_diff_vectors(
-                                full_params,
-                                self._last_factorization_parameter_snapshot,
-                            ) > 1.0e-14
-                        else:
-                            params_changed = True
+                    if sparse_factor_manager.has_factorization():
+                        params_changed: bool = factorization_inputs_changed(
+                            self._has_factorization_parameter_snapshot, is_aligned_substep, full_params,
+                            self._last_factorization_parameter_snapshot, h_eff, self._last_factorization_step)
 
                         if params_changed:
                             sparse_factor_manager.invalidate()
@@ -3127,160 +2996,243 @@ class StructuralCompiledSolver:
 
                 # The first trapezoidal step benefits from a cheap explicit predictor.
                 if step_index == 0 and is_first_local_step and self._method == DynamicIntegrationMethod.DaeTrapezoidal:
-                    self._predictor.predict(x_iter, x_prev, dx_prev, h_eff, self._pred_method)
+                    _structural_compiled_predict(
+                        x_iter, x_prev, kernel_derivatives, h_eff, self._n_state,
+                        self._pred_method == DynamicIntegrationMethod.OdeEuler,
+                    )
                 else:
                     pass
 
-                substep_converged: bool = state_event_retry_time is not None
-                newton_index: int = 0
-                while (
-                    state_event_retry_time is None
-                    and newton_index < self._newton_max_iter
-                ):
-                    ctx: NewtonSolveContext | None = None
-                    # Residual assembly is fully in-place and reuses the grouped work buffers.
-                    self._residual_assembler.evaluate(
-                        x_iter,
-                        full_params,
-                        x_prev,
-                        dx_prev,
-                        h_eff,
-                        x_prev2,
-                        self._residual_buffer,
-                    )
-                    res_norm: float = _max_abs_value(self._residual_buffer)
-
-                    if res_norm < 1e-6:
-                        substep_converged = True
-                        break
-                    else:
-                        pass
-
-                    if diagnostics_enabled:
-                        ctx = NewtonSolveContext(
-                            t=float(t_curr),
-                            step_idx=int(step_index),
-                            newton_iter=int(newton_index),
-                            phase="jit_structural_compiled",
-                            method=str(self._method),
-                        )
-                        ctx.res_norm_inf = res_norm
-                    else:
-                        pass
-
-                    if self._last_macro_newton_iterations <= 2:
-                        adaptive_recompute_threshold: float = 0.8
-                    elif self._last_macro_newton_iterations <= 4:
-                        adaptive_recompute_threshold = 0.6
-                    else:
-                        adaptive_recompute_threshold = 0.5
-
-                    recompute_factorization: bool = (
-                        (cached_lu_dense is None and (sparse_factor_manager is None or not sparse_factor_manager.has_factorization()))
-                        or (newton_index > 0 and (res_norm / (last_res_norm + 1e-16)) > adaptive_recompute_threshold)
-                    )
-
-                    if recompute_factorization:
-                        # The Jacobian numeric values are written directly into CSC storage.
-                        cached_jacobian: csc_matrix = self._jacobian_evaluator.evaluate(
+                # A substep that fails on factors inherited from an earlier substep is retried once from the
+                # accepted history with fresh factors, as a per-substep factorization would have started it.
+                inherited_factors: bool = sparse_factor_manager is not None and sparse_factor_manager.has_factorization()
+                attempt: int
+                for attempt in range(2):
+                    substep_converged: bool = state_event_retry_time is not None
+                    # Whether the confirming correction of this substep already ran, whether its result is still
+                    # unchecked, and whether it refreshes the factors.
+                    confirming_correction_done: bool = False
+                    confirming_correction_pending: bool = False
+                    confirming_with_fresh_factors: bool = False
+                    newton_index: int = 0
+                    while (
+                        state_event_retry_time is None
+                        and newton_index <= self._newton_max_iter
+                    ):
+                        # Check outside fastmath before assembling a candidate.
+                        if not all_finite(x_iter):
+                            if confirming_correction_pending:
+                                # A non-finite confirming correction is discarded; the passing iterate is kept.
+                                x_iter[:] = self._confirming_base_state
+                                confirming_corrections_discarded += 1
+                                substep_converged = True
+                            else:
+                                pass
+                            break
+                        else:
+                            pass
+                        ctx: NewtonSolveContext | None = None
+                        # Residual assembly is fully in-place and reuses the grouped work buffers.
+                        self._residual_assembler.evaluate(
                             x_iter,
                             full_params,
                             x_prev,
-                            dx_prev,
+                            kernel_derivatives,
                             h_eff,
                             x_prev2,
+                            self._residual_buffer,
                         )
-                        jacobian_eval_count += 1
+                        res_norm: float = _max_abs_value(self._residual_buffer)
+
+                        # The compiled norm may hide NaN entries; inspect the full buffer.
+                        if not all_finite(self._residual_buffer):
+                            if confirming_correction_pending:
+                                x_iter[:] = self._confirming_base_state
+                                confirming_corrections_discarded += 1
+                                substep_converged = True
+                            else:
+                                pass
+                            break
+                        else:
+                            pass
+
+                        if res_norm < self._newton_tolerance:
+                            if needs_confirming_correction(use_dense_solver, confirming_correction_done, newton_index,
+                                                           self._newton_max_iter):
+                                confirming_correction_done = True
+                                confirming_correction_pending = True
+                                confirming_with_fresh_factors = confirms_with_fresh_factors(res_norm, last_res_norm)
+                                self._confirming_base_state[:] = x_iter
+                            else:
+                                substep_converged = True
+                                break
+                        elif confirming_correction_pending:
+                            # The confirming correction left the residual above the tolerance: keep the passing iterate.
+                            x_iter[:] = self._confirming_base_state
+                            confirming_corrections_discarded += 1
+                            substep_converged = True
+                            break
+                        else:
+                            pass
+
+                        # Validate the last iterate even when the correction budget is exhausted.
+                        if newton_index >= self._newton_max_iter:
+                            break
+                        else:
+                            pass
+
+                        if diagnostics_enabled:
+                            ctx = NewtonSolveContext(
+                                t=float(t_curr),
+                                step_idx=int(step_index),
+                                newton_iter=int(newton_index),
+                                phase="jit_structural_compiled",
+                                method=str(effective_method),
+                                res_norm_inf=res_norm,
+                            )
+                        else:
+                            pass
+
+                        adaptive_recompute_threshold: float = get_adaptive_recompute_threshold(self._last_macro_newton_iterations)
+
+                        recompute_factorization: bool = (
+                                (cached_lu_dense is None and (sparse_factor_manager is None or not sparse_factor_manager.has_factorization()))
+                                or needs_factor_refresh(newton_index, res_norm, last_res_norm, adaptive_recompute_threshold,
+                                                        self._newton_tolerance, self._newton_max_iter - newton_index)
+                                or (confirming_correction_pending and confirming_with_fresh_factors)
+                        )
+
+                        if recompute_factorization:
+                            # The Jacobian numeric values are written directly into CSC storage.
+                            cached_jacobian: csc_matrix = self._jacobian_evaluator.evaluate(
+                                x_iter,
+                                full_params,
+                                x_prev,
+                                kernel_derivatives,
+                                h_eff,
+                                x_prev2,
+                            )
+                            jacobian_eval_count += 1
+
+                            if use_dense_solver:
+                                dense_jacobian: np.ndarray = cached_jacobian.toarray()
+
+                                if diagnostics_enabled and ctx is not None:
+                                    maybe_check_index1(dense_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
+                                else:
+                                    pass
+
+                                cached_lu_dense = (lu_factor(dense_jacobian), dense_jacobian)
+                                dense_factorization_count += 1
+                            else:
+                                if diagnostics_enabled and ctx is not None:
+                                    maybe_check_index1(cached_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
+                                else:
+                                    pass
+
+                                if sparse_factor_manager is None:
+                                    raise RuntimeError("Missing sparse factorization manager in sparse StructuralCompiled path")
+                                else:
+                                    sparse_factor_manager.factorize(
+                                        force_new=(confirming_correction_pending and confirming_with_fresh_factors))
+                                    self._last_factorization_parameter_snapshot[:] = full_params
+                                    self._last_factorization_step = h_eff
+                                    self._has_factorization_parameter_snapshot = True
+
+                                cached_lu_dense = None
+                        else:
+                            factorization_reuse_hits += 1
+
+                        # The right-hand side is also written in place to avoid creating -res arrays.
+                        _copy_negated_vector(self._residual_buffer, self._linear_rhs_buffer)
 
                         if use_dense_solver:
-                            dense_jacobian = cached_jacobian.toarray()
-
-                            if diagnostics_enabled and ctx is not None:
-                                maybe_check_index1(dense_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
+                            if cached_lu_dense is None:
+                                self._delta_buffer[:] = 0.0
+                                delta: Vec = self._delta_buffer
                             else:
-                                pass
-
-                            cached_lu_dense = (lu_factor(dense_jacobian), dense_jacobian)
-                            dense_factorization_count += 1
+                                if diagnostics_enabled and ctx is not None:
+                                    assert dense_solve is not None
+                                    self._delta_buffer[:] = dense_solve(cached_lu_dense, self._linear_rhs_buffer, ctx)
+                                    delta = self._delta_buffer
+                                else:
+                                    self._delta_buffer[:] = lu_solve(cached_lu_dense[0], self._linear_rhs_buffer)
+                                    delta = self._delta_buffer
                         else:
-                            if diagnostics_enabled and ctx is not None:
-                                maybe_check_index1(cached_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
-                            else:
-                                pass
-
-                            if sparse_factor_manager is None:
-                                raise RuntimeError("Missing sparse factorization manager in sparse StructuralCompiled path")
-                            else:
-                                sparse_factor_manager.factorize()
-                                self._last_factorization_parameter_snapshot[:] = full_params
-                                self._has_factorization_parameter_snapshot = True
-
-                            cached_lu_dense = None
-                    else:
-                        factorization_reuse_hits += 1
-
-                    # The right-hand side is also written in place to avoid creating -res arrays.
-                    _copy_negated_vector(self._residual_buffer, self._linear_rhs_buffer)
-
-                    if use_dense_solver:
-                        if cached_lu_dense is None:
-                            self._delta_buffer[:] = 0.0
-                            delta: Vec = self._delta_buffer
-                        else:
-                            if diagnostics_enabled and ctx is not None:
-                                assert dense_solve is not None
-                                self._delta_buffer[:] = dense_solve(cached_lu_dense, self._linear_rhs_buffer, ctx)
+                            if sparse_factor_manager is None or not sparse_factor_manager.has_factorization():
+                                self._delta_buffer[:] = 0.0
                                 delta = self._delta_buffer
                             else:
-                                self._delta_buffer[:] = lu_solve(cached_lu_dense[0], self._linear_rhs_buffer)
-                                delta = self._delta_buffer
-                    else:
-                        if sparse_factor_manager is None or not sparse_factor_manager.has_factorization():
-                            self._delta_buffer[:] = 0.0
-                            delta = self._delta_buffer
+                                if diagnostics_enabled and ctx is not None:
+                                    assert sparse_solve is not None
+                                    delta = sparse_solve(sparse_factor_manager, self._linear_rhs_buffer, ctx)
+                                else:
+                                    delta = sparse_factor_manager.solve(self._linear_rhs_buffer)
+
+                        if diag_cfg.enable_backtracking:
+                            self._trial_residual_evaluator.set_context(
+                                self._residual_assembler,
+                                full_params,
+                                x_prev,
+                                kernel_derivatives,
+                                h_eff,
+                                x_prev2,
+                            )
+
+                            maybe_apply_backtracking(
+                                x_iter,
+                                delta,
+                                res_norm,
+                                trial_state,
+                                trial_residual,
+                                evaluate_residual=self._trial_residual_evaluator.evaluate,
+                                config=diag_cfg,
+                            )
                         else:
-                            if diagnostics_enabled and ctx is not None:
-                                assert sparse_solve is not None
-                                delta = sparse_solve(sparse_factor_manager, self._linear_rhs_buffer, ctx)
-                            else:
-                                delta = sparse_factor_manager.solve(self._linear_rhs_buffer)
+                            x_iter += delta
 
-                    if diag_cfg.enable_backtracking:
-                        self._trial_residual_evaluator.set_context(
-                            self._residual_assembler,
-                            full_params,
-                            x_prev,
-                            dx_prev,
-                            h_eff,
-                            x_prev2,
-                        )
+                        last_res_norm = res_norm
+                        newton_index += 1
 
-                        maybe_apply_backtracking(
-                            x_iter,
-                            delta,
-                            res_norm,
-                            trial_state,
-                            trial_residual,
-                            evaluate_residual=self._trial_residual_evaluator.evaluate,
-                            config=diag_cfg,
-                        )
+                    if substep_converged or not inherited_factors or attempt > 0 or state_event_retry_time is not None:
+                        break
                     else:
-                        x_iter += delta
-
-                    last_res_norm = res_norm
-                    newton_index += 1
+                        x_iter[:] = x_prev
+                        last_res_norm = 1.0
+                        sparse_factor_manager.invalidate()
+                        inherited_factor_retries += 1
 
                 if not substep_converged:
                     converged = False
                     if step_index == 0 and is_first_local_step:
                         well_initialized = False
+                    else:
+                        pass
+                else:
+                    pass
 
                 if state_event_retry_time is None:
                     state_event_retry_time = resolve_solver_boundary_step(
                         boundary_updater=active_boundary_updater,
                         accepted=substep_converged,
                         params=full_params,
+                        committed_time=float(t_curr),
+                        committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
+                else:
+                    pass
+
+                # Resolve rejection once, then stop before any accepted history changes.
+                if not substep_converged:
+                    break
+                else:
+                    pass
+
+                if substep_converged and state_event_retry_time is None:
+                    # A post-acceptance native sample may publish new held
+                    # outputs. Retain them for the next aligned sub-step.
+                    runtime_params[:] = full_params[:self._n_event_parameters]
                 else:
                     pass
 
@@ -3291,40 +3243,61 @@ class StructuralCompiledSolver:
                 else:
                     # Differential history is updated only for an accepted
                     # continuous interval or its post-event re-solve.
-                    self._last_macro_newton_iterations = int(newton_index)
-
-                    if self._method == DynamicIntegrationMethod.DaeTrapezoidal:
-                        dx_prev[:self._n_state] = (
-                            (2.0 / h_eff) * (x_iter[:self._n_state] - x_prev[:self._n_state])
-                            - dx_prev[:self._n_state]
-                        )
-                    elif self._method == DynamicIntegrationMethod.DaeBDF2:
-                        x_prev2[:] = x_prev
-                        dx_prev[:self._n_state] = (
-                            1.5 * x_iter[:self._n_state]
-                            - 2.0 * x_prev[:self._n_state]
-                            + 0.5 * x_prev2[:self._n_state]
-                        ) / h_eff
+                    # The confirming correction does not count toward the adaptive refresh threshold.
+                    if confirming_correction_done:
+                        self._last_macro_newton_iterations = int(newton_index) - 1
                     else:
+                        self._last_macro_newton_iterations = int(newton_index)
+
+                    if self._method == DynamicIntegrationMethod.DaeBDF2:
+                        # Both histories are still immutable accepted states here.
+                        if bdf2_startup_pending:
+                            base_slopes[:] = (x_iter - x_prev) / h_eff
+                        else:
+                            base_slopes[:] = (1.5 * x_iter - 2.0 * x_prev + 0.5 * x_prev2) / h_eff
+                        dx_prev[diff_rows_with_base] = base_slopes[diff_base_rows]
+                        bdf2_startup_pending = False
+                    elif self._method == DynamicIntegrationMethod.DaeTrapezoidal:
+                        if self._n_diff == 0:
+                            dx_prev[:self._n_state] = (
+                                (2.0 / h_eff) * (x_iter[:self._n_state] - x_prev[:self._n_state])
+                                - dx_prev[:self._n_state]
+                            )
+                        else:
+                            kernel_derivatives[diff_base_rows] = (
+                                (2.0 / h_eff) * (x_iter[diff_base_rows] - x_prev[diff_base_rows])
+                                - kernel_derivatives[diff_base_rows]
+                            )
+                            dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
+                    elif self._n_diff == 0:
                         dx_prev[:self._n_state] = (
                             x_iter[:self._n_state] - x_prev[:self._n_state]
                         ) / h_eff
-
-                    if self._method == DynamicIntegrationMethod.DaeBDF2:
-                        pass
                     else:
-                        x_prev2[:] = x_prev
+                        kernel_derivatives[diff_base_rows] = (
+                            x_iter[diff_base_rows] - x_prev[diff_base_rows]
+                        ) / h_eff
+                        dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
+
+                    x_prev2[:] = x_prev
 
                     x_prev[:] = x_iter
                     t_local_prev = t_curr
                     is_first_local_step = False
 
 
+            # A partially accepted macro interval is not an output sample.
+            if not converged:
+                break
+            else:
+                pass
+
             y[step_index + 1, :] = x_prev
             dy[step_index + 1, :] = dx_prev
+            completed_samples += 1
             step_index += 1
 
-        self._last_sim_loop_time = time.perf_counter() - loop_start
+        self._last_sim_loop_time = time.perf_counter() - loop_start - method_transition_s
 
         if self._verbose:
             print(f"-> StructuralCompiled simulation finished in {self._last_sim_loop_time:.4f}s")
@@ -3336,11 +3309,23 @@ class StructuralCompiledSolver:
         else:
             sparse_stats_end = sparse_factor_manager.get_stats()
 
+        if startup_sparse_stats is not None and main_sparse_stats_start is not None:
+            # Sum both numerical phases while excluding each backend's setup.
+            stat_name: str
+            for stat_name in sparse_stats_end:
+                sparse_stats_end[stat_name] += (startup_sparse_stats.get(stat_name, 0.0)
+                                                - main_sparse_stats_start.get(stat_name, 0.0))
+        else:
+            pass
+
         self._last_runtime_stats = {
+            "method_transition_s": method_transition_s,
             "jacobian_evaluations": float(jacobian_eval_count),
             "dense_factorizations": float(dense_factorization_count),
             "factorization_reuse_hits": float(factorization_reuse_hits),
             "forced_factorization_invalidations": float(forced_factorization_invalidations),
+            "inherited_factor_retries": float(inherited_factor_retries),
+            "confirming_corrections_discarded": float(confirming_corrections_discarded),
             "sparse_numeric_factorizations": float(
                 sparse_stats_end.get("numeric_factorizations", 0.0) - sparse_stats_start.get("numeric_factorizations", 0.0)
             ),
@@ -3361,4 +3346,4 @@ class StructuralCompiledSolver:
             ),
         }
 
-        return t, y, dy,well_initialized, converged
+        return t[:completed_samples].copy(), y[:completed_samples, :].copy(), dy[:completed_samples, :].copy(), well_initialized, converged

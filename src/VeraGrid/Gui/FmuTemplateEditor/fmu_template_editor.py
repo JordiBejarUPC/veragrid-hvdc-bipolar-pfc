@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,9 +11,9 @@ from PySide6 import QtWidgets
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType, FmuTemplateDomain, FmuTemplateMode
-from VeraGridEngine.IO.fmu.importer.model_description import FmuModelDescription
-from VeraGridEngine.IO.fmu.importer.model_description import read_fmu_model_description
-from VeraGridEngine.IO.fmu.importer.template_api import configure_fmu_template, summarize_fmu_template_metadata
+from VeraGridEngine.IO.fmu.model_description import FmuModelDescription
+from VeraGridEngine.IO.fmu.model_description import read_fmu_model_description
+from VeraGridEngine.IO.fmu.fmu_device_integration import configure_fmu_template, summarize_fmu_template_metadata
 
 
 class FmuTemplateEditorDialog(QtWidgets.QDialog):

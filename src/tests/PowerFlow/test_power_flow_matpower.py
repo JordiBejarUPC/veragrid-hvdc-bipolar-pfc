@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import os
 import time
 import pandas as pd
@@ -21,6 +25,7 @@ def run_grid(fname):
             options=gce.PowerFlowOptions(solver_type=gce.SolverType.NR,
                                          retry_with_other_methods=False,
                                          use_stored_guess=False),
+            scn_idx=0,
             # engine=gce.EngineType.GSLV
         )
         flat_start = True
@@ -32,8 +37,9 @@ def run_grid(fname):
                 options=gce.PowerFlowOptions(solver_type=gce.SolverType.NR,
                                              retry_with_other_methods=False,
                                              use_stored_guess=True),
+            scn_idx=0,
                 # engine=gce.EngineType.GSLV
-            )
+        )
             flat_start = False
 
         # info = {
@@ -72,7 +78,7 @@ def test_all_matpower_grids():
     """
     # run this one to compile the stuff
     folder = os.path.join("data", "grids", "Matpower")
-    gce.power_flow(gce.open_file(os.path.join(folder, "case_ieee30.matpower")))
+    gce.power_flow(gce.open_file(os.path.join(folder, "case_ieee30.matpower")), scn_idx=0)
 
 
     start_time = time.time()

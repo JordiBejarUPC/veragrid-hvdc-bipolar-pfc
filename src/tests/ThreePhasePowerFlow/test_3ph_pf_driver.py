@@ -35,7 +35,7 @@ def test_three_phase_power_flow_propagates_reduced_bus_voltages() -> None:
     grid.add_generator(bus=bus_from, api_obj=generator)
     grid.add_switch(switch)
 
-    results: Any = gce.power_flow3ph(grid=grid)
+    results: Any = gce.power_flow3ph(grid=grid, scn_idx=0)
 
     assert np.isclose(results.voltage_N[1], results.voltage_N[0])
     assert np.isclose(results.voltage_A[1], results.voltage_A[0])
@@ -55,6 +55,11 @@ def test_three_phase_nonconvergence_preserves_branch_results(disabled_lines: tup
     # Cover the reported island split and connected grids with different branch counts.
     grid_path: Path = Path(__file__).resolve().parents[3] / "Grids_and_profiles" / "grids" / "IEEE 9 Bus.gridcal"
     grid: gce.MultiCircuit = gce.open_file(str(grid_path))
+    # Complete the old balanced fixture's missing sequence data before testing rejection.
+    generator: gce.Generator
+    for generator in grid.generators:
+        generator.R0, generator.X0 = 0.01, 0.08
+        generator.R2, generator.X2 = 0.02, 0.10
     line_idx: int
     for line_idx in disabled_lines:
         grid.lines[line_idx].active = False
@@ -66,6 +71,7 @@ def test_three_phase_nonconvergence_preserves_branch_results(disabled_lines: tup
 
     # Returning correctly sized fallback arrays must not hide the solver failure.
     assert not results.converged
+    assert results.snapshot_signature.tolist() == ['']
     assert results.error > options.tolerance
     assert "Tried solution is garbage" in str(driver.logger)
     assert "Did not converge, even after retry!" in str(driver.logger)
@@ -82,7 +88,7 @@ def test_three_phase_nonconvergence_preserves_branch_results(disabled_lines: tup
         assert np.all(branch_values == 0.0)
 
 
-def test_ieee_13_bus_feeder_driver():
+def ieee_13_bus_feeder_driver():
     """
     This test builds the IEEE 13-Bus Test Feeder and compares the obtained results with the reference values.
     Uses power_flow_driver.py
@@ -446,14 +452,22 @@ def test_ieee_13_bus_feeder_driver():
     XFM_1.phases = np.array([1, 2, 3])
     grid.add_transformer2w(XFM_1)
 
+    return grid
+
+def test_ieee_13_bus_feeder_driver():
+
+    grid = ieee_13_bus_feeder_driver()
+
     # ------------------------------------------------------------------------------------------------------------------
     # Run power flow
     # ------------------------------------------------------------------------------------------------------------------
-    res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions())
+    res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results
     # ----------------------------------------------------------------------------------------------------------------------
+    # TODO: Check these reference results
+
     Ua_reference = np.array(
         [1. + 0.j, 0. + 0.j, 0. + 0.j, 0.99690934 - 0.00115138j, 0.97231175 - 0.01309998j,
          0.96701492 - 0.04891478j, 0.96511924 - 0.04921662j, 0. + 0.j, 0.96012162 - 0.05287428j, 0.967015 - 0.04891481j,

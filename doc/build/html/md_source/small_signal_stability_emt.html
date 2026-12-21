@@ -6,23 +6,23 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🧬 EMT Small-Signal stability: Floquet analysis &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>🧬 EMT Small-Signal stability: Floquet analysis &mdash; VeraGrid 7.0.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
-      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=ba3a54df" />
+      <link rel="stylesheet" type="text/css" href="../_static/style.css?v=bf3fee60" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../_static/documentation_options.js?v=d81d3405"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="📚 Dynamic model library" href="dynamic_model_library_index.html" />
-    <link rel="prev" title="🔬 EMT simulations" href="emt_simulations.html" /> 
+    <link rel="next" title="🧪 Dynamic simulation benchmarks" href="dynamic_benchmarks.html" />
+    <link rel="prev" title="🔍 Small-Signal Stability Analysis" href="small_signal_stability_rms.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -35,6 +35,7 @@
           
           <a href="../index.html" class="icon icon-home">
             VeraGrid
+              <img src="../_static/veragrid-logo.svg" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -51,16 +52,23 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="file_operations.html">💾 File loading and saving</a></li>
+<li class="toctree-l1"><a class="reference internal" href="import.html">📥 Importing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">📤 Exporting data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="topology.html">🌵 Topology</a></li>
 <li class="toctree-l1"><a class="reference internal" href="clustering.html">🎳 Clustering</a></li>
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,66 +81,31 @@
 <li class="toctree-l1"><a class="reference internal" href="reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="rms_simulations.html">⏱️ RMS simulations</a></li>
-<li class="toctree-l2 current"><a class="reference internal" href="emt_simulations.html">🔬 EMT simulations</a><ul class="current">
-<li class="toctree-l3 current"><a class="current reference internal" href="#">🧬 EMT Small-Signal stability: Floquet analysis</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#why-ordinary-eigenvalue-analysis-is-not-enough">Why ordinary eigenvalue analysis is not enough</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#when-to-use-floquet-analysis">When to use Floquet analysis</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#veragrid-workflow">VeraGrid workflow</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#the-captured-period-is-the-operating-point">The captured period is the operating point</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#settings">Settings</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#floquet-theory">Floquet theory</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#numerical-implementation-in-veragrid">Numerical implementation in VeraGrid</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#results">Results</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#interpreting-a-result-safely">Interpreting a result safely</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#gui-workflow">GUI workflow</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#api">API</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#emt-floquet-versus-rms-small-signal">EMT Floquet versus RMS Small-Signal</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#floquet-versus-era-matrix-pencil">Floquet versus ERA/Matrix Pencil</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#validation-and-benchmark-strategy">Validation and benchmark strategy</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#common-mistakes">Common mistakes</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#references">References</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="dynamic_theory.html">Dynamic simulation theory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rms_simulations.html">⏱️ RMS simulations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html">🔬 EMT simulations</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="dynamic_simulations.html#small-signal-stability">Small-signal stability</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="small_signal_stability_rms.html">🔍 Small-Signal Stability Analysis</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">🧬 EMT Small-Signal stability: Floquet analysis</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#when-to-use-emt-simulation">When to use EMT simulation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#emt-workflow-in-veragrid">EMT workflow in VeraGrid</a></li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#emt-settings">EMT settings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#emt-events">EMT events</a></li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#gui-example">GUI example</a></li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#emt-results">EMT results</a></li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#api">API</a></li>
-<li class="toctree-l3"><a class="reference internal" href="emt_simulations.html#practical-notes">Practical notes</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_model_library_index.html">📚 Dynamic model library</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#why-dynamic-simulations-are-different-from-static-simulations">Why dynamic simulations are different from static simulations</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#rms-and-emt">RMS and EMT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dae-formulation">DAE formulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#from-blocks-to-equations-in-veragrid">From blocks to equations in VeraGrid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#symbolic-numeric-approach">Symbolic-numeric approach</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-blocks-in-veragrid">Dynamic blocks in VeraGrid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#initialization">Initialization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#initialization-references">Initialization references</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#solvers-and-integration-methods">Solvers and integration methods</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#events-and-simulation-scenarios">Events and simulation scenarios</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#settings">Settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#results">Results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#api-workflow-overview">API workflow overview</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#rms-example-from-scripting">RMS example from scripting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#emt-example-from-scripting">EMT example from scripting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#working-with-templates-and-model-editors">Working with templates and model editors</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#importing-dynamic-models-from-external-tools">Importing dynamic models from external tools</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#benchmarks-and-validation">Benchmarks and validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#best-practices">Best practices</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#common-pitfalls">Common pitfalls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#references">References</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-model-library">4. Dynamic model library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#recommended-reading-paths">Recommended reading paths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#end-to-end-workflow">End-to-end workflow</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -150,7 +123,6 @@
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="dynamic_simulations.html">🧲 Dynamic simulations</a></li>
-          <li class="breadcrumb-item"><a href="emt_simulations.html">🔬 EMT simulations</a></li>
       <li class="breadcrumb-item active">🧬 EMT Small-Signal stability: Floquet analysis</li>
       <li class="wy-breadcrumbs-aside">
             <a href="../_sources/md_source/small_signal_stability_emt.md.txt" rel="nofollow"> View page source</a>
@@ -163,6 +135,11 @@
              
   <section class="tex2jax_ignore mathjax_ignore" id="emt-small-signal-stability-floquet-analysis">
 <h1>🧬 EMT Small-Signal stability: Floquet analysis<a class="headerlink" href="#emt-small-signal-stability-floquet-analysis" title="Link to this heading"></a></h1>
+<section id="settings">
+<h2>Settings<a class="headerlink" href="#settings" title="Link to this heading"></a></h2>
+<p>Open <strong>Settings</strong> and select the corresponding page:</p>
+<p><strong>EMT Small-Signal</strong></p>
+<p><img alt="EMT Small-Signal settings" src="../_images/vg-setting-emt-small-signal.png" /></p>
 <p>EMT Small-Signal stability analysis studies whether small perturbations grow or decay around a <strong>periodic steady-state trajectory</strong>. VeraGrid performs this assessment with Floquet theory.</p>
 <p>This distinction is fundamental. In RMS Small-Signal analysis, the operating point is normally a constant equilibrium in phasor or rotating-frame variables. In phase-domain EMT simulation, a healthy AC steady state is not constant: the instantaneous voltages, currents, fluxes, and many controller signals repeat in time. The object being linearized is therefore a closed periodic orbit, also called a limit cycle, rather than one fixed point.</p>
 <p>An intuitive way to view the method is:</p>
@@ -178,6 +155,7 @@
 <p>VeraGrid captures one complete period from the end of the EMT settling simulation. That entire captured period must already be in periodic steady state. If amplitude, phase, controller states, DC voltage, speed, or any other slow quantity is still drifting, the segment is not a valid periodic orbit and its multipliers must not be interpreted as Floquet stability results.</p>
 </div>
 <p>Use <a class="reference internal" href="small_signal_stability_rms.html"><span class="std std-doc">RMS Small-Signal stability</span></a> for modal analysis around an RMS equilibrium. Use <a class="reference internal" href="emt_simulations.html"><span class="std std-doc">EMT simulations</span></a> for the underlying waveform-domain workflow.</p>
+</section>
 <section id="why-ordinary-eigenvalue-analysis-is-not-enough">
 <h2>Why ordinary eigenvalue analysis is not enough<a class="headerlink" href="#why-ordinary-eigenvalue-analysis-is-not-enough" title="Link to this heading"></a></h2>
 <p>For an autonomous or time-invariant model at an equilibrium <img class="math" src="../_images/math/925772f900ec788197f113f9bc8e42e656e5ccb3.svg" alt="x^*"/>, Small-Signal analysis linearizes once:</p>
@@ -286,69 +264,147 @@
 <p>Select an integer number of EMT steps per period:</p>
 <div class="math">
 <p><img src="../_images/math/fbbcb59616c929afb3d4d7993bdd4223cfabb74d.svg" alt="h=\frac{T}{N_T}."/></p>
-</div><p>For example, <img class="math" src="../_images/math/96950fa8339754da862863ddcc60d47792a1f454.svg" alt="T/200"/> or <img class="math" src="../_images/math/3a6b9ab3eed937d2a11a673f3cab8f62d070568c.svg" alt="T/400"/> gives exactly 200 or 400 steps per period. Because the current implementation uses integer truncation when calculating <code class="docutils literal notranslate"><span class="pre">target_period</span> <span class="pre">/</span> <span class="pre">time_step</span></code>, a non-integer ratio means that the represented window is shorter than the requested period. This creates a phase-closure error in the monodromy map.</p>
+</div><p>For example, <img class="math" src="../_images/math/96950fa8339754da862863ddcc60d47792a1f454.svg" alt="T/200"/> or <img class="math" src="../_images/math/3a6b9ab3eed937d2a11a673f3cab8f62d070568c.svg" alt="T/400"/> gives exactly 200 or 400 steps per period. The driver rounds <code class="docutils literal notranslate"><span class="pre">target_period</span> <span class="pre">/</span> <span class="pre">time_step</span></code> to the nearest integer, so a non-integer ratio means that the represented window differs from the requested period. This creates a phase-closure error in the monodromy map; the GUI asks for confirmation before running such a case.</p>
 <p>Repeat important studies with a smaller <img class="math" src="../_images/math/4c120f773ab4e1c59ad2bd44aae969ce24dd190a.svg" alt="h"/> and proportionally more steps per period. A physical critical multiplier should converge as the EMT discretization is refined.</p>
 </section>
 </section>
-<section id="settings">
-<h2>Settings<a class="headerlink" href="#settings" title="Link to this heading"></a></h2>
-<p>Floquet-specific settings are stored in <code class="docutils literal notranslate"><span class="pre">SmallSignalStabilityEmtOptions</span></code>. The EMT integrator settings come from <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code>.</p>
+<section id="id1">
+<h2>Settings<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
+<p>Floquet-specific settings are stored in <code class="docutils literal notranslate"><span class="pre">SmallSignalStabilityEmtOptions</span></code>; the EMT integration settings come from <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code>. The <strong>EMT Small-Signal</strong> page shows the main settings on the left; the <strong>Advanced settings</strong> button opens the Arnoldi controls on the right. The GUI defaults are the <code class="docutils literal notranslate"><span class="pre">SmallSignalStabilityEmtOptions</span></code> defaults.</p>
 <section id="main-settings">
 <h3>Main settings<a class="headerlink" href="#main-settings" title="Link to this heading"></a></h3>
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Option</p></th>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p>Option</p></th>
 <th class="head text-right"><p>Default</p></th>
 <th class="head"><p>Meaning</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">k</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">6</span></code></p></td>
-<td><p>Positive number of multipliers to retain. Unlike the RMS driver, the current EMT implementation does not use <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">0</span></code> to request the complete spectrum.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">target_period</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.02</span></code></p></td>
-<td><p>Full repeat period <img class="math" src="../_images/math/e8dea8254118f111b5fb20895b03528c17566f06.svg" alt="T"/> in <strong>seconds</strong>. It is a duration, not a frequency.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">target_frequency_hz</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional modal frequency target for the standard Arnoldi path.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_krylov_dim</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
-<td><p>Krylov subspace dimension budget.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ss_assessment_time</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.1</span></code></p></td>
+<tr class="row-even"><td><p>Assessment time</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ss_assessment_time</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.1</span> <span class="pre">s</span></code></p></td>
 <td><p>Time simulated before extracting the final period. It must be at least one period and long enough to reach periodic steady state.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build_type</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">Arnoldi</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">SmallSignalEmtBuildTypes.Arnoldi</span></code> or <code class="docutils literal notranslate"><span class="pre">SmallSignalEmtBuildTypes.HybridArnoldi</span></code>.</p></td>
+<tr class="row-odd"><td><p>Target period</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">target_period</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.02</span> <span class="pre">s</span></code></p></td>
+<td><p>Full repeat period <img class="math" src="../_images/math/e8dea8254118f111b5fb20895b03528c17566f06.svg" alt="T"/> in <strong>seconds</strong>. It is a duration, not a frequency: enter <code class="docutils literal notranslate"><span class="pre">0.02</span></code> for 50 Hz, not <code class="docutils literal notranslate"><span class="pre">50</span></code>. The run asks for confirmation when it is not an integer number of EMT time steps.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">verbose</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
-<td><p>Diagnostic output level.</p></td>
+<tr class="row-even"><td><p>Modes</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">6</span></code></p></td>
+<td><p>Number of Floquet multipliers to compute. At least 1: unlike the RMS driver, <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">0</span></code> does not request the complete spectrum.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Build type</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">build_type</span></code></p></td>
+<td class="text-right"><p>Arnoldi</p></td>
+<td><p>How the multipliers are computed. See the build type guide below.</p></td>
+</tr>
+<tr class="row-even"><td><p>Target frequency</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">target_frequency_hz</span></code></p></td>
+<td class="text-right"><p>Off (<code class="docutils literal notranslate"><span class="pre">None</span></code>); <code class="docutils literal notranslate"><span class="pre">50</span> <span class="pre">Hz</span></code> when checked</p></td>
+<td><p>When checked, keeps the <code class="docutils literal notranslate"><span class="pre">k</span></code> multipliers whose frequency is closest to this value instead of the <code class="docutils literal notranslate"><span class="pre">k</span></code> largest. Only the <strong>Arnoldi</strong> build type uses it.</p></td>
 </tr>
 </tbody>
 </table>
-<p>The <code class="docutils literal notranslate"><span class="pre">target_period</span></code> value is expressed in seconds. Enter <code class="docutils literal notranslate"><span class="pre">0.02</span></code> for a 50 Hz fundamental period, not <code class="docutils literal notranslate"><span class="pre">50</span></code>.</p>
+<p><strong>Build type guide</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Build type</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Use it when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Arnoldi</p></td>
+<td><p>ARPACK search for the largest-magnitude multipliers of the one-period map. Small systems (up to <code class="docutils literal notranslate"><span class="pre">max(k</span> <span class="pre">+</span> <span class="pre">1,</span> <span class="pre">20)</span></code> states) build the dense monodromy matrix instead.</p></td>
+<td><p>Default. Small and medium systems, and any study that needs <strong>Target frequency</strong>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Hybrid Arnoldi</p></td>
+<td><p>Restarted block Arnoldi with refined Ritz vectors, adaptive restarts and deflation.</p></td>
+<td><p>Very large systems, or spectra with several multipliers of equal magnitude where the plain Arnoldi search converges poorly. It ignores <strong>Target frequency</strong>.</p></td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="emt-settings-used-by-the-assessment">
 <h3>EMT settings used by the assessment<a class="headerlink" href="#emt-settings-used-by-the-assessment" title="Link to this heading"></a></h3>
-<p>The most important <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code> fields are:</p>
+<p>The limit cycle is always captured with the structural AD solver, whatever <strong>Jacobian backend</strong> is selected, and with its own Newton limits. From the <strong>EMT Dynamics</strong> page, the assessment uses:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code>: integration step <img class="math" src="../_images/math/4c120f773ab4e1c59ad2bd44aae969ce24dd190a.svg" alt="h"/> used both to settle the model and to traverse the captured period;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">integration_method</span></code>: normally <code class="docutils literal notranslate"><span class="pre">DynamicIntegrationMethod.DaeTrapezoidal</span></code> for EMT;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tolerance</span></code>: nonlinear solution tolerance used by the EMT problem;</p></li>
-<li><p>initialization and problem settings used to construct the underlying EMT DAE.</p></li>
+<li><p><strong>Time step</strong>: step <img class="math" src="../_images/math/4c120f773ab4e1c59ad2bd44aae969ce24dd190a.svg" alt="h"/> used both to settle the model and to traverse the captured period;</p></li>
+<li><p><strong>Integration</strong>: normally trapezoid for EMT;</p></li>
+<li><p><strong>Initialization</strong>, <strong>Problem</strong> and the initialization settings, which build the EMT model before the settling run.</p></li>
 </ul>
 <p>The Floquet analysis inherits the numerical model created by these choices. Changing the integration method or time step changes the discrete one-period map and should therefore be included in sensitivity checks.</p>
 </section>
-<section id="hybrid-arnoldi-controls">
-<h3>Hybrid Arnoldi controls<a class="headerlink" href="#hybrid-arnoldi-controls" title="Link to this heading"></a></h3>
-<p>The following advanced settings primarily affect <code class="docutils literal notranslate"><span class="pre">HybridArnoldi</span></code>:</p>
+<section id="advanced-settings-arnoldi">
+<h3>Advanced settings (Arnoldi)<a class="headerlink" href="#advanced-settings-arnoldi" title="Link to this heading"></a></h3>
+<p>All advanced defaults are suitable for normal studies. <strong>Arnoldi</strong> uses only <strong>Krylov dimension</strong>; <strong>Hybrid Arnoldi</strong> uses all of them.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GUI setting</p></th>
+<th class="head"><p>Option</p></th>
+<th class="head text-right"><p>Default</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Krylov dimension</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_krylov_dim</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
+<td><p>Krylov subspace size of each cycle. Raise it if the requested multipliers do not converge.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. Krylov dimension</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_krylov_dim_cap</span></code></p></td>
+<td class="text-right"><p>auto (<code class="docutils literal notranslate"><span class="pre">None</span></code>)</p></td>
+<td><p>Upper limit of the adaptive Krylov growth. Auto means about 1.8 × <strong>Krylov dimension</strong>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Min. block size</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">min_block_size</span></code></p></td>
+<td class="text-right"><p>auto (<code class="docutils literal notranslate"><span class="pre">None</span></code>)</p></td>
+<td><p>Smallest block. Auto means <code class="docutils literal notranslate"><span class="pre">max(2,</span> <span class="pre">k)</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Max. block size</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_block_size</span></code></p></td>
+<td class="text-right"><p>auto (<code class="docutils literal notranslate"><span class="pre">None</span></code>)</p></td>
+<td><p>Largest block. Auto means <code class="docutils literal notranslate"><span class="pre">min(n,</span> <span class="pre">k</span> <span class="pre">+</span> <span class="pre">8)</span></code>. Raise it for clusters of multipliers with equal magnitude.</p></td>
+</tr>
+<tr class="row-even"><td><p>Max. restarts</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_restarts</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
+<td><p>Maximum restart cycles.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Restart tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">restart_tol</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-6</span></code></p></td>
+<td><p>Relative residual at which a Ritz pair is accepted as converged.</p></td>
+</tr>
+<tr class="row-even"><td><p>Adaptive restart</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">adaptive_restart</span></code></p></td>
+<td class="text-right"><p>On</p></td>
+<td><p>Adapts block size and Krylov depth when the residual stagnates.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Refined Ritz vectors</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">use_refined_ritz</span></code></p></td>
+<td class="text-right"><p>On</p></td>
+<td><p>Seeds each restart with refined Ritz vectors, which converge more reliably.</p></td>
+</tr>
+<tr class="row-even"><td><p>Stagnation improvement ratio</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">stagnation_improve_ratio</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.90</span></code></p></td>
+<td><p>A cycle whose residual does not fall below this fraction of the previous one counts as stagnating.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Stagnation patience</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">stagnation_patience</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>Stagnating cycles allowed before the restart adapts.</p></td>
+</tr>
+</tbody>
+</table>
+<p>In the GUI, a block or Krylov cap of <code class="docutils literal notranslate"><span class="pre">0</span></code> is shown as <strong>auto</strong> and passed as <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>The following fields are available only through scripting:</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Option</p></th>
@@ -357,30 +413,6 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_restarts</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
-<td><p>Maximum explicit restart cycles.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">restart_tol</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-6</span></code></p></td>
-<td><p>Relative Ritz-pair residual tolerance.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">use_refined_ritz</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
-<td><p>Use refined Ritz vectors when restarting.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">adaptive_restart</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
-<td><p>Adapt block size or Krylov depth when residuals stagnate.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stagnation_improve_ratio</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.90</span></code></p></td>
-<td><p>Improvement threshold used for stagnation detection.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stagnation_patience</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
-<td><p>Restart cycles observed before adaptation.</p></td>
-</tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">deflation_tol</span></code></p></td>
 <td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1e-12</span></code></p></td>
 <td><p>Threshold for removing linearly dependent block vectors.</p></td>
@@ -393,21 +425,12 @@
 <td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
 <td><p>Use accelerated block propagation and orthogonalization when available.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">min_block_size</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional lower block-size bound.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_block_size</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional upper block-size bound.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_krylov_dim_cap</span></code></p></td>
-<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional cap for adaptive Krylov expansion.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">verbose</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Diagnostic output level.</p></td>
 </tr>
 </tbody>
 </table>
-<p>These controls are available through scripting even when only the principal settings are exposed in the GUI.</p>
 </section>
 </section>
 <section id="floquet-theory">
@@ -828,6 +851,9 @@
 </section>
 <section id="validation-and-benchmark-strategy">
 <h2>Validation and benchmark strategy<a class="headerlink" href="#validation-and-benchmark-strategy" title="Link to this heading"></a></h2>
+<p>The cross-software results against STAMP, including the conversion from EMT
+Floquet multipliers to continuous-time exponents, are documented in
+<a class="reference internal" href="dynamic_benchmarks.html#stamp-comparison"><span class="std std-ref">Dynamic simulation benchmarks</span></a>.</p>
 <p>Useful repository examples are located in <code class="docutils literal notranslate"><span class="pre">trunk/Floquet_stability/</span></code>, including:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">scripting_floquet_generator_piline_Rload_emt.py</span></code> for an EMT generator-line-load case;</p></li>
@@ -870,8 +896,8 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="emt_simulations.html" class="btn btn-neutral float-left" title="🔬 EMT simulations" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="dynamic_model_library_index.html" class="btn btn-neutral float-right" title="📚 Dynamic model library" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="small_signal_stability_rms.html" class="btn btn-neutral float-left" title="🔍 Small-Signal Stability Analysis" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="dynamic_benchmarks.html" class="btn btn-neutral float-right" title="🧪 Dynamic simulation benchmarks" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

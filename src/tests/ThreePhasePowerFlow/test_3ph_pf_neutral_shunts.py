@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 import VeraGridEngine.api as gce
 from VeraGridEngine import WindingType, ShuntConnectionType, SolverType
 import numpy as np
@@ -55,7 +59,7 @@ def test_shunt_groundedstar_3ph():
     # Run power flow
     # ----------------------------------------------------------------------------------------------------------------------
     res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results
@@ -126,7 +130,7 @@ def test_shunt_floatingstar_3ph():
     # Run power flow
     # ----------------------------------------------------------------------------------------------------------------------
     res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results
@@ -216,7 +220,7 @@ def test_shunt_neutralstar_3ph():
     # Run power flow
     # ----------------------------------------------------------------------------------------------------------------------
     res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results
@@ -287,7 +291,7 @@ def test_shunt_delta_3ph():
     # Run power flow
     # ----------------------------------------------------------------------------------------------------------------------
     res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results
@@ -356,7 +360,7 @@ def test_shunt_delta_2ph():
     # Run power flow
     # ----------------------------------------------------------------------------------------------------------------------
     res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results
@@ -425,7 +429,7 @@ def test_shunt_groundedstar_1ph():
     # Run power flow
     # ----------------------------------------------------------------------------------------------------------------------
     res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results
@@ -508,7 +512,7 @@ def test_shunt_neutralstar_1ph():
     # Run power flow
     # ----------------------------------------------------------------------------------------------------------------------
     res = gce.power_flow3ph(grid=grid, options=gce.PowerFlowOptions(solver_type=SolverType.NR,
-                                                                 retry_with_other_methods=False))
+                                                                 retry_with_other_methods=False), scn_idx=0)
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Results

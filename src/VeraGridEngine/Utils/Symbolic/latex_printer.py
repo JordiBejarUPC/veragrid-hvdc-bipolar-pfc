@@ -26,18 +26,16 @@ Precedence levels (higher binds tighter):
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from VeraGridEngine.Utils.Symbolic.symbolic import Expr
 
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
     CmpOp,
     Comparison,
     Const,
+    Expr,
     Func,
     Func2,
+    NUMBER,
     UnOp,
     Var,
 )
@@ -117,7 +115,7 @@ def _needs_parens(child: Expr, parent_prec: int, child_prec: int,
     return False
 
 
-def _wrap(latex: str, needs: bool, *, big: bool = False) -> str:
+def _wrap(latex: str, needs: bool, big: bool = False) -> str:
     """Wrap *latex* in parentheses if *needs* is True."""
     if not needs:
         return latex
@@ -159,7 +157,7 @@ def _print_const(expr: Const) -> str:
         return r"\bot"
     else:
         pass
-    value: object = expr.value
+    value: NUMBER = expr.value
     if isinstance(value, complex):
         real_component: float = float(value.real)
         imaginary_component: float = float(value.imag)
@@ -364,7 +362,7 @@ def _print_comparison(expr: Comparison) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _latex(expr: Expr, prec: int = _ATOM, *, right: bool = False) -> str:
+def _latex(expr: Expr, prec: int = _ATOM, right: bool = False) -> str:
     """
     Recursively convert *expr* to LaTeX.
 

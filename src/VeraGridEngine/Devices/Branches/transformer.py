@@ -8,12 +8,13 @@ import numpy as np
 from typing import Tuple
 from VeraGridEngine.basic_structures import Logger, Mat, IntVec
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.enumerations import (WindingsConnection, BuildStatus, TapPhaseControl,
+from VeraGridEngine.enumerations import (BuildStatus, TapPhaseControl,
                                          TapModuleControl, TapChangerTypes, WindingType, PrpCat,
                                          ParamPowerFlowReferenceType)
 from VeraGridEngine.Devices.Parents.controllable_branch_parent import ControllableBranchParent
 from VeraGridEngine.Devices.Branches.transformer_type import TransformerType, reverse_transformer_short_circuit_study
 from VeraGridEngine.Devices.Parents.editable_device import DeviceType, GCProp
+from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 
 class Transformer2W(ControllableBranchParent):
@@ -25,7 +26,6 @@ class Transformer2W(ControllableBranchParent):
         '_Pfe',
         '_I0',
         '_Vsc',
-        'conn',
         'template',
         'possible_transformer_types',
         '_conn_f',
@@ -90,13 +90,6 @@ class Transformer2W(ControllableBranchParent):
             definition='Short-circuit voltage (optional)',
             cat=[PrpCat.TP],
             dyn_ref=ParamPowerFlowReferenceType.transformer_short_circuit_voltage_pct,
-        ),
-        GCProp(
-            prop_name='conn',
-            units='',
-            tpe=WindingsConnection,
-            definition='Windings connection (from, to):G: grounded starS: ungrounded starD: delta',
-            cat=[PrpCat.TP, PrpCat.PF3, PrpCat.SC],
         ),
         GCProp(
             prop_name='conn_f',
@@ -183,7 +176,8 @@ class Transformer2W(ControllableBranchParent):
                  x2: float = 1e-20,
                  g2: float = 1e-20,
                  b2: float = 1e-20,
-                 conn: WindingsConnection = WindingsConnection.GG,
+                 conn_f: WindingType = WindingType.GroundedStar,
+                 conn_t: WindingType = WindingType.GroundedStar,
                  capex: float = 0.0,
                  opex: float = 0.0,
                  build_status: BuildStatus = BuildStatus.Commissioned,
@@ -241,7 +235,8 @@ class Transformer2W(ControllableBranchParent):
         :param x2: negative-sequence reactance (p.u.)
         :param g2: negative-sequence conductance (p.u.)
         :param b2: negative-sequence susceptance (p.u.)
-        :param conn: transformer connection type
+        :param conn_f: From-side winding connection
+        :param conn_t: To-side winding connection
         :param capex: Cost of investment (e/MW)
         :param opex: Cost of operation (e/MWh)
         :param build_status: build status (now time)
@@ -322,17 +317,14 @@ class Transformer2W(ControllableBranchParent):
 
         self.Vsc = float(short_circuit_voltage)
 
-        # connection type
-        self.conn: WindingsConnection = conn
-
         # type template
         self.template: TransformerType | None = template
 
         # association with transformer templates
         # self.possible_transformer_types: Associations = Associations(device_type=DeviceType.TransformerTypeDevice)
 
-        self._conn_f: WindingType = WindingType.GroundedStar
-        self._conn_t: WindingType = WindingType.GroundedStar
+        self._conn_f: WindingType = conn_f
+        self._conn_t: WindingType = conn_t
         self._vector_group_number: int = 0
         self._phases: IntVec = np.array([1, 2, 3])
 
@@ -359,6 +351,78 @@ class Transformer2W(ControllableBranchParent):
             self._conn_t = val
         else:
             raise Exception("Conn_t is not a WindingType")
+
+    def set_legacy_connection(self, connection: str) -> bool:
+        """Apply a retired two-character winding connection from a persisted file.
+
+        :param connection: Historical winding-pair value.
+        :return: True when the value maps to canonical winding sides.
+        """
+        connection_text: str = connection.strip().split('.')[-1]
+        connection_map: dict[str, tuple[WindingType, WindingType]] = {
+            'GG': (WindingType.GroundedStar, WindingType.GroundedStar),
+            'GS': (WindingType.GroundedStar, WindingType.FloatingStar),
+            'GD': (WindingType.GroundedStar, WindingType.Delta),
+            'SS': (WindingType.FloatingStar, WindingType.FloatingStar),
+            'SD': (WindingType.FloatingStar, WindingType.Delta),
+            'DD': (WindingType.Delta, WindingType.Delta),
+        }
+        connections: tuple[WindingType, WindingType] | None = connection_map.get(connection_text, None)
+        if connections is None:
+            return False
+        else:
+            self.conn_f = connections[0]
+            self.conn_t = connections[1]
+            return True
+
+    def set_legacy_control_mode(self, control_mode: str, t_idx: int | None = None) -> bool:
+        """Apply a retired combined tap-control field from a persisted file.
+
+        :param control_mode: Historical combined transformer control mode.
+        :param t_idx: Profile index, or None for the snapshot.
+        :return: True when the value maps to current control properties.
+        """
+        # The old mode could control phase and module simultaneously.
+        phase_mode: TapPhaseControl = TapPhaseControl.fixed
+        module_mode: TapModuleControl = TapModuleControl.fixed
+        recognized: bool = False
+        if 'Pf' in control_mode:
+            phase_mode = TapPhaseControl.Pf
+            recognized = True
+        elif 'Pt' in control_mode:
+            phase_mode = TapPhaseControl.Pt
+            recognized = True
+        else:
+            pass
+        if 'V' in control_mode:
+            module_mode = TapModuleControl.Vm
+            recognized = True
+        elif 'Qf' in control_mode:
+            module_mode = TapModuleControl.Qf
+            recognized = True
+        elif 'Qt' in control_mode:
+            module_mode = TapModuleControl.Qt
+            recognized = True
+        elif 'fixed' in control_mode.lower():
+            recognized = True
+        else:
+            pass
+
+        # Assign both controls so changing legacy modes cannot retain an old mode.
+        if recognized:
+            if t_idx is None:
+                self.tap_phase_control_mode = phase_mode
+                self.tap_module_control_mode = module_mode
+                if module_mode == TapModuleControl.Vm:
+                    self.regulation_bus = self.bus_to
+                else:
+                    pass
+            else:
+                self.tap_phase_control_mode_prof[t_idx] = phase_mode
+                self.tap_module_control_mode_prof[t_idx] = module_mode
+        else:
+            pass
+        return recognized
 
     @property
     def vector_group_number(self) -> int:
@@ -407,6 +471,12 @@ class Transformer2W(ControllableBranchParent):
         else:
             self.LV = LV
 
+    def get_vector_group_phase_shift(self) -> float:
+        """Return the fixed positive-sequence clock shift in branch direction."""
+        clock = (self.vector_group_number + 6) % 12 - 6
+        _, _, hv_at_from = self.get_from_to_nominal_voltages()
+        return float(np.deg2rad(30.0 * clock) * (1.0 if hv_at_from else -1.0))
+
     def get_from_to_nominal_voltages(self) -> Tuple[float, float, bool]:
         """
 
@@ -430,6 +500,17 @@ class Transformer2W(ControllableBranchParent):
             hv_at_from = False
 
         return tpe_f_v, tpe_t_v, hv_at_from
+
+    def get_clock_phase(self) -> float:
+        """Return the fixed from-to clock displacement, independently of the tap.
+
+        :return: Clock angle in radians, positive for an HV-to-LV branch.
+        """
+        if self.bus_from is not None and self.bus_to is not None:
+            _, _, hv_at_from = self.get_from_to_nominal_voltages()
+        else:
+            hv_at_from = True
+        return np.deg2rad(self.vector_group_number * 30.0) * (1 if hv_at_from else -1)
 
     def get_virtual_taps(self) -> Tuple[float, float]:
         """
@@ -489,6 +570,7 @@ class Transformer2W(ControllableBranchParent):
             self.Vsc = obj.Vsc
 
             self.tap_changer = obj.get_tap_changer()
+            self.vector_group_number = obj.vector_group_number
 
             # set the from and to connection types of the windings
             _, _, hv_at_from = self.get_from_to_nominal_voltages()
@@ -698,41 +780,57 @@ class Transformer2W(ControllableBranchParent):
     def transformer_admittance(self,
                                vtap_f: float,
                                vtap_t: float,
-                               logger: Logger) -> Tuple[Mat, Mat, Mat, Mat]:
+                               logger: Logger,
+                               conn_f: WindingType | None = None,
+                               conn_t: WindingType | None = None,
+                               clock_phase: float | None = None,
+                               frequency_ratio: float = 1.0) -> Tuple[Mat, Mat, Mat, Mat]:
         """
         Get the transformer 3-phase primitives
         :param vtap_f: virtual tap from
         :param vtap_t: virtual tap to
+        :param logger: Calculation diagnostics.
+        :param conn_f: Optional connection used by a multi-winding equivalent.
+        :param conn_t: Optional connection used by a multi-winding equivalent.
+        :param clock_phase: Optional from-to clock angle in radians.
+        :param frequency_ratio: Frequency relative to the stored impedance base frequency.
         :param logger: Logger
-        :return: 3x3 matrices -> Yff, Yft, Ytf, Ytt
+        :return: NABC primitive matrices -> Yff, Yft, Ytf, Ytt
         """
 
-        conn_y_from = self.conn_f == WindingType.NeutralStar or self.conn_f == WindingType.GroundedStar
-        conn_y_to = self.conn_t == WindingType.NeutralStar or self.conn_t == WindingType.GroundedStar
-
-        # phase_displacement = np.deg2rad(self.vector_group_number * 30.0)
-        if self.conn_f == WindingType.Delta and conn_y_to:  # Dy
-            phase_displacement = np.deg2rad(60.0)
-
-        elif conn_y_from and self.conn_t == WindingType.Delta:  # Yd
-            phase_displacement = np.deg2rad(0.0)
-
+        conn_f = self.conn_f if conn_f is None else conn_f
+        conn_t = self.conn_t if conn_t is None else conn_t
+        # The phase-domain primitive has one zig-zag model; grounding is represented
+        # by the network connection rather than by distinct primitive matrices.
+        if conn_f in (WindingType.NeutralZigZag, WindingType.FloatingZigZag):
+            conn_f = WindingType.GroundedZigZag
         else:
-            phase_displacement = 0.0
+            pass
+        if conn_t in (WindingType.NeutralZigZag, WindingType.FloatingZigZag):
+            conn_t = WindingType.GroundedZigZag
+        else:
+            pass
+        conn_y_from = conn_f == WindingType.NeutralStar or conn_f == WindingType.GroundedStar
+        conn_y_to = conn_t == WindingType.NeutralStar or conn_t == WindingType.GroundedStar
 
-        ys = 1.0 / (self.R + 1j * self.X + 1e-20)
-        ysh = self.G + 1j * self.B
+        if not np.isfinite(frequency_ratio) or frequency_ratio <= 0.0:
+            raise ValueError('Transformer frequency ratio must be finite and positive.')
+        else:
+            pass
+        # Leakage is inductive; the magnetizing shunt is modeled as a parallel inductance.
+        ys = 1.0 / (self.R + 1j * self.X * frequency_ratio + 1e-20)
+        ysh = self.G + 1j * self.B / frequency_ratio
 
         yff = (ys + ysh / 2) / (self.tap_module * self.tap_module * vtap_f * vtap_f)
-        yft = -ys / (self.tap_module * np.exp(-1.0j * (self.tap_phase + phase_displacement)) * vtap_f * vtap_t)
-        ytf = -ys / (self.tap_module * np.exp(1.0j * (self.tap_phase + phase_displacement)) * vtap_t * vtap_f)
+        yft = -ys / (self.tap_module * np.exp(-1.0j * self.tap_phase) * vtap_f * vtap_t)
+        ytf = -ys / (self.tap_module * np.exp(1.0j * self.tap_phase) * vtap_t * vtap_f)
         ytt = (ys + ysh / 2) / (vtap_t * vtap_t)
 
         # Single-phase D-D and Y-Y transformers
         single_phase_connections = (WindingType.Delta, WindingType.FloatingStar)
         if (len(self.phases) == 2
-                and self.conn_f in single_phase_connections
-                and self.conn_t in single_phase_connections):
+                and conn_f in single_phase_connections
+                and conn_t in single_phase_connections):
             phase_1, phase_2 = self.phases
             if not 0 <= phase_1 < phase_2 <= 3:
                 logger.add_error("transformer_admittance: Unknown phase pair", device=self.name)
@@ -752,6 +850,7 @@ class Transformer2W(ControllableBranchParent):
             return Yff, Yft, Ytf, Ytt
 
         # Three Phase Transformer
+        winding_phase: float = 0.0
         if conn_y_from and conn_y_to:  # Yy
             Yff = np.array([
                 [0, 0, 0, 0],
@@ -778,7 +877,8 @@ class Transformer2W(ControllableBranchParent):
                 [0, 0, 0, ytt]
             ])
 
-        elif conn_y_from and self.conn_t == WindingType.Delta:  # 'Yd'
+        elif conn_y_from and conn_t == WindingType.Delta:  # 'Yd'
+            winding_phase = np.pi / 6
             Yff = np.array([
                 [0, 0, 0, 0],
                 [0, yff, 0, 0],
@@ -804,7 +904,8 @@ class Transformer2W(ControllableBranchParent):
                 [0, -ytt / 3, -ytt / 3, 2 * ytt / 3]
             ])
 
-        elif conn_y_from and self.conn_t == WindingType.GroundedZigZag:  # 'Yz'
+        elif conn_y_from and conn_t == WindingType.GroundedZigZag:  # 'Yz'
+            winding_phase = -np.pi / 6
             Yff = np.array([
                 [yff, 0, 0],
                 [0, yff, 0],
@@ -826,7 +927,8 @@ class Transformer2W(ControllableBranchParent):
                 [0, 0, ytt]
             ])
 
-        elif self.conn_f == WindingType.Delta and conn_y_to:  # 'Dy'
+        elif conn_f == WindingType.Delta and conn_y_to:  # 'Dy'
+            winding_phase = -np.pi / 6
             Yff = np.array([
                 [0, 0, 0, 0],
                 [0, 2 * yff / 3, -yff / 3, -yff / 3],
@@ -852,7 +954,7 @@ class Transformer2W(ControllableBranchParent):
                 [0, 0, 0, ytt]
             ])
 
-        elif self.conn_f == WindingType.Delta and self.conn_t == WindingType.Delta:  # 'Dd'
+        elif conn_f == WindingType.Delta and conn_t == WindingType.Delta:  # 'Dd'
             Yff = np.array([
                 [0, 0, 0, 0],
                 [0, 2 * yff / 3, -yff / 3, -yff / 3],
@@ -878,7 +980,8 @@ class Transformer2W(ControllableBranchParent):
                 [0, -ytt / 3, -ytt / 3, 2 * ytt / 3]
             ])
 
-        elif self.conn_f == WindingType.Delta and self.conn_t == WindingType.GroundedZigZag:  # 'Dz':
+        elif conn_f == WindingType.Delta and conn_t == WindingType.GroundedZigZag:  # 'Dz':
+            winding_phase = -np.pi / 3
             Yff = np.array([
                 [0, 0, 0, 0],
                 [0, 2 * yff / 3, -yff / 3, -yff / 3],
@@ -904,7 +1007,8 @@ class Transformer2W(ControllableBranchParent):
                 [0, 0, 0, ytt]
             ])
 
-        elif self.conn_f == WindingType.GroundedZigZag and conn_y_to:  # 'Zy':
+        elif conn_f == WindingType.GroundedZigZag and conn_y_to:  # 'Zy':
+            winding_phase = np.pi / 6
             Yff = np.array([
                 [0, 0, 0, 0],
                 [0, yff, 0, 0],
@@ -930,7 +1034,8 @@ class Transformer2W(ControllableBranchParent):
                 [0, 0, 0, ytt]
             ])
 
-        elif self.conn_f == WindingType.GroundedZigZag and self.conn_t == WindingType.Delta:  # 'Zd':
+        elif conn_f == WindingType.GroundedZigZag and conn_t == WindingType.Delta:  # 'Zd':
+            winding_phase = np.pi / 3
             Yff = np.array([
                 [0, 0, 0, 0],
                 [0, yff, 0, 0],
@@ -956,7 +1061,7 @@ class Transformer2W(ControllableBranchParent):
                 [0, -ytt / 3, -ytt / 3, 2 * ytt / 3]
             ])
 
-        elif self.conn_f == WindingType.GroundedZigZag and self.conn_t == WindingType.GroundedZigZag:  # 'Zz':
+        elif conn_f == WindingType.GroundedZigZag and conn_t == WindingType.GroundedZigZag:  # 'Zz':
             Yff = np.array([
                 [0, 0, 0, 0],
                 [0, yff, 0, 0],
@@ -987,6 +1092,16 @@ class Transformer2W(ControllableBranchParent):
             zeros = np.zeros((4, 4), dtype=float)
             return zeros, zeros, zeros, zeros
 
+        # The clock specifies the total HV-to-LV lag, including the winding rotation.
+        # Rotate opposite sequences oppositely and leave the zero-sequence path intact.
+        if clock_phase is None:
+            clock_phase = self.get_clock_phase()
+        else:
+            pass
+        correction: complex = np.exp(1j * (clock_phase - winding_phase))
+        rotation: Mat = fortescue_012_to_abc(1.0, correction, correction.conjugate()).real
+        Yft[-3:, -3:] = Yft[-3:, -3:] @ rotation
+        Ytf[-3:, -3:] = rotation.T @ Ytf[-3:, -3:]
         return Yff, Yft, Ytf, Ytt
 
     # Scalar property accessors coerce assignments to the declared schema types.

@@ -1,0 +1,419 @@
+{
+  "line_attribute_units": {
+    "AMD_CT_EQ": {
+      "R1": {
+        "value": 0.09075000137090683,
+        "unit": "Ohm"
+      },
+      "X1": {
+        "value": 0.05297499895095825,
+        "unit": "Ohm"
+      },
+      "G1": {
+        "value": 0.0,
+        "unit": "uS"
+      },
+      "B1": {
+        "value": 74.09458923339844,
+        "unit": "uS"
+      },
+      "alpha": {
+        "value": 1775.0,
+        "unit": "mm^2/s"
+      },
+      "c:R1": {
+        "value": 0.09075000137090683,
+        "unit": "Ohm"
+      },
+      "c:X1": {
+        "value": 0.05297499895095825,
+        "unit": "Ohm"
+      }
+    },
+    "LA_AMD": {
+      "R1": {
+        "value": 1.4469338655471802,
+        "unit": "Ohm"
+      },
+      "X1": {
+        "value": 1.589565396308899,
+        "unit": "Ohm"
+      },
+      "G1": {
+        "value": 0.0,
+        "unit": "uS"
+      },
+      "B1": {
+        "value": 36.209869384765625,
+        "unit": "uS"
+      },
+      "alpha": {
+        "value": 1775.0,
+        "unit": "mm^2/s"
+      },
+      "c:R1": {
+        "value": 1.4469338655471802,
+        "unit": "Ohm"
+      },
+      "c:X1": {
+        "value": 1.589565396308899,
+        "unit": "Ohm"
+      }
+    },
+    "LS_AMD": {
+      "R1": {
+        "value": 0.03960108384490013,
+        "unit": "Ohm"
+      },
+      "X1": {
+        "value": 0.04695899784564972,
+        "unit": "Ohm"
+      },
+      "G1": {
+        "value": 0.0,
+        "unit": "uS"
+      },
+      "B1": {
+        "value": 25.187334060668945,
+        "unit": "uS"
+      },
+      "alpha": {
+        "value": 1775.0,
+        "unit": "mm^2/s"
+      },
+      "c:R1": {
+        "value": 0.03960108384490013,
+        "unit": "Ohm"
+      },
+      "c:X1": {
+        "value": 0.04695899784564972,
+        "unit": "Ohm"
+      }
+    }
+  },
+  "load_flow_options": {
+    "iopt_tem": 3,
+    "temperature": 35.0,
+    "iopt_at": 1,
+    "iopt_net": 0
+  },
+  "parallel_contract": [
+    {
+      "name": "AMD_CT_EQ",
+      "before_count": 1,
+      "before": {
+        "R1": 0.09075000137090683,
+        "X1": 0.05297499895095825,
+        "G1": 0.0,
+        "B1": 74.09458923339844
+      },
+      "after": {
+        "R1": 0.045375000685453415,
+        "X1": 0.026487499475479126,
+        "G1": 0.0,
+        "B1": 148.18917846679688
+      }
+    },
+    {
+      "name": "LA_AMD",
+      "before_count": 1,
+      "before": {
+        "R1": 1.4469338655471802,
+        "X1": 1.589565396308899,
+        "G1": 0.0,
+        "B1": 36.209869384765625
+      },
+      "after": {
+        "R1": 0.7234669327735901,
+        "X1": 0.7947826981544495,
+        "G1": 0.0,
+        "B1": 72.41973876953125
+      }
+    },
+    {
+      "name": "LS_AMD",
+      "before_count": 1,
+      "before": {
+        "R1": 0.03960108384490013,
+        "X1": 0.04695899784564972,
+        "G1": 0.0,
+        "B1": 25.187334060668945
+      },
+      "after": {
+        "R1": 0.019800541922450066,
+        "X1": 0.02347949892282486,
+        "G1": 0.0,
+        "B1": 50.37466812133789
+      }
+    }
+  ],
+  "project": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj",
+  "case": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Study Cases.IntPrjfolder\\VG trajectory ppc_mode3_source1_delay0_v.IntCase",
+  "load_flow_code": 0,
+  "objects": [
+    {
+      "class": "ElmTerm",
+      "name": "AMD_LV_CT_EQ",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_LV_CT_EQ.ElmTerm",
+      "attributes": {
+        "outserv": 0,
+        "uknom": 0.800000011920929,
+        "m:u": 1.016329597647065,
+        "m:phiu": 31.548170984652344
+      }
+    },
+    {
+      "class": "ElmTerm",
+      "name": "AMD_MV_CT",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_MV_CT.ElmTerm",
+      "attributes": {
+        "outserv": 0,
+        "uknom": 34.5,
+        "m:u": 1.012626229948132,
+        "m:phiu": 0.7003425278625637
+      }
+    },
+    {
+      "class": "ElmTerm",
+      "name": "AMD_MV_EQ",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_MV_EQ.ElmTerm",
+      "attributes": {
+        "outserv": 0,
+        "uknom": 34.5,
+        "m:u": 1.0130413762322357,
+        "m:phiu": 0.7109594254966793
+      }
+    },
+    {
+      "class": "ElmTerm",
+      "name": "Apoyo_Entroque",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Apoyo_Entroque.ElmTerm",
+      "attributes": {
+        "outserv": 0,
+        "uknom": 34.5,
+        "m:u": 1.0124150287687657,
+        "m:phiu": 0.6912580074714397
+      }
+    },
+    {
+      "class": "ElmTerm",
+      "name": "PC_AMD_34.5",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\PC_AMD_34.5.ElmTerm",
+      "attributes": {
+        "outserv": 0,
+        "uknom": 34.5,
+        "m:u": 1.004778221169058,
+        "m:phiu": 0.3889256547290198
+      }
+    },
+    {
+      "class": "ElmTerm",
+      "name": "SE_proyecto",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\SE_proyecto.ElmTerm",
+      "attributes": {
+        "outserv": 0,
+        "uknom": 34.5,
+        "m:u": 1.0047782211641316,
+        "m:phiu": 0.3889256547852045
+      }
+    },
+    {
+      "class": "ElmLne",
+      "name": "AMD_CT_EQ",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_CT_EQ.ElmLne",
+      "attributes": {
+        "outserv": 0,
+        "m:P:bus1": 4.985263522087542,
+        "m:Q:bus1": 0.3479873611358774,
+        "m:P:bus2": -4.983293303594473,
+        "m:Q:bus2": -0.4373720821146825,
+        "nlnum": 1,
+        "dline": 1.0,
+        "R1": 0.09075000137090683,
+        "X1": 0.05297499895095825,
+        "G1": 0.0,
+        "B1": 74.09458923339844,
+        "R0": 0.22713600099086761,
+        "X0": 0.16065700352191925,
+        "G0": 0.0,
+        "B0": 74.09458923339844,
+        "alpha": 1775.0
+      },
+      "type_name": "XLPE 1x120RM 35 kV ir",
+      "type_attributes": {
+        "rline": 0.09075000137090683,
+        "xline": 0.05297499895095825,
+        "bline": 74.09458923339844,
+        "gline": 0.0,
+        "uline": 34.5,
+        "rline0": 0.22713600099086761,
+        "xline0": 0.16065700352191925,
+        "bline0": 74.09458923339844
+      }
+    },
+    {
+      "class": "ElmLne",
+      "name": "LA_AMD",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\LA_AMD.ElmLne",
+      "attributes": {
+        "outserv": 0,
+        "m:P:bus1": 4.982406052588659,
+        "m:Q:bus1": 0.9798226361890191,
+        "m:P:bus2": -4.950001003166327,
+        "m:Q:bus2": -0.9900026407276056,
+        "nlnum": 1,
+        "dline": 5.28000020980835,
+        "R1": 1.4469338655471802,
+        "X1": 1.589565396308899,
+        "G1": 0.0,
+        "B1": 36.209869384765625,
+        "R0": 4.956417560577393,
+        "X0": 9.275861740112305,
+        "G0": 0.0,
+        "B0": 11.415742874145508,
+        "alpha": 1775.0
+      },
+      "type_name": "246.9_Compacta_sencilla",
+      "type_attributes": {}
+    },
+    {
+      "class": "ElmLne",
+      "name": "LS_AMD",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\LS_AMD.ElmLne",
+      "attributes": {
+        "outserv": 0,
+        "m:P:bus1": -4.982406115189013,
+        "m:Q:bus1": -0.9798225598250914,
+        "m:P:bus2": 4.983292487179437,
+        "m:Q:bus2": 0.9500792528082325,
+        "nlnum": 1,
+        "dline": 0.3400000035762787,
+        "R1": 0.03960108384490013,
+        "X1": 0.04695899784564972,
+        "G1": 0.0,
+        "B1": 25.187334060668945,
+        "R0": 0.38131776452064514,
+        "X0": 0.6367020606994629,
+        "G0": 0.0,
+        "B0": 25.187334060668945,
+        "alpha": 1775.0
+      },
+      "type_name": "500kcmil_1 Circuito_60Hz",
+      "type_attributes": {}
+    },
+    {
+      "class": "ElmTr2",
+      "name": "Trafo_AMD_EQ",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\Trafo_AMD_EQ.ElmTr2",
+      "attributes": {
+        "outserv": 0,
+        "nntap": 0,
+        "usetp": 1.0
+      },
+      "type_name": "2-Winding Transformer Type(2)",
+      "type_attributes": {
+        "strn": 6.5,
+        "utrn_h": 34.5,
+        "utrn_l": 0.800000011920929,
+        "uktr": 7.980000019073486,
+        "pcutr": 72.0,
+        "pfe": 7.0,
+        "curmg": 0.13600000739097595,
+        "dutap": 2.5,
+        "ntpmn": -3,
+        "ntpmx": 3,
+        "nntap0": 0,
+        "tap_side": 0,
+        "phitr": 0.0
+      }
+    },
+    {
+      "class": "ElmCoup",
+      "name": "CB_AMD",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\CB_AMD.ElmCoup",
+      "attributes": {
+        "outserv": 0,
+        "m:P:bus1": 4.950000981902102,
+        "m:Q:bus1": 0.99000264791312,
+        "m:P:bus2": -4.950000981876862,
+        "m:Q:bus2": -0.9900026479131202
+      }
+    },
+    {
+      "class": "ElmShnt",
+      "name": "AMD_C_34.5_Planta",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_C_34.5_Planta.ElmShnt",
+      "attributes": {
+        "outserv": 0,
+        "m:P:bus1": -1.8648277366750676e-16,
+        "m:Q:bus1": -0.5127059637585942,
+        "ushnm": 34.5,
+        "qtotn": 0.5,
+        "ncapa": 1,
+        "ncapx": 20,
+        "iswitch": 0
+      }
+    },
+    {
+      "class": "ElmVac",
+      "name": "Hueco_AMD",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Hueco_AMD.ElmVac",
+      "attributes": {
+        "outserv": 1,
+        "usetp": 1.0,
+        "phisetp": 0.0,
+        "R1": 0.0,
+        "X1": 0.0,
+        "R0": 0.0,
+        "X0": 0.0,
+        "c:R1": 0.0,
+        "c:X1": 0.0
+      }
+    },
+    {
+      "class": "ElmVac",
+      "name": "SDL",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\SDL.ElmVac",
+      "attributes": {
+        "outserv": 0,
+        "m:phiu": 0.0,
+        "m:P:bus1": -4.9500009707714865,
+        "m:Q:bus1": -0.9900026479131149,
+        "usetp": 1.0,
+        "phisetp": 0.0,
+        "R1": 0.8,
+        "X1": 1.8,
+        "R0": 0.8,
+        "X0": 1.8
+      }
+    },
+    {
+      "class": "ElmLod",
+      "name": "AMD_SA_Planta",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_SA_Planta.ElmLod",
+      "attributes": {
+        "outserv": 0,
+        "m:P:bus1": 0.0,
+        "m:Q:bus1": 0.0,
+        "plini": 0.0,
+        "qlini": 0.0,
+        "scale0": 1.0
+      }
+    },
+    {
+      "class": "ElmGenstat",
+      "name": "AMD_PV_Converter_CT_EQ",
+      "path": "\\PC.IntUser\\VeraGrid Genstat PPC Matrix 20261110.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AMD_Composite Network.ElmSite\\AMD_PV_Converter_CT_EQ.ElmGenstat",
+      "attributes": {
+        "outserv": 0,
+        "m:P:bus1": 5.024506680615765,
+        "m:Q:bus1": 0.44460077219651817,
+        "scale0": 1.0,
+        "pgini": 0.0,
+        "qgini": 0.0,
+        "ngnum": 57,
+        "usetp": 1.0
+      }
+    }
+  ]
+}

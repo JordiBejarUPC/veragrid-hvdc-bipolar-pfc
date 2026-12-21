@@ -9,29 +9,23 @@ you only need to install the VeraGrid package and the others will be installed a
 pip install veragrid
 ```
 
-## Standalone setup
+---
 
-If you don't know what is this Python thing, we offer a windows' installation:
+## Windows setup
+
+If you prefer an installer that does not require Python, use the Windows setup:
 
 [💻 Windows setup](https://eroots.tech/veragrid-form)
 
-This will install VeraGrid as a normal windows program, and you don't need to worry
+This installs VeraGrid as a normal Windows program, and you don't need to worry
 about any of the previous instructions. Still, if you need some guidance, the
-following video might be of assistance: 
+following video might be of assistance:
 
 [📺 Setup tutorial (video)](https://youtu.be/SY66WgLGo54).
 
-## Package installation
+## macOS setup
 
-We recommend to install the latest version of [Python](www.python.org) and then,
-install VeraGrid with the following terminal command:
-
-```
-pip install VeraGrid
-```
-
-You may need to use `pip3` if you are under Linux or MacOS, both of which
-come with Python pre-installed already.
+Install [Python 3](https://www.python.org/downloads/), then run `pip install veragrid` in Terminal as shown above. A dedicated virtual environment is recommended; see [Install into an environment](#install-into-an-environment) for the steps. If VeraGrid crashes on Apple Silicon, see [Troubleshooting](#troubleshooting).
 
 ## Install into an environment
 
@@ -63,7 +57,7 @@ You may save this command in a shortcut for easy future access.
 
 If you want to update VeraGrid and its key dependencies from the GUI, you can do this in the About section of the Help bar. The following screen will appear allowing you to easily update to the most recent software version. 
 
-![](figures/Update_VG.png)
+![Update VeraGrid](https://raw.githubusercontent.com/SanPen/VeraGrid/master/doc/md_source/figures/Update_VG.png)
 
 ## Install only the engine
 

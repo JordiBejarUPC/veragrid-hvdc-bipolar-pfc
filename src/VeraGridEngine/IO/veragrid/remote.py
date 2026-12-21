@@ -4,8 +4,20 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 import os
-from typing import Dict, Union, Any
+from typing import Dict, Mapping, Sequence, TypeAlias, Union, Any
+
+JsonValue: TypeAlias = Union[
+    str,
+    int,
+    float,
+    bool,
+    None,
+    Sequence["JsonValue"],
+    Mapping[str, "JsonValue"],
+    Mapping[int, "JsonValue"],
+]
 from uuid import uuid4, getnode
+from VeraGridEngine.Utils.optional_dependencies import optional_dependency_failure
 import numpy as np
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -16,13 +28,16 @@ from VeraGridEngine.IO.file_system import get_create_veragrid_folder
 from VeraGridEngine.Simulations.driver_handler import create_driver
 from VeraGridEngine.Simulations.types import DRIVER_OBJECTS, RESULTS_OBJECTS
 
+# Remote access is optional: a broken requests installation must not block local studies.
 try:
     import requests
+    from requests import get, post
 
     REQUESTS_AVAILABLE = True
-except AttributeError as e:
-    print(f"VeraGridEngine/IO/veragrid/remote.py: Error with requests -> {e}")
+    REQUESTS_UNAVAILABLE_REASON: str = ""
+except (ImportError, AttributeError, OSError, RuntimeError, ValueError, TypeError) as error:
     REQUESTS_AVAILABLE = False
+    REQUESTS_UNAVAILABLE_REASON = optional_dependency_failure("requests", error)
 
 
 class RemoteInstruction:
@@ -32,20 +47,24 @@ class RemoteInstruction:
 
     __slots__ = (
         "operation",
+        "scn_idx",
         "user",
         "mac",
     )
 
     def __init__(self,
-                 operation: Union[None, SimulationTypes] = None,
+                 operation: Union[None, SimulationTypes],
+                 scn_idx: int,
                  data: Union[None, Dict[str, Dict[str, str]]] = None):
         """
         RemoteInstruction
         :param operation: SimulationTypes
+        :param scn_idx: Stochastic scenario column selected by the requester.
         :param data: data previously generated with get_data()
         """
         if data is None:
             self.operation: Union[None, SimulationTypes] = operation
+            self.scn_idx: int = scn_idx
 
             # get the proper function to find the user depending on the platform
             if 'USERNAME' in os.environ:
@@ -59,6 +78,7 @@ class RemoteInstruction:
 
         else:
             self.operation: Union[None, SimulationTypes] = None
+            self.scn_idx: int = scn_idx
             self.user = ""
             self.mac = ""
             self.parse_data(data)
@@ -70,6 +90,7 @@ class RemoteInstruction:
         """
         return {
             'operation': self.operation.value if self.operation is not None else None,
+            'scn_idx': self.scn_idx,
             "user": self.user,
             "mac": self.mac
         }
@@ -81,6 +102,7 @@ class RemoteInstruction:
         :return:
         """
         self.operation = SimulationTypes(data['operation'])
+        self.scn_idx = int(data['scn_idx'])
         self.user = data['user']
 
 
@@ -151,7 +173,12 @@ class RemoteJob:
         self.grid_name = data['grid_name']
         self.progress = data['progress']
         self.status = JobStatus(data['status'])
-        self.instruction = RemoteInstruction(data=data['instruction'])
+        instruction_data: Dict[str, str] = data['instruction']
+        self.instruction = RemoteInstruction(
+            operation=None,
+            scn_idx=int(instruction_data['scn_idx']),
+            data=instruction_data,
+        )
 
 
 def get_certificate_path() -> str:
@@ -197,7 +224,7 @@ def get_certificate(base_url: str, certificate_path: str, pwd: str, logger: Logg
             logger.add_error(msg=f"General exception error", value=str(e))
             return False
     else:
-        logger.add_error(msg=f"requests not available due to an error on import")
+        logger.add_error(msg=f"requests unavailable: {REQUESTS_UNAVAILABLE_REASON}")
         return False
 
 
@@ -229,7 +256,7 @@ def gather_model_as_jsons_for_communication(circuit: MultiCircuit,
     return data
 
 
-def send_json_data(json_data: Dict[str, Union[str, Dict[str, Dict[str, str]]]],
+def send_json_data(json_data: Mapping[str, JsonValue],
                    endpoint_url: str,
                    certificate: str,
                    timeout: float = 30.0) -> Any:
@@ -258,7 +285,7 @@ def send_json_data(json_data: Dict[str, Union[str, Dict[str, Dict[str, str]]]],
             print("requests.exceptions.JSONDecodeError: ", e)
             return response.text, False
     else:
-        print(f"Requests not available due to an error on import")
+        print(f"Requests unavailable: {REQUESTS_UNAVAILABLE_REASON}")
 
 
 def run_job(grid: MultiCircuit, job: RemoteJob) -> DRIVER_OBJECTS | None:
@@ -272,7 +299,8 @@ def run_job(grid: MultiCircuit, job: RemoteJob) -> DRIVER_OBJECTS | None:
     driver: DRIVER_OBJECTS | None = create_driver(
         grid=grid,
         driver_tpe=job.instruction.operation,
-        time_indices=None
+        time_indices=None,
+        scn_idx=job.instruction.scn_idx,
     )
 
     if driver is not None:

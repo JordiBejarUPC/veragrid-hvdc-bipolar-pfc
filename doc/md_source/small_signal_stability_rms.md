@@ -1,5 +1,14 @@
 # 🔍 Small-Signal Stability Analysis
 
+## Settings
+
+Open **Settings** and select the corresponding page:
+
+**RMS Small-Signal**
+
+![RMS Small-Signal settings](figures/settings/vg-setting-rms-small-signal.png)
+
+
 RMS Small-Signal stability analysis linearizes the RMS dynamic model around one operating point and computes the corresponding eigenvalues and modal information.
 
 Before running the RMS Small-Signal assessment, a power-flow solution must exist because the RMS model is initialized from that operating point.
@@ -23,30 +32,34 @@ This is the Small-Signal settings page:
 
 ### Small-Signal settings
 
-- **Assessment time (s)**: Time instant where the linearization is evaluated.
-- **Modes**: Number of eigenvalues to compute.
+The GUI defaults are the `SmallSignalStabilityRmsOptions` defaults. The page has no advanced settings.
+
+| GUI setting | Option | Default | Meaning |
+|---|---|---|---|
+| Assessment time | `ss_assessment_time` | `5 s` | Time simulated before the linearization, so the system settles into steady state. With `0`, no simulation runs and the model is linearized at the initialized operating point. |
+| Modes | `k` | `0` (all modes) | Number of eigenvalues to compute. It also selects the numerical path (see below). |
 
 The `Modes` option selects the numerical path used by the driver.
 
-- If `k = 0`, all available modes are computed with the dense algorithm.
+- If `k = 0`, all available modes are computed with the dense algorithm. Use it for small and medium systems, where the complete spectrum is affordable.
 - If `k >= n - 1`, where `n = number of states + number of differential variables`, the driver also falls back to the dense algorithm.
-- If `0 < k < n - 1`, the sparse algorithm is used and returns only `k` modes.
+- If `0 < k < n - 1`, the sparse algorithm is used. It returns the `k` modes **closest to the origin** of the complex plane, which are not necessarily the least damped ones. Use it for large systems, with a `k` large enough to include the modes of interest.
+
+In the API, `k = None` (the `SmallSignalStabilityRmsOptions` default) is equivalent to the GUI value `0`.
 
 ### RMS settings used by the assessment
 
-When `ss_assessment_time > 0.0`, the RMS simulation settings become part of the workflow because the system must first be simulated to the target instant.
+The assessment always builds the standard (`PowerBalance`) RMS problem, whatever **Problem** is selected on the **RMS Dynamics** page. From that page it uses:
 
-- **Integration method**: RMS time-domain integrator used before linearization.
-  - `DynamicIntegrationMethod.DaeBackEuler`
-- **Time step (s)**: RMS integration step used to reach the assessment time.
-- **Maximum iterations**: Nonlinear iterations allowed inside each implicit RMS step.
-- **Initialization method**: RMS initialization strategy used to build the operating point before the simulation starts.
-  - For example: `RmsInitializationMethod.PseudoTransient`
-  - Or: `RmsInitializationMethod.Explicit`
-- **Simulation time**: Must be consistent with the requested assessment time when the RMS simulation is used.
-- **Verbose**: Controls the amount of printed diagnostic information.
+- **Initialization**, **Tolerance**, **Max. iterations** and **Fix power-flow bus voltages**, to build the operating point.
 
-The Small-Signal driver currently advances the pre-assessment RMS simulation with the RMS integration method selected in `RmsOptions` and then evaluates the Jacobians at the requested time.
+When **Assessment time** is greater than zero, the system is first simulated up to that instant with the active RMS event group, and it also uses:
+
+- **Integration**: only **implicit euler** is supported for this pre-simulation. Any other method stops the assessment with an error, so select implicit euler when the assessment time is not zero.
+- **Time step**: the linearization uses the sample at `int(assessment time / time step)`.
+- **Max. iterations** and **Sparse solver**: Newton limit and LU factorization of each step.
+
+The pre-simulation keeps its own Newton tolerance (`1e-7`) and does not locate logic events. **Simulation time** is not used: the run always stops at the assessment time.
 
 ## Numerical Formulation
 
@@ -285,7 +298,7 @@ from VeraGridEngine.Templates.Rms.genrow3_rms_template import get_genrow3_rms_te
 from VeraGridEngine.Templates.Rms.genrow4_rms_template import get_genrow4_rms_template
 
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 
 # this example creates the KUNDUR grid without shunts. If you want to open an already created file use the following:
@@ -370,7 +383,7 @@ line13 = gce.Line(name="line 10-11-2", bus_from=bus10, bus_to=bus11,
 # Transformers
 xt1 = 0.15 * (100.0 / 900.0)
 trafo_G1 = gce.Line(name="trafo 5-1", bus_from=bus5, bus_to=bus1,
-                r=0.00000, x=0.15 * (100.0 / 900.0), b=0.0, rate=900.0)
+                    r=0.00000, x=0.15 * (100.0 / 900.0), b=0.0, rate=900.0)
 
 trafo_G2 = gce.Line(name="trafo 6-2", bus_from=bus6, bus_to=bus2,
                     r=0.00000, x=0.15 * (100.0 / 900.0), b=0.0, rate=900.0)
@@ -699,27 +712,27 @@ grid.add_generator(bus=bus4, api_obj=gen4)
 
 # The RMS Small-Signal assessment always starts from one solved power flow.
 pf_options = PowerFlowOptions(
-        solver_type=gce.SolverType.NR,
-        retry_with_other_methods=False,
-        verbose=0,
-        initialize_with_existing_solution=True,
-        tolerance=1e-6,
-        max_iter=25,
-        control_q=False,
-        control_taps_modules=True,
-        control_taps_phase=True,
-        control_remote_voltage=True,
-        orthogonalize_controls=True,
-        apply_temperature_correction=True,
-        branch_impedance_tolerance_mode=gce.BranchImpedanceMode.Specified,
-        distributed_slack=False,
-        ignore_single_node_islands=False,
-        trust_radius=1.0,
-        backtracking_parameter=0.05,
-        use_stored_guess=False,
-        initialize_angles=False,
-        generate_report=False,
-    )
+    solver_type=gce.SolverType.NR,
+    retry_with_other_methods=False,
+    verbose=0,
+    initialize_with_existing_solution=True,
+    tolerance=1e-6,
+    max_iter=25,
+    control_q=False,
+    control_taps_modules=True,
+    control_taps_phase=True,
+    control_remote_voltage=True,
+    orthogonalize_controls=True,
+    apply_temperature_correction=True,
+    branch_impedance_tolerance_mode=gce.BranchImpedanceMode.Specified,
+    distributed_slack=False,
+    ignore_single_node_islands=False,
+    trust_radius=1.0,
+    backtracking_parameter=0.05,
+    use_stored_guess=False,
+    initialize_angles=False,
+    generate_report=False,
+)
 power_flow = PowerFlowDriver(grid=grid, options=pf_options)
 power_flow.run()
 pf_results = power_flow.results
@@ -731,17 +744,14 @@ rms_options = RmsOptions(time_step=0.001,
                          simulation_time=10,
                          tolerance=1e-6,
                          integration_method=DynamicIntegrationMethod.DaeBackEuler,
-                         initialization_method=RmsInitializationMethod.Explicit,
-                         use_init_values=False,
+                         initialization_method=RmsInitializationMethod.Explicit,
                          max_iter=1000,
                          verbose=0)
-
 
 # k = 0 requests the complete eigenvalue spectrum.
 sss_options = RmsSmallSignalStabilityOptions(k=0,
                                              ss_assessment_time=0,
                                              verbose=1)
-
 
 driver = SmallSignalStabilityRmsDriver(grid=grid,
                                        rms_options=rms_options,
@@ -776,98 +786,14 @@ sss_options = RmsSmallSignalStabilityOptions(
 
 In that case, the driver first runs the RMS simulation to `t = 5.0 s` and then computes the modal analysis there.
 
-## Benchmark
+## Benchmarking
 
-### Running ANDES
+The complete RMS validation against ANDES is documented in
+[Dynamic simulation benchmarks](dynamic_benchmarks.md#1-andes-comparison). It
+covers Kundur, IEEE14, IEEE39, NPCC140, and WECC179 and reports operating-point,
+state-matrix, eigenvalue, participation-factor, time-domain, and timing results.
 
-Thanks to its symbolic precision and reliable numerical performance, ANDES provides a great baseline for stability analysis in contemporary power system studies. That's why VeraGrid uses ANDES as its benchmark for Small-Signal analysis. Of course, VeraGrid successfully reproduces all eigenvalue placements from ANDES.
-
-VeraGrid loads ANDES models by opening json files. Naturally, VeraGrid replicates all eigenvalue results from ANDES across standard benchmarks like the Kundur two area system with consistent accuracy and sub-second performance.
-
-This is the code to get ANDES results:
-
-```python
-"""
-To run this script andes must be installed (pip install andes)
-"""
-import andes
-import time
-import pandas as pd
-import numpy as np
-
-def stability_andes():
-
-   ss = andes.load('Gen_Load/kundur_ieee_no_shunt.json', default_config=True)
-   n_xy = len(ss.dae.xy_name)
-   print(f"Andes variables = {n_xy}")
-   ss.files.no_output = True
-
-   # fix P & Q load ANDES
-   ss.PQ.config.p2p = 1.0
-   ss.PQ.config.p2i = 0
-   ss.PQ.config.p2z = 0
-
-   ss.PQ.config.q2q = 1.0
-   ss.PQ.config.q2i = 0
-   ss.PQ.config.q2z = 0
-
-   dae = ss.dae
-
-   # Run PF
-   ss.PFlow.config.tol = 1e-8
-   ss.PFlow.run()
-
-   #Run Small-Signal Stability analysis
-   eig = ss.EIG
-   eig.run()
-
-   df_Eig = pd.DataFrame(eig.mu)
-   df_Eig.to_csv("Eigenvalues_results_Andes.csv", index=False, header=False)
-
-   df_pfactors = pd.DataFrame(eig.pfactors.T)
-   df_pfactors.to_csv("pfactors_results_Andes.csv", index=False, header=False, float_format="%.10f")
-
-    return eig.mu, eig.pfactors
-```
-
-Comparing the case of Kundur two-area system VeraGrid gets exactly the same results.
-
-![](figures/dynamics/andes_vs_veragrid_kundur.png)
-
-The following plot template is used to compare results.
-
-```python
-import matplotlib.pyplot as plt
-import numpy as np
-
-x1 = VeraGrid_Eig.real
-y1 = VeraGrid_Eig.imag
-x2= Andes_Eig.real
-y2 = Andes_Eig.imag
-slope = 1 / 0.05
-x_z = np.linspace(-200, 0, 400)
-y_z = slope * x_z
-# Plot the two lines (positive and negative imaginary axis)
-plt.plot(x_z, y_z, '--', color='grey', label='$\lambda$ = 5%')
-plt.plot(x_z, -y_z, '--', color='grey')
-plt.scatter(x2, y2, marker='o', color='orange', label='Andes')
-plt.scatter(x1, y1, marker='x', color='blue', label='VeraGrid')
-plt.xlabel("Re [s -1]")
-plt.ylabel("Im [s -1]")
-plt.title("Stability plot")
-margin_x = (x1.max() - x1.min()) * 0.1
-margin_y = (y1.max() - y1.min()) * 0.1
-x_min = x1.min() - margin_x
-x_max = x1.max() + margin_x
-y_min = y1.min() - margin_y
-y_max = y1.max() + margin_y
-plt.xlim([x_min, x_max])
-plt.ylim([y_min, y_max])
-plt.axhline(0, color='black', linewidth=1)
-plt.axvline(0, color='black', linewidth=1)
-plt.legend(loc='upper left', ncol=2)
-plt.tight_layout()
-plt.show()
-```
-
-Where `VeraGrid_Eig` and `Andes_Eig` are numpy arrays with the eigenvalues results from the VeraGrid and Andes stability assessments respectively.
+The benchmark page also explains state-name alignment, repeated-mode handling,
+and the difference between local linear agreement and nonlinear equivalence
+after a limiter changes branch. Use those criteria instead of relying only on
+an overlaid eigenvalue plot.

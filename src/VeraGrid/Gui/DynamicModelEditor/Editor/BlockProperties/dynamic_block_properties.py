@@ -38,11 +38,21 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dae_code_linter impo
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_block_properties_gui import (
     Ui_DynamicBlockPropertiesDialog,
 )
-from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.add_symbol_widget import (
-    Ui_Form as Ui_AddSymbolWidget,
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.add_symbol_dialog import (
+    AddSymbolDialog,
+    AddSymbolSelection,
+)
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.SpecialConfigTabs.special_config_tab import (
+    SpecialConfigTabWidget,
+)
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.SpecialConfigTabs.special_config_tab_factory import (
+    create_special_config_tab,
+    has_special_config_tab_editor,
 )
 from VeraGrid.Gui.toast_widget import ToastManager
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import (
+    exec_dialog_safely,
+)
 from VeraGridEngine.enumerations import (
     BlockType,
     BlockSymbolCategory,
@@ -78,14 +88,13 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_procedural_l
     parse_model_code_module,
 )
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
+from VeraGridEngine.Devices.Dynamic.model_interconnections import InterconnectionUsage
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
-    ProceduralBlockTemplateDescriptor,
-)
+from VeraGridEngine.Templates.template_catalogue import ProceduralBlockTemplateDescriptor
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     get_dynamic_library_procedural_descriptors,
 )
-from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
@@ -965,9 +974,20 @@ class BlockSymbolDraftRow:
         self._value_text: str = value_text
         self._original_value_text: str = value_text
         self._derivative_base_row: BlockSymbolDraftRow | None = derivative_base_row
-        if self.supports_external_reference():
-            self._external_reference: VarPowerFlowReferenceType | None = external_reference
-            self._static_reference: ParamPowerFlowReferenceType | None = None
+        if static_reference is not None:
+            # Keep every API-parameter mapping visible even when its current
+            # symbol role is invalid. Validation can then distinguish supported
+            # runtime references from misplaced parent/child static mappings.
+            self._external_reference: VarPowerFlowReferenceType | None = None
+            self._static_reference: ParamPowerFlowReferenceType | None = static_reference
+        elif kind == BlockSymbolKind.EVENT_PARAMETER and external_reference is not None:
+            # Preserve the model's declared PF source even when this editor does
+            # not allow authoring a new runtime-reference mapping for the row.
+            self._external_reference = external_reference
+            self._static_reference = None
+        elif self.supports_external_reference():
+            self._external_reference = external_reference
+            self._static_reference = None
         elif self.supports_static_reference():
             self._external_reference = None
             self._static_reference = static_reference
@@ -1129,9 +1149,12 @@ class BlockSymbolDraftRow:
 
     def supports_static_reference(self) -> bool:
         """
-        :return: Whether this row represents a fixed static parameter.
+        :return: Whether this parameter can receive a device-backed initial value.
         """
-        return self._kind == BlockSymbolKind.PARAMETER
+        return self._kind in (
+            BlockSymbolKind.PARAMETER,
+            BlockSymbolKind.EVENT_PARAMETER,
+        )
 
     def supports_external_reference(self) -> bool:
         """
@@ -1175,6 +1198,13 @@ class BlockSymbolDraftRow:
             or self._static_reference != self._original_static_reference
         )
 
+    def has_value_changes(self) -> bool:
+        """Return whether the staged parameter value differs from its source.
+
+        :return: Whether the textual parameter value changed.
+        """
+        return self._value_text.strip() != self._original_value_text.strip()
+
     def has_changes(self) -> bool:
         """Return whether this row differs from its authoritative block state.
 
@@ -1185,7 +1215,7 @@ class BlockSymbolDraftRow:
             result: bool = True
         elif self._kind != self._original_kind:
             result = True
-        elif self._value_text.strip() != self._original_value_text.strip():
+        elif self.has_value_changes():
             result = True
         elif self.has_mapping_changes():
             result = True
@@ -1327,9 +1357,11 @@ def get_ordered_block_symbols(block: Block) -> List[Var]:
         else:
             pass
 
-    mapped_parameter: Var
+    # Unassigned static references carry no symbol to display, just as an
+    # unassigned external initialization reference carries no visible identity.
+    mapped_parameter: Var | None
     for mapped_parameter in block.api_obj_mapping.values():
-        if mapped_parameter not in result:
+        if isinstance(mapped_parameter, Var) and mapped_parameter not in result:
             result.append(mapped_parameter)
         else:
             pass
@@ -1348,7 +1380,9 @@ def get_variable_external_reference(block: Block,
     reference: VarPowerFlowReferenceType
     mapped_variable: Var | None
     for reference, mapped_variable in block.external_mapping.items():
-        if mapped_variable is variable and result is None:
+        if (mapped_variable is not None
+                and (mapped_variable is variable or mapped_variable.uid == variable.uid)
+                and result is None):
             result = reference
         else:
             pass
@@ -1365,9 +1399,11 @@ def get_variable_static_reference(block: Block,
     """
     result: ParamPowerFlowReferenceType | None = None
     reference: ParamPowerFlowReferenceType
-    mapped_variable: Var
+    mapped_variable: Var | None
     for reference, mapped_variable in block.api_obj_mapping.items():
-        if mapped_variable is variable and result is None:
+        if (mapped_variable is not None
+                and (mapped_variable is variable or mapped_variable.uid == variable.uid)
+                and result is None):
             result = reference
         else:
             pass
@@ -1418,13 +1454,6 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                         owner,
                         variable,
                     )
-                    # Composite blocks may expose a child's static parameter only
-                    # through api_obj_mapping. It is still a parameter, not an
-                    # output-only variable, and must keep its static mapping editor.
-                    if static_reference is not None and kind == BlockSymbolKind.OUTPUT_ONLY:
-                        kind = BlockSymbolKind.PARAMETER
-                    else:
-                        pass
                     self._rows.append(
                         BlockSymbolDraftRow(
                             owner,
@@ -1590,9 +1619,15 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         normalized: str = mapping_text.strip()
         accepted: bool = False
         if normalized == "None" or len(normalized) == 0:
-            row.set_external_reference(None)
-            row.set_static_reference(None)
-            accepted = True
+            if row.supports_static_reference():
+                # Removing the mapping keeps the storage role unchanged. A
+                # constant parameter must then retain a concrete local value.
+                row.set_static_reference(None)
+                accepted = True
+            else:
+                row.set_external_reference(None)
+                row.set_static_reference(None)
+                accepted = True
         elif normalized.startswith("VarPowerFlowReferenceType.") and row.supports_external_reference():
             reference_name: str = normalized.removeprefix("VarPowerFlowReferenceType.")
             if reference_name in VarPowerFlowReferenceType.__members__:
@@ -1673,7 +1708,7 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                    name: str,
                    kind: BlockSymbolKind,
                    exported: bool,
-                   value: float,
+                   value: float | None,
                    create_derivative: bool = False,
                    external_reference: VarPowerFlowReferenceType | None = None,
                    static_reference: ParamPowerFlowReferenceType | None = None) -> None:
@@ -1683,7 +1718,7 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         :param name: Valid symbolic name.
         :param kind: Primary DAE role.
         :param exported: Independent output-port role.
-        :param value: Initial value for parameter-like roles.
+        :param value: Local initial value, or ``None`` for device initialization.
         :param create_derivative: Whether a state also stages ``d_<name>``.
         :param external_reference: Optional variable power-flow mapping.
         :param static_reference: Optional static-device parameter mapping.
@@ -1816,14 +1851,17 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                 names_seen.add(name)
             else:
                 pass
-            if row.is_new() and row.kind_supports_value() and row.get_kind() != BlockSymbolKind.EVENT_PARAMETER:
+            if (row.is_new()
+                    and row.kind_supports_value()
+                    and row.get_kind() != BlockSymbolKind.EVENT_PARAMETER
+                    and row.get_static_reference() is None):
                 row.parse_value()
             else:
                 pass
         # New expressions can reference symbols added later in the form, so
         # parse them only once every temporary identity is in the namespace.
         self.get_new_event_expressions(namespace)
-        self._validate_unique_mappings()
+        self._validate_symbol_mappings()
         return namespace
 
     def build_editing_namespace(self, base_namespace: Mapping[str, Expr]) -> Dict[str, Expr]:
@@ -1872,16 +1910,18 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
             if row.is_new() and row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
                 variable: Expr | None = namespace.get(row.get_name(), None)
                 if isinstance(variable, Var):
-                    expressions.append((row.get_owner(), variable, row.parse_dynamic_expression(namespace)))
+                    if row.get_static_reference() is None:
+                        expressions.append((row.get_owner(), variable, row.parse_dynamic_expression(namespace)))
+                    else:
+                        expressions.append((row.get_owner(), variable, Const(None)))
                 else:
                     pass
             else:
                 pass
         return expressions
 
-    def _validate_unique_mappings(self) -> None:
-        """
-        Reject duplicate initialization/static keys inside one owner block.
+    def _validate_symbol_mappings(self) -> None:
+        """Validate typed parameter mappings and duplicate owner-local keys.
 
         :return: None.
         """
@@ -1891,6 +1931,25 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         for row in self._rows:
             external_reference: VarPowerFlowReferenceType | None = row.get_external_reference()
             static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
+            if row.get_kind() == BlockSymbolKind.PARAMETER:
+                if static_reference is None:
+                    # An immutable parameter may use a local literal or a
+                    # device mapping, but it must always have one real source.
+                    row.parse_value()
+                else:
+                    pass
+            elif row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
+                # Event parameters may optionally obtain their baseline from a
+                # static-device attribute while remaining runtime mutable.
+                pass
+            elif static_reference is not None:
+                raise ValueError(
+                    f"Device initialization mapping '{static_reference.name}' in block "
+                    + f"'{row.get_owner().name}' targets '{row.get_name()}', which is not "
+                    + "declared in the same block's parameters or event_dict"
+                )
+            else:
+                pass
             if external_reference is not None:
                 external_key: tuple[int, VarPowerFlowReferenceType] = (
                     row.get_owner().uid,
@@ -1942,7 +2001,9 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
             if variable is None:
                 if row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
                     new_event_rows.append(row)
-                    initial_value: float = 0.0
+                    initial_value: float | None = None
+                elif row.get_static_reference() is not None:
+                    initial_value = None
                 else:
                     initial_value = row.parse_value()
                 if row.get_kind() == BlockSymbolKind.DIFFERENTIAL:
@@ -1965,9 +2026,34 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                 )
             else:
                 if row.get_kind() != row.get_original_kind():
+                    if row.get_static_reference() is None:
+                        reclassified_value: float | None = row.parse_value()
+                    else:
+                        reclassified_value = None
                     reclassify_block_symbol(
-                        row.get_owner(), variable, row.get_kind(), row.parse_value(), var_factory
+                        row.get_owner(), variable, row.get_kind(), reclassified_value, var_factory
                     )
+                elif (row.get_kind() == BlockSymbolKind.PARAMETER
+                      and row.get_static_reference() is not None
+                      and row.has_mapping_changes()):
+                    # Selecting the device as source removes the competing local
+                    # literal while keeping immutable storage ownership.
+                    row.get_owner().parameters[variable] = Const(None)
+                elif (row.get_kind() == BlockSymbolKind.EVENT_PARAMETER
+                      and row.get_static_reference() is not None
+                      and row.has_mapping_changes()):
+                    # The event remains mutable; only its initial source changes.
+                    row.get_owner().event_dict[variable] = Const(None)
+                elif (row.get_kind() == BlockSymbolKind.PARAMETER
+                      and row.get_static_reference() is None
+                      and row.has_value_changes()):
+                    declared_value: Expr | None = row.get_owner().parameters.get(variable, None)
+                    if isinstance(declared_value, Const):
+                        declared_value.value = row.parse_value()
+                    else:
+                        raise ValueError(
+                            f"Static parameter '{row.get_name()}' does not have a numeric declaration"
+                        )
                 else:
                     pass
             if row.is_exported() and variable not in row.get_owner().out_vars:
@@ -1990,7 +2076,10 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         for row in new_event_rows:
             variable = row.get_variable()
             if variable is not None:
-                row.get_owner().event_dict[variable] = row.parse_dynamic_expression(applied_namespace)
+                if row.get_static_reference() is None:
+                    row.get_owner().event_dict[variable] = row.parse_dynamic_expression(applied_namespace)
+                else:
+                    row.get_owner().event_dict[variable] = Const(None)
             else:
                 pass
 
@@ -2229,7 +2318,8 @@ def apply_symbol_mapping(block: Block,
     external_key: VarPowerFlowReferenceType
     mapped_external_variable: Var | None
     for external_key, mapped_external_variable in block.external_mapping.items():
-        if mapped_external_variable is variable:
+        if (mapped_external_variable is not None
+                and (mapped_external_variable is variable or mapped_external_variable.uid == variable.uid)):
             external_keys_to_remove.append(external_key)
         else:
             pass
@@ -2242,20 +2332,19 @@ def apply_symbol_mapping(block: Block,
     else:
         pass
 
-    # A composite root can expose a child-owned parameter through
-    # ``api_obj_mapping``. Such a variable is mapping-only from the root's
-    # perspective and appears there as OUTPUT_ONLY, so that synthetic row must
-    # not delete the authoritative static mapping during an unrelated Apply.
+    # Reclassification away from a mapped parameter must remove its former
+    # mapping. Both immutable and event-capable parameters may own one.
     manages_static_mapping: bool = (
-        row.get_kind() == BlockSymbolKind.PARAMETER
-        or row.get_original_kind() == BlockSymbolKind.PARAMETER
+        row.get_kind() in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)
+        or row.get_original_kind() in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)
     )
     if manages_static_mapping:
         static_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
         static_key: ParamPowerFlowReferenceType
-        mapped_static_variable: Var
+        mapped_static_variable: Var | None
         for static_key, mapped_static_variable in block.api_obj_mapping.items():
-            if mapped_static_variable is variable:
+            if (mapped_static_variable is not None
+                    and (mapped_static_variable is variable or mapped_static_variable.uid == variable.uid)):
                 static_keys_to_remove.append(static_key)
             else:
                 pass
@@ -2263,7 +2352,8 @@ def apply_symbol_mapping(block: Block,
             del block.api_obj_mapping[static_key]
 
         static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
-        if static_reference is not None and row.get_kind() == BlockSymbolKind.PARAMETER:
+        if (static_reference is not None
+                and row.get_kind() in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)):
             block.api_obj_mapping[static_reference] = variable
         else:
             pass
@@ -2312,7 +2402,7 @@ def remove_block_symbol(block: Block, variable: Var) -> None:
         mapping.pop(variable, None)
 
     external_key: object
-    external_keys_to_remove: List[object] = list()
+    external_keys_to_remove: List[VarPowerFlowReferenceType] = list()
     for external_key, mapped_variable in block.external_mapping.items():
         if mapped_variable is variable:
             external_keys_to_remove.append(external_key)
@@ -2335,7 +2425,7 @@ def remove_block_symbol(block: Block, variable: Var) -> None:
 def reclassify_block_symbol(block: Block,
                             variable: Var,
                             kind: BlockSymbolKind,
-                            numeric_value: float,
+                            numeric_value: float | None,
                             var_factory: VarFactory) -> None:
     """
     Move one existing identity to exactly one primary block role.
@@ -2343,7 +2433,7 @@ def reclassify_block_symbol(block: Block,
     :param block: Symbolic block used by the operation.
     :param variable: Symbolic variable used by the operation.
     :param kind: Value supplied for ``kind``.
-    :param numeric_value: Value supplied for ``numeric_value``.
+    :param numeric_value: Local value, or ``None`` for device initialization.
     :param var_factory: Factory that owns symbolic variables.
     :return: None.
     """
@@ -2394,14 +2484,14 @@ def reclassify_block_symbol(block: Block,
 
 
 def build_reclassified_constant(previous_constant: Const | None,
-                                numeric_value: float,
+                                numeric_value: float | None,
                                 name: str,
                                 var_factory: VarFactory) -> Const:
     """
     Reuse an existing Const identity or register a new one in VarFactory.
 
     :param previous_constant: Value supplied for ``previous_constant``.
-    :param numeric_value: Value supplied for ``numeric_value``.
+    :param numeric_value: Local value, or ``None`` for device initialization.
     :param name: Value supplied for ``name``.
     :param var_factory: Factory that owns symbolic variables.
     :return: Existing constant identity, or the newly registered replacement constant.
@@ -2413,6 +2503,88 @@ def build_reclassified_constant(previous_constant: Const | None,
         return var_factory.add_const(value=numeric_value, name=name)
 
 
+def get_structured_configuration_parameter_names(block: Block,
+                                                 block_type: BlockType | None) -> set[str]:
+    """Return generated parameters owned by one structured builder setting.
+
+    Point and matrix builders materialize their configuration as scalar event
+    parameters. Those generated constants must not also be edited or restored
+    through the generic parameter model because the builder is authoritative
+    whenever the block is reconstructed.
+
+    Recognition is deliberately restricted to the concrete block families
+    whose builders own a table. A similarly named user parameter in any other
+    block remains an ordinary editable parameter.
+
+    :param block: Root generated block whose event parameters are inspected.
+    :param block_type: Native type defining the structured ownership contract.
+    :return: Semantic variable names owned by the structured configuration.
+    """
+    result: set[str] = set()
+    one_index_stems: tuple[str, ...] = tuple()
+    two_index_stems: tuple[str, ...] = tuple()
+
+    # Each family explicitly declares the generated array stems it owns. This
+    # avoids a global prefix rule that could capture an unrelated user symbol.
+    if block_type in (
+            BlockType.INVERSE_LOOKUP_ARRAY,
+            BlockType.LOOKUP_ARRAY_LINEAR,
+            BlockType.LOOKUP_ARRAY_SPLINE,
+            BlockType.ARBITRARY_WAVEFORM_VOLTAGE_SOURCE_EMT,
+            BlockType.ARBITRARY_WAVEFORM_CURRENT_SOURCE_EMT,
+    ):
+        one_index_stems = ("arr_x", "arr_y")
+    elif block_type == BlockType.LOOKUP_MATRIX_LINEAR or block_type == BlockType.LOOKUP_MATRIX_SPLINE:
+        one_index_stems = ("arr_x", "arr_y")
+        two_index_stems = ("arr_z",)
+    elif block_type == BlockType.NONLINEAR_RESISTOR_EMT:
+        one_index_stems = ("arr_v", "arr_i")
+    else:
+        pass
+
+    variable: Var
+    for variable in block.event_dict:
+        is_owned_parameter: bool = False
+        stem: str
+
+        # One-dimensional arrays use one positive integer immediately after
+        # the semantic stem. A generated block name may follow that index.
+        for stem in one_index_stems:
+            if variable.name.startswith(stem):
+                indexed_suffix: str = variable.name[len(stem):]
+                suffix_parts: List[str] = indexed_suffix.split("_", 1)
+                if len(suffix_parts) >= 1 and suffix_parts[0].isdigit():
+                    is_owned_parameter = True
+                else:
+                    pass
+            else:
+                pass
+
+        # Matrix samples encode both the row and column before the optional
+        # generated block name, for example ``arr_z2_3_lookup_matrix``.
+        for stem in two_index_stems:
+            if variable.name.startswith(stem):
+                matrix_suffix: str = variable.name[len(stem):]
+                matrix_parts: List[str] = matrix_suffix.split("_", 2)
+                if (
+                        len(matrix_parts) >= 2
+                        and matrix_parts[0].isdigit()
+                        and matrix_parts[1].isdigit()
+                ):
+                    is_owned_parameter = True
+                else:
+                    pass
+            else:
+                pass
+
+        if is_owned_parameter:
+            result.add(variable.name)
+        else:
+            pass
+
+    return result
+
+
 class BlockParameterDraftModel(QtCore.QAbstractTableModel):
     """Stage dynamic-parameter expressions from ``event_dict`` until Apply.
 
@@ -2422,18 +2594,26 @@ class BlockParameterDraftModel(QtCore.QAbstractTableModel):
     from the Engine until Apply.
     """
 
-    __slots__ = ("_rows",)
+    __slots__ = ("_rows", "_excluded_root_parameter_names")
 
-    def __init__(self, block: Block, parent: QtCore.QObject | None = None) -> None:
+    def __init__(self,
+                 block: Block,
+                 parent: QtCore.QObject | None = None,
+                 excluded_root_parameter_names: set[str] | None = None) -> None:
         """
         Build staged rows recursively from dynamic-parameter expressions.
 
         :param block: Symbolic block used by the operation.
         :param parent: Owning Qt widget.
+        :param excluded_root_parameter_names: Root values owned by a concrete special editor.
         :return: None.
         """
         super().__init__(parent)
         self._rows: List[ParameterDraftRow] = list()
+        if excluded_root_parameter_names is None:
+            self._excluded_root_parameter_names: set[str] = set()
+        else:
+            self._excluded_root_parameter_names = set(excluded_root_parameter_names)
         self._load_rows(block)
 
     def _load_rows(self, block: Block) -> None:
@@ -2446,10 +2626,17 @@ class BlockParameterDraftModel(QtCore.QAbstractTableModel):
         child_block: Block
         for child_block in all_blocks:
             owner_label: str = child_block.name if child_block is not block else block.name
+            if child_block is block:
+                excluded_parameter_names: set[str] = self._excluded_root_parameter_names
+            else:
+                # Only the generated root arrays belong to the root builder.
+                # Nested blocks retain all of their ordinary event parameters.
+                excluded_parameter_names = set()
             self._append_event_parameter_rows(
                 category=f"Dynamic parameter - {owner_label}",
                 owner=child_block,
                 values=child_block.event_dict,
+                excluded_parameter_names=excluded_parameter_names,
             )
             # Retained modes may have symbolic initialization expressions and
             # execution dependencies. Python code owns them together with the
@@ -2522,26 +2709,33 @@ class BlockParameterDraftModel(QtCore.QAbstractTableModel):
     def _append_event_parameter_rows(self,
                                      category: str,
                                      owner: Block,
-                                     values: Mapping[Var, Expr]) -> None:
+                                     values: Mapping[Var, Expr],
+                                     excluded_parameter_names: set[str]) -> None:
         """Append editable dynamic parameters from one ``event_dict``.
 
         :param category: User-facing dynamic-parameter category and owner label.
         :param owner: Block containing the supplied ``event_dict``.
         :param values: Dynamic parameter-to-expression mapping owned by the block.
+        :param excluded_parameter_names: Builder-owned parameters hidden from generic editing.
         :return: None.
         """
         variable: Var
         expression: Expr
         for variable, expression in values.items():
-            self._rows.append(
-                ParameterDraftRow(
-                    category=category,
-                    owner=owner,
-                    variable=variable,
-                    expression=expression,
-                    kind=BlockSymbolKind.EVENT_PARAMETER,
+            if variable.name in excluded_parameter_names:
+                # The corresponding structured editor owns this value and
+                # exposes it together with its ordering and validation rules.
+                pass
+            else:
+                self._rows.append(
+                    ParameterDraftRow(
+                        category=category,
+                        owner=owner,
+                        variable=variable,
+                        expression=expression,
+                        kind=BlockSymbolKind.EVENT_PARAMETER,
+                    )
                 )
-            )
 
     def rowCount(self, parent: QtCore.QModelIndex = QtCore.QModelIndex()) -> int:
         """
@@ -2995,29 +3189,55 @@ class DaeCodeHighlighter(QtGui.QSyntaxHighlighter):
         self._symbol_names: tuple[str, ...] = tuple(symbol_names)
         self.apply_theme(dark_theme=dark_theme)
 
-    def apply_theme(self, dark_theme: bool) -> None:
-        """Apply token colours with sufficient contrast for one editor theme.
+    def apply_theme(self, dark_theme: bool, read_only: bool = False) -> None:
+        """Apply token colours for one editor theme and interaction state.
 
         :param dark_theme: Whether the text document uses a dark background.
+        :param read_only: Whether syntax colors must communicate inspection-only use.
         :return: None.
         """
-        # DAE categories keep the same visual roles in both themes. Only their
-        # luminance changes, so users do not need to relearn the source colours
-        # when switching the application appearance.
-        if dark_theme:
-            keyword_color: QtGui.QColor = QtGui.QColor("#C792EA")
-            number_color: QtGui.QColor = QtGui.QColor("#C3E88D")
-            string_color: QtGui.QColor = QtGui.QColor("#F07178")
-            comment_color: QtGui.QColor = QtGui.QColor("#94A3B8")
-            symbol_color: QtGui.QColor = QtGui.QColor("#FFCB6B")
-            function_color: QtGui.QColor = QtGui.QColor("#82AAFF")
+        # Editable DAE categories keep the same visual roles in both themes.
+        # Inspection-only mode deliberately removes those category hues so the
+        # interaction state remains evident independently of the active theme.
+        keyword_color: QtGui.QColor
+        number_color: QtGui.QColor
+        string_color: QtGui.QColor
+        comment_color: QtGui.QColor
+        symbol_color: QtGui.QColor
+        function_color: QtGui.QColor
+        if read_only:
+            # Desaturating every token is necessary because QTextCharFormat
+            # foregrounds otherwise remain vivid even when the editor palette
+            # itself uses a disabled-looking surface.
+            if dark_theme:
+                keyword_color = QtGui.QColor("#B8B8B8")
+                number_color = QtGui.QColor("#AAAAAA")
+                string_color = QtGui.QColor("#A2A2A2")
+                comment_color = QtGui.QColor("#858585")
+                symbol_color = QtGui.QColor("#B0B0B0")
+                function_color = QtGui.QColor("#B5B5B5")
+            else:
+                keyword_color = QtGui.QColor("#666666")
+                number_color = QtGui.QColor("#737373")
+                string_color = QtGui.QColor("#7A7A7A")
+                comment_color = QtGui.QColor("#969696")
+                symbol_color = QtGui.QColor("#6E6E6E")
+                function_color = QtGui.QColor("#696969")
         else:
-            keyword_color = QtGui.QColor("#7C3AED")
-            number_color = QtGui.QColor("#0369A1")
-            string_color = QtGui.QColor("#15803D")
-            comment_color = QtGui.QColor("#64748B")
-            symbol_color = QtGui.QColor("#B45309")
-            function_color = QtGui.QColor("#0369A1")
+            if dark_theme:
+                keyword_color = QtGui.QColor("#C792EA")
+                number_color = QtGui.QColor("#C3E88D")
+                string_color = QtGui.QColor("#F07178")
+                comment_color = QtGui.QColor("#94A3B8")
+                symbol_color = QtGui.QColor("#FFCB6B")
+                function_color = QtGui.QColor("#82AAFF")
+            else:
+                keyword_color = QtGui.QColor("#7C3AED")
+                number_color = QtGui.QColor("#0369A1")
+                string_color = QtGui.QColor("#15803D")
+                comment_color = QtGui.QColor("#64748B")
+                symbol_color = QtGui.QColor("#B45309")
+                function_color = QtGui.QColor("#0369A1")
 
         self._keyword_format.setForeground(keyword_color)
         self._keyword_format.setFontWeight(QtGui.QFont.Weight.Bold)
@@ -3082,16 +3302,13 @@ class DaeCodeHighlighter(QtGui.QSyntaxHighlighter):
                 rf"\b{re.escape(function_name)}\b(?=\s*\()",
                 self._function_format,
             )
-        logic_tpe: ProceduralLogicType
-        for logic_tpe in ProceduralLogicType:
-            if logic_tpe != ProceduralLogicType.Base:
-                self._apply_pattern(
-                    text,
-                    rf"\b{re.escape(logic_tpe.value)}\b(?=\s*\()",
-                    self._function_format,
-                )
-            else:
-                pass
+        descriptor: ProceduralBlockTemplateDescriptor
+        for descriptor in get_dynamic_library_procedural_descriptors():
+            self._apply_pattern(
+                text,
+                rf"\b{re.escape(descriptor.logic_tpe.value)}\b(?=\s*\()",
+                self._function_format,
+            )
 
         comment_index: int = text.find("#")
         if comment_index >= 0:
@@ -3130,6 +3347,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
         "_completion_entries",
         "_last_completion_prefix",
         "_prepared_to_delete",
+        "_dark_theme",
+        "_inspection_tooltip",
     )
 
     def __init__(
@@ -3166,6 +3385,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
             resolved_dark_theme: bool = window_color.lightness() < 128
         else:
             resolved_dark_theme = dark_theme
+        self._dark_theme: bool = resolved_dark_theme
+        self._inspection_tooltip: str = ""
         super().__init__(parent, dark_theme=resolved_dark_theme)
         self._diagnostics: List[DaeCodeDiagnostic] = list()
         self._search_ranges: List[tuple[int, int]] = list()
@@ -3199,8 +3420,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
         self._qt_completer.setMaxVisibleItems(12)
         self._completion_model: QtGui.QStandardItemModel = QtGui.QStandardItemModel(self)
         self._qt_completer.setModel(self._completion_model)
-        self._qt_completer.activated[QtCore.QModelIndex].connect(
-            self._insert_completion
+        self._qt_completer.activated.connect(
+            self._on_completer_activated
         )
         self._completion_entries: List[DaeCompletionEntry] = list()
         self._last_completion_prefix: str = ""
@@ -3210,8 +3431,12 @@ class DaeCodeEditor(BasePythonCodeEditor):
         # that accepting a completion is independent of mouse interaction.
         self.installEventFilter(self)
         self.viewport().installEventFilter(self)
-        self._qt_completer.popup().installEventFilter(self)
-        self._qt_completer.popup().viewport().installEventFilter(self)
+        initial_popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+        if initial_popup is not None:
+            initial_popup.installEventFilter(self)
+            initial_popup.viewport().installEventFilter(self)
+        else:
+            pass
         self._completion_shortcut: QtGui.QShortcut = QtGui.QShortcut(
             QtGui.QKeySequence("Ctrl+Space"),
             self,
@@ -3239,26 +3464,29 @@ class DaeCodeEditor(BasePythonCodeEditor):
         self._highlighter.setDocument(None)
         completer: QtWidgets.QCompleter | None = self._qt_completer
         if completer is not None:
-            popup: QtWidgets.QAbstractItemView = completer.popup()
-            popup_viewport: QtWidgets.QWidget = popup.viewport()
-
+            popup: QtWidgets.QAbstractItemView | None = completer.popup()
             # Remove the Python event filter before detaching the completer.
             # The popup may otherwise receive a queued Qt event after this
             # editor's native object has already been released.
             self.removeEventFilter(self)
             self.viewport().removeEventFilter(self)
-            popup.removeEventFilter(self)
-            popup_viewport.removeEventFilter(self)
-            popup.hide()
+            if popup is not None:
+                popup_viewport: QtWidgets.QWidget = popup.viewport()
+                popup.removeEventFilter(self)
+                popup_viewport.removeEventFilter(self)
+                popup.hide()
+            else:
+                pass
 
             try:
-                completer.activated[QtCore.QModelIndex].disconnect(
-                    self._insert_completion
+                completer.activated.disconnect(
+                    self._on_completer_activated
                 )
             except (RuntimeError, TypeError):
                 pass
             completer.setWidget(None)
             completer.setModel(None)
+            completer.deleteLater()
             self._qt_completer = None
         else:
             pass
@@ -3294,16 +3522,82 @@ class DaeCodeEditor(BasePythonCodeEditor):
 
         :return: None.
         """
-        BasePythonCodeEditor.set_dark_mode(self)
-        self._highlighter.set_dark_mode()
+        self._dark_theme = True
+        read_only: bool = self.isReadOnly()
+        BasePythonCodeEditor.apply_editor_theme(
+            self,
+            dark_theme=True,
+            read_only=read_only,
+        )
+        self._highlighter.apply_theme(dark_theme=True, read_only=read_only)
 
     def set_light_mode(self) -> None:
         """Apply light surface and DAE syntax palettes as one operation.
 
         :return: None.
         """
-        BasePythonCodeEditor.set_light_mode(self)
-        self._highlighter.set_light_mode()
+        self._dark_theme = False
+        read_only: bool = self.isReadOnly()
+        BasePythonCodeEditor.apply_editor_theme(
+            self,
+            dark_theme=False,
+            read_only=read_only,
+        )
+        self._highlighter.apply_theme(dark_theme=False, read_only=read_only)
+
+    def set_dae_read_only(self, read_only: bool) -> None:
+        """Set DAE editability and its matching visual inspection state.
+
+        The editor remains enabled so users can navigate, select, copy, search,
+        and inspect diagnostics. Only source mutation is forbidden, while the
+        muted palette communicates that restriction independently of theme.
+
+        :param read_only: Whether direct and completion-based editing is forbidden.
+        :return: None.
+        """
+        self.setReadOnly(read_only)
+        BasePythonCodeEditor.apply_editor_theme(
+            self,
+            dark_theme=self._dark_theme,
+            read_only=read_only,
+        )
+        self._highlighter.apply_theme(
+            dark_theme=self._dark_theme,
+            read_only=read_only,
+        )
+        if read_only:
+            self._hide_completion_popup()
+        else:
+            pass
+
+    def set_inspection_tooltip(self, tooltip: str) -> None:
+        """Set persistent help shown over the DAE editor viewport.
+
+        The viewport receives Qt tooltip events instead of the surrounding
+        ``QPlainTextEdit``. Storing this explanation separately also prevents
+        search and diagnostic overlay refreshes from clearing the read-only
+        reason.
+
+        :param tooltip: Explanation shown while inspecting the DAE source.
+        :return: None.
+        """
+        self._inspection_tooltip = tooltip
+
+        # The editor frame, text viewport, and line-number gutter are separate
+        # Qt widgets even though they form one visual DAE surface. Assigning the
+        # same explanation to each keeps the help available over every region
+        # whose palette changes in inspection-only mode.
+        self.setToolTip(tooltip)
+        self.viewport().setToolTip(tooltip)
+        if self._line_number_area is not None:
+            self._line_number_area.setToolTip(tooltip)
+        else:
+            pass
+
+        if len(tooltip) == 0:
+            QtWidgets.QToolTip.hideText()
+        else:
+            pass
 
     def get_language_context(self) -> DaeLanguageContext:
         """Return the immutable completion context currently in use.
@@ -3325,14 +3619,23 @@ class DaeCodeEditor(BasePythonCodeEditor):
         :param event: Incoming keyboard event.
         :return: None.
         """
+        if self.isReadOnly():
+            # Completion owns direct text-cursor insertion, so bypass it when
+            # the editor is an inspection surface and retain Qt navigation.
+            self._hide_completion_popup()
+            BasePythonCodeEditor.keyPressEvent(self, event)
+            return
+        else:
+            pass
+
         completer: QtWidgets.QCompleter | None = self._qt_completer
         if completer is None:
             BasePythonCodeEditor.keyPressEvent(self, event)
             return
         else:
             pass
-        popup: QtWidgets.QAbstractItemView = completer.popup()
-        popup_visible: bool = popup.isVisible()
+        popup: QtWidgets.QAbstractItemView | None = completer.popup()
+        popup_visible: bool = popup is not None and popup.isVisible()
         pressed_key: int = event.key()
         pressed_text: str = event.text()
         completion_keys: tuple[QtCore.Qt.Key, ...] = (
@@ -3412,6 +3715,9 @@ class DaeCodeEditor(BasePythonCodeEditor):
                 )
                 return True
             else:
+                # The viewport owns the persistent inspection tooltip through
+                # QWidget.setToolTip(). Let Qt render it with the same standard
+                # application style used by buttons and other controls.
                 pass
         else:
             pass
@@ -3421,11 +3727,10 @@ class DaeCodeEditor(BasePythonCodeEditor):
             return BasePythonCodeEditor.eventFilter(self, watched, event)
         else:
             pass
-        popup: QtWidgets.QAbstractItemView = completer.popup()
+        popup: QtWidgets.QAbstractItemView | None = completer.popup()
         completion_target: bool = (
             watched is self
-            or watched is popup
-            or watched is popup.viewport()
+            or (popup is not None and (watched is popup or watched is popup.viewport()))
         )
         completion_accept_keys: tuple[QtCore.Qt.Key, ...] = (
             QtCore.Qt.Key.Key_Tab,
@@ -3434,6 +3739,7 @@ class DaeCodeEditor(BasePythonCodeEditor):
         )
         consumes_completion_key: bool = (
             completion_target
+            and popup is not None
             and popup.isVisible()
             and event.type() == QtCore.QEvent.Type.KeyPress
             and isinstance(event, QtGui.QKeyEvent)
@@ -3492,6 +3798,14 @@ class DaeCodeEditor(BasePythonCodeEditor):
         :param require_minimum_prefix: Whether fewer than two characters hide the popup.
         :return: None.
         """
+        if self.isReadOnly():
+            # Manual shortcuts and future completion callers share this final
+            # guard, so an inspection-only editor never advertises insertions.
+            self._hide_completion_popup()
+            return
+        else:
+            pass
+
         source: str = self.toPlainText()
         source_cursor: QtGui.QTextCursor = self.textCursor()
         if source_cursor.hasSelection():
@@ -3541,7 +3855,15 @@ class DaeCodeEditor(BasePythonCodeEditor):
         self._completion_entries = entries
         self._last_completion_prefix = prefix
         self._completion_model.clear()
-        popup: QtWidgets.QAbstractItemView = self._qt_completer.popup()
+        if self._qt_completer is None:
+            return
+        else:
+            pass
+        popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+        if popup is None:
+            return
+        else:
+            pass
         entry_index: int
         entry: DaeCompletionEntry
         for entry_index, entry in enumerate(entries):
@@ -3571,7 +3893,15 @@ class DaeCodeEditor(BasePythonCodeEditor):
 
         :return: Whether a valid completion entry was inserted.
         """
-        popup: QtWidgets.QAbstractItemView = self._qt_completer.popup()
+        if self._qt_completer is None:
+            return False
+        else:
+            pass
+        popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+        if popup is None:
+            return False
+        else:
+            pass
         completion_index: QtCore.QModelIndex = popup.currentIndex()
         completion_model: QtCore.QAbstractItemModel | None = popup.model()
         if (not completion_index.isValid()
@@ -3589,6 +3919,22 @@ class DaeCodeEditor(BasePythonCodeEditor):
             result = False
         return result
 
+    @QtCore.Slot(str)
+    def _on_completer_activated(self, _text: str) -> None:
+        """Handle completer activation by inserting the active popup index.
+
+        :param _text: Activated completion text.
+        :return: None.
+        """
+        if self._qt_completer is not None:
+            popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+            if popup is not None and popup.currentIndex().isValid():
+                self._insert_completion(popup.currentIndex())
+            else:
+                self._insert_completion(self._qt_completer.currentIndex())
+        else:
+            pass
+
     @QtCore.Slot(QtCore.QModelIndex)
     def _insert_completion(self, completion_index: QtCore.QModelIndex) -> None:
         """Replace the current identifier prefix with one selected candidate.
@@ -3596,6 +3942,14 @@ class DaeCodeEditor(BasePythonCodeEditor):
         :param completion_index: Popup model index carrying the source entry index.
         :return: None.
         """
+        if self.isReadOnly():
+            # A queued completer activation must not mutate a source that became
+            # read-only after the popup was opened.
+            self._hide_completion_popup()
+            return
+        else:
+            pass
+
         entry_data: object = completion_index.data(QtCore.Qt.ItemDataRole.UserRole)
         if isinstance(entry_data, int) and 0 <= entry_data < len(self._completion_entries):
             entry: DaeCompletionEntry = self._completion_entries[entry_data]
@@ -3642,7 +3996,14 @@ class DaeCodeEditor(BasePythonCodeEditor):
 
         :return: None.
         """
-        self._qt_completer.popup().hide()
+        if self._qt_completer is not None:
+            popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+            if popup is not None:
+                popup.hide()
+            else:
+                pass
+        else:
+            pass
         self._completion_entries.clear()
         self._last_completion_prefix = ""
 
@@ -3813,9 +4174,12 @@ class DaeCodeEditor(BasePythonCodeEditor):
                 f"Line {diagnostic.get_line()}: {diagnostic.get_message()}"
                 for diagnostic in self._diagnostics
             )
-            self.setToolTip(summary)
+            if len(self._inspection_tooltip) > 0:
+                self.setToolTip(f"{summary}\n\n{self._inspection_tooltip}")
+            else:
+                self.setToolTip(summary)
         else:
-            self.setToolTip("")
+            self.setToolTip(self._inspection_tooltip)
 
 
 def build_block_symbol_namespace(block: Block) -> Dict[str, Expr]:
@@ -3829,7 +4193,7 @@ def build_block_symbol_namespace(block: Block) -> Dict[str, Expr]:
     child: Block
     variable: Var
     for child in block.get_all_blocks():
-        variable_groups: tuple[Sequence[Var], ...] = (
+        variable_groups: tuple[Sequence[Var | None], ...] = (
             child.algebraic_vars,
             child.state_vars,
             child.diff_vars,
@@ -3846,11 +4210,12 @@ def build_block_symbol_namespace(block: Block) -> Dict[str, Expr]:
             tuple(child.external_mapping.values()),
             tuple(child.api_obj_mapping.values()),
         )
-        group: Sequence[Var]
+        group: Sequence[Var | None]
+        group_variable: Var | None
         for group in variable_groups:
-            for variable in group:
-                if isinstance(variable, Var):
-                    namespace[variable.name] = variable
+            for group_variable in group:
+                if isinstance(group_variable, Var):
+                    namespace[group_variable.name] = group_variable
                 else:
                     pass
 
@@ -4157,8 +4522,8 @@ def synchronize_dae_variable_declarations(code: str,
             pass
 
     if len(missing_declarations) > 0:
-        if "\r\n" in updated_code:
-            newline: str = "\r\n"
+        if "\n" in updated_code:
+            newline: str = "\n"
         else:
             newline = "\n"
         declaration_prefix: str = newline.join(missing_declarations)
@@ -4223,7 +4588,8 @@ def insert_source_before_section_closing_line(
         raise ValueError(f"Section '{section_name}' must be a list or dictionary")
     else:
         source_lines: List[str] = code.splitlines()
-        closing_line_index: int = int(assignment.value.end_lineno) - 1
+        end_lineno: int = assignment.value.end_lineno if assignment.value.end_lineno is not None else assignment.value.lineno
+        closing_line_index: int = int(end_lineno) - 1
     insertion_index: int
     for insertion_index in range(len(insertion_lines)):
         source_lines.insert(
@@ -4279,7 +4645,9 @@ def remove_source_dictionary_entries(code: str,
         removable: bool = isinstance(key_node, ast.Name) and key_node.id in requested_names
         if removable and key_node is not None:
             entry_start: int = line_offsets[int(key_node.lineno) - 1] + int(key_node.col_offset)
-            entry_end: int = line_offsets[int(value_node.end_lineno) - 1] + int(value_node.end_col_offset)
+            val_end_lineno: int = value_node.end_lineno if value_node.end_lineno is not None else value_node.lineno
+            val_end_col: int = value_node.end_col_offset if value_node.end_col_offset is not None else value_node.col_offset
+            entry_end: int = line_offsets[int(val_end_lineno) - 1] + int(val_end_col)
 
             # Include indentation when an entry owns its complete source line.
             entry_line_start: int = line_offsets[int(key_node.lineno) - 1]
@@ -4365,7 +4733,8 @@ def synchronize_retained_mode_source(
 
     source_lines: List[str] = code.splitlines()
     first_line_index: int = int(assignment.lineno) - 1
-    final_line_index: int = int(assignment.end_lineno)
+    end_lineno_assign: int = assignment.end_lineno if assignment.end_lineno is not None else assignment.lineno
+    final_line_index: int = int(end_lineno_assign)
     source_lines[first_line_index:final_line_index] = replacement_lines
     return "\n".join(source_lines)
 
@@ -5025,6 +5394,7 @@ def _get_documentation_relative_path(block_type_name: str, block_name: str) -> s
         (BlockType.VSC_DC_LINK_RMS, "vsc_dc_link.md"),
         (BlockType.DC_LINE_RMS, "dc_line.md"),
         (BlockType.VOLTAGE_SOURCE_RMS, "voltage_source.md"),
+        (BlockType.CONSTANT_IMPEDANCE_LOAD_RMS, "constant_impedance_load.md"),
     ))
     native_type: BlockType | None = BlockType.__members__.get(normalized, None)
     rms_page: str | None = rms_pages.get(native_type, None) if native_type is not None else None
@@ -5033,6 +5403,9 @@ def _get_documentation_relative_path(block_type_name: str, block_name: str) -> s
     else:
         pass
     mapping: Dict[str, str] = dict((("GENERIC", "library/generic.md"), ("CONST", "library/constant.md"), ("GAIN", "library/gain.md"), ("ABS", "library/absolute_value.md"), ("SUM", "library/sum.md"), ("PRODUCT", "library/product.md"), ("FROM_GOTO", "library/from_goto.md"), ("LINE_RMS", "RMS/line.md"), ("LOAD_RMS", "RMS/load.md"), ("GENRAW", "RMS/genrou_genrow.md"), ("GENQEC", "RMS/genqec.md"), ("GOV_RMS", "RMS/governor.md"), ("STAB_RMS", "RMS/stabilizer.md"), ("EXCITER_RMS", "RMS/exciter.md"), ("EMT_GENERATOR", "EMT/sauer_pai_generator.md"), ("GOV_EMT", "EMT/governor.md"), ("STAB_EMT", "EMT/stabilizer.md"), ("EXCITER_EMT", "EMT/exciter.md"), ("EMT_PI_LINE", "EMT/pi_line_abc.md"), ("EMT_BERGERON_LINE", "EMT/bergeron_line_abc.md"), ("EMT_JMARTI_LINE", "EMT/jmarti_line.md"), ("EMT_DC_LINE", "EMT/dc_line.md"), ("EXP_LOAD_EMT", "library/exp_load_emt.md"), ("ZIP_LOAD_EMT", "EMT/zip_load_abc.md"), ("DC_LOAD_EMT", "EMT/dc_load.md"), ("EMT_THEVENIN", "EMT/thevenin_generator.md"), ("TRAFO_EMT", "library/trafo_emt.md"), ("XFMR_TRANSFORMER", "library/xfmr_transformer.md"), ("INDUCTION_MOTOR_EMT", "EMT/single_cage_induction_motor.md"), ("PV_POWER_PLANT_EMT", "EMT/pv_plant_grid_following.md"), ("PV_EMT", "EMT/pv_plant_grid_following.md"), ("COMPLETE_PSEUDO_VSC_EMT", "EMT/full_pseudo_converter.md"), ("GFL_CONVERTER_RMS", "RMS/converter.md"), ("BESS_EMT", "EMT/bess.md"), ("BATTERY_EMT", "library/battery_emt.md"), ("VOLTAGE_SOURCE_EMT", "library/voltage_source_emt.md"), ("CURRENT_SOURCE_EMT", "library/current_source_emt.md"), ("CONTROLLED_VOLTAGE_SOURCE_EMT", "library/controlled_voltage_source_emt.md"), ("CONTROLLED_CURRENT_SOURCE_EMT", "library/controlled_current_source_emt.md"), ("ARBITRARY_WAVEFORM_VOLTAGE_SOURCE_EMT", "library/arbitrary_waveform_voltage_source_emt.md"), ("ARBITRARY_WAVEFORM_CURRENT_SOURCE_EMT", "library/arbitrary_waveform_current_source_emt.md"), ("BALANCED_3PH_VOLTAGE_SOURCE_EMT", "library/balanced_3ph_voltage_source_emt.md"), ("BALANCED_3PH_CURRENT_SOURCE_EMT", "library/balanced_3ph_current_source_emt.md"), ("CONTROLLED_BALANCED_3PH_VOLTAGE_SOURCE_EMT", "library/controlled_balanced_3ph_voltage_source_emt.md"), ("CONTROLLED_BALANCED_3PH_CURRENT_SOURCE_EMT", "library/controlled_balanced_3ph_current_source_emt.md"), ("DC_VOLTAGE_SOURCE_EMT", "library/dc_voltage_source_emt.md"), ("DC_CURRENT_SOURCE_EMT", "library/dc_current_source_emt.md"), ("CONTROLLED_DC_VOLTAGE_SOURCE_EMT", "library/controlled_dc_voltage_source_emt.md"), ("CONTROLLED_DC_CURRENT_SOURCE_EMT", "library/controlled_dc_current_source_emt.md"), ("STEP_VOLTAGE_SOURCE_EMT", "library/step_voltage_source_emt.md"), ("STEP_CURRENT_SOURCE_EMT", "library/step_current_source_emt.md"), ("RAMP_VOLTAGE_SOURCE_EMT", "library/ramp_voltage_source_emt.md"), ("RAMP_CURRENT_SOURCE_EMT", "library/ramp_current_source_emt.md"), ("DOUBLE_EXPONENTIAL_CURRENT_SOURCE_EMT", "library/double_exponential_current_source_emt.md"), ("HEIDLER_CURRENT_SOURCE_EMT", "library/heidler_current_source_emt.md"), ("CIGRE_SURGE_CURRENT_SOURCE_EMT", "library/cigre_surge_current_source_emt.md"), ("R_LOAD_EMT", "library/r_load_emt.md"), ("L_LOAD_EMT", "library/l_load_emt.md"), ("C_LOAD_EMT", "library/c_load_emt.md"), ("RLC_COMBO_EMT", "library/rlc_combo_emt.md"), ("GROUND_EMT", "library/ground_emt.md"), ("GROUNDING_LINK_EMT", "library/grounding_link_emt.md"), ("SWITCH_EMT", "library/switch_emt.md"), ("FAULT_EMT", "EMT/fault.md"), ("NONLINEAR_RESISTOR_EMT", "library/nonlinear_resistor_emt.md"), ("INVERSE_LOOKUP_ARRAY", "library/inverse-lookup-array-object-linear.md"), ("LOOKUP_ARRAY_LINEAR", "library/lookup_array.md"), ("LOOKUP_ARRAY_SPLINE", "library/lookup_array.md"), ("LOOKUP_MATRIX_LINEAR", "library/lookup_matrix.md"), ("LOOKUP_MATRIX_SPLINE", "library/lookup_matrix.md"), ("PI_CURRENT_CONTROLLER", "library/pi_current_controller.md"), ("PI_POWER_CONTROLLER", "library/pi_power_controller.md"), ("PLL_TRANSFORM_RMS", "library/pll_transformer.md"),))
+    # The configurable dynamic lookup shares the canonical one-dimensional
+    # lookup documentation instead of exposing a legacy object-specific page.
+    mapping["LOOKUP_ARRAY_LINEAR_VARIABLE"] = "library/lookup_array.md"
     relative_path: str | None = mapping.get(normalized, None)
     if relative_path is not None:
         return relative_path
@@ -5331,12 +5704,20 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
     rebuilt = Signal()
     pendingNameChanged = Signal(str, str)
     existingNameChangeRequested = Signal(object)
-    __slots__ = ("_root_block", "_symbols", "_parameters", "_modes", "_structure")
+    __slots__ = (
+        "_root_block",
+        "_symbols",
+        "_parameters",
+        "_modes",
+        "_structure",
+        "_hidden_parameter_names",
+    )
 
     def __init__(self, root: Block, symbols: BlockSymbolDraftModel,
                  parameters: BlockParameterDraftModel,
                  modes: RetainedModeDraftTableModel,
                  structure: BlockStructuralSettingsModel,
+                 hidden_parameter_names: set[str],
                  parent: QtCore.QObject | None = None) -> None:
         """Connect the hierarchy to the existing staged models.
 
@@ -5345,6 +5726,7 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
         :param parameters: Existing dynamic-parameter expression drafts.
         :param modes: Retained-mode projection backed by runtime drafts.
         :param structure: General structural settings, excluding special settings.
+        :param hidden_parameter_names: Root event parameters owned by a dedicated editor.
         :param parent: Owning Qt object.
         :return: None.
         """
@@ -5354,6 +5736,7 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
         self._parameters: BlockParameterDraftModel = parameters
         self._modes: RetainedModeDraftTableModel = modes
         self._structure: BlockStructuralSettingsModel = structure
+        self._hidden_parameter_names: set[str] = set(hidden_parameter_names)
         self.setHorizontalHeaderLabels(
             list((
                 self.tr("Name"),
@@ -5441,7 +5824,18 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
         symbol_index: int
         for symbol_index in range(self._symbols.rowCount()):
             symbol_row: BlockSymbolDraftRow | None = self._symbols.get_row(symbol_index)
+            symbol_variable: Var | None = None if symbol_row is None else symbol_row.get_variable()
             if symbol_row is None:
+                pass
+            elif (
+                    symbol_row.get_owner() is self._root_block
+                    and symbol_row.get_kind() == BlockSymbolKind.EVENT_PARAMETER
+                    and symbol_variable is not None
+                    and symbol_variable.name in self._hidden_parameter_names
+            ):
+                # A concrete special tab owns this generated value. Keep the
+                # symbol in the backing draft and DAE namespace, but do not
+                # expose a second editor for it in General options.
                 pass
             elif symbol_row.get_kind() in (
                     BlockSymbolKind.PARAMETER,
@@ -5494,13 +5888,25 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
                         if row is None or row.get_owner() is not owner:
                             pass
                         else:
-                            is_parameter: bool = row.get_kind() in (
-                                BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER,
+                            row_variable: Var | None = row.get_variable()
+                            is_hidden_parameter: bool = (
+                                owner is self._root_block
+                                and row.get_kind() == BlockSymbolKind.EVENT_PARAMETER
+                                and row_variable is not None
+                                and row_variable.name in self._hidden_parameter_names
                             )
-                            if is_parameter == (category == BlockSymbolCategory.PARAMETERS):
-                                self.append_source_row(owner_item, self._symbols.index(symbol_index, 0))
-                            else:
+                            if is_hidden_parameter:
+                                # The dedicated editor is the only visual owner
+                                # of builder-generated table coordinates.
                                 pass
+                            else:
+                                is_parameter: bool = row.get_kind() in (
+                                    BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER,
+                                )
+                                if is_parameter == (category == BlockSymbolCategory.PARAMETERS):
+                                    self.append_source_row(owner_item, self._symbols.index(symbol_index, 0))
+                                else:
+                                    pass
         self.rebuilt.emit()
 
     def source_index(self, index: QtCore.QModelIndex) -> QtCore.QModelIndex:
@@ -5514,7 +5920,8 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
         else:
             stored: object = super().data(index.siblingAtColumn(0), Qt.ItemDataRole.UserRole)
         if isinstance(stored, QtCore.QPersistentModelIndex) and stored.isValid():
-            return QtCore.QModelIndex(stored)
+            stored_model = stored.model()
+            return stored_model.index(stored.row(), stored.column(), stored.parent()) if stored_model is not None else QtCore.QModelIndex()
         else:
             return QtCore.QModelIndex()
 
@@ -5577,19 +5984,24 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
             else:
                 return None
         elif row.get_kind() == BlockSymbolKind.PARAMETER and row.get_static_reference() is None:
-            if role == Qt.ItemDataRole.DisplayRole:
-                return self.tr("Missing PF mapping")
+            if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
+                return row.get_value_text()
             elif role == Qt.ItemDataRole.ToolTipRole:
                 return self.tr(
-                    "Template issue: static parameters require api_obj_mapping. "
-                    "An independently editable parameter should be in event_dict. "
-                    "This refactor does not migrate templates automatically."
+                    "Fixed local value. Select a device initialization mapping only "
+                    "when this value must come from the associated grid device."
                 )
             else:
-                return self._symbols.data(source.siblingAtColumn(4), role)
+                return None
         elif role == Qt.ItemDataRole.ToolTipRole:
             external_reference: VarPowerFlowReferenceType | None = row.get_external_reference()
-            if external_reference is not None:
+            static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
+            if static_reference is not None and not row.supports_static_reference():
+                return self.tr(
+                    "Invalid device initialization mapping: the target is not declared "
+                    "in this block's parameters or event_dict."
+                )
+            elif external_reference is not None:
                 return self.tr(
                     "Power-flow reference; variable mappings are used for initialization."
                 )
@@ -5597,8 +6009,12 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
                 return None
         elif role == Qt.ItemDataRole.DisplayRole:
             reference: ParamPowerFlowReferenceType | VarPowerFlowReferenceType | None = (
-                row.get_static_reference() if row.supports_static_reference() else row.get_external_reference()
+                row.get_static_reference()
             )
+            if reference is None:
+                reference = row.get_external_reference()
+            else:
+                pass
             if reference is not None:
                 return reference.name
             else:
@@ -5629,7 +6045,11 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
             # editor. Existing identities are still renamed by the owning
             # Dynamic Editor through a synchronous request from setData().
             return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
-        elif index.column() == 2 and row is not None and row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
+        elif (index.column() == 2
+              and row is not None
+              and (row.get_kind() == BlockSymbolKind.EVENT_PARAMETER
+                   or (row.get_kind() == BlockSymbolKind.PARAMETER
+                       and row.get_static_reference() is None))):
             return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
         elif index.column() == 1:
             # Role changes remain in the add-symbol form; existing rows expose
@@ -5675,6 +6095,16 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
                     return True
                 else:
                     return False
+            else:
+                return False
+        elif (index.column() == 2
+              and row is not None
+              and row.get_kind() == BlockSymbolKind.PARAMETER
+              and row.get_static_reference() is None):
+            if role == Qt.ItemDataRole.EditRole and is_finite_real_number_text(value):
+                row.set_value_text(str(value))
+                self.dataChanged.emit(index, index)
+                return True
             else:
                 return False
         else:
@@ -5786,12 +6216,20 @@ class BlockPropertyValueDelegate(StructuralSettingDelegate):
             return QtWidgets.QLineEdit(parent)
         else:
             combo: QtWidgets.QComboBox = QtWidgets.QComboBox(parent)
-            combo.addItem(self.tr("None"), None)
             if row.supports_static_reference():
+                # The same compact editor exposes the optional device source and
+                # the local literal. Keeping it editable lets an unmapped fixed
+                # parameter retain normal numeric editing.
+                combo.setEditable(True)
+                combo.addItem(row.get_value_text(), None)
                 static_reference: ParamPowerFlowReferenceType
                 for static_reference in ParamPowerFlowReferenceType:
-                    combo.addItem(f"ParamPowerFlowReferenceType.{static_reference.name}", static_reference)
+                    if static_reference == ParamPowerFlowReferenceType.NOTHING:
+                        pass
+                    else:
+                        combo.addItem(f"ParamPowerFlowReferenceType.{static_reference.name}", static_reference)
             else:
+                combo.addItem(self.tr("None"), None)
                 external_reference: VarPowerFlowReferenceType
                 for external_reference in VarPowerFlowReferenceType:
                     combo.addItem(f"VarPowerFlowReferenceType.{external_reference.name}", external_reference)
@@ -5809,7 +6247,25 @@ class BlockPropertyValueDelegate(StructuralSettingDelegate):
         if isinstance(model, BlockPropertyTreeModel) and isinstance(editor, QtWidgets.QComboBox):
             row: BlockSymbolDraftRow | None = model.symbol_row(index)
             if row is not None:
-                model.setData(index, editor.currentData(), Qt.ItemDataRole.EditRole)
+                selected_data: object = editor.currentData()
+                if row.get_kind() == BlockSymbolKind.PARAMETER and selected_data is None:
+                    # First detach a former device mapping, then stage the local
+                    # literal through the now-unmapped parameter branch.
+                    mapping_cleared: bool = model.setData(
+                        index,
+                        None,
+                        Qt.ItemDataRole.EditRole,
+                    )
+                    if mapping_cleared and is_finite_real_number_text(editor.currentText()):
+                        model.setData(
+                            index,
+                            editor.currentText(),
+                            Qt.ItemDataRole.EditRole,
+                        )
+                    else:
+                        pass
+                else:
+                    model.setData(index, selected_data, Qt.ItemDataRole.EditRole)
             else:
                 super().setModelData(editor, model, index)
         else:
@@ -5832,14 +6288,13 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
     __slots__ = (
         "ui",
-        "_add_symbol_dialog",
-        "_add_symbol_ui",
         "_block",
         "_block_type_name",
         "_structural_block_type",
         "_structural_builder",
         "_general_structural_model",
-        "_special_structural_model",
+        "_special_config_tab",
+        "_dark_theme",
         "_var_factory",
         "_parameter_model",
         "_symbol_model",
@@ -5855,6 +6310,11 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         "_prepared_to_delete",
         "_draft_has_changes",
         "_property_columns_initialized",
+        "_read_only",
+        "_dae_read_only",
+        "_dae_read_only_block_uids",
+        "_interconnection_usages",
+        "_interconnections_model",
     )
 
     def __init__(self,
@@ -5864,12 +6324,15 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                  parent: QtWidgets.QWidget | None = None,
                  structural_block_type: BlockType | None = None,
                  structural_builder: TemplateDefinition | None = None,
-                 dark_theme: bool = False) -> None:
+                 dark_theme: bool = False,
+                 dae_read_only: bool = False,
+                 dae_read_only_block_uids: set[int] | None = None,
+                 interconnection_usages: list[InterconnectionUsage] | None = None) -> None:
         """
-        Create a four-tab editor around detached property and equation drafts.
+        Create a property editor around detached property and equation drafts.
 
-        The Qt Designer form owns the complete page topology. Python only
-        installs block-dependent models, editors, and context-menu workflows.
+        The main Qt Designer form owns the common pages. Python installs the
+        optional block-specific tab selected by the special-tab factory.
 
         :param block: Symbolic block edited by this transaction.
         :param block_type_name: Persisted diagram-node type name.
@@ -5878,6 +6341,10 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param structural_block_type: Optional catalogue type used for rebuilding.
         :param structural_builder: Optional initialized structural template builder.
         :param dark_theme: Whether the Python editor uses the dark palette.
+        :param dae_read_only: Whether direct editing of the DAE source is forbidden.
+        :param dae_read_only_block_uids: Equation-owner UIDs whose DAE source is read-only.
+        :param interconnection_usages: Receivers of the variables published by an
+            interconnection input block, or ``None`` for any other block (no tab).
         :return: None.
         """
         super().__init__(parent)
@@ -5892,28 +6359,75 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self._block_type_name: str = block_type_name
         self._structural_block_type: BlockType | None = structural_block_type
         self._structural_builder: TemplateDefinition | None = structural_builder
+        self._special_config_tab: SpecialConfigTabWidget | None = None
+        self._dark_theme: bool = dark_theme
         self._var_factory: VarFactory = var_factory
+        # This capability is independent from provider-owned models, which
+        # make the complete dialogue observational rather than only the DAE.
+        self._dae_read_only: bool = dae_read_only
+        self._dae_read_only_block_uids: set[int] = (
+            set()
+            if dae_read_only_block_uids is None
+            else set(dae_read_only_block_uids)
+        )
+        # The Interconnections tab is read-only information computed by the
+        # editor, which is the only owner of the circuit. It is not part of the
+        # edit transaction, so it never contributes to Apply or dirty state.
+        self._interconnection_usages: list[InterconnectionUsage] | None = interconnection_usages
+        self._interconnections_model: QtGui.QStandardItemModel = QtGui.QStandardItemModel(self)
+
+        # Provider-owned bindings cannot be reconstructed by the catalogue
+        # editor, so the complete dialogue becomes observational for this Block.
+        self._read_only: bool = False
+        owned_block: Block
+        for owned_block in block.get_all_blocks():
+            procedural_entry: ProceduralLogicBase
+            for procedural_entry in owned_block.procedural_logic:
+                if procedural_entry.logic_tpe == ProceduralLogicType.ManufacturerNativeController:
+                    self._read_only = True
+                else:
+                    pass
 
         # Separate ordinary settings from large model-specific configuration.
         general_structural_properties: List[TemplateProp] = list()
-        special_structural_properties: List[TemplateProp] = list()
         if structural_builder is not None:
-            general_structural_properties, special_structural_properties = split_structural_template_properties(
-                structural_builder
+            split_properties: tuple[List[TemplateProp], List[TemplateProp]] = (
+                split_structural_template_properties(structural_builder)
             )
+            general_structural_properties = split_properties[0]
         else:
             pass
+        # Block-specific properties stay out of the General table. Their future
+        # concrete tab will read the detached builder directly through the tab
+        # contract, so no second generic table model is created here.
         self._general_structural_model: BlockStructuralSettingsModel = BlockStructuralSettingsModel(
             general_structural_properties,
             self,
         )
-        self._special_structural_model: BlockStructuralSettingsModel = BlockStructuralSettingsModel(
-            special_structural_properties,
-            self,
-        )
+
+        # Only parameters owned by an editor that actually exists are hidden.
+        # This preserves access to generated data for future special tabs until
+        # their dedicated implementation is available.
+        hidden_parameter_names: set[str] = set()
+        if has_special_config_tab_editor(
+                block_type=self._structural_block_type,
+                builder=self._structural_builder,
+        ):
+            hidden_parameter_names = get_structured_configuration_parameter_names(
+                block=block,
+                block_type=structural_block_type,
+            )
+        else:
+            pass
 
         # All edits stay detached until Apply validates the complete transaction.
-        self._parameter_model: BlockParameterDraftModel = BlockParameterDraftModel(block, self)
+        # The same ownership set drives both value staging and tree visibility,
+        # so a parameter can never be editable through only one of those paths.
+        self._parameter_model: BlockParameterDraftModel = BlockParameterDraftModel(
+            block=block,
+            parent=self,
+            excluded_root_parameter_names=hidden_parameter_names,
+        )
         self._symbol_model: BlockSymbolDraftModel = BlockSymbolDraftModel(block, self)
 
         # Build one source buffer for every direct or nested equation owner.
@@ -5934,6 +6448,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._parameter_model,
             self._retained_mode_model,
             self._general_structural_model,
+            hidden_parameter_names,
             self,
         )
 
@@ -5948,14 +6463,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._namespace,
             dark_theme=dark_theme,
         )
-        # Variable, parameter, and retained-mode creation is intentionally
-        # absent from the General page. The tree context menu opens this
-        # Designer-owned child dialogue only when the user requests an addition.
-        self._add_symbol_dialog: QtWidgets.QDialog = QtWidgets.QDialog(self)
-        self._add_symbol_dialog.setModal(True)
-        self._add_symbol_ui: Ui_AddSymbolWidget = Ui_AddSymbolWidget()
-        self._add_symbol_ui.setupUi(self._add_symbol_dialog)
-
         # Procedural-logic insertion belongs to the DAE page because it edits
         # source rather than adding a property-tree row.
         self._procedural_add_menu: QtWidgets.QMenu = QtWidgets.QMenu(self.ui.procedural_add_button)
@@ -5968,12 +6475,40 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self._draft_has_changes: bool = False
         self._property_columns_initialized: bool = False
 
-        self._configure_add_symbol_dialog()
         self._configure_procedural_menu()
         self._build_ui()
         self._connect_signals()
+        if self._read_only:
+            # Inspection remains available, while every route that can mutate
+            # source, symbols, properties, or structural settings is disabled.
+            self.setWindowTitle(
+                self.tr("Block properties - {name} (read-only manufacturer model)").format(
+                    name=self._block.name
+                )
+            )
+            self.ui.apply_button.setEnabled(False)
+            self.ui.apply_button.setToolTip(
+                self.tr("Manufacturer model bindings are managed by their provider and are read-only here.")
+            )
+            self.ui.procedural_add_button.setEnabled(False)
+            self.ui.property_tree.setEditTriggers(
+                QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
+            )
+            self.ui.property_tree.setContextMenuPolicy(
+                QtCore.Qt.ContextMenuPolicy.NoContextMenu
+            )
+            property_action: QtGui.QAction
+            for property_action in self.ui.property_tree.actions():
+                property_action.setEnabled(False)
+            if self._special_config_tab is not None:
+                self._special_config_tab.set_read_only(True)
+            else:
+                pass
+        else:
+            pass
         self._refresh_dae_language_context()
         self._clear_dae_validation_feedback()
+        self._refresh_active_dae_editability()
         self.refresh_draft_state()
 
     def prepare_to_delete(self) -> None:
@@ -5991,35 +6526,63 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._prepared_to_delete = True
             self._disconnect_child_signals()
             self._property_tree_model.prepare_to_delete()
-            self._add_symbol_dialog.reject()
-            self._add_symbol_dialog.deleteLater()
+            if self._special_config_tab is not None:
+                self._special_config_tab.prepare_to_delete()
+            else:
+                pass
             self._procedural_add_menu.clear()
             self._procedural_add_menu.deleteLater()
             self._dae_editor.prepare_to_delete()
             self.ui.dae_editor_layout.removeWidget(self._dae_editor)
             self._dae_editor.deleteLater()
             self.ui.property_tree.closePersistentEditor(self.ui.property_tree.currentIndex())
-            self.ui.property_tree.setItemDelegateForColumn(2, None)
+            self.ui.property_tree.setItemDelegateForColumn(2, QtWidgets.QStyledItemDelegate(self.ui.property_tree))
             self.ui.property_tree.setModel(None)
-            self.ui.special_settings_table.closePersistentEditor(
-                self.ui.special_settings_table.currentIndex()
-            )
-            self.ui.special_settings_table.setItemDelegateForColumn(1, None)
+            # The legacy Designer page is no longer model-backed. It remains in
+            # the main UI only until the final form cleanup in implementation
+            # point 16, while the selected tab owns its own Designer form.
             self.ui.special_settings_table.setModel(None)
+            self.ui.interconnections_table.setModel(None)
+            self._interconnections_model.deleteLater()
             self.ui.latex_selection_tree.clear()
             self.ui.latex_source_preview.clear()
             self.ui.equation_owner_combo.clear()
-            self._add_symbol_ui.new_symbol_owner.clear()
-            self._add_symbol_ui.new_symbol_category.clear()
-            self._add_symbol_ui.new_symbol_kind.clear()
-            self._add_symbol_ui.new_external_reference.clear()
-            self._add_symbol_ui.new_static_reference.clear()
             self._property_tree_model.deleteLater()
             self._retained_mode_model.deleteLater()
             self._symbol_model.deleteLater()
             self._parameter_model.deleteLater()
-            self._special_structural_model.deleteLater()
             self._general_structural_model.deleteLater()
+
+    def _populate_interconnections_tab(self) -> None:
+        """Fill the Interconnections tab, or remove it when the block publishes nothing.
+
+        :return: None.
+        """
+        if self._interconnection_usages is None:
+            # Only interconnection input blocks publish variables to other devices.
+            interconnections_index: int = self.ui.tab_widget.indexOf(self.ui.interconnections_page)
+            if interconnections_index >= 0:
+                self.ui.tab_widget.removeTab(interconnections_index)
+            else:
+                pass
+        else:
+            self._interconnections_model.setColumnCount(2)
+            self._interconnections_model.setHorizontalHeaderLabels(
+                list((self.tr("Published variable"), self.tr("Device")))
+            )
+            # One row per (published variable, receiving device). Unused outputs
+            # keep one row so the user sees that nobody receives them yet.
+            usage: InterconnectionUsage
+            for usage in self._interconnection_usages:
+                published_item: QtGui.QStandardItem = QtGui.QStandardItem(usage.get_published_name())
+                if usage.is_used():
+                    device_item: QtGui.QStandardItem = QtGui.QStandardItem(usage.get_device_name())
+                else:
+                    device_item = QtGui.QStandardItem(self.tr("Not received by any device"))
+                    device_item.setEnabled(False)
+                self._interconnections_model.appendRow(list((published_item, device_item)))
+            self.ui.interconnections_table.setModel(self._interconnections_model)
+            self.ui.interconnections_table.resizeColumnsToContents()
 
     def _disconnect_child_signals(self) -> None:
         """Disconnect child signals targeting this dialog before deletion.
@@ -6155,13 +6718,62 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 pass
         return result
 
+    def _active_dae_is_read_only(self) -> bool:
+        """Return whether the currently selected equation owner is protected.
+
+        Provider-owned models and the compatibility-wide DAE flag protect
+        every owner. Ordinary recursive blocks instead use the stable UID set
+        supplied by the Dynamic Editor.
+
+        :return: Whether the visible DAE source must remain read-only.
+        """
+        active_buffer: BlockCodeBuffer = self._equation_buffers[
+            self._active_equation_buffer_index
+        ]
+        active_owner_uid: int = active_buffer.get_block().uid
+        return (
+            self._read_only
+            or self._dae_read_only
+            or active_owner_uid in self._dae_read_only_block_uids
+        )
+
+    def _refresh_active_dae_editability(self) -> None:
+        """Apply DAE editability for the currently selected equation owner.
+
+        The source editor stays enabled for navigation, selection, copying,
+        searching, and validation. Only mutation routes are disabled for a
+        canonical or editor-managed owner.
+
+        :return: None.
+        """
+        dae_read_only: bool = self._active_dae_is_read_only()
+        self._dae_editor.set_dae_read_only(dae_read_only)
+
+        if self._read_only:
+            # The manufacturer-model branch configures its more specific
+            # explanation and disables every property-editing route.
+            self.ui.procedural_add_button.setEnabled(False)
+        elif dae_read_only:
+            read_only_explanation: str = self.tr(
+                "This block has predefined behavior. Its DAE equations can be "
+                "inspected but not edited because changing them would alter "
+                "the meaning of the block."
+            )
+            self._dae_editor.set_inspection_tooltip(read_only_explanation)
+            self.ui.procedural_add_button.setEnabled(False)
+            self.ui.procedural_add_button.setToolTip(read_only_explanation)
+        else:
+            self._dae_editor.set_inspection_tooltip("")
+            self.ui.procedural_add_button.setEnabled(True)
+            self.ui.procedural_add_button.setToolTip("")
+
     def _build_ui(self) -> None:
         """
-        Bind block-dependent behavior to the four Designer-owned pages.
+        Bind block-dependent behavior to the common and optional pages.
 
         General options contains only the property tree, DAE model contains the
-        Python editor, LaTeX rendering contains export controls, and Special
-        configuration is removed when the block has no special properties.
+        Python editor, LaTeX rendering contains export controls, and the special
+        tab factory contributes one semantic page only when required.
 
         :return: None.
         """
@@ -6209,74 +6821,30 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         )
         self._rebuild_latex_selection_tree()
 
-        # Structured settings remain a fourth tab only for templates that
-        # actually expose special rebuild properties.
-        special_table: QtWidgets.QTableView = self.ui.special_settings_table
-        special_table.setModel(self._special_structural_model)
-        special_table.setItemDelegateForColumn(
-            1,
-            StructuralSettingDelegate(special_table),
-        )
-        configure_interactive_table_header(
-            special_table.horizontalHeader(),
-            list((320, 760)),
-        )
-        special_table.horizontalHeader().setStretchLastSection(True)
+        # The main form provides only the insertion position. The factory owns
+        # block-family selection and each returned tab owns its separate UI.
         special_index: int = self.ui.tab_widget.indexOf(self.ui.special_settings_page)
-        if self._special_structural_model.rowCount() > 0:
-            pass
-        else:
+        if special_index >= 0:
             self.ui.tab_widget.removeTab(special_index)
+        else:
+            pass
+        self._special_config_tab = create_special_config_tab(
+            block_type=self._structural_block_type,
+            builder=self._structural_builder,
+            parent=self.ui.tab_widget,
+            dark_theme=self._dark_theme,
+        )
+        if self._special_config_tab is not None:
+            self.ui.tab_widget.addTab(
+                self._special_config_tab,
+                self._special_config_tab.get_tab_title(),
+            )
+        else:
+            pass
+
+        self._populate_interconnections_tab()
 
         self.ui.tab_widget.setCurrentWidget(self.ui.general_page)
-
-    def _configure_add_symbol_dialog(self) -> None:
-        """
-        Populate the Designer-owned symbol form used by the tree context menu.
-
-        :return: None.
-        """
-        # Owner identities are stored as typed combo data so duplicate display
-        # names cannot redirect a symbol to the wrong nested block.
-        block_index: int
-        child_block: Block
-        for block_index, child_block in enumerate(self._block.get_all_blocks()):
-            owner_label: str = f"{child_block.name} [{block_index + 1}]"
-            self._add_symbol_ui.new_symbol_owner.addItem(owner_label, child_block)
-
-        # Category choices cover every addable property-tree row.
-        self._add_symbol_ui.new_symbol_category.addItem(
-            BlockSymbolCategory.VARIABLES.value,
-            BlockSymbolCategory.VARIABLES,
-        )
-        self._add_symbol_ui.new_symbol_category.addItem(
-            BlockSymbolCategory.PARAMETERS.value,
-            BlockSymbolCategory.PARAMETERS,
-        )
-        self._add_symbol_ui.new_symbol_category.addItem(
-            BlockSymbolCategory.RETAINED_MODES.value,
-            BlockSymbolCategory.RETAINED_MODES,
-        )
-
-        # Mapping options keep the enum itself as data so downstream logic
-        # never depends on translated or editable display strings.
-        self._add_symbol_ui.new_external_reference.addItem(self.tr("None"), None)
-        external_reference: VarPowerFlowReferenceType
-        for external_reference in VarPowerFlowReferenceType:
-            self._add_symbol_ui.new_external_reference.addItem(
-                f"VarPowerFlowReferenceType.{external_reference.name}",
-                external_reference,
-            )
-        self._add_symbol_ui.new_static_reference.addItem(self.tr("None"), None)
-        static_reference: ParamPowerFlowReferenceType
-        for static_reference in ParamPowerFlowReferenceType:
-            self._add_symbol_ui.new_static_reference.addItem(
-                f"ParamPowerFlowReferenceType.{static_reference.name}",
-                static_reference,
-            )
-
-        self.update_new_symbol_category()
-        self.update_new_symbol_controls()
 
     def _configure_procedural_menu(self) -> None:
         """
@@ -6311,14 +6879,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 pass
         self.ui.procedural_add_button.setMenu(self._procedural_add_menu)
 
-    def _fit_add_symbol_form_to_contents(self) -> None:
-        """
-        Resize the context-menu-owned symbol dialogue after option changes.
-
-        :return: None.
-        """
-        self._add_symbol_dialog.adjustSize()
-
     def show_add_symbol_dialog(self,
                                category: BlockSymbolCategory,
                                owner: Block | None) -> None:
@@ -6329,27 +6889,24 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param owner: Preferred owner resolved from the clicked tree branch.
         :return: None.
         """
-        category_index: int = self._add_symbol_ui.new_symbol_category.findData(category)
-        if category_index >= 0:
-            self._add_symbol_ui.new_symbol_category.setCurrentIndex(category_index)
-        else:
+        if self._read_only:
             pass
-        if owner is not None:
-            owner_index: int = self._add_symbol_ui.new_symbol_owner.findData(owner)
-            if owner_index >= 0:
-                self._add_symbol_ui.new_symbol_owner.setCurrentIndex(owner_index)
+        else:
+            # The dialog is created only for this invocation. The safe executor
+            # owns deferred destruction, so no hidden standby widget survives.
+            owners: list[Block] = list(self._block.get_all_blocks())
+            dialog: AddSymbolDialog = AddSymbolDialog(
+                category=category,
+                owners=owners,
+                preferred_owner=owner,
+                parent=self,
+            )
+            dialog_result: int = exec_dialog_safely(dialog=dialog)
+            selection: AddSymbolSelection | None = dialog.get_selection()
+            if dialog_result == QtWidgets.QDialog.DialogCode.Accepted and selection is not None:
+                self._stage_add_symbol_selection(selection=selection)
             else:
                 pass
-        else:
-            pass
-
-        self._add_symbol_ui.new_symbol_name.clear()
-        self._add_symbol_ui.add_symbol_status_label.clear()
-        self._add_symbol_ui.add_symbol_status_label.hide()
-        self.update_new_symbol_category()
-        self.update_new_symbol_controls()
-        self._add_symbol_dialog.adjustSize()
-        exec_dialog_safely(dialog=self._add_symbol_dialog)
 
     @QtCore.Slot()
     def restore_property_tree(self) -> None:
@@ -6472,33 +7029,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             any_match = any_match or matches
         return any_match
 
-    @QtCore.Slot(QtCore.QModelIndex)
-    def on_property_selected(self, index: QtCore.QModelIndex) -> None:
-        """Preselect the add-symbol owner without switching equation buffers.
-
-        :param index: Clicked property or owner branch.
-        :return: None.
-        """
-        row: BlockSymbolDraftRow | None = self._property_tree_model.symbol_row(index)
-        mode: RuntimeModeDraft | None = self._property_tree_model.retained_mode_row(index)
-        is_leaf: bool = row is not None or mode is not None
-        branch: QtCore.QModelIndex = index.parent() if is_leaf else index.siblingAtColumn(0)
-        owner: object = branch.data(Qt.ItemDataRole.UserRole + 1)
-        category: object = branch.data(Qt.ItemDataRole.UserRole + 2)
-        if isinstance(owner, Block):
-            owner_index: int = self._add_symbol_ui.new_symbol_owner.findData(owner)
-            self._add_symbol_ui.new_symbol_owner.setCurrentIndex(owner_index)
-        else:
-            pass
-        if isinstance(category, BlockSymbolCategory):
-            category_index: int = self._add_symbol_ui.new_symbol_category.findData(category)
-            if category_index >= 0:
-                self._add_symbol_ui.new_symbol_category.setCurrentIndex(category_index)
-            else:
-                pass
-        else:
-            pass
-
     @QtCore.Slot()
     def rename_property_symbol(self) -> None:
         """Start inline editing of the selected symbol's Name cell.
@@ -6535,13 +7065,10 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         """
         self.ui.apply_button.clicked.connect(self.apply_changes)
         self.ui.validate_code_button.clicked.connect(self.validate_complete_dae_code)
-        self._dae_editor.textChanged.connect(self.on_dae_code_changed)
-        self.ui.equation_owner_combo.currentIndexChanged.connect(self.on_equation_owner_changed)
-        self._add_symbol_ui.new_symbol_category.currentIndexChanged.connect(self.update_new_symbol_category)
-        self._add_symbol_ui.new_symbol_kind.currentIndexChanged.connect(self.update_new_symbol_controls)
-        self._add_symbol_ui.add_symbol_button.clicked.connect(self.add_staged_symbol)
+        self._dae_editor.textChanged.connect(self.handle_dae_code_changed)
+        self.ui.equation_owner_combo.currentIndexChanged.connect(self.handle_equation_owner_changed)
         self._procedural_add_menu.triggered.connect(self.insert_procedural_logic)
-        self._symbol_model.dataChanged.connect(self.on_symbol_draft_changed)
+        self._symbol_model.dataChanged.connect(self.handle_symbol_draft_changed)
         self._symbol_model.rowsInserted.connect(self.refresh_draft_state)
         self._symbol_model.rowsRemoved.connect(self.refresh_draft_state)
         self._symbol_model.modelReset.connect(self.refresh_draft_state)
@@ -6549,22 +7076,23 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self._parameter_model.modelReset.connect(self.refresh_draft_state)
         self._general_structural_model.dataChanged.connect(self.refresh_draft_state)
         self._general_structural_model.modelReset.connect(self.refresh_draft_state)
-        self._special_structural_model.dataChanged.connect(self.refresh_draft_state)
-        self._special_structural_model.modelReset.connect(self.refresh_draft_state)
-        self._retained_mode_model.dataChanged.connect(self.on_retained_mode_draft_changed)
+        if self._special_config_tab is not None:
+            self._special_config_tab.draftChanged.connect(self.refresh_draft_state)
+        else:
+            pass
+        self._retained_mode_model.dataChanged.connect(self.handle_retained_mode_draft_changed)
         self._retained_mode_model.rowsInserted.connect(self.refresh_draft_state)
         self._retained_mode_model.rowsRemoved.connect(self.refresh_draft_state)
         self._retained_mode_model.modelReset.connect(self.refresh_draft_state)
         self._retained_mode_model.modeNameChanged.connect(
-            self.on_retained_mode_name_changed
+            self.handle_retained_mode_name_changed
         )
         self.ui.property_tree.customContextMenuRequested.connect(self.show_symbol_context_menu)
-        self.ui.property_tree.clicked.connect(self.on_property_selected)
         self.ui.property_search.textChanged.connect(self.filter_properties)
         self._property_tree_model.rebuilt.connect(self.restore_property_tree)
-        self._property_tree_model.pendingNameChanged.connect(self.on_pending_symbol_renamed)
+        self._property_tree_model.pendingNameChanged.connect(self.handle_pending_symbol_renamed)
         self._property_tree_model.existingNameChangeRequested.connect(
-            self.on_existing_symbol_name_change_requested
+            self.handle_existing_symbol_name_change_requested
         )
         rename_action: QtGui.QAction = QtGui.QAction(self.tr("Rename"), self.ui.property_tree)
         rename_action.setShortcut(QtGui.QKeySequence(Qt.Key.Key_F2))
@@ -6582,7 +7110,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self.ui.dae_search_next_button.clicked.connect(self.find_next_dae_code_match)
         self.ui.latex_select_all_button.clicked.connect(self.select_all_latex_sections)
         self.ui.latex_clear_button.clicked.connect(self.clear_latex_sections)
-        self.ui.latex_selection_tree.itemChanged.connect(self.on_latex_selection_changed)
+        self.ui.latex_selection_tree.itemChanged.connect(self.handle_latex_selection_changed)
         self.ui.export_rendered_button.clicked.connect(self.export_rendered_equations_pdf)
 
     def has_unapplied_changes(self) -> bool:
@@ -6608,7 +7136,10 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         else:
             has_changes: bool = (
                 self._general_structural_model.has_changes()
-                or self._special_structural_model.has_changes()
+                or (
+                    self._special_config_tab is not None
+                    and self._special_config_tab.has_changes()
+                )
                 or self._parameter_model.has_changes()
                 or self._symbol_model.has_changes()
             )
@@ -6709,19 +7240,20 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         selected_keys: set[tuple[int, str]] = set()
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            old_root: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            child_index: int
-            for child_index in range(old_root.childCount()):
-                old_child: QtWidgets.QTreeWidgetItem = old_root.child(child_index)
-                if old_child.checkState(0) == Qt.CheckState.Checked:
-                    selected_owner: object = old_child.data(0, Qt.ItemDataRole.UserRole + 2)
-                    section_value: object = old_child.data(0, Qt.ItemDataRole.UserRole + 1)
-                    if isinstance(selected_owner, Block) and isinstance(section_value, str):
-                        selected_keys.add((selected_owner.uid, section_value))
-                    else:
-                        pass
-                else:
-                    pass
+            old_root: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if old_root is not None:
+                child_index: int
+                for child_index in range(old_root.childCount()):
+                    old_child: QtWidgets.QTreeWidgetItem = old_root.child(child_index)
+                    if old_child.checkState(0) == Qt.CheckState.Checked:
+                        selected_owner: object = old_child.data(0, Qt.ItemDataRole.UserRole + 2)
+                        section_value: object = old_child.data(0, Qt.ItemDataRole.UserRole + 1)
+                        if isinstance(selected_owner, Block) and isinstance(section_value, str):
+                            selected_keys.add((selected_owner.uid, section_value))
+                        else:
+                            pass
+            else:
+                pass
 
         # Rebuilding creates and checks several items. Suppress intermediate
         # change notifications so the source view is regenerated once from the
@@ -6825,7 +7357,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         root_item.setCheckState(0, root_state)
 
     @QtCore.Slot(QtWidgets.QTreeWidgetItem, int)
-    def on_latex_selection_changed(self,
+    def handle_latex_selection_changed(self,
                                    changed_item: QtWidgets.QTreeWidgetItem,
                                    changed_column: int) -> None:
         """Regenerate copyable source after one equation-group selection changes.
@@ -6881,9 +7413,12 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         previous_signal_state: bool = self.ui.latex_selection_tree.blockSignals(True)
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            root_item: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Checked)
-            self._synchronize_latex_block_check_state(root_item)
+            root_item: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if root_item is not None:
+                self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Checked)
+                self._synchronize_latex_block_check_state(root_item)
+            else:
+                pass
         self.ui.latex_selection_tree.blockSignals(previous_signal_state)
         self.refresh_latex_source_preview()
 
@@ -6897,9 +7432,12 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         previous_signal_state: bool = self.ui.latex_selection_tree.blockSignals(True)
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            root_item: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Unchecked)
-            self._synchronize_latex_block_check_state(root_item)
+            root_item: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if root_item is not None:
+                self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Unchecked)
+                self._synchronize_latex_block_check_state(root_item)
+            else:
+                pass
         self.ui.latex_selection_tree.blockSignals(previous_signal_state)
         self.refresh_latex_source_preview()
 
@@ -6928,23 +7466,26 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         entries: List[EquationExportEntry] = list()
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            root_item: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            child_index: int
-            for child_index in range(root_item.childCount()):
-                child_item: QtWidgets.QTreeWidgetItem = root_item.child(child_index)
-                if child_item.checkState(0) == Qt.CheckState.Checked:
-                    buffer_value: object = child_item.data(0, Qt.ItemDataRole.UserRole)
-                    section_value: object = child_item.data(0, Qt.ItemDataRole.UserRole + 1)
-                    if isinstance(buffer_value, int) and isinstance(section_value, str):
-                        buffer: BlockCodeBuffer = self._equation_buffers[buffer_value]
-                        owner_block: Block = buffer.get_block()
-                        draft: BlockEquationDraft = drafts[buffer_value]
-                        section: EquationExportSection = EquationExportSection(section_value)
-                        entries.extend(self._build_section_entries(owner_block, section, draft))
+            root_item: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if root_item is not None:
+                child_index: int
+                for child_index in range(root_item.childCount()):
+                    child_item: QtWidgets.QTreeWidgetItem = root_item.child(child_index)
+                    if child_item.checkState(0) == Qt.CheckState.Checked:
+                        buffer_value: object = child_item.data(0, Qt.ItemDataRole.UserRole)
+                        section_value: object = child_item.data(0, Qt.ItemDataRole.UserRole + 1)
+                        if isinstance(buffer_value, int) and isinstance(section_value, str):
+                            buffer: BlockCodeBuffer = self._equation_buffers[buffer_value]
+                            owner_block: Block = buffer.get_block()
+                            draft: BlockEquationDraft = drafts[buffer_value]
+                            section: EquationExportSection = EquationExportSection(section_value)
+                            entries.extend(self._build_section_entries(owner_block, section, draft))
+                        else:
+                            pass
                     else:
                         pass
-                else:
-                    pass
+            else:
+                pass
         return entries
 
     def _build_section_entries(self,
@@ -7043,7 +7584,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             )
 
     @QtCore.Slot(QtCore.QModelIndex, QtCore.QModelIndex, list)
-    def on_symbol_draft_changed(self,
+    def handle_symbol_draft_changed(self,
                                 top_left: QtCore.QModelIndex,
                                 bottom_right: QtCore.QModelIndex,
                                 roles: List[int]) -> None:
@@ -7072,7 +7613,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._clear_dae_validation_feedback()
 
     @QtCore.Slot(QtCore.QModelIndex, QtCore.QModelIndex, list)
-    def on_retained_mode_draft_changed(
+    def handle_retained_mode_draft_changed(
             self,
             top_left: QtCore.QModelIndex,
             bottom_right: QtCore.QModelIndex,
@@ -7102,7 +7643,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 pass
 
     @QtCore.Slot(object, str, str)
-    def on_retained_mode_name_changed(self,
+    def handle_retained_mode_name_changed(self,
                                       owner_object: object,
                                       old_name: str,
                                       new_name: str) -> None:
@@ -7254,174 +7795,44 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         )
         self._dae_editor.set_language_context(language_context)
 
-    @QtCore.Slot(int)
-    def update_new_symbol_category(self, unused_index: int = 0) -> None:
-        """Populate symbol types after Variable or Parameter is selected.
+    def _stage_add_symbol_selection(self, selection: AddSymbolSelection) -> None:
+        """Project one accepted add-property request into the detached models.
 
-        :param unused_index: Qt combo index supplied by the signal.
+        :param selection: Typed values collected by the focused child dialog.
         :return: None.
         """
-        _unused_index: int = unused_index
-        selected_category: object = self._add_symbol_ui.new_symbol_category.currentData()
-        self._add_symbol_ui.new_symbol_kind.clear()
-        if selected_category == BlockSymbolCategory.VARIABLES:
-            variable_kind: BlockSymbolKind
-            for variable_kind in (
-                BlockSymbolKind.INPUT,
-                BlockSymbolKind.STATE,
-                BlockSymbolKind.ALGEBRAIC,
-            ):
-                self._add_symbol_ui.new_symbol_kind.addItem(variable_kind.value, variable_kind)
-        elif selected_category == BlockSymbolCategory.PARAMETERS:
-            parameter_kind: BlockSymbolKind
-            for parameter_kind in (
-                BlockSymbolKind.EVENT_PARAMETER,
-                BlockSymbolKind.PARAMETER,
-            ):
-                self._add_symbol_ui.new_symbol_kind.addItem(parameter_kind.value, parameter_kind)
-                if parameter_kind == BlockSymbolKind.EVENT_PARAMETER:
-                    dynamic_parameter_index: int = self._add_symbol_ui.new_symbol_kind.count() - 1
-                    self._add_symbol_ui.new_symbol_kind.setItemData(
-                        dynamic_parameter_index,
-                        self.tr("Parameter whose value may change during the simulation."),
-                        Qt.ItemDataRole.ToolTipRole,
-                    )
-                else:
-                    pass
-        elif selected_category == BlockSymbolCategory.RETAINED_MODES:
-            self._add_symbol_ui.new_symbol_kind.addItem(
-                self.tr("Retained mode"),
-                BlockSymbolKind.MODE_PARAMETER,
-            )
+        owner: Block = selection.get_owner()
+        name: str = selection.get_name()
+        kind: BlockSymbolKind = selection.get_kind()
+        if kind == BlockSymbolKind.MODE_PARAMETER:
+            self._insert_retained_mode(owner=owner, name=name)
         else:
-            pass
-        # Retained modes currently have one and only one supported kind. Keep
-        # that value in the model but do not ask the user to make a choice that
-        # does not exist. Other categories restore the selector immediately.
-        shows_kind_selector: bool = selected_category != BlockSymbolCategory.RETAINED_MODES
-        self._add_symbol_ui.new_symbol_kind_label.setVisible(shows_kind_selector)
-        self._add_symbol_ui.new_symbol_kind.setVisible(shows_kind_selector)
-        self.update_new_symbol_controls()
-
-    @QtCore.Slot(int)
-    def update_new_symbol_controls(self, unused_index: int = 0) -> None:
-        """
-        Show only options that apply to the selected symbol type.
-
-        :param unused_index: Value supplied for ``unused_index``.
-        :return: None.
-        """
-        _unused_index: int = unused_index
-        selected_data: object = self._add_symbol_ui.new_symbol_kind.currentData()
-        if isinstance(selected_data, BlockSymbolKind):
-            temporary_row: BlockSymbolDraftRow = BlockSymbolDraftRow(
-                self._block,
-                None,
-                "temporary",
-                selected_data,
-                False,
-                "0.0",
-            )
-            supports_export: bool = temporary_row.kind_supports_export()
-            # Inputs receive their value from a graphical incoming connection.
-            # A newly declared input must therefore not offer a second,
-            # conflicting power-flow initialization source.
-            supports_external_reference: bool = temporary_row.supports_external_reference()
-            self._add_symbol_ui.new_symbol_exported.setVisible(supports_export)
-            self._add_symbol_ui.new_symbol_exported.setEnabled(supports_export)
-            self._add_symbol_ui.new_state_derivative.setVisible(selected_data == BlockSymbolKind.STATE)
-            self._add_symbol_ui.new_external_reference_label.setVisible(supports_external_reference)
-            self._add_symbol_ui.new_external_reference.setVisible(supports_external_reference)
-            shows_variable_options: bool = selected_data in (
-                BlockSymbolKind.INPUT,
-                BlockSymbolKind.STATE,
-                BlockSymbolKind.ALGEBRAIC,
-            )
-            shows_initial_value: bool = selected_data == BlockSymbolKind.EVENT_PARAMETER
-            shows_static_mapping: bool = selected_data == BlockSymbolKind.PARAMETER
-            self._add_symbol_ui.new_variable_options.setVisible(shows_variable_options)
-            self._add_symbol_ui.new_parameter_value_label.setVisible(shows_initial_value)
-            self._add_symbol_ui.new_parameter_value.setVisible(shows_initial_value)
-            self._add_symbol_ui.new_static_reference_label.setVisible(shows_static_mapping)
-            self._add_symbol_ui.new_static_reference.setVisible(shows_static_mapping)
-            if not supports_export:
-                self._add_symbol_ui.new_symbol_exported.setChecked(False)
-            else:
-                pass
-            if selected_data != BlockSymbolKind.STATE:
-                self._add_symbol_ui.new_state_derivative.setChecked(False)
-            else:
-                pass
-        else:
-            self._add_symbol_ui.new_symbol_exported.setEnabled(False)
-            self._add_symbol_ui.new_variable_options.setVisible(False)
-            self._add_symbol_ui.new_parameter_value_label.setVisible(False)
-            self._add_symbol_ui.new_parameter_value.setVisible(False)
-            self._add_symbol_ui.new_static_reference_label.setVisible(False)
-            self._add_symbol_ui.new_static_reference.setVisible(False)
-            self._add_symbol_ui.new_external_reference_label.setVisible(False)
-            self._add_symbol_ui.new_external_reference.setVisible(False)
-        # Optional rows change the native form height. Restore the complete
-        # form immediately so newly revealed controls are never clipped.
-        self._fit_add_symbol_form_to_contents()
-
-    @QtCore.Slot()
-    def add_staged_symbol(self) -> None:
-        """
-        Add one detached symbol row to the selected block draft.
-
-        :return: None.
-        """
-        name: str = self._add_symbol_ui.new_symbol_name.text().strip()
-        selected_data: object = self._add_symbol_ui.new_symbol_kind.currentData()
-        selected_owner: object = self._add_symbol_ui.new_symbol_owner.currentData()
-        if len(name) == 0 or not name.isidentifier():
-            self._show_validation_error(self.tr("Enter a valid Python symbol name."))
-        elif not isinstance(selected_data, BlockSymbolKind):
-            self._show_validation_error(self.tr("Select a valid symbol type."))
-        elif not isinstance(selected_owner, Block):
-            self._show_validation_error(self.tr("Select a valid owner block."))
-        elif selected_data == BlockSymbolKind.MODE_PARAMETER:
-            retained_mode_inserted: bool = self._insert_retained_mode(
-                owner=selected_owner,
-                name=name,
-            )
-            if retained_mode_inserted:
-                self._add_symbol_dialog.accept()
-            else:
-                pass
-        else:
-            creates_derivative: bool = self._add_symbol_ui.new_state_derivative.isChecked()
-            external_reference: VarPowerFlowReferenceType | None = (
-                self._get_selected_new_external_reference(selected_data)
-            )
+            external_reference: VarPowerFlowReferenceType | None = selection.get_external_reference()
+            creates_derivative: bool = selection.creates_derivative()
             self._symbol_model.add_symbol(
-                owner=selected_owner,
+                owner=owner,
                 name=name,
-                kind=selected_data,
-                exported=self._add_symbol_ui.new_symbol_exported.isChecked(),
-                value=self._add_symbol_ui.new_parameter_value.value(),
+                kind=kind,
+                exported=selection.is_exported(),
+                value=selection.get_value(),
                 create_derivative=creates_derivative,
                 external_reference=external_reference,
-                static_reference=self._get_selected_new_static_reference(selected_data),
+                static_reference=selection.get_static_reference(),
             )
-            # Adding a declaration must remain possible while procedural code
-            # still contains placeholders that refer to that future symbol.
-            # Complete semantic validation is deferred to Validate and Apply.
+            # Declaration insertion remains permissive while procedural code
+            # contains placeholders; full semantic validation occurs on Apply.
             self._namespace = self._build_staged_editing_namespace()
-            self._add_symbol_ui.new_symbol_name.clear()
-            self._synchronize_dae_variable_declarations_for_block(selected_owner)
+            self._synchronize_dae_variable_declarations_for_block(owner)
             initialization_inserted: bool = self._insert_default_initialization_for_new_symbol(
-                owner=selected_owner,
+                owner=owner,
                 name=name,
-                kind=selected_data,
+                kind=kind,
                 external_reference=external_reference,
                 creates_derivative=creates_derivative,
             )
             self._refresh_dae_language_context()
             if initialization_inserted:
                 self._clear_dae_validation_feedback()
-                self._add_symbol_dialog.accept()
             else:
                 pass
 
@@ -7597,7 +8008,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 )
                 self._retained_mode_model.reload(self._runtime_logic_drafts)
                 self._namespace = self._build_staged_editing_namespace()
-                self._add_symbol_ui.new_symbol_name.clear()
                 if target_index == self._active_equation_buffer_index:
                     self._loading_equation_buffer = True
                     self._dae_editor.setPlainText(updated_code)
@@ -7622,8 +8032,22 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param action: Menu action carrying the selected procedural type.
         :return: None.
         """
+        if self._active_dae_is_read_only():
+            # The button is disabled for both protected modes, but a queued Qt
+            # menu activation must also fail closed before touching the buffer.
+            return
+        else:
+            pass
+
         selected_data: object = action.data()
-        if not isinstance(selected_data, ProceduralLogicType) or selected_data == ProceduralLogicType.Base:
+        editable_types: set[ProceduralLogicType] = set()
+        descriptor: ProceduralBlockTemplateDescriptor
+        for descriptor in get_dynamic_library_procedural_descriptors():
+            editable_types.add(descriptor.logic_tpe)
+        if (
+                not isinstance(selected_data, ProceduralLogicType)
+                or selected_data not in editable_types
+        ):
             self._show_validation_error(self.tr("Select a valid procedural logic type."))
             return
         else:
@@ -7739,50 +8163,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 pass
             self.refresh_draft_state()
 
-    def _get_selected_new_external_reference(
-            self,
-            selected_kind: BlockSymbolKind) -> VarPowerFlowReferenceType | None:
-        """Return an optional power-flow initialization mapping for a new symbol.
-
-        :param selected_kind: Primary kind selected in the add-symbol form.
-        :return: Selected initialization mapping or ``None``.
-        """
-        temporary_row: BlockSymbolDraftRow = BlockSymbolDraftRow(
-            self._block,
-            None,
-            "temporary",
-            selected_kind,
-            False,
-            "0.0",
-        )
-        if temporary_row.supports_external_reference():
-            selected_reference: object = self._add_symbol_ui.new_external_reference.currentData()
-            if isinstance(selected_reference, VarPowerFlowReferenceType):
-                result: VarPowerFlowReferenceType | None = selected_reference
-            else:
-                result = None
-        else:
-            result = None
-        return result
-
-    def _get_selected_new_static_reference(
-            self,
-            selected_kind: BlockSymbolKind) -> ParamPowerFlowReferenceType | None:
-        """Return a static-device mapping only for a new static parameter.
-
-        :param selected_kind: Primary kind selected in the add-symbol form.
-        :return: Selected mapping or ``None`` for all other symbol types.
-        """
-        if selected_kind == BlockSymbolKind.PARAMETER:
-            selected_reference: object = self._add_symbol_ui.new_static_reference.currentData()
-            if isinstance(selected_reference, ParamPowerFlowReferenceType):
-                result: ParamPowerFlowReferenceType | None = selected_reference
-            else:
-                result = None
-        else:
-            result = None
-        return result
-
     @QtCore.Slot(QtCore.QPoint)
     def show_symbol_context_menu(self, position: QtCore.QPoint) -> None:
         """
@@ -7813,7 +8193,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
         if clicked_index.isValid():
             table.setCurrentIndex(clicked_index)
-            self.on_property_selected(clicked_index)
             source_row = self._get_selected_symbol_row(table)
             source_mode = self._property_tree_model.retained_mode_row(clicked_index)
 
@@ -7937,7 +8316,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             return None
 
     @QtCore.Slot(object)
-    def on_existing_symbol_name_change_requested(self, request: object) -> None:
+    def handle_existing_symbol_name_change_requested(self, request: object) -> None:
         """Apply one inline existing-symbol rename through the central editor.
 
         The property table owns only detached drafts. Existing variables can
@@ -7966,7 +8345,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 draft_variable: Var | None = draft_row.get_variable()
             else:
                 draft_variable = None
-            if draft_variable is not None:
+            if draft_row is not None and draft_variable is not None:
                 old_names_by_row.append((draft_row, draft_variable.name))
             else:
                 pass
@@ -8003,7 +8382,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             pass
 
     @QtCore.Slot(str, str)
-    def on_pending_symbol_renamed(self, old_name: str, new_name: str) -> None:
+    def handle_pending_symbol_renamed(self, old_name: str, new_name: str) -> None:
         """Synchronize names before a newly added symbol has an Engine identity.
 
         :param old_name: Previous pending identifier.
@@ -8157,7 +8536,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             pass
 
     @QtCore.Slot()
-    def on_dae_code_changed(self) -> None:
+    def handle_dae_code_changed(self) -> None:
         """
         Persist edits and clear stale diagnostics until Validate is pressed.
 
@@ -8177,7 +8556,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self.refresh_draft_state()
 
     @QtCore.Slot(int)
-    def on_equation_owner_changed(self, combo_index: int) -> None:
+    def handle_equation_owner_changed(self, combo_index: int) -> None:
         """
         Switch source buffers without flattening equations across child blocks.
 
@@ -8193,6 +8572,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._refresh_dae_language_context()
             self._loading_equation_buffer = False
             self._clear_dae_validation_feedback()
+            self._refresh_active_dae_editability()
             self.update_dae_code_search(self.ui.dae_code_search.text())
         else:
             pass
@@ -8458,6 +8838,14 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
         :return: None.
         """
+        if self._read_only:
+            self.toast_manager.show_info_toast(
+                self.tr("Manufacturer model bindings are read-only in Block Properties.")
+            )
+            return
+        else:
+            pass
+
         parsed_buffers: List[tuple[Block, BlockEquationDraft]] = list()
         pending_static_values: List[tuple[Const, float | complex]] = list()
         pending_event_expressions: List[tuple[Block, Var, Expr]] = list()
@@ -8521,7 +8909,10 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
         structural_changes: bool = (
             self._general_structural_model.has_changes()
-            or self._special_structural_model.has_changes()
+            or (
+                self._special_config_tab is not None
+                and self._special_config_tab.has_changes()
+            )
         )
         has_new_symbols: bool = self._symbol_model.has_new_symbols()
         has_symbol_changes: bool = self._symbol_model.has_symbol_changes()
@@ -8562,6 +8953,16 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 self._show_validation_error(self.tr("This block has no safe structural rebuild adapter."))
                 return
             else:
+                special_validation_error: str | None = None
+                if self._special_config_tab is not None:
+                    special_validation_error = self._special_config_tab.get_validation_error()
+                else:
+                    pass
+                if special_validation_error is not None:
+                    self._show_validation_error(special_validation_error)
+                    return
+                else:
+                    pass
                 try:
                     named_parameter_values: List[tuple[str, float | complex]] = (
                         self._parameter_model.get_pending_named_values(validation_namespace)
@@ -8569,6 +8970,10 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 except (TypeError, ValueError) as error:
                     self._show_validation_error(str(error))
                     return
+                if self._special_config_tab is not None:
+                    self._special_config_tab.apply_draft_to_builder()
+                else:
+                    pass
                 rebuild_request: BlockStructuralEditRequest = BlockStructuralEditRequest(
                     block=self._block,
                     block_type=self._structural_block_type,
@@ -8637,6 +9042,19 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         event_expression: Expr
         for event_owner, event_variable, event_expression in pending_event_expressions:
             if event_variable in event_owner.event_dict:
+                # An explicit value edit selects the local expression as the
+                # initialization source. Remove any former device source so the
+                # GUI cannot leave two competing initializers active.
+                mapping_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
+                mapping_key: ParamPowerFlowReferenceType
+                mapped_variable: Var | None
+                for mapping_key, mapped_variable in event_owner.api_obj_mapping.items():
+                    if mapped_variable is event_variable:
+                        mapping_keys_to_remove.append(mapping_key)
+                    else:
+                        pass
+                for mapping_key in mapping_keys_to_remove:
+                    del event_owner.api_obj_mapping[mapping_key]
                 event_owner.event_dict[event_variable] = event_expression
             else:
                 pass
@@ -8685,13 +9103,21 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :return: None.
         """
         general_properties: List[TemplateProp] = list()
-        special_properties: List[TemplateProp] = list()
         if self._structural_builder is not None:
-            general_properties, special_properties = split_structural_template_properties(self._structural_builder)
+            split_properties: tuple[List[TemplateProp], List[TemplateProp]] = (
+                split_structural_template_properties(self._structural_builder)
+            )
+            general_properties = split_properties[0]
         else:
             pass
+        # A concrete special tab reloads itself from the builder below. The
+        # discarded split result only prevents those properties appearing in
+        # the common General table while no fallback tab exists.
         self._general_structural_model.reload(general_properties)
-        self._special_structural_model.reload(special_properties)
+        if self._special_config_tab is not None:
+            self._special_config_tab.reload_from_builder()
+        else:
+            pass
         self._parameter_model.reload(self._block)
         self._symbol_model.reload(self._block)
 
@@ -8712,7 +9138,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             return
         else:
             active_owner: Block = self._equation_buffers[self._active_equation_buffer_index].get_block()
-            selected_add_owner: object = self._add_symbol_ui.new_symbol_owner.currentData()
 
         # Keep accepted author text for surviving owners, but never reuse a
         # buffer belonging to a removed child or a regenerated structural model.
@@ -8731,18 +9156,15 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 pass
 
         previous_owner_signals: bool = self.ui.equation_owner_combo.blockSignals(True)
-        previous_add_signals: bool = self._add_symbol_ui.new_symbol_owner.blockSignals(True)
         self._loading_equation_buffer = True
         try:
             self._reload_applied_models()
 
-            # Rebuild both owner selectors from the same current block order.
-            # Surviving owners retain source comments and their selections.
+            # Rebuild the source-owner selector from current block identities.
+            # Add-property dialogs are created lazily from this same list.
             self._equation_buffers.clear()
             self.ui.equation_owner_combo.clear()
-            self._add_symbol_ui.new_symbol_owner.clear()
             self._active_equation_buffer_index = 0
-            selected_add_index: int = 0
             owner_index: int
             owner: Block
             for owner_index, owner in enumerate(self._block.get_all_blocks()):
@@ -8766,19 +9188,13 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 self._equation_buffers.append(refreshed_buffer)
                 owner_label: str = f"{owner.name} [{owner_index + 1}]"
                 self.ui.equation_owner_combo.addItem(owner_label, owner_index)
-                self._add_symbol_ui.new_symbol_owner.addItem(owner_label, owner)
                 if owner is active_owner:
                     self._active_equation_buffer_index = owner_index
-                else:
-                    pass
-                if owner is selected_add_owner:
-                    selected_add_index = owner_index
                 else:
                     pass
             # Refresh the visible document and previews only once all model
             # identities are current, without firing intermediate owner changes.
             self.ui.equation_owner_combo.setCurrentIndex(self._active_equation_buffer_index)
-            self._add_symbol_ui.new_symbol_owner.setCurrentIndex(selected_add_index)
             self._runtime_logic_drafts = self._build_runtime_logic_drafts_from_buffers()
             self._retained_mode_model.reload(self._runtime_logic_drafts)
             symbol_namespace: Dict[str, Expr] = self._symbol_model.build_validation_namespace(
@@ -8798,13 +9214,12 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 pass
             self._refresh_dae_language_context()
             self._rebuild_latex_selection_tree()
-            self.update_new_symbol_controls()
             self.setWindowTitle(self.tr("Block properties - {name}").format(name=self._block.name))
             self._clear_dae_validation_feedback()
+            self._refresh_active_dae_editability()
         finally:
             self._loading_equation_buffer = False
             self.ui.equation_owner_combo.blockSignals(previous_owner_signals)
-            self._add_symbol_ui.new_symbol_owner.blockSignals(previous_add_signals)
         self.refresh_draft_state()
 
     def _show_equation_buffer_diagnostics(self,
@@ -8882,19 +9297,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param message: Value supplied for ``message``.
         :return: None.
         """
-        if self._add_symbol_dialog.isVisible():
-            # Keep validation next to the modal form that caused it. Switching
-            # the main page behind a modal dialog would hide the useful context.
-            form_message: str = self.tr("Nothing was added: {message}").format(
-                message=message,
-            )
-            self._add_symbol_ui.add_symbol_status_label.setStyleSheet("color: #b42318;")
-            self._add_symbol_ui.add_symbol_status_label.setText(form_message)
-            self._add_symbol_ui.add_symbol_status_label.show()
-        else:
-            # Other model-validation failures belong beside the Python source.
-            self.ui.tab_widget.setCurrentWidget(self.ui.dae_model_page)
-            self._show_dae_validation_message(
-                self.tr("Nothing was applied: {message}").format(message=message),
-                "color: #b42318;",
-            )
+        self.ui.tab_widget.setCurrentWidget(self.ui.dae_model_page)
+        self._show_dae_validation_message(
+            self.tr("Nothing was applied: {message}").format(message=message),
+            "color: #b42318;",
+        )

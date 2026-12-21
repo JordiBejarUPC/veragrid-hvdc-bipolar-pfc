@@ -9,8 +9,8 @@ import scipy.sparse.linalg as spla
 import scipy.linalg as la
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.EMT.emt_problem_factory import build_emt_problem
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
@@ -23,8 +23,10 @@ from VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_e
 from VeraGridEngine.Simulations.SmallSignalStabilityEmt.small_signal_stability_emt_results import \
     SmallSignalStabilityEmtResults
 from VeraGridEngine.Simulations.SmallSignalStabilityEmt.emt_floquet_numba_kernels import bmgs_twice_numba
+from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
+from VeraGridEngine.Compilers.Gslv.Simulations.small_signal_emt import gslv_small_signal_emt
 from VeraGridEngine.basic_structures import Vec, CxVec, Mat, CxMat
-from VeraGridEngine.enumerations import SmallSignalEmtBuildTypes
+from VeraGridEngine.enumerations import EngineType, SmallSignalEmtBuildTypes
 
 
 def build_restart_seed(U_sel: CxMat, p_target: int, seed: int = 42) -> Mat:
@@ -249,7 +251,7 @@ class BestPack:
         self.max_rr: float = np.inf
 
 
-class SmallSignalStabilityEmtDriver(DriverTemplate):
+class SmallSignalStabilityEmtDriver(SimulationDriverTemplate):
     """
     Base class for EMT Floquet stability analysis.
     Orchestrates the entire limit cycle capture and Krylov subspace generation workflow.
@@ -265,7 +267,8 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
                  grid: MultiCircuit,
                  emt_options: EmtOptions,
                  sss_options: SmallSignalStabilityEmtOptions,
-                 pf_results: Union[PowerFlowResults|PowerFlowResults3Ph]):
+                 pf_results: Union[PowerFlowResults|PowerFlowResults3Ph],
+                 engine: EngineType = EngineType.VeraGrid):
         """
         Initializes the EMT Small Signal Stability Driver.
 
@@ -273,21 +276,33 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
         :param emt_options: Integration settings for the limit cycle capture.
         :param sss_options: Specific algorithm settings for the Floquet analysis.
         :param pf_results: 3Ph or balanced power flow results
+        :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
         """
 
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
         self.pf_results = pf_results
         self.emt_options: EmtOptions = emt_options
         self.sss_options: SmallSignalStabilityEmtOptions = sss_options
 
-        if isinstance(pf_results, PowerFlowResults) :
-            self.problem = EmtProblemDae(grid=grid,
-                                         options=emt_options,
-                                         pf_results=pf_results)
-        elif isinstance(pf_results, PowerFlowResults3Ph):
-            self.problem = EmtProblemDae(grid=grid,
-                                         options=emt_options,
-                                         pf_results_3Ph=pf_results)
+        if self.engine == EngineType.GSLV and not GSLV_AVAILABLE:
+            self.engine = EngineType.VeraGrid
+            self.logger.add_warning(f'GSLV unavailable: {GSLV_UNAVAILABLE_REASON}; falling back to VeraGrid')
+        else:
+            pass
+
+        if self.engine == EngineType.GSLV:
+            self.problem = None
+        else:
+            if isinstance(pf_results, PowerFlowResults) :
+                self.problem = build_emt_problem(grid=grid,
+                                             options=emt_options,
+                                             pf_results=pf_results,
+                                             logger=self.logger)
+            elif isinstance(pf_results, PowerFlowResults3Ph):
+                self.problem = build_emt_problem(grid=grid,
+                                             options=emt_options,
+                                             pf_results_3ph=pf_results,
+                                             logger=self.logger)
         
         # self.results: SmallSignalStabilityEmtResults = SmallSignalStabilityEmtResults(multipliers=np.empty(0),
         #                                                                               right_vecs=np.empty(0),
@@ -305,7 +320,8 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
 
         :param h: Integration time step.
         :param verbose: Verbosity level flag.
-        :return: Tuple containing (y_trajectory, t_trajectory, jacobian_evaluator, static_parameters, n_event_params).
+        :return: Period trajectory, times, evaluator, static parameters and event count.
+                 Invalid captures return zero-row views and None evaluator.
         """
 
         if verbose > 0:
@@ -324,23 +340,36 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
             verbose=self.sss_options.verbose > 0
         )
         sim_result = solver.simulate()
-        t_full = sim_result[0]
-        y_full = sim_result[1]
+        t_full: Vec = sim_result[0]
+        y_full: Mat = sim_result[1]
 
-        steps_per_period = int(self.sss_options.target_period / h)
-        y_limit = y_full[-steps_per_period:]
-        t_limit = t_full[-steps_per_period:]
-
-        static_params = np.array([c.value for c in params_values], dtype=np.float64)
+        steps_per_period: int = int(round(self.sss_options.target_period / h))
+        expected_samples: int = int(np.ceil(self.sss_options.ss_assessment_time / h)) + 1
+        static_params: Vec = np.array([c.value for c in params_values], dtype=np.float64)
+        # A completed period must belong to a finite, fully converged assessment.
+        if (not sim_result[4] or steps_per_period <= 0
+                or t_full.shape[0] != expected_samples or y_full.shape[0] != expected_samples
+                or t_full.shape[0] < steps_per_period + 1
+                or not np.all(np.isfinite(t_full)) or not np.all(np.isfinite(y_full))):
+            self.logger.add_error("EMT limit-cycle capture is unavailable: failed, nonfinite or incomplete history.")
+            self.results = None
+            return y_full[:0, :], t_full[:0], None, static_params, n_event_params
+        else:
+            pass
+        # A period of N integration steps has N + 1 endpoint samples.
+        y_limit = y_full[-(steps_per_period + 1):]
+        t_limit = t_full[-(steps_per_period + 1):]
 
         jacobian_evaluator = self.problem.get_floquet_jacobian_evaluator(solver.vec_jacobian)
 
         return y_limit, t_limit, jacobian_evaluator, static_params, n_event_params
 
-    def run_arnoldi(self):
+    def run_arnoldi(self) -> None:
         """
         Executes the Standard Arnoldi Floquet analysis using SciPy ARPACK.
         Suited for small-to-medium systems.
+
+        :return: None; an unavailable capture leaves results unset.
         """
         self.tic()
 
@@ -349,6 +378,13 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
 
         # 1. Capture limit cycle trajectory
         y_traj, t_traj, jac_eval, stat_params, n_ev_params = self._capture_limit_cycle_and_evaluator(h)
+
+        # Capture owns the diagnostic; stop before constructing any Floquet operator.
+        if t_traj.shape[0] == 0:
+            self.toc()
+            return
+        else:
+            pass
 
         # 2. Operator initialized with HPC LU Caching
         monodromy_op = EmtFloquetOperator(  # O BlockEmtFloquetOperator
@@ -377,8 +413,15 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
             mu, v = la.eig(C_M)
         else:
             # High-Performance Sparse Arnoldi
-            search_k = min(self.sss_options.k * 2, n_states - 2)
-            mu, v = spla.eigs(monodromy_op, k=search_k, which='LM', tol=1e-8)
+            # Only frequency-filtered searches require extra candidate modes.
+            search_count: int = self.sss_options.k
+            if self.sss_options.target_frequency_hz is not None:
+                search_count *= 2
+            else:
+                pass
+            search_k: int = min(search_count, n_states - 2)
+            ncv: int = min(n_states, max(2 * search_k + 1, self.sss_options.max_krylov_dim))
+            mu, v = spla.eigs(monodromy_op, k=search_k, ncv=ncv, which='LM', tol=1e-8)
 
         # 4. SPECTRAL SHIFT FILTERING (Resonance Hunt)
         if self.sss_options.target_frequency_hz is not None:
@@ -413,17 +456,23 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
 
         self.toc()
 
-    def _make_monodromy_operator(self, h: float, n_states: int):
+    def _make_monodromy_operator(self, h: float, n_states: int) -> BlockEmtFloquetOperator | AkStackBlockEmtFloquetOperator | None:
         """
         Creates the Monodromy Operator. Uses the HPC Ak-Stack if available,
         otherwise falls back to the LU-cached Jacobian operator.
 
         :param h: Integration time step.
         :param n_states: Number of differential states.
-        :return: An initialized LinearOperator instance (Block or Stack-based).
+        :return: Initialized Block or Stack operator, or None for unavailable capture.
         """
 
         y_traj, t_traj, jac_eval, stat_params, n_ev_params = self._capture_limit_cycle_and_evaluator(h)
+
+        # Reject an unavailable capture before either operator implementation runs.
+        if t_traj.shape[0] == 0:
+            return None
+        else:
+            pass
 
         if self.sss_options.prefer_ak_operator:
             Ak_stack = self.problem.get_floquet_ak_stack(
@@ -521,11 +570,13 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
 
         return mu_sel, U_sel, rel
 
-    def run_arnoldi_hybrid(self):
+    def run_arnoldi_hybrid(self) -> None:
         """
         Executes the Hybrid Block-Arnoldi (BIRAM) Floquet analysis.
         Suited for extremely large sparse DAE systems utilizing BLAS-3 acceleration
         and robust block projection to handle invariant subspace degeneracy.
+
+        :return: None; an unavailable capture leaves results unset.
         """
         self.tic()
 
@@ -534,6 +585,11 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
 
         # Operator (A_k stack if the EMT backend exposes it, else LU-cached DAE operator)
         monodromy_op = self._make_monodromy_operator(h, n_states)
+        if monodromy_op is None:
+            self.toc()
+            return
+        else:
+            pass
 
         # Hyperparameters (Clean Code: Native types passed directly from Options)
         k_target = self.sss_options.k
@@ -672,7 +728,19 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
         """
         Executes the analysis based on the selected builder type in the options.
         """
-        if self.sss_options.build_type == SmallSignalEmtBuildTypes.Arnoldi:
+        if self.engine == EngineType.GSLV:
+            self.tic()
+            self.progress_signal.emit(0)
+            self.results = gslv_small_signal_emt(
+                circuit=self.grid,
+                emt_options=self.emt_options,
+                sss_options=self.sss_options,
+                pf_results=self.pf_results,
+                logger=self.logger,
+            )
+            self.toc()
+            self.progress_signal.emit(100)
+        elif self.sss_options.build_type == SmallSignalEmtBuildTypes.Arnoldi:
             self.run_arnoldi()
         elif self.sss_options.build_type == SmallSignalEmtBuildTypes.HybridArnoldi:
             self.run_arnoldi_hybrid()

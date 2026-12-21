@@ -1,24 +1,33 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import convert_dgs_to_dc_cable_type
+from math import pi
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import VeraGridEngine.api as vge
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Branches.dc_cable_type import DcCableType
+from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import DeviceType
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import TypLne
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import convert_dgs_to_dc_cable_type
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.IO.dgs.veragrid_to_dgs import circuit_to_dgs
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
-from VeraGridEngine.IO.veragrid.pack_unpack import get_objects_dictionary
+from VeraGridEngine.IO.veragrid.pack_unpack import gather_model_as_jsons, get_objects_dictionary, parse_veragrid_data
 from VeraGridEngine.enumerations import DynamicSimulationMode, FileType
 
 
-def _build_dc_cable_grid() -> tuple[MultiCircuit, DcCableType, DcLine]:
+def _build_dc_cable_grid() -> tuple[MultiCircuit, UndergroundLineType, DcLine]:
     """
     Build a small DC grid with one physical cable template.
 
@@ -28,13 +37,14 @@ def _build_dc_cable_grid() -> tuple[MultiCircuit, DcCableType, DcLine]:
     grid.Sbase = 100.0
     bus_from: Bus = grid.add_bus(Bus(name='DC from', Vnom=320.0, is_dc=True))
     bus_to: Bus = grid.add_bus(Bus(name='DC to', Vnom=320.0, is_dc=True))
-    cable_type: DcCableType = DcCableType(
+    cable_type: UndergroundLineType = UndergroundLineType(
         name='320 kV cable',
         Vnom=320.0,
         Imax=1.5,
         R=0.02,
-        L=0.001,
-        C=0.000001,
+        X=2.0 * 3.141592653589793 * 50.0 * 0.001,
+        C=1.0,
+        freq=50.0,
     )
     line: DcLine = DcLine(
         bus_from=bus_from,
@@ -46,14 +56,14 @@ def _build_dc_cable_grid() -> tuple[MultiCircuit, DcCableType, DcLine]:
 
     # Register the provider before its consumer, matching the persistence
     # dependency that must be reconstructed when the file is reopened.
-    grid.add_dc_cable_type(obj=cable_type)
+    grid.add_underground_line(obj=cable_type)
     grid.add_dc_line(obj=line)
     line.apply_template(obj=cable_type, Sbase=grid.Sbase)
     return grid, cable_type, line
 
 
 def _build_dgs_dc_cable_type(capacitance_uf_per_km: float | None,
-                             susceptance_us_per_km: float | None) -> TypLne:
+                             susceptance_us_per_km: float | None) -> dgs_dev.TypLne:
     """
     Build one complete PowerFactory DC cable declaration for import tests.
 
@@ -63,7 +73,7 @@ def _build_dgs_dc_cable_type(capacitance_uf_per_km: float | None,
     """
     frequency_hz: float = 50.0
     inductance_h_per_km: float = 0.001
-    source_type: TypLne = TypLne()
+    source_type: dgs_dev.TypLne = dgs_dev.TypLne()
     source_type.ID = 'dc-cable-type'
     source_type.loc_name = '320 kV DC cable'
     source_type.systp = 1
@@ -84,13 +94,13 @@ def test_dgs_dc_cable_import_rejects_ac_type_even_when_cable() -> None:
 
     :return: None.
     """
-    source_type: TypLne = _build_dgs_dc_cable_type(
+    source_type: dgs_dev.TypLne = _build_dgs_dc_cable_type(
         capacitance_uf_per_km=0.25,
         susceptance_us_per_km=None,
     )
     source_type.systp = 0
     logger: Logger = Logger()
-    cable_type: DcCableType | None = convert_dgs_to_dc_cable_type(
+    cable_type: UndergroundLineType | None = convert_dgs_to_dc_cable_type(
         typlne=source_type,
         logger=logger,
     )
@@ -105,13 +115,13 @@ def test_dgs_dc_cable_import_rejects_missing_installation_evidence() -> None:
 
     :return: None.
     """
-    source_type: TypLne = _build_dgs_dc_cable_type(
+    source_type: dgs_dev.TypLne = _build_dgs_dc_cable_type(
         capacitance_uf_per_km=0.25,
         susceptance_us_per_km=None,
     )
     source_type.cohl_declared = False
     logger: Logger = Logger()
-    cable_type: DcCableType | None = convert_dgs_to_dc_cable_type(
+    cable_type: UndergroundLineType | None = convert_dgs_to_dc_cable_type(
         typlne=source_type,
         logger=logger,
     )
@@ -120,7 +130,7 @@ def test_dgs_dc_cable_import_rejects_missing_installation_evidence() -> None:
     assert logger.warning_count() == 1
     assert logger.entries[0].device_property == 'aohl_/cohl_'
     assert logger.entries[0].msg == (
-        'DGS line type does not explicitly identify a cable; not creating DcCableType'
+        'DGS line type does not explicitly identify a cable; not creating Cable System'
     )
 
 
@@ -128,7 +138,7 @@ def test_dgs_dc_cable_import_rejects_missing_installation_evidence() -> None:
     ('legacy_code', 'current_code', 'expected_message'),
     (
         (None, 1, 'DC line type is explicitly overhead; keeping resistive DcLine without a cable template'),
-        ('cab', 1, 'DGS line installation fields disagree; not creating DcCableType'),
+        ('cab', 1, 'DGS line installation fields disagree; not creating Cable System'),
     ),
 )
 def test_dgs_dc_cable_import_rejects_overhead_or_conflicting_installation(
@@ -143,7 +153,7 @@ def test_dgs_dc_cable_import_rejects_overhead_or_conflicting_installation(
     :param expected_message: Diagnostic explaining the resistive fallback.
     :return: None.
     """
-    source_type: TypLne = _build_dgs_dc_cable_type(
+    source_type: dgs_dev.TypLne = _build_dgs_dc_cable_type(
         capacitance_uf_per_km=0.25,
         susceptance_us_per_km=None,
     )
@@ -151,7 +161,7 @@ def test_dgs_dc_cable_import_rejects_overhead_or_conflicting_installation(
     source_type.aohl_declared = legacy_code is not None
     source_type.cohl_ = current_code
     logger: Logger = Logger()
-    cable_type: DcCableType | None = convert_dgs_to_dc_cable_type(
+    cable_type: UndergroundLineType | None = convert_dgs_to_dc_cable_type(
         typlne=source_type,
         logger=logger,
     )
@@ -180,19 +190,19 @@ def test_dgs_dc_cable_import_accepts_either_capacitance_representation(
     :param susceptance_us_per_km: Alternative susceptance supplied by this case.
     :return: None.
     """
-    source_type: TypLne = _build_dgs_dc_cable_type(
+    source_type: dgs_dev.TypLne = _build_dgs_dc_cable_type(
         capacitance_uf_per_km=capacitance_uf_per_km,
         susceptance_us_per_km=susceptance_us_per_km,
     )
     logger: Logger = Logger()
-    cable_type: DcCableType | None = convert_dgs_to_dc_cable_type(
+    cable_type: UndergroundLineType | None = convert_dgs_to_dc_cable_type(
         typlne=source_type,
         logger=logger,
     )
 
     assert cable_type is not None
-    assert cable_type.L == pytest.approx(0.001)
-    assert cable_type.C == pytest.approx(0.25e-6)
+    assert cable_type.get_dc_parameters()[1] == pytest.approx(0.001)
+    assert cable_type.get_dc_parameters()[2] == pytest.approx(0.25e-6)
     assert logger.warning_count() == 0
 
 
@@ -202,18 +212,18 @@ def test_dgs_dc_cable_import_prefers_capacitance_when_fields_disagree() -> None:
 
     :return: None.
     """
-    source_type: TypLne = _build_dgs_dc_cable_type(
+    source_type: dgs_dev.TypLne = _build_dgs_dc_cable_type(
         capacitance_uf_per_km=0.25,
         susceptance_us_per_km=100.0,
     )
     logger: Logger = Logger()
-    cable_type: DcCableType | None = convert_dgs_to_dc_cable_type(
+    cable_type: UndergroundLineType | None = convert_dgs_to_dc_cable_type(
         typlne=source_type,
         logger=logger,
     )
 
     assert cable_type is not None
-    assert cable_type.C == pytest.approx(0.25e-6)
+    assert cable_type.get_dc_parameters()[2] == pytest.approx(0.25e-6)
     assert logger.warning_count() == 1
     assert logger.entries[0].device_property == 'bline'
     assert logger.entries[0].msg == (
@@ -248,10 +258,10 @@ def test_dgs_v3_dc_cable_import_preserves_template_identity(
 
     assert grid is not None
     assert file_open.logger.error_count() == 0
-    assert len(grid.dc_cable_types) == 1
+    assert len(grid.underground_cable_types) == 1
     assert len(grid.dc_lines) > 0
     assert all(
-        line.template is grid.dc_cable_types[0]
+        line.template is grid.underground_cable_types[0]
         for line in grid.dc_lines
     )
 
@@ -259,10 +269,10 @@ def test_dgs_v3_dc_cable_import_preserves_template_identity(
     vge.save_file(grid=grid, filename=str(roundtrip_path))
     roundtrip_grid: MultiCircuit = vge.open_file(filename=str(roundtrip_path))
 
-    assert len(roundtrip_grid.dc_cable_types) == 1
+    assert len(roundtrip_grid.underground_cable_types) == 1
     assert len(roundtrip_grid.dc_lines) == len(grid.dc_lines)
     assert all(
-        line.template is roundtrip_grid.dc_cable_types[0]
+        line.template is roundtrip_grid.underground_cable_types[0]
         for line in roundtrip_grid.dc_lines
     )
 
@@ -274,7 +284,7 @@ def test_dc_cable_type_applies_physical_values_without_overwriting_rating() -> N
     :return: None.
     """
     grid: MultiCircuit
-    cable_type: DcCableType
+    cable_type: UndergroundLineType
     line: DcLine
     grid, cable_type, line = _build_dc_cable_grid()
     logger: Logger = Logger()
@@ -322,17 +332,18 @@ def test_dc_cable_type_precedes_dc_line_and_survives_copy() -> None:
     :return: None.
     """
     grid: MultiCircuit
-    cable_type: DcCableType
+    cable_type: UndergroundLineType
     line: DcLine
     grid, cable_type, line = _build_dc_cable_grid()
     object_keys: list[str] = list(get_objects_dictionary().keys())
     copied_grid: MultiCircuit = grid.copy()
-    copied_type: DcCableType = copied_grid.dc_cable_types[0]
+    copied_type: UndergroundLineType = copied_grid.underground_cable_types[0]
     copied_line: DcLine = copied_grid.dc_lines[0]
 
-    assert object_keys.index('dc_cable_types') < object_keys.index('dc_line')
-    assert cable_type.device_type == DeviceType.DcCableTypeDevice
-    assert grid.get_elements_by_type(DeviceType.DcCableTypeDevice) == list([cable_type])
+    assert 'dc_cable_types' not in object_keys
+    assert object_keys.index('underground_cable_types') < object_keys.index('dc_line')
+    assert cable_type.device_type == DeviceType.UnderGroundLineDevice
+    assert grid.get_elements_by_type(DeviceType.UnderGroundLineDevice) == list([cable_type])
     assert copied_type is not cable_type
     assert copied_line is not line
     assert copied_line.template is copied_type
@@ -345,7 +356,7 @@ def test_dc_line_copy_keeps_cable_length_and_dynamic_values() -> None:
     :return: None.
     """
     grid: MultiCircuit
-    cable_type: DcCableType
+    cable_type: UndergroundLineType
     line: DcLine
     grid, cable_type, line = _build_dc_cable_grid()
     copied_line: DcLine = line.copy()
@@ -369,16 +380,110 @@ def test_dc_cable_type_roundtrip_preserves_template_identity(tmp_path: Path) -> 
     :return: None.
     """
     grid: MultiCircuit
-    cable_type: DcCableType
+    cable_type: UndergroundLineType
     line: DcLine
     grid, cable_type, line = _build_dc_cable_grid()
     file_name: Path = tmp_path / 'dc_cable_type.veragrid'
     vge.save_file(grid=grid, filename=str(file_name))
     loaded_grid: MultiCircuit = vge.open_file(filename=str(file_name))
 
-    assert len(loaded_grid.dc_cable_types) == 1
+    assert len(loaded_grid.underground_cable_types) == 1
     assert len(loaded_grid.dc_lines) == 1
-    assert loaded_grid.dc_lines[0].template is loaded_grid.dc_cable_types[0]
+    assert loaded_grid.dc_lines[0].template is loaded_grid.underground_cable_types[0]
+
+
+def _legacy_dc_cable_payload() -> tuple[dict, str]:
+    """Build legacy DC cable records alongside an existing AC Cable System."""
+    grid = MultiCircuit(Sbase=100.0)
+    ac_system = UndergroundLineType(name='Existing AC', R=0.7, X=0.3)
+    legacy = UndergroundLineType(name='Legacy DC', R=0.02, X=2 * pi * 50 * 0.001,
+                                 C=0.25, Vnom=320.0)
+    legacy.code = 'original-code'
+    rms = vge.RmsModelTemplate(name='Original DC model')
+    rms.tpe = DeviceType.DCLineDevice
+    grid.add_rms_model(rms)
+    legacy.rms_template = rms
+    grid.add_underground_line(ac_system)
+    grid.add_underground_line(legacy)
+    assert legacy.rms_template is rms
+    assert legacy.rms_model.empty()
+
+    bus_from = grid.add_bus(Bus(name='DC from', Vnom=320.0, is_dc=True))
+    bus_to = grid.add_bus(Bus(name='DC to', Vnom=320.0, is_dc=True))
+    for length in (10.0, 20.0):
+        line = DcLine(bus_from=bus_from, bus_to=bus_to, length=length, rate=250.0)
+        grid.add_dc_line(line)
+        line.apply_template(legacy, grid.Sbase)
+
+    payload = gather_model_as_jsons(grid)
+    records = payload['model_data']
+    record = records['underground_cable_types'].pop()
+    # Retain identity and dynamic metadata while restoring the old schema and units.
+    system_fields = set(legacy.registered_properties) - {'R', 'Vnom', 'Imax'}
+    shared_fields = set(DcLine().registered_properties)
+    record = {key: value for key, value in record.items()
+              if key not in system_fields or key in shared_fields}
+    record.update(R=0.02, Vnom=320.0, Imax=1.0, L=0.001, C=0.25e-6)
+    records['dc_cable_types'] = [record]
+    for item in records['dc_line']:
+        item.pop('dc_conductor')
+    return payload, legacy.idtag
+
+
+def test_legacy_json_migration_preserves_identity_units_and_existing_ac(tmp_path: Path) -> None:
+    """Migrate legacy JSON records and save them with the shared catalogue."""
+    payload, identity = _legacy_dc_cable_payload()
+    logger = Logger()
+    restored = parse_veragrid_data(payload, logger=logger)
+
+    assert not logger.has_errors(), str(logger)
+    assert len(restored.underground_cable_types) == 2
+    assert len(restored.dc_lines) == 2
+    system = next(item for item in restored.underground_cable_types if item.idtag == identity)
+    assert system.device_type == DeviceType.UnderGroundLineDevice
+    assert system.code == 'original-code'
+    assert system.rms_template is restored.rms_models[0]
+    assert system.get_dc_parameters() == pytest.approx((0.02, 0.001, 0.25e-6))
+    assert restored.underground_cable_types[0].R == 0.7
+    for line in restored.dc_lines:
+        assert line.template is system
+        assert line.rms_template is system.rms_template
+        assert line.dc_conductor == 1
+        assert line.R == pytest.approx(0.02 * line.length / 1024.0)
+        assert line.get_applied_dynamic_values_pu_seconds(100.0) == pytest.approx(
+            (0.001 * line.length / 1024.0, 0.25e-6 * line.length * 1024.0))
+
+    saved = gather_model_as_jsons(restored)['model_data']
+    assert 'dc_cable_types' not in saved
+    assert len(saved['underground_cable_types']) == 2
+    path = tmp_path / 'migrated.veragrid'
+    vge.save_file(restored, str(path))
+    reloaded = vge.open_file(str(path))
+    assert len(reloaded.dc_lines) == 2
+    assert all(line.template.idtag == identity for line in reloaded.dc_lines)
+
+
+def test_legacy_dataframe_migration_preserves_dc_references() -> None:
+    """Resolve DC lines against the migrated catalogue in legacy tabular files."""
+    payload, identity = _legacy_dc_cable_payload()
+    records = payload['model_data']
+    columns = {
+        'bus': ('idtag', 'name', 'Vnom', 'is_dc'),
+        'dc_line': ('idtag', 'name', 'bus_from', 'bus_to', 'R', 'length', 'template'),
+        'underground_cable_types': ('idtag', 'name', 'R', 'X', 'C', 'Imax', 'Vnom', 'freq'),
+        'dc_cable_types': ('idtag', 'name', 'R', 'L', 'C', 'Imax', 'Vnom'),
+    }
+    frames = {key: pd.DataFrame(records[key], columns=names) for key, names in columns.items()}
+    logger = Logger()
+    restored = parse_veragrid_data(frames, logger=logger)
+
+    assert not logger.has_errors(), str(logger)
+    assert len(restored.underground_cable_types) == 2
+    assert len(restored.dc_lines) == 2
+    for line in restored.dc_lines:
+        assert line.template.idtag == identity
+        assert line.R == pytest.approx(0.02 * line.length / 1024.0)
+        assert line.template.get_dc_parameters() == pytest.approx((0.02, 0.001, 0.25e-6))
 
 
 def test_deleting_dc_cable_type_clears_dc_line_dependency() -> None:
@@ -388,12 +493,12 @@ def test_deleting_dc_cable_type_clears_dc_line_dependency() -> None:
     :return: None.
     """
     grid: MultiCircuit
-    cable_type: DcCableType
+    cable_type: UndergroundLineType
     line: DcLine
     grid, cable_type, line = _build_dc_cable_grid()
-    grid.delete_dc_cable_type(obj=cable_type)
+    grid.delete_underground_line(obj=cable_type)
 
-    assert len(grid.dc_cable_types) == 0
+    assert len(grid.underground_cable_types) == 0
     assert line.template is None
 
 
@@ -404,11 +509,11 @@ def test_dgs_export_emits_dc_cable_provider_before_line() -> None:
     :return: None.
     """
     grid: MultiCircuit
-    cable_type: DcCableType
+    cable_type: UndergroundLineType
     line: DcLine
     grid, cable_type, line = _build_dc_cable_grid()
-    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid)
-    dc_types: list[TypLne] = list(
+    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
+    dc_types: list[dgs_dev.TypLne] = list(
         typlne for typlne in dgs_grid.typlnes if int(typlne.systp) == 1
     )
 
@@ -417,11 +522,11 @@ def test_dgs_export_emits_dc_cable_provider_before_line() -> None:
     assert dgs_grid.elmlnes[0].typ_id == dc_types[0].ID
     assert dc_types[0].rline == pytest.approx(cable_type.R)
     assert dc_types[0].xline == pytest.approx(
-        2.0 * 3.141592653589793 * grid.fBase * cable_type.L
+        2.0 * 3.141592653589793 * grid.fBase * cable_type.get_dc_parameters()[1]
     )
-    assert dc_types[0].cline == pytest.approx(cable_type.C * 1.0e6)
+    assert dc_types[0].cline == pytest.approx(cable_type.get_dc_parameters()[2] * 1.0e6)
     assert dc_types[0].bline == pytest.approx(
-        2.0 * 3.141592653589793 * grid.fBase * cable_type.C * 1.0e6
+        2.0 * 3.141592653589793 * grid.fBase * cable_type.get_dc_parameters()[2] * 1.0e6
     )
 
 
@@ -443,8 +548,8 @@ def test_dgs_export_keeps_resistive_fallback_energy_fields_blank() -> None:
         length=5.0,
     )
     grid.add_dc_line(obj=line)
-    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid)
-    dc_types: list[TypLne] = list(
+    dgs_grid: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
+    dc_types: list[dgs_dev.TypLne] = list(
         typlne for typlne in dgs_grid.typlnes if int(typlne.systp) == 1
     )
 

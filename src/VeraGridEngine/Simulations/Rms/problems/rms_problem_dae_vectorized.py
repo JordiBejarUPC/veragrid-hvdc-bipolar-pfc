@@ -3,63 +3,79 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from typing import Dict, List, Callable, Any, Tuple, Set, Optional
+from operator import itemgetter
 import time
 import numpy as np
 import pandas as pd
-import scipy.sparse as sp
+
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_vstack_numba, csc_zeros
 
 
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, DeviceType, DynamicEventTransitionType
+from VeraGridEngine.enumerations import (
+    DeviceType,
+    DynamicSimulationMode,
+    ParamPowerFlowReferenceType,
+)
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DummySignal
-from VeraGridEngine.Utils.Symbolic.symbolic import (Var, Const, Expr, piecewise, get_expression_vars, hard_sat)
+from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializationMethod
 from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
-from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (init_explicit_common,
-                                                                            build_rms_single_equation_compiler)
-from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
-    _resolve_rms_constant_parameter_value,
-    _resolve_rms_runtime_parameter_expression,
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
+    ExplicitInitializationResult,
+    build_rms_single_equation_compiler,
+    init_explicit_common,
+)
+from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    add_balance_term,
+    RmsBusClosure,
+    GlobalJacobianBlock,
+    GlobalJacobianTemplates,
+    RmsProfTimings,
+    report_events_overridden_by_procedural_logic,
+    RmsProblemTemplate,
+)
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    assign_static_api_object_mapping_for_device,
+    get_api_parameter_initial_value_by_uid,
+    resolve_constant_parameter_initial_value,
+    resolve_runtime_parameter_initial_expression,
 )
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, RMSCompilerVec
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
-from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
-from VeraGridEngine.IO.fmu.importer.co_simulation import (
+from VeraGridEngine.Utils.Symbolic.jit_compiler import BindingNameScanCache, RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
+    build_dc_bus_nodal_power_equation,
+    build_isolated_bus_voltage_boundaries,
+    get_bus_rms_algebraic_vars,
+)
+from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
+from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
+from VeraGridEngine.IO.fmu.co_simulation import (
     advance_rms_fmu_cs_devices,
     align_rms_fmu_cs_device_output_parameters,
     close_rms_fmu_cs_devices,
     initialize_rms_fmu_cs_devices,
     register_rms_fmu_cs_device,
 )
-from VeraGridEngine.IO.fmu.importer.model_exchange import (
+from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
-    get_next_rms_fmu_me_event_time,
     initialize_rms_fmu_me_devices,
-    _prepare_rms_fmu_me_state_event_retry,
+    prepare_rms_fmu_me_state_event_retry,
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
-
-# Previous mapper:
-# from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_rms import (
-#     assign_static_api_object_mapping_for_device,
-# )
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    assign_static_api_object_mapping_for_device,
-)
+from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
 from VeraGridEngine.Utils.rms_models_types import build_equivalence_classes_dict
@@ -93,201 +109,6 @@ def _toc(t0):
     return time.perf_counter() - t0
 
 
-def _is_time_aligned(t_curr: float, event_time: float) -> bool:
-    """
-    Return whether ``t_curr`` is aligned with ``event_time`` within numeric tolerance.
-    """
-    machine_eps: float = float(np.finfo(np.float64).eps)
-    time_tol: float = 10.0 * machine_eps * max(1.0, abs(event_time))
-    return bool(abs(t_curr - event_time) <= time_tol)
-
-
-def _get_mode_event_sort_key(event: Tuple[float, float, bool]) -> float:
-    """
-    Return the sorting key of one mode event.
-
-    :param event: Mode event tuple ``(time, value, force_step_alignment)``.
-    :return: Event time.
-    """
-    return event[0]
-
-
-def _get_next_forced_mode_event_time(
-        scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]],
-        t_prev: float,
-        t_target: float,
-) -> Optional[float]:
-    """
-    Return the earliest forced-alignment mode event time in ``(t_prev, t_target]``.
-
-    :param scheduled_mode_events: Mapping uid -> sorted list of (time, value, force_step_alignment).
-    :param t_prev: Previous local solver time.
-    :param t_target: Nominal macro target time.
-    :return: Earliest forced event time or ``None``.
-    """
-    next_time: Optional[float] = None
-
-    for _, event_list in scheduled_mode_events.items():
-        for event_time, _, force_step_alignment in event_list:
-            if force_step_alignment and (t_prev < event_time <= t_target):
-                if next_time is None or event_time < next_time:
-                    next_time = event_time
-
-    return next_time
-
-
-def _is_rms_time_strictly_after_event(t_curr: float, event_time: float) -> bool:
-    """
-    Return whether the current RMS time is strictly after one event time.
-
-    The RMS reference trajectories treat the event sample itself as still
-    belonging to the pre-event branch. Floating-point time accumulation can make
-    a nominal sample such as ``0.1`` appear as ``0.10000000000000007``. Using
-    the same alignment tolerance already employed elsewhere in the solver keeps
-    boundary decisions stable and prevents one-sample-early event activation.
-
-    :param t_curr: Current solver time.
-    :param event_time: Event activation time.
-    :return: ``True`` only when the current time is beyond the aligned boundary.
-    """
-
-    if _is_time_aligned(t_curr=t_curr, event_time=event_time):
-        return False
-    else:
-        return t_curr > event_time
-
-
-def _build_ramp_runtime_expr(time_var: Var,
-                             start_time: float,
-                             end_time: float,
-                             before_expr: Expr | Const,
-                             final_value: float) -> Expr:
-    """
-    Build one linear ramp transition on top of an existing runtime expression.
-
-    The expression keeps the previous runtime behavior before ``start_time``,
-    evolves linearly toward ``final_value`` until ``end_time``, and finally holds
-    the final value after the ramp completes.
-
-    :param time_var: Global simulation time variable.
-    :param start_time: Ramp start time.
-    :param end_time: Ramp end time.
-    :param before_expr: Expression active before the ramp starts.
-    :param final_value: Final runtime value after the ramp ends.
-    :return: Runtime expression including the ramp segment.
-    """
-    start_expr: Expr | Const = _freeze_runtime_expr_at_time(expr=before_expr,
-                                                            time_var=time_var,
-                                                            sample_time=start_time)
-    duration_expr: Const = Const(float(end_time - start_time))
-    time_offset_expr: Expr = time_var - Const(float(start_time))
-    progress_expr: Expr = hard_sat(time_offset_expr / duration_expr, Const(0.0), Const(1.0))
-
-    # The RMS symbolic backend defines ``heaviside(0)`` as zero. A gate that is
-    # multiplied directly by ``heaviside(t - start_time)`` therefore keeps the
-    # pre-event branch active exactly at the ramp start and can make the first
-    # post-event samples look like an immediate step after implicit integration.
-    # Clamping the normalized progress and blending between the frozen pre-event
-    # value and the final target removes that boundary ambiguity while preserving
-    # the intended linear ramp on the open interval and the final hold after the
-    # ramp end.
-    return start_expr + progress_expr * (Const(float(final_value)) - start_expr)
-
-
-def _is_rms_event_routed_to_scheduled_mode(
-        transition_tpe: DynamicEventTransitionType,
-        parameter_uid: int,
-        discrete_parameter_uids: Set[int],
-        continuous_parameter_uids: Set[int],
-) -> bool:
-    """
-    Decide whether one RMS event must use the scheduled step path.
-
-    The RMS runtime parameter layer must support two behaviors for the same
-    symbolic parameter. Step events must keep the historical scheduled update
-    path used by existing reference trajectories, while ramp events must stay on
-    the continuous symbolic path so the runtime parameter evolves smoothly over
-    time. This helper therefore routes each event from its transition profile
-    first, and only falls back to the registered parameter class when the event
-    profile does not force a unique path.
-
-    :param transition_tpe: Normalized event transition type.
-    :param parameter_uid: Runtime parameter unique identifier.
-    :param discrete_parameter_uids: Registered discrete/mode parameter UIDs.
-    :param continuous_parameter_uids: Registered continuous parameter UIDs.
-    :return: ``True`` when the event must use scheduled step handling.
-    """
-
-    if transition_tpe == DynamicEventTransitionType.Step:
-        return True
-    else:
-        if transition_tpe == DynamicEventTransitionType.Ramp:
-            return False
-        else:
-            if parameter_uid in discrete_parameter_uids:
-                return True
-            else:
-                if parameter_uid in continuous_parameter_uids:
-                    return False
-                else:
-                    return True
-
-
-def _freeze_runtime_expr_at_time(expr: Expr | Const,
-                                 time_var: Var,
-                                 sample_time: float) -> Expr | Const:
-    """
-    Freeze one runtime expression at a specific time sample.
-
-    The ramp interpolation must start from the pre-event runtime value evaluated
-    exactly at the ramp start. Replacing the symbolic time variable by the start
-    time preserves that baseline even when the pre-event expression also depends
-    on time.
-
-    :param expr: Runtime expression to freeze.
-    :param time_var: Global simulation time variable.
-    :param sample_time: Time sample used to freeze the expression.
-    :return: Expression evaluated at the supplied time sample.
-    """
-    if isinstance(expr, Const):
-        return expr
-    else:
-        time_binding: Dict[Var, Expr] = dict({time_var: Const(float(sample_time))})
-        return expr.subs(time_binding)
-
-
-def setP(P: ObjVec, P_used: BoolVec, k: int, val: object):
-    """
-
-    :param P:
-    :param P_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not P_used[k]:
-        P[k] = val
-        P_used[k] = True
-    else:
-        P[k] += val
-
-
-def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
-    """
-
-    :param Q:
-    :param Q_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not Q_used[k]:
-        Q[k] = val
-        Q_used[k] = True
-    else:
-        Q[k] += val
-
-
 def get_all_uids_from_block_composition_dict(block_composition_dict: Dict[int, List[int]]) -> List[int]:
     """
 
@@ -307,6 +128,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         - Store residual equations
         - Store sparsity patterns
     """
+    supports_state_limit_projection: bool = True
+
     VARS_NAME = "vrs"
     VARS_BUS_VM_NAME = "varsbusvm"
     VARS_BUS_VA_NAME = "varsbusva"
@@ -360,11 +183,12 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_discrete_event_parameter_uids",
         "_continuous_runtime_events",
         "_scheduled_mode_events",
-        "_mode_event_cursor",
         "_active_events_group",
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
         "_procedural_logic_updater",
+        "_procedural_expression_compiler",
+        "_manufacturer_native_runtime_session",
         "_derivative_fn",
         "_event_params_fn",
         "_rhs_algeb_fn_by_types",
@@ -372,8 +196,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_rhs_algeb_energy_balance_fn",
         "_j11_fn_by_types",
         "_j12_fn_by_types",
+        "_j13_fn_by_types",
         "_j21_fn_by_types",
         "_j22_fn_by_types",
+        "_j23_fn_by_types",
         "_jbalance_fn",
         "_jbalance_state_fn",
         "_balance_equations",
@@ -386,6 +212,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_fmu_me_adapters",
         "_fmu_me_initialized",
         "_fmu_me_evaluation_budget",
+        "_manufacturer_native_runtime_session",
         "_n_vars",
         "_n_state",
         "_n_alg",
@@ -408,29 +235,34 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_uid2idx_event_params_vec",
         "_vars_glob_name2uid",
         "_compiler_names_dict",
+        "_binding_scan_cache",
         "_compiler_names_dict_vect",
         "_alias_names_dict",
         "_alias_names_dict_vect",
         "_vars_info",
         "_glob_time",
-        "_delta",
-        "_dt",
+        "_current_time",
         "_state_algeb_vars",
         "_x_gather_idx",
         "_dx_gather_idx",
         "_vp_gather_idx",
         "_cp_gather_idx",
+        "_rhs_state_scatter_idx",
+        "_rhs_algeb_scatter_idx",
         "_input_matrices_by_model",
         "_model_algebraic_eq_start_idx",
         "_model_state_eq_start_idx",
         "_jac_algeb_col_off",
         "_jac_state_col_off",
         "_jac_global_data",
+        "_raw_partial_fns_by_type",
+        "_raw_balance_fns",
         "_prof_timings",
         "block_composition_dict",
         "equivalence_dict",
         "reference_class_for_all_blocks_dict",
         "variables_equivalence_dict",
+        "_manufacturer_native_runtime_session",
     )
 
     def __init__(self,
@@ -439,7 +271,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                  pf_results: PowerFlowResults,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 logger: Logger | None = None):
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0):
         """
 
         :param grid: MultiCircuit
@@ -448,11 +282,20 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         :param progress_signal: DummySignal
         :param progress_text: DummySignal
         :param logger: Logger
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         """
         super().__init__(progress_signal=progress_signal,
-                         progress_text=progress_text)
+                         progress_text=progress_text,
+                         sparse_solver=options.sparse_solver,
+                         logger=logger,
+                         use_block_string_cache=options.use_block_string_cache,
+                         block_string_cache_path=options.block_string_cache_path,
+                         t_idx=t_idx, scn_idx=scn_idx)
 
-        self.logger = logger
+        # The driver owns the logger. Direct problem construction may remain
+        # silent without changing any numerical mapping behavior.
+        self.logger: Logger | None = logger
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results
         self.Sf = self.power_flow_results.Sf / self.grid.Sbase
@@ -496,11 +339,17 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # Global Jacobian templates and scatter maps for Vec assembly
         # Each entry: (csc_template, scatter_map)
         # scatter_map[model_type] -> array (nnz_type, n_inst) of global data indices
-        self._jac_global_data: Dict[str, Tuple[sp.csc_matrix, Dict[int, np.ndarray]]] = dict()
+        self._jac_global_data: GlobalJacobianTemplates = GlobalJacobianTemplates()
+        self._raw_partial_fns_by_type = {}
+        self._j13_fn_by_types = {}
+        self._j23_fn_by_types = {}
+        self._raw_balance_fns = None
 
-        # mapping from model uid → global start index of its state equations
+        # mapping from model uid â†’ global start index of its state equations
         self._model_state_eq_start_idx: Dict[int, int] = dict()
         self._model_algebraic_eq_start_idx: Dict[int, int] = dict()
+        self._rhs_state_scatter_idx: Dict[int, np.ndarray] = dict()
+        self._rhs_algeb_scatter_idx: Dict[int, np.ndarray] = dict()
 
         # when vectorizing this will be a list of lists
         self._state_vars: List[Var] = list()
@@ -528,11 +377,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._continuous_event_parameter_uids: Set[int] = set()
         self._discrete_event_parameter_uids: Set[int] = set()
         self._scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]] = dict()
+        self._continuous_runtime_events: Dict[int, List[RmsEvent]] = dict()
         self._mode_event_cursor: Dict[int, int] = dict()
         self._active_events_group: RmsEventsGroup | None = None
         self._mode_runtime_expression_by_uid: Dict[int, Expr | Const] = dict()
         self._mode_runtime_initialized_uids: Set[int] = set()
+        self._procedural_expression_compiler: ProceduralExpressionCompiler | None = None
         self._procedural_logic_updater: BlockProceduralLogicUpdater | None = None
+        self._manufacturer_native_runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None
 
         self._rhs_state_fn_by_types: Dict[int, Callable[[Vec, Vec, Vec, Vec], Vec]] = dict()
         self._rhs_algeb_fn_by_types: Dict[int, Callable[[Vec, Vec, Vec, Vec], Vec]] = dict()
@@ -543,8 +395,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._j21_fn_by_types: Dict[int, Callable[[Vec, Vec, Vec, Vec, float], np.ndarray] | None] = dict()
         self._j22_fn_by_types: Dict[int, Callable[[Vec, Vec, Vec, Vec, float], np.ndarray] | None] = dict()
 
-        self._jbalance_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._jbalance_state_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
+        self._jbalance_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._jbalance_state_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
         # The JIT compilers return allocation wrappers with these public call signatures.
         self._derivative_fn: Callable[[Vec, Vec, Vec, float], Vec] | None = None
         self._event_params_fn: Callable[[Vec, float], Vec] | None = None
@@ -558,7 +410,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._fmu_me_adapters: List[object] = list()
         self._fmu_me_initialized: bool = False
         self._fmu_me_evaluation_budget: FmuMeEvaluationBudget | None = None
-        self._prof_timings: Dict[str, float] = dict()
+        self._prof_timings: RmsProfTimings = RmsProfTimings()
 
         # --------------------------------------------------------------------------------------------------------------
         # Initialize the RMS problem
@@ -586,6 +438,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # dictionaries for compilation names
         self._compiler_names_dict: Dict[int, str] = dict()
         self._alias_names_dict: Dict[int, str] = dict()
+        # Incremental cache of identifier names read by compiler bindings, shared across this build
+        self._binding_scan_cache: BindingNameScanCache = BindingNameScanCache()
 
         # dictionaries for variable position in the variables arrays vectorized
         self._uid2idx_vars_vec: Dict[int, Dict[int, int]] = dict()
@@ -600,18 +454,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._uid2idx_diff: Dict[int, int] = dict()
         self._uid2idx_t: Dict[int, int] = dict()
 
-        # We put algebraic_vars that are actually states first
-        self._algebraic_vars.sort(key=lambda obj: obj.diff_var is None)
-        diff_vars_from_states = [var.diff_var for var in self._state_vars]
-        for i, var in enumerate(diff_vars_from_states):
-            state_var = self._state_vars[i]
-            if var is None:
-                diff_vars_from_states[i] = self.grid.var_factory.add_diff_var(name='aux', base_var=state_var)
-        diff_vars_from_algebraic = [var.diff_var for var in self._algebraic_vars if var.diff_var is not None]
-        self._diff_vars = diff_vars_from_states + diff_vars_from_algebraic
 
 
         # create time global time variable and add it to the compilation dict
+        self._current_time: float = 0.0
         self._glob_time: Var = Var(self.TIME_NAME)
         self._compiler_names_dict[self._glob_time.uid] = self.TIME_NAME
         self._uid2idx_t[self._glob_time.uid] = 0
@@ -634,7 +480,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         print("starting to type models")
 
-        self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(self.grid)
+        self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(
+            self.grid,
+            injection_devices=[elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)],
+            branch_devices=self.get_classified_branches())
 
         print("typing models done!")
         ######################################## Initialize devices ########################################
@@ -650,16 +499,30 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             self.add_variables_to_compilation_dicts(elm, elm.rms_model)
 
             # add init values from powerflow to initial guess
+            power_flow_voltage: complex = complex(self.power_flow_results.voltage[bus_num])
+            if (
+                    not np.isfinite(power_flow_voltage.real)
+                    or not np.isfinite(power_flow_voltage.imag)
+                    or abs(power_flow_voltage) <= 1.0e-12
+            ):
+                # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
+                # power flow) is not an operating point, so seed from the bus's stored voltage guess.
+                operating_voltage: complex = complex(
+                    elm.get_voltage_guess_at(t_idx=self.t_idx, scn_idx=self.scn_idx, use_stored_guess=True)
+                )
+            else:
+                operating_voltage = power_flow_voltage
+
             if elm.is_dc:
                 # DC bus: use Vdc (magnitude) - angle is not applicable for DC
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vdc,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
             else:
                 # AC bus: use Vm and Va
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vm,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Va,
-                                    float(np.angle(self.power_flow_results.voltage[bus_num])))
+                                    float(np.angle(operating_voltage)))
 
             # add model to system block
             self.sys_block.add(elm.rms_model)
@@ -667,7 +530,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # initialize branches
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
-            if elm.rms_model.empty():
+            if not self.branch_takes_part(elm):
+                # A branch inside a de-energised island has no operating point (see branch_takes_part).
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -680,7 +546,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=None)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -723,20 +589,23 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 # Run explicit initialization for branches to solve algebraic equations
                 if isinstance(elm, Transformer2W):
 
-                    if self.options.initialization_method == RmsInitializationMethod.Explicit:
+                    initialization_method: RmsInitializationMethod = select_rms_initialization_method(
+                        configured_method=self.options.initialization_method, mdl=elm.rms_model,
+                        init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
+                    if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
                         diff_sys_vars: Dict[int, Var] = {diff_var.uid: diff_var for diff_var in self._diff_vars}
                         rms_compiler_init = RMSCompiler(
                             variables=list(self.sys_vars.values()),
                             diff_vars=list(diff_sys_vars.values()),
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
-                            dt_var=Var("dt"),
                             compiler_names_dict=self._compiler_names_dict,
+                            binding_scan_cache=self._binding_scan_cache,
                         )
                         compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
 
                         # New init_explicit_common path
-                        self.init_guess, diff_init_guess_common = init_explicit_common(
+                        explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
                             mdl=elm.rms_model,
                             sys_vars=self.sys_vars,
                             sys_diff_vars=diff_sys_vars,
@@ -753,8 +622,15 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             params_array=self._parameters_values,
                             compile_single_equation=compile_single_equation,
                             verbose=bool(self.options.verbose > 0),
+                            circular_init_report=self._circular_init_report,
+                            device_name=elm.name,
                         )
-                    elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
+                        if explicit_initialization_result.converged:
+                            self.init_guess = explicit_initialization_result.init_guess
+                            diff_init_guess_common = explicit_initialization_result.diff_init_guess
+                        else:
+                            raise RuntimeError(explicit_initialization_result.message)
+                    elif initialization_method == RmsInitializationMethod.PseudoTransient:
                         self.init_guess = init_pseudo_transient(
                             mdl=elm.rms_model,
                             sys_vars=self.sys_vars,
@@ -764,6 +640,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             init_guess=self.init_guess,
                             uid2idx_vars=self._uid2idx_vars,
                             uid2idx_params=self._uid2idx_params,
+                            params_array=self._parameters_values,
                             uid2idx_event_params=self._uid2idx_event_params,
                             compiler_names_dict=self._compiler_names_dict,
                             alias_names_dict=self._alias_names_dict,
@@ -774,9 +651,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                             dtau0=1.0,
                             max_iter=max(500, int(self.options.max_iter)),
-                            tol=1e-8,
+                            tol=min(1e-8, self.options.tolerance),
                             verbose=bool(self.options.verbose > 0),
-                        )
+                            sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 # add model to system block
                 self.sys_block.add(elm.rms_model)
@@ -785,19 +662,23 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 f = bus_dict[elm.bus_from]
                 t = bus_dict[elm.bus_to]
 
-                setP(P, P_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Pf))
-                setP(P, P_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Pt))
+                add_balance_term(P, P_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Pf))
+                add_balance_term(P, P_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Pt))
                 if not elm.bus_from.is_dc and VarPowerFlowReferenceType.Qf in elm.rms_model.external_mapping:
-                    setQ(Q, Q_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Qf))
+                    add_balance_term(Q, Q_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Qf))
                 else:
                     pass
                 if not elm.bus_to.is_dc and VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping:
-                    setQ(Q, Q_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Qt))
+                    add_balance_term(Q, Q_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Qt))
                 else:
                     pass
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
-            if elm.rms_model.empty():
+            if not elm.active:
+                # Load flow excluded this converter, so its RMS model must
+                # not contribute equations or initial power.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -811,7 +692,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger )
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -850,10 +731,13 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 else:
                     pass
 
-                setP(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
-                setP(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
+                add_balance_term(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
+                add_balance_term(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
+                if elm.bus_from.is_dc and VarPowerFlowReferenceType.Qf in mdl.external_mapping:
+                    if self.logger is not None:
+                        self.logger.add_warning("Ignoring VSC reactive power on DC from terminal", device=elm.name)
                 if VarPowerFlowReferenceType.Qt in mdl.external_mapping and not elm.bus_to.is_dc:
-                    setQ(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
+                    add_balance_term(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
                 else:
                     pass
                 self.sys_block.add(mdl)
@@ -880,17 +764,20 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
                 f = bus_dict[elm.bus_from]
                 t = bus_dict[elm.bus_to]
-                setP(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
-                setP(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
-                setQ(Q, Q_used, f, -mdl.E(VarPowerFlowReferenceType.Qf))
-                setQ(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
+                add_balance_term(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
+                add_balance_term(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
+                add_balance_term(Q, Q_used, f, -mdl.E(VarPowerFlowReferenceType.Qf))
+                add_balance_term(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
                 self.sys_block.add(mdl)
 
         # initialize injections
 
         for elm in grid.get_vsc():
 
-            if elm.rms_model.empty():
+            if not elm.active:
+                # The first converter pass did not register this device.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -900,7 +787,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             else:
 
                 # find init values for the variables of this model
-                if self.options.initialization_method == RmsInitializationMethod.Explicit:
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
+                    configured_method=self.options.initialization_method, mdl=elm.rms_model,
+                    init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
+                if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
                     # common initialization to integrate
 
                     # create constant parameters array
@@ -916,14 +806,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
+                        binding_scan_cache=self._binding_scan_cache,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler_init)  # function to compile one equation
 
                     # New init_explicit_common path
-                    self.init_guess, diff_init_guess_common = init_explicit_common(
+                    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         sys_diff_vars=diff_sys_vars,
@@ -940,9 +830,16 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         params_array=self._parameters_values,
                         compile_single_equation=compile_single_equation,
                         verbose=bool(self.options.verbose > 0),
+                        circular_init_report=self._circular_init_report,
+                        device_name=elm.name,
                     )
+                    if explicit_initialization_result.converged:
+                        self.init_guess = explicit_initialization_result.init_guess
+                        diff_init_guess_common = explicit_initialization_result.diff_init_guess
+                    else:
+                        raise RuntimeError(explicit_initialization_result.message)
 
-                elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
+                elif initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.init_guess = init_pseudo_transient(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
@@ -952,6 +849,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -962,18 +860,21 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         dtau0=1e-4,
                         max_iter=max(500, int(self.options.max_iter)),
-                        tol=1e-8,
+                        tol=min(1e-8, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
-                    )
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
                 else:
                     raise ValueError("Not implemented initialization method")
-                # add model to system block
-                self.sys_block.add(elm.rms_model)
+                # PF seeding already registered this canonical VSC model.
+                # Initialization must not add a second procedural owner.
 
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
         for elm in grid.get_injection_devices_iter():
+            if not self.injection_takes_part(elm):
+                continue
+            Sdev: complex = injection_init_data[elm.idtag]
 
             if elm.rms_model.empty():
                 if self.logger is not None:
@@ -994,30 +895,36 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
+                    t_idx=self.t_idx,
+                    scn_idx=self.scn_idx,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
                 register_rms_fmu_me_device(self, elm, elm.rms_model)
 
-                if elm.bus.is_dc:
-                    self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P,
-                                        np.real(self.power_flow_results.Sbus[bus_index] / grid.Sbase))
-                else:
-                    Sdev = injection_init_data[elm.idtag]
+                # Keep the per-device PF dispatch for AC and DC injections. The
+                # bus aggregate cannot identify the share owned by this model.
+                self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P,
+                                    Sdev.real)
 
-                    self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P,
-                                        Sdev.real)
+                if elm.bus.is_dc:
+                    # Reactive power is not part of the DC model contract.
+                    pass
+                else:
                     self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Q,
                                         Sdev.imag)
 
                 k = bus_dict[elm.bus]
                 if VarPowerFlowReferenceType.P in elm.rms_model.external_mapping:
-                    setP(P, P_used, k, elm.rms_model.E(VarPowerFlowReferenceType.P))
+                    add_balance_term(P, P_used, k, elm.rms_model.E(VarPowerFlowReferenceType.P))
                 if VarPowerFlowReferenceType.Q in elm.rms_model.external_mapping:
-                    setQ(Q, Q_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Q))
+                    add_balance_term(Q, Q_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Q))
 
-                if self.options.initialization_method == RmsInitializationMethod.Explicit:
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
+                    configured_method=self.options.initialization_method, mdl=elm.rms_model,
+                    init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
+                if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
 
                     # else:
                     # for common init explicit to integrate
@@ -1027,13 +934,13 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
+                        binding_scan_cache=self._binding_scan_cache,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
 
                     # New init_explicit_common path
-                    self.init_guess, diff_init_guess_common = init_explicit_common(
+                    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         sys_diff_vars=diff_sys_vars,
@@ -1050,11 +957,18 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         params_array=self._parameters_values,
                         compile_single_equation=compile_single_equation,
                         verbose=bool(self.options.verbose > 0),
+                        circular_init_report=self._circular_init_report,
+                        device_name=elm.name,
                     )
+                    if explicit_initialization_result.converged:
+                        self.init_guess = explicit_initialization_result.init_guess
+                        diff_init_guess_common = explicit_initialization_result.diff_init_guess
+                    else:
+                        raise RuntimeError(explicit_initialization_result.message)
                     # initialize variables with no init equation assigned
-                    # run_rms_native_initialization(self, self.options)
+                    # run_rms_consistent_initialization(self, self.options)
 
-                elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
+                elif initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.init_guess = init_pseudo_transient(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
@@ -1064,6 +978,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -1073,33 +988,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         DIFF_NAME=self.DIFF_NAME,
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         max_iter=100,
-                        tol=1e-5,
+                        tol=min(1e-5, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
-                    )
+                        sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
 
-                # not implemented yet
-                # elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
-                #     init_pseudo_transient(
-                #         mdl=elm.rms_model,
-                #         sys_vars=self.sys_vars,
-                #         variable_parameters=self._variable_parameters,
-                #         event_parameters_eqs=self._event_parameters_eqs0,
-                #         constant_parameters=self._constant_parameters,
-                #         init_guess=self.init_guess,
-                #         uid2idx_vars=self._uid2idx_vars,
-                #         uid2idx_params=self._uid2idx_params,
-                #         uid2idx_event_params=self._uid2idx_event_params,
-                #         compiler_names_dict=self._compiler_names_dict,
-                #         alias_names_dict=self._alias_names_dict,
-                #         VARIABLE_PARAMS_NAME=self.VARIABLE_PARAMS_NAME,
-                #         TIME_NAME=self.TIME_NAME,
-                #         VARS_NAME=self.VARS_NAME,
-                #         DIFF_NAME=self.DIFF_NAME,
-                #         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
-                #         dtau0=1e0,
-                #         max_iter=1000,
-                #         tol=1e-6
-                #     )
                 else:
                     raise ValueError("Not implemented initialization method")
 
@@ -1143,11 +1035,37 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 pass
 
         # add the nodal balance equations
-        ac_virtual_buses = [elm.bus_to.idtag for elm in grid.get_vsc()]
+        ac_virtual_buses = [elm.bus_to.idtag for elm in grid.get_vsc() if elm.active]
+        # The template decides once how each bus is closed: its nodal balances, or, for an isolated or
+        # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
+        closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if not P_used[i] and not Q_used[i]:
+            if closures[i] == RmsBusClosure.PoleSymmetry:
+                # Negative pole of a floating DC pair: its balance repeats the positive pole's.
+                self._algebraic_eqs.append(self.get_pole_symmetry_equation(elm))
+            elif closures[i] == RmsBusClosure.CapacitiveDcZeroPower or closures[i] == RmsBusClosure.FixedVoltage:
+                # An isolated bus, active (de-energized by topology) or not, keeps its voltage variables square
+                # as in RmsProblemDae: a capacitive DC bus closes its power bridge at zero, any other bus gets the
+                # fixed-voltage boundary. Its rows join the trailing nodal-balance block.
+                isolated_equations: List[Expr]
+                if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
+                    isolated_equations = [build_dc_bus_nodal_power_equation(bus_rms_model=elm.rms_model,
+                                                                            nodal_power_balance=Const(0.0))]
+                else:
+                    isolated_equations = [boundary.equation for boundary in
+                                          build_isolated_bus_voltage_boundaries(bus=elm, init_guess=self.init_guess)]
+                    if len(isolated_equations) == 0:
+                        raise ValueError(f"Invalid RMS voltage model for isolated bus: {elm.name}")
+                    else:
+                        pass
+                self._algebraic_eqs.extend(isolated_equations)
+                self._balance_equations.extend(isolated_equations)
                 if self.logger is not None:
-                    self.logger.add_error("Isolated bus", value=i)
+                    if elm.active:
+                        self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
+                    else:
+                        self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
+                                             device=elm.name, value=i)
                 else:
                     pass
             else:
@@ -1161,32 +1079,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     # vectorization
                     self._balance_equations.append(Q[i])
                     self._balance_equations.append(P[i])
-
-        # We define the parameter dt and delta
-        self._dt = Var(name='dt')
-        self._delta = Var(name='delta')
-        self._variable_parameters.append(self._dt)
-        self._variable_parameters.append(self._delta)
-        self._event_parameters_eqs0.append(Const(1e-3))
-        self._event_parameters_eqs0.append(Const(1))
-
-        self._runtime_all_parameters_source.append(self._dt)
-        self._runtime_all_parameters_source.append(self._delta)
-        self._runtime_all_eqs_source.append(Const(1e-3))
-        self._runtime_all_eqs_source.append(Const(1))
-
-        # add these parameters, m is for variable parameters
-        self._compiler_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._dt.uid] = self._n_event_params
-        self._n_event_params += 1
-
-        self._compiler_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._delta.uid] = self._n_event_params
-        self._n_event_params += 1
-
-
 
         self._runtime_all_eqs_source0 = list(self._runtime_all_eqs_source)
 
@@ -1229,6 +1121,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             if isinstance(eq, Const) and eq.value is None:
                 raise Exception(f' Event parameter {self._variable_parameters[it]} has None Value')
 
+        # Complete assembly includes the original nodal balance rows.
+
     def set_events_group(self, rms_events_group: RmsEventsGroup):
         """
         add events modifying values of event_parameters equations
@@ -1244,159 +1138,25 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         else:
             same_group_requested = self._active_events_group.idtag == rms_events_group.idtag
 
-        if same_group_requested:
+        if same_group_requested and self.is_initialized():
+            # A caller may append an event to the already selected group.
+            if self._deenergised_buses:
+                self._get_rms_events_for_group(rms_events_group)
+            else:
+                pass
             return
-
-        active_runtime_eqs: List[Expr | Const] = list(self._runtime_all_eqs_source0)
-
-        if self._continuous_event_parameter_uids:
-            collect_continuous_events: Dict[int, List[dict[str, Any]]] = {
-                uid: list()
-                for uid in self._continuous_event_parameter_uids
-            }
         else:
-            collect_continuous_events = dict()
+            pass
+        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
+        # Preparing another group invalidates the previous runtime certificate.
+        self._is_initialized: bool = False
 
-        scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]] = dict()
-
-        selected_events = self._get_rms_events_for_group(rms_events_group)
-
-        for rms_evt in selected_events:
-            if not isinstance(rms_evt.parameter, Var):
-                pass
-            else:
-                if not self._event_targets_registered_parameter(rms_evt, int(rms_evt.parameter.uid)):
-                    pass
-                else:
-                    parameter_uid: int = int(rms_evt.parameter.uid)
-                    transition_tpe: DynamicEventTransitionType = rms_evt.transition_type
-                    use_scheduled_mode: bool = _is_rms_event_routed_to_scheduled_mode(
-                        transition_tpe=transition_tpe,
-                        parameter_uid=parameter_uid,
-                        discrete_parameter_uids=self._discrete_event_parameter_uids,
-                        continuous_parameter_uids=self._continuous_event_parameter_uids,
-                    )
-
-                    # The event routing must preserve the legacy discrete step
-                    # path while still allowing the same symbolic parameter to
-                    # host a continuous ramp. Using the transition profile as the
-                    # primary routing decision keeps the historical step response
-                    # compatible with the reference CSVs and fixes the broken ramp
-                    # behavior without splitting model parameters into separate
-                    # symbolic registrations.
-                    if use_scheduled_mode:
-                        if parameter_uid in self._discrete_event_parameter_uids:
-                            event_list = scheduled_mode_events.setdefault(parameter_uid, list())
-                            force_step_alignment: bool = bool(rms_evt.force_step_alignment)
-
-                            # Only true discrete/mode parameters should use the
-                            # scheduled latch path. Event-dict parameters such as
-                            # ``Pl0`` historically followed the symbolic piecewise
-                            # path even for step events, and the stored RMS CSV
-                            # references were generated from that behavior.
-                            event_list.append(
-                                (
-                                    float(rms_evt.time),
-                                    float(rms_evt.value),
-                                    force_step_alignment,
-                                )
-                            )
-                        else:
-                            if parameter_uid in collect_continuous_events:
-                                collect_continuous_events[parameter_uid].append(
-                                    dict({
-                                        # Historical RMS ``event_dict`` step events were evaluated through the
-                                        # symbolic runtime parameter path at the event time itself. Restoring that
-                                        # exact activation time preserves the legacy ``Pl0`` trajectories while the
-                                        # ramp branch below continues to use the dedicated continuous interpolation
-                                        # logic introduced for ramp support.
-                                        "time": float(rms_evt.time),
-                                        "value": float(rms_evt.value),
-                                        "end_time": None,
-                                        "transition_type": DynamicEventTransitionType.Step,
-                                    })
-                                )
-                            else:
-                                pass
-                    else:
-                        if parameter_uid in collect_continuous_events:
-                            collect_continuous_events[parameter_uid].append(
-                                dict({
-                                    "time": float(rms_evt.time),
-                                    "value": float(rms_evt.value),
-                                    "end_time": None if rms_evt.end_time is None else float(rms_evt.end_time),
-                                    "transition_type": transition_tpe,
-                                })
-                            )
-                        else:
-                            pass
-
-        for parameter_uid, event_specs in collect_continuous_events.items():
-            if len(event_specs) == 0:
-                pass
-            else:
-                parameter_index: int | None = None
-                runtime_parameter: Var
-
-                # The continuous-event replacement must target the exact runtime
-                # parameter slot inside ``_runtime_all_parameters_source``. Using
-                # the broader event-parameter index map can hit a different slot
-                # once extra runtime parameters such as ``dt`` and ``delta`` are
-                # appended later in the RMS setup.
-                for runtime_parameter_index, runtime_parameter in enumerate(self._runtime_all_parameters_source):
-                    if runtime_parameter.uid == parameter_uid:
-                        parameter_index = runtime_parameter_index
-                        break
-                    else:
-                        pass
-
-                if parameter_index is None:
-                    active_expr = Const(0.0)
-                else:
-                    active_expr = active_runtime_eqs[parameter_index]
-                sorted_specs: List[dict[str, Any]] = sorted(event_specs, key=lambda event_spec: float(event_spec["time"]))
-                event_spec: dict[str, Any]
-
-                for event_spec in sorted_specs:
-                    transition_tpe: DynamicEventTransitionType = event_spec["transition_type"]
-
-                    if transition_tpe == DynamicEventTransitionType.Ramp:
-                        start_time: float = float(event_spec["time"])
-                        end_time_raw: Any = event_spec["end_time"]
-
-                        if end_time_raw is not None:
-                            end_time: float = float(end_time_raw)
-
-                            if end_time > start_time:
-                                active_expr = _build_ramp_runtime_expr(time_var=self._glob_time,
-                                                                      start_time=start_time,
-                                                                      end_time=end_time,
-                                                                      before_expr=active_expr,
-                                                                      final_value=float(event_spec["value"]))
-                            else:
-                                active_expr = piecewise(time_var=self._glob_time,
-                                                        t_events=np.asarray([float(event_spec["time"])], dtype=np.float64),
-                                                        new_values=np.asarray([float(event_spec["value"])], dtype=np.float64),
-                                                        default_value=active_expr)
-                        else:
-                            active_expr = piecewise(time_var=self._glob_time,
-                                                    t_events=np.asarray([float(event_spec["time"])], dtype=np.float64),
-                                                    new_values=np.asarray([float(event_spec["value"])], dtype=np.float64),
-                                                    default_value=active_expr)
-                    else:
-                        active_expr = piecewise(time_var=self._glob_time,
-                                                t_events=np.asarray([float(event_spec["time"])], dtype=np.float64),
-                                                new_values=np.asarray([float(event_spec["value"])], dtype=np.float64),
-                                                default_value=active_expr)
-
-                if parameter_index is None:
-                    pass
-                else:
-                    active_runtime_eqs[parameter_index] = active_expr
+        active_runtime_eqs: List[Expr | Const]
+        scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]]
+        active_runtime_eqs, scheduled_mode_events = self._route_rms_events(selected_events)
 
         self._runtime_all_eqs_source = active_runtime_eqs
         self._scheduled_mode_events = scheduled_mode_events
-        self._active_events_group = rms_events_group
 
         # The active runtime equations must replace the current event-parameter
         # equations before recompilation. Otherwise the JIT event-parameter
@@ -1407,6 +1167,12 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._rebuild_runtime_parameter_partition()
         self._initialize_mode_event_state()
         self._initialize_procedural_logic_updater()
+        self._validate_deferred_mode_parameter_sources()
+        report_events_overridden_by_procedural_logic(
+            selected_events, self._uid2idx_event_params,
+            tuple() if self._procedural_logic_updater is None
+            else self._procedural_logic_updater.get_output_parameter_indices(),
+            self.logger)
 
         if self.get_variable_parameter_number() > 0:
             self._variable_parameters_values = np.ones(self.get_variable_parameter_number(), dtype=np.float64)
@@ -1424,8 +1190,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            dt_var=self._dt,
-            compiler_names_dict=self._compiler_names_dict
+            compiler_names_dict=self._compiler_names_dict,
+            binding_scan_cache=self._binding_scan_cache,
         )
         timings["Compiler Setup"] = _toc(t0)
 
@@ -1444,15 +1210,54 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         t0 = _tic()
         # here we iterate throurgh equivalence_dict and fill the self._rhs_by_types
+        # A controller can measure variables owned by another device. Register
+        # those dependencies as class inputs and Jacobian columns after all
+        # global state/algebraic indices have been assigned.
+        for model_type, peer_models in self.equivalence_dict.items():
+            aligned: Dict[int, List[int]] = {
+                peers[0]: peers for peers in self.variables_equivalence_dict.get(model_type, []) if peers}
+            equations: List[Expr] = (self._state_eqs_equiv_class_dict.get(model_type, [])
+                                     + self._algebraic_eqs_equiv_class_dict.get(model_type, []))
+            for equation in equations:
+                for external_var in get_expression_vars(equation):
+                    if external_var.name == self.TIME_NAME:
+                        self._compiler_names_dict_vect[model_type][external_var.uid] = self.TIME_NAME
+                        self._alias_names_dict_vect[model_type][external_var.uid] = self.TIME_NAME
+                    else:
+                        pass
+                    if (external_var.uid not in self._compiler_names_dict_vect[model_type]
+                            and external_var.uid in self._uid2idx_vars):
+                        peers: List[int] = aligned.get(external_var.uid, [external_var.uid])
+                        if len(peers) != len(peer_models) + 1:
+                            raise ValueError('Cross-device RMS variable has no complete vectorized instance alignment: '
+                                             + external_var.name)
+                        else:
+                            pass
+                        class_idx: int = self._class_n_vars.get(model_type, 0)
+                        self._compiler_names_dict_vect[model_type][external_var.uid] = f"{self.VARS_NAME}[{class_idx}]"
+                        self._alias_names_dict_vect[model_type][external_var.uid] = f"{self.VARS_NAME}_{class_idx}"
+                        self._uid2idx_vars_vec[model_type][external_var.uid] = class_idx
+                        if self._uid2idx_vars[external_var.uid] < self._n_state:
+                            self._state_vars_equiv_class_dict[model_type].append(external_var)
+                        else:
+                            self._algebraic_vars_equiv_class_dict[model_type].append(external_var)
+                        self._class_n_vars[model_type] = class_idx + 1
+                    else:
+                        pass
+        raw_names = ("j11_raw", "j12_raw", "j13_raw",
+                     "j21_raw", "j22_raw", "j23_raw")
+        self._raw_partial_fns_by_type = {name: {} for name in raw_names}
+        self._j13_fn_by_types = self._raw_partial_fns_by_type["j13_raw"]
+        self._j23_fn_by_types = self._raw_partial_fns_by_type["j23_raw"]
         for model_type in self.equivalence_dict.keys():
-            if  self._algebraic_eqs_equiv_class_dict[model_type] or self._state_eqs_equiv_class_dict[model_type]:
+            if (self._algebraic_eqs_equiv_class_dict.get(model_type)
+                    or self._state_eqs_equiv_class_dict.get(model_type)):
 
                 rms_compiler = RMSCompilerVec(
                     variables=self._state_vars_equiv_class_dict[model_type] + self._algebraic_vars_equiv_class_dict[model_type],
                     diff_vars=self._diff_vars_equiv_class_dict[model_type],
                     v_params=self._variable_parameters_equiv_class_dict[model_type],
                     c_params=self._constant_parameters_equiv_class_dict[model_type],
-                    dt_var=self._dt,
                     compiler_names_dict=self._compiler_names_dict_vect[model_type]
                 )
 
@@ -1463,24 +1268,24 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     timings["RHS state"] = _toc(t0)
 
                     t0 = _tic()
-                    j11_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._state_vars_equiv_class_dict[model_type], "j11_" + str(model_type))
+                    j11_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._state_vars_equiv_class_dict[model_type], "j11_" + str(model_type), independent_partials=True)
                     timings["J11 (dF/dx)"] = _toc(t0)
 
                     t0 = _tic()
-                    j12_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j12_" + str(model_type))
+                    j12_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j12_" + str(model_type), independent_partials=True)
                     timings["J12 (dF/dy)"] = _toc(t0)
 
                     t0 = _tic()
-                    j21_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs_equiv_class_dict[model_type], self._state_vars_equiv_class_dict[model_type], "j21_" + str(model_type))
+                    j21_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs_equiv_class_dict[model_type], self._state_vars_equiv_class_dict[model_type], "j21_" + str(model_type), independent_partials=True)
                     timings["J21 (dG/dx)"] = _toc(t0)
 
                     t0 = _tic()
-                    j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type))
+                    j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
                     timings["J22 (dG/dy)"] = _toc(t0)
 
                 else:
                     t0 = _tic()
-                    j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type))
+                    j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
                     timings["J22 only (no states)"] = _toc(t0)
 
                     rhs_state_fn = None
@@ -1496,14 +1301,40 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 self._j21_fn_by_types[model_type] = j21_fn
                 self._j22_fn_by_types[model_type] = j22_fn
 
+                if self._diff_vars:
+                    state_eqs = self._state_eqs_equiv_class_dict[model_type]
+                    algebraic_eqs = self._algebraic_eqs_equiv_class_dict[model_type]
+                    state_vars = self._state_vars_equiv_class_dict[model_type]
+                    algebraic_vars = self._algebraic_vars_equiv_class_dict[model_type]
+                    diff_vars = self._diff_vars_equiv_class_dict[model_type]
+                    for name, fn in (("j11_raw", j11_fn), ("j12_raw", j12_fn),
+                                     ("j21_raw", j21_fn), ("j22_raw", j22_fn)):
+                        self._raw_partial_fns_by_type[name][model_type] = fn
+                    raw_specs = ()
+                    if diff_vars:
+                        raw_specs += (("j13_raw", state_eqs, diff_vars),
+                                      ("j23_raw", algebraic_eqs, diff_vars))
+                    for name, equations, variables in raw_specs:
+                        self._raw_partial_fns_by_type[name][model_type] = (
+                            rms_compiler.compile_sparse_jacobian(
+                                equations, variables, name + "_" + str(model_type),
+                                independent_partials=True))
+
         self._rhs_algeb_energy_balance_fn = rms_compiler_all_models.compile_rhs(self._balance_equations, "rhs_algeb_balance")
         if len(self._balance_equations) > 0:
             self._jbalance_fn = rms_compiler_all_models.compile_sparse_jacobian(
-                self._balance_equations, self._algebraic_vars, "j_balance"
+                self._balance_equations, self._algebraic_vars, "j_balance", independent_partials=True
             )
             self._jbalance_state_fn = rms_compiler_all_models.compile_sparse_jacobian(
-                self._balance_equations, self._state_vars, "j_balance_state"
+                self._balance_equations, self._state_vars, "j_balance_state", independent_partials=True
             )
+        self._raw_balance_fns = None
+        if self._diff_vars and self._balance_equations:
+            self._raw_balance_fns = (
+                self._jbalance_state_fn, self._jbalance_fn,
+                rms_compiler_all_models.compile_sparse_jacobian(
+                    self._balance_equations, self._diff_vars, "j_balance_diff_raw",
+                    independent_partials=True))
 
         if self.options.verbose > 0:
             print(f"Model compiled with {self._n_vars} variables")
@@ -1516,16 +1347,17 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         variable_parameters_init = np.ones(self.get_variable_parameter_number())
 
-        # TODO: think about this thing of calling twice here
         self._variable_parameters_values = self._event_params_fn(variable_parameters_init, 0.0)
-        self._variable_parameters_values = self._event_params_fn(self._variable_parameters_values, 0.0)
         self._mode_runtime_initialized_uids = set()
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=0.0, x=self.get_x0())
 
         self._constant_params = np.array([const.value for const in self._parameters_values])
 
-        self._block_boundary_updater = build_boundary_updater_from_block(self)
+        # Initialization, reset and runtime updates must operate on the same
+        # cloned procedural state. A second updater would split latch and timer
+        # history between two independent instances.
+        self._block_boundary_updater = self._procedural_logic_updater
 
         if self.options.verbose > 0:
             print(f"\nTotal compile time: {sum(timings.values()):.4f} s")
@@ -1534,191 +1366,270 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._build_global_jacobian_templates()
 
         # we mark the problem as ready for simulation
+        if self.options.initialization_method in (
+                RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto,
+                RmsInitializationMethod.PseudoTransient):
+            # Record the completed replay/latch snapshot in its existing UID owner.
+            initial_parameter: Var
+            for initial_parameter in self._variable_parameters:
+                self.event_params_init_dict[initial_parameter.uid] = float(
+                    self._variable_parameters_values[self._uid2idx_event_params[initial_parameter.uid]])
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger, sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
+            if consistency_converged:
+                pass
+            else:
+                raise RuntimeError("RMS Auto consistent initialization did not converge")
+        else:
+            pass
+        # A failed new group must remain retryable instead of looking accepted.
+        self._active_events_group = rms_events_group
+        self._refresh_aligned_event_times()
         self.set_initialize_flag()
 
-    def _build_global_jacobian_templates(self):
+    def _build_one_global_jacobian_template(
+            self,
+            fn_dict: Dict[int, Any],
+            wrt_vars_dict: Dict[int, List[Var]],
+            row_off_dict: Dict[int, int],
+            algeb_rows: bool,
+            algeb_cols: bool,
+            diff_cols: bool,
+    ) -> GlobalJacobianBlock:
+        """Build one pre-sorted global CSC template and category scatter map.
+
+        :param fn_dict: Compiled per-category Jacobian evaluators for this block.
+        :param wrt_vars_dict: Per-category differentiation variables matching the block columns.
+        :param row_off_dict: Global starting row offset per model instance UID.
+        :param algeb_rows: ``True`` if rows belong to algebraic equations, else differential state equations.
+        :param algeb_cols: ``True`` if columns index into algebraic variables rather than state variables.
+        :param diff_cols: ``True`` if columns index into differential derivative variables.
+        :return: Populated ``GlobalJacobianBlock`` struct.
+        """
         n_states = self.get_states_number()
         n_algebraic = self._n_algebraic
+        entries = []
+        nnz_per_type = {}
 
-        # Each Jacobian block references variables that are NOT necessarily
-        # contiguous in the global variable vector (bus branch algebraic
-        # variables sit at local positions 0..n_bus_vars-1, then block state
-        # vars, then block algebraic vars).  We therefore build a column
-        # index mapping per (local_col, instance) from _x_gather_idx instead
-        # of using a single offset per instance.
-        block_specs = [
-            ("j11", "_j11_fn_by_types", "_model_state_eq_start_idx", False, False),
-            ("j12", "_j12_fn_by_types", "_model_state_eq_start_idx", False, True),
-            ("j21", "_j21_fn_by_types", "_model_algebraic_eq_start_idx", True, False),
-            ("j22", "_j22_fn_by_types", "_model_algebraic_eq_start_idx", True, True),
-        ]
+        for model_type, fn in fn_dict.items():
+            if fn is None:
+                continue
+            indices, indptr, n_rows_type, n_cols_type = fn.get_sparsity()
+            nnz_type = len(indices)
+            if nnz_type == 0:
+                continue
 
-        # Map block to the wrk_vars list used during compilation
-        wrt_vars_key = {
-            "j11": "_state_vars_equiv_class_dict",
-            "j12": "_algebraic_vars_equiv_class_dict",
-            "j21": "_state_vars_equiv_class_dict",
-            "j22": "_algebraic_vars_equiv_class_dict",
-        }
+            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
+            n_inst = len(model_uids)
+            nnz_per_type[model_type] = (nnz_type, n_inst)
 
-        for block_name, fn_key, row_key, algeb_rows, algeb_cols in block_specs:
-            fn_dict = getattr(self, fn_key)
-            row_off_dict = getattr(self, row_key)
+            local_rows = np.asarray(indices, dtype=np.intp)
+            col_counts = np.diff(indptr)
+            local_cols = np.repeat(np.arange(n_cols_type, dtype=np.intp), col_counts)
 
-            entries = []
-            nnz_per_type = {}
+            wrt_vars_list = wrt_vars_dict.get(model_type, [])
+            uid2pos = (self._uid2idx_diff_vec if diff_cols else self._uid2idx_vars_vec).get(model_type, {})
+            x_gather = (self._dx_gather_idx if diff_cols else self._x_gather_idx).get(model_type)
+            if x_gather is None:
+                continue
+            col_idx = np.zeros((n_cols_type, n_inst), dtype=np.intp)
+            for lc, var in enumerate(wrt_vars_list):
+                local_pos = uid2pos.get(var.uid, 0)
+                col_idx[lc, :] = x_gather[local_pos, :n_inst]
+                if algeb_cols:
+                    col_idx[lc, :] -= n_states
 
-            for model_type, fn in fn_dict.items():
-                if fn is None:
-                    continue
-                indices, indptr, n_rows_type, n_cols_type = fn.get_sparsity()
-                nnz_type = len(indices)
-                if nnz_type == 0:
-                    continue
+            for j, uid in enumerate(model_uids):
+                row_off = row_off_dict.get(uid, 0)
+                for i in range(nnz_type):
+                    gr = local_rows[i] + row_off
+                    gc = col_idx[local_cols[i], j]
+                    entries.append((gc, gr, model_type, j, i))
 
-                model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-                n_inst = len(model_uids)
-                nnz_per_type[model_type] = (nnz_type, n_inst)
+        entries.sort(key=itemgetter(0, 1))
+        n_rows_global = n_algebraic if algeb_rows else n_states
+        n_cols_global = (self.get_diff_var_number() if diff_cols else
+                         (n_algebraic if algeb_cols else n_states))
 
-                local_rows = np.asarray(indices, dtype=np.intp)
-                col_counts = np.diff(indptr)
-                local_cols = np.repeat(np.arange(n_cols_type, dtype=np.intp), col_counts)
+        if entries:
+            nnz_total = len(entries)
+            j_data = np.zeros(nnz_total, dtype=np.float64)
+            csc_indices = np.array([e[1] for e in entries], dtype=np.int32)
+            csc_indptr = np.zeros(n_cols_global + 1, dtype=np.int32)
+            for e in entries:
+                csc_indptr[e[0] + 1] += 1
+            np.cumsum(csc_indptr, out=csc_indptr)
+            csc = Csc(n_rows_global, n_cols_global, csc_indptr, csc_indices, j_data)
+        else:
+            csc = csc_zeros(n_rows_global, n_cols_global)
 
-                # Build column index map: (lc, inst) -> global column index
-                wrt_vars_list = getattr(self, wrt_vars_key[block_name]).get(model_type, [])
-                uid2pos = self._uid2idx_vars_vec.get(model_type, {})
-                x_gather = self._x_gather_idx.get(model_type)
-                if x_gather is None:
-                    continue
-                col_idx = np.zeros((n_cols_type, n_inst), dtype=np.intp)
-                for lc, var in enumerate(wrt_vars_list):
-                    local_pos = uid2pos.get(var.uid, 0)
-                    col_idx[lc, :] = x_gather[local_pos, :n_inst]
-                    if algeb_cols:
-                        col_idx[lc, :] -= n_states
+        scatter_map = {}
+        for data_idx, (gc, gr, mt, j, i) in enumerate(entries):
+            if mt not in scatter_map:
+                nnz_t, n_i = nnz_per_type[mt]
+                scatter_map[mt] = np.empty((nnz_t, n_i), dtype=np.intp)
+            scatter_map[mt][i, j] = data_idx
 
-                for j, uid in enumerate(model_uids):
-                    row_off = row_off_dict.get(uid, 0)
-                    for i in range(nnz_type):
-                        gr = local_rows[i] + row_off
-                        gc = col_idx[local_cols[i], j]
-                        entries.append((gc, gr, model_type, j, i))
+        return GlobalJacobianBlock(csc, scatter_map)
 
-            # Sort by (col, row) to establish CSC data order
-            entries.sort(key=lambda e: (e[0], e[1]))
+    def _build_global_jacobian_templates(self) -> None:
+        """Build pre-sorted global CSC templates and scatter maps for all Jacobian blocks.
 
-            # Build CSC matrix directly from sorted entries.
-            # We must NOT use sp.coo_matrix here because it merges duplicate
-            # (row, col) entries, which would shrink the data array and break
-            # the scatter-map indexing.  Entries are already sorted by (col, row).
-            n_rows_global = n_algebraic if algeb_rows else n_states
-            n_cols_global = n_algebraic if algeb_cols else n_states
-
-            if entries:
-                nnz_total = len(entries)
-                j_data = np.zeros(nnz_total, dtype=np.float64)
-                csc_indices = np.array([e[1] for e in entries], dtype=np.int32)
-                csc_indptr = np.zeros(n_cols_global + 1, dtype=np.int32)
-                for e in entries:
-                    csc_indptr[e[0] + 1] += 1
-                np.cumsum(csc_indptr, out=csc_indptr)
-                csc = sp.csc_matrix(
-                    (j_data, csc_indices, csc_indptr),
-                    shape=(n_rows_global, n_cols_global)
-                )
-            else:
-                csc = sp.csc_matrix((n_rows_global, n_cols_global), dtype=np.float64)
-
-            # Build scatter map: for each model type, 2D array (nnz_type, n_inst)
-            # of indices into the CSC data array (same order as sorted entries).
-            scatter_map = {}
-            for data_idx, (gc, gr, mt, j, i) in enumerate(entries):
-                if mt not in scatter_map:
-                    nnz_t, n_i = nnz_per_type[mt]
-                    scatter_map[mt] = np.empty((nnz_t, n_i), dtype=np.intp)
-                scatter_map[mt][i, j] = data_idx
-
-            self._jac_global_data[block_name] = (csc, scatter_map)
-
-    def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
-        t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)
-
-        t_proc: Optional[float] = None
-        if self._procedural_logic_updater is not None:
-            t_proc = self._procedural_logic_updater.get_next_forced_event_time(t_prev, t_target)
-
-        t_fmu: Optional[float] = get_next_rms_fmu_me_event_time(
-            problem=self,
-            t_prev=t_prev,
-            t_target=t_target,
+        :return: None.
+        """
+        self._jac_global_data.j11 = self._build_one_global_jacobian_template(
+            self._j11_fn_by_types, self._state_vars_equiv_class_dict, self._model_state_eq_start_idx,
+            False, False, False,
         )
-        native_event_time: Optional[float]
-        if t_mode is None:
-            native_event_time = t_proc
+        self._jac_global_data.j12 = self._build_one_global_jacobian_template(
+            self._j12_fn_by_types, self._algebraic_vars_equiv_class_dict, self._model_state_eq_start_idx,
+            False, True, False,
+        )
+        self._jac_global_data.j21 = self._build_one_global_jacobian_template(
+            self._j21_fn_by_types, self._state_vars_equiv_class_dict, self._model_algebraic_eq_start_idx,
+            True, False, False,
+        )
+        self._jac_global_data.j22 = self._build_one_global_jacobian_template(
+            self._j22_fn_by_types, self._algebraic_vars_equiv_class_dict, self._model_algebraic_eq_start_idx,
+            True, True, False,
+        )
+        if self._diff_vars:
+            self._jac_global_data.j11_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j11_raw"], self._state_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, False, False,
+            )
+            self._jac_global_data.j12_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j12_raw"], self._algebraic_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, True, False,
+            )
+            self._jac_global_data.j13_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j13_raw"], self._diff_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, False, True,
+            )
+            self._jac_global_data.j21_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j21_raw"], self._state_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, False, False,
+            )
+            self._jac_global_data.j22_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j22_raw"], self._algebraic_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, True, False,
+            )
+            self._jac_global_data.j23_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j23_raw"], self._diff_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, False, True,
+            )
         else:
-            if t_proc is None:
-                native_event_time = t_mode
+            pass
+
+    def _set_manufacturer_native_runtime_session(
+            self,
+            runtime_session: ManufacturerNativeRuntimeSessionProtocol | None,
+    ) -> None:
+        """Install the driver-owned RMS native session in the procedural updater.
+
+        :param runtime_session: Event-group session, or ``None`` to detach it.
+        :return: None.
+        """
+        self._manufacturer_native_runtime_session = runtime_session
+        # Finalize compiler snapshots before binding kernels to runtime indexes.
+        self._rebuild_procedural_expression_compiler()
+        self._procedural_logic_updater = build_boundary_updater_from_block(
+            problem=self,
+            expression_mode=ProceduralExpressionMode.Compiled,
+            runtime_session=runtime_session,
+            model_mode=2 if runtime_session is not None else None,
+        )
+        self._block_boundary_updater = self._procedural_logic_updater
+    def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
+        """Commit procedural assignments and native controllers after an accepted RMS step.
+
+        :param t: Accepted RMS boundary time.
+        :param x: Accepted state and algebraic vector.
+        :return: None.
+        """
+        updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
+        if updater is not None:
+            if self._constant_params is None:
+                constant_params: Vec = np.zeros(0, dtype=float)
             else:
-                native_event_time = min(t_mode, t_proc)
-        if native_event_time is None:
-            return t_fmu
+                constant_params = self._constant_params
+            full_params: Vec = np.concatenate((self._variable_parameters_values.copy(), constant_params))
+            updater.commit_boundary(float(t), x, full_params)
+            self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
         else:
-            if t_fmu is None:
-                return native_event_time
-            else:
-                return min(native_event_time, t_fmu)
+            pass
+    def get_forced_event_times(self) -> list[float]:
+        """Include aligned symbolic parameter events from the active group."""
+        return sorted({float(event.time) for event in
+                       self._get_rms_events_for_group(self._active_events_group)
+                       if event.force_step_alignment})
+
+    def _rebuild_procedural_expression_compiler(self) -> None:
+        """Snapshot finalized RMS indexes and constants before procedural binding.
+
+        :return: None.
+        """
+        # Event groups can reorder runtime parameters, so kernels must use a fresh snapshot.
+        self._procedural_expression_compiler = ProceduralExpressionCompiler(
+            state_map=self._uid2idx_vars,
+            runtime_map=self._uid2idx_event_params,
+            constant_map=self._uid2idx_params,
+            constant_values=self._parameters_values,
+            global_time_uid=self._glob_time.uid,
+        )
+
+    def get_procedural_expression_compiler(self) -> ProceduralExpressionCompiler:
+        """Return the RMS compiler shared by fused and standalone evaluators.
+
+        :return: Compiler bound to the current RMS parameter layout.
+        """
+        # Direct bindings also need a compiler when no event group has been installed.
+        if self._procedural_expression_compiler is None:
+            self._rebuild_procedural_expression_compiler()
+        else:
+            pass
+        assert self._procedural_expression_compiler is not None
+        return self._procedural_expression_compiler
 
     def _initialize_procedural_logic_updater(self) -> None:
-        entries: List = list()
-        for blk in self.sys_block.get_all_blocks():
-            if blk.procedural_logic:
-                entries.extend(blk.procedural_logic)
-        if len(entries) == 0:
-            self._procedural_logic_updater = None
-            return
+        """Build solver-owned procedural state without binding model entries.
 
-        self._procedural_logic_updater = BlockProceduralLogicUpdater(self, entries)
-
-    def _register_runtime_event_parameters(self, dev: ALL_DEV_TYPES, mdl: Block) -> None:
+        :return: None.
         """
-        Register runtime-updatable parameters declared by the device block.
+        # Finalize compiler snapshots before binding kernels to runtime indexes.
+        self._rebuild_procedural_expression_compiler()
+        self._procedural_logic_updater = build_boundary_updater_from_block(
+            problem=self,
+            expression_mode=ProceduralExpressionMode.Compiled,
+        )
+
+    def _validate_deferred_mode_parameter_sources(self) -> None:
+        """Reject null vectorized RMS modes without an initialization owner.
+
+        :return: None.
         """
-        if not mdl.event_dict and not mdl.mode_dict:
-            return
-
-        for parameter, expression in mdl.event_dict.items():
-            init_eq_for_parameter: Expr | Const | None = None
-            for init_var, init_eq in mdl.init_eqs.items():
-                if init_var.uid == parameter.uid:
-                    init_eq_for_parameter = init_eq
-                    break
-
-            expression_for_classification: Expr | Const = expression
-            if isinstance(expression, Const) and expression.value is None and init_eq_for_parameter is not None:
-                expression_for_classification = init_eq_for_parameter
+        parameter_uid: int
+        expression: Expr | Const
+        for parameter_uid, expression in self._mode_runtime_expression_by_uid.items():
+            if isinstance(expression, Const) and expression.value is None:
+                parameter_index: int | None = self._uid2idx_event_params.get(parameter_uid, None)
+                seeded_value: float | int | complex | None = self.event_params_init_dict.get(
+                    parameter_uid,
+                    None,
+                )
+                has_procedural_owner: bool = (
+                    parameter_index is not None
+                    and self._procedural_logic_updater is not None
+                    and parameter_index in self._procedural_logic_updater.get_output_parameter_indices()
+                )
+                if seeded_value is not None or has_procedural_owner:
+                    pass
+                else:
+                    raise ValueError(
+                        "Unresolved RMS mode parameter "
+                        + f"uid={parameter_uid}: Const(None) has no API, explicit or procedural source."
+                    )
             else:
                 pass
-
-            self._event_parameter_device_idtags[parameter.uid] = dev.idtag
-
-            # ``Block.event_dict`` declares parameters that the user expects to be
-            # externally drivable during the simulation. Some models, such as the
-            # RMS load template, initialize those parameters with expressions that
-            # reference algebraic outputs only to copy the steady-state operating
-            # point at ``t = 0``. Classifying them as discrete just because the
-            # initialization expression references system variables prevents ramp
-            # events from ever using the continuous runtime path and collapses the
-            # transition into a latched step. The runtime partition therefore uses
-            # the initialization expression only as the starting value, while the
-            # event_dict parameter itself remains a continuous event target.
-            if parameter.uid in mdl.mode_dict:
-                self._discrete_event_parameter_uids.add(parameter.uid)
-            else:
-                self._continuous_event_parameter_uids.add(parameter.uid)
-
-        for parameter in mdl.mode_dict.keys():
-            self._event_parameter_device_idtags[parameter.uid] = dev.idtag
-            self._discrete_event_parameter_uids.add(parameter.uid)
 
     def _expression_references_system_vars(self, expression: Expr | Const) -> bool:
         if isinstance(expression, Const):
@@ -1735,157 +1646,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         return False
 
-    def _event_targets_registered_parameter(self, evt: object, parameter_uid: int) -> bool:
-        """
-        Return whether the event targets a runtime parameter registered for this device.
-        """
-        if parameter_uid in self._event_parameter_device_idtags:
-            registered_device_idtag: str | None = self._event_parameter_device_idtags[parameter_uid]
-        else:
-            registered_device_idtag = None
-
-        try:
-            event_device_idtag: str = str(evt.device_idtag)
-        except Exception:
-            event_device_idtag = ""
-
-        if registered_device_idtag is None:
-            return False
-
-        if event_device_idtag == "":
-            return True
-
-        return registered_device_idtag == event_device_idtag
-
     @property
     def boundary_update(self):
         return self
-
-    def _get_rms_events_for_group(self, rms_events_group: RmsEventsGroup | None) -> List[RmsEvent]:
-        if rms_events_group is None:
-            return list(self.grid.rms_events)
-
-        selected_events = list()
-
-        for evt in self.grid.rms_events:
-            try:
-                if evt.group.idtag == rms_events_group.idtag:
-                    selected_events.append(evt)
-                else:
-                    pass
-            except Exception:
-                pass
-
-        return selected_events
-
-    def _rebuild_runtime_parameter_partition(self) -> None:
-        self._runtime_continuous_parameters = list()
-        self._runtime_mode_parameters = list()
-        self._runtime_continuous_eqs = list()
-        self._runtime_mode_eqs = list()
-
-        self._uid2idx_event_params = dict()
-        n_source: int = len(self._runtime_all_parameters_source)
-        i: int = 0
-
-        while i < n_source:
-            parameter: Var = self._runtime_all_parameters_source[i]
-            equation: Expr | Const = self._runtime_all_eqs_source[i]
-
-            if parameter.uid in self._discrete_event_parameter_uids:
-                self._runtime_mode_parameters.append(parameter)
-                self._runtime_mode_eqs.append(equation)
-            else:
-                self._runtime_continuous_parameters.append(parameter)
-                self._runtime_continuous_eqs.append(equation)
-            i += 1
-
-        self._runtime_continuous_slice = slice(0, len(self._runtime_continuous_parameters))
-        self._runtime_mode_slice = slice(
-            len(self._runtime_continuous_parameters),
-            len(self._runtime_continuous_parameters) + len(self._runtime_mode_parameters)
-        )
-
-        self._variable_parameters = list()
-        self._event_parameters_eqs = list()
-
-        for parameter in self._runtime_continuous_parameters:
-            self._variable_parameters.append(parameter)
-
-        for parameter in self._runtime_mode_parameters:
-            self._variable_parameters.append(parameter)
-
-        for equation in self._runtime_continuous_eqs:
-            self._event_parameters_eqs.append(equation)
-
-        for equation in self._runtime_mode_eqs:
-            self._event_parameters_eqs.append(equation)
-
-        self._n_event_params = len(self._variable_parameters)
-
-        for k, parameter in enumerate(self._variable_parameters):
-            self._uid2idx_event_params[parameter.uid] = k
-            self._compiler_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}[{k}]"
-            self._alias_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}_{k}"
-
-    def _initialize_mode_event_state(self) -> None:
-        self._mode_event_cursor = dict()
-
-        for uid, event_list in self._scheduled_mode_events.items():
-            event_list.sort(key=_get_mode_event_sort_key)
-            self._mode_event_cursor[uid] = 0
-
-    def _apply_scheduled_mode_events(self, t_curr: float, full_params: Vec) -> None:
-        for uid, event_list in self._scheduled_mode_events.items():
-            if uid in self._mode_event_cursor:
-                event_idx: int = self._mode_event_cursor[uid]
-            else:
-                event_idx = 0
-            n_events: int = len(event_list)
-
-            while event_idx < n_events:
-                event_time: float
-                event_value: float
-                force_step_alignment: bool
-                event_time, event_value, force_step_alignment = event_list[event_idx]
-
-                # Scheduled RMS step events must follow the same strict-after
-                # activation boundary as the symbolic ``piecewise`` helper used
-                # by the legacy RMS reference path. The symbolic backend applies
-                # a new value only once ``t`` is strictly greater than the event
-                # time because ``heaviside(0)`` evaluates to zero. Reusing that
-                # convention here keeps scheduled mode updates aligned with the
-                # historical sampled trajectories.
-                if _is_rms_time_strictly_after_event(t_curr=t_curr, event_time=event_time):
-                    pass
-                else:
-                    break
-
-                if uid in self._uid2idx_event_params:
-                    runtime_idx: Optional[int] = self._uid2idx_event_params[uid]
-                else:
-                    runtime_idx = None
-
-                if force_step_alignment:
-                    if _is_rms_time_strictly_after_event(t_curr=t_curr, event_time=event_time):
-                        if runtime_idx is not None:
-                            full_params[runtime_idx] = event_value
-                        else:
-                            pass
-                    else:
-                        raise RuntimeError(
-                            f"Scheduled RMS mode event at t={event_time} requires exact step alignment, "
-                            f"but current solver time is t={t_curr}."
-                        )
-                else:
-                    if runtime_idx is not None:
-                        full_params[runtime_idx] = event_value
-                    else:
-                        pass
-
-                event_idx += 1
-
-            self._mode_event_cursor[uid] = event_idx
 
     def _evaluate_runtime_expression_with_state(self, expression: Expr | Const, params: Vec, x: Vec, t: float) -> float:
         if isinstance(expression, Const):
@@ -1919,7 +1682,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             if var_idx is not None:
                 return float(x[var_idx])
 
-            return 0.0
+            raise KeyError(
+                f"RMS runtime expression variable '{expression.name}' "
+                + f"(uid={expression.uid}) is not registered."
+            )
 
         uid_bindings: Dict[int, float] = dict()
 
@@ -1935,9 +1701,13 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         uid_bindings[self._glob_time.uid] = float(t)
 
         try:
-            return float(expression.eval_uid(uid_bindings))
-        except Exception:
-            return 0.0
+            result: float = float(expression.eval_uid(uid_bindings))
+        except (KeyError, TypeError, ValueError) as evaluation_error:
+            raise ValueError(
+                "RMS mode initialization expression could not be evaluated "
+                + f"at t={float(t):g}: {expression}"
+            ) from evaluation_error
+        return result
 
     def _update_dynamic_mode_defaults(self, t: float, x: Vec, params: Vec) -> None:
         for uid, expression in self._mode_runtime_expression_by_uid.items():
@@ -1954,6 +1724,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
                     if runtime_idx is None:
                         pass
+                    elif isinstance(expression, Const) and expression.value is None:
+                        self._mode_runtime_initialized_uids.add(uid)
                     else:
                         params[runtime_idx] = self._evaluate_runtime_expression_with_state(expression, params, x, t)
                         self._mode_runtime_initialized_uids.add(uid)
@@ -1981,42 +1753,29 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._mode_runtime_initialized_uids = set()
 
         if self._procedural_logic_updater is not None:
-            for logic in self._procedural_logic_updater.logic_entries:
-                logic.bind(self)
+            self._procedural_logic_updater.reset()
+        else:
+            pass
 
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=float(t0), x=self.get_x0())
-
-    def def_event_params_fn(self, ev_param: Vec, t: float) -> Vec:
-        """
-        Evaluate runtime event parameter expressions while preserving mode latches.
-
-        :param ev_param: Current runtime parameter vector.
-        :param t: Simulation time.
-        :return: Updated runtime parameter vector.
-        """
-        runtime_continuous_eqs: List[Expr | Const] = self._runtime_continuous_eqs
-        runtime_mode_slice: slice = self._runtime_mode_slice
-
-        n_continuous = len(runtime_continuous_eqs)
-
-        if n_continuous == 0 or self._event_params_fn is None:
-            return ev_param
-
-        mode_snapshot: Optional[Vec]= None
-        if runtime_mode_slice.start != runtime_mode_slice.stop:
-            mode_snapshot = ev_param[runtime_mode_slice].copy()
-
-        updated = self._event_params_fn(ev_param, t)
-        updated = self._event_params_fn(updated, t)
-
-        if runtime_mode_slice.start == runtime_mode_slice.stop:
-            return updated
         else:
-            assert mode_snapshot is not None
-            updated[runtime_mode_slice] = mode_snapshot
+            pass
 
-            return updated
+        if self._procedural_logic_updater is not None:
+            if self._constant_params is None:
+                constant_params: Vec = np.zeros(0, dtype=float)
+            else:
+                constant_params = self._constant_params
+            full_params: Vec = np.concatenate((self._variable_parameters_values.copy(), constant_params))
+            self._procedural_logic_updater.initialize_modes(
+                t=float(t0),
+                x=self.get_x0(),
+                params=full_params,
+            )
+            self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
+        else:
+            pass
 
     def update_variable_params(self,
                                t: float,
@@ -2056,29 +1815,138 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._variable_parameters_values = self.def_event_params_fn(self._variable_parameters_values, t)
         self._apply_scheduled_mode_events(scheduled_time, self._variable_parameters_values)
 
+        # Match the scalar RMS contract. Each procedural entry owns its retained
+        # state, while memoryless entries consume every supplied state snapshot.
         if self._block_boundary_updater is not None and x_snapshot is not None:
             if self._constant_params is None:
-                constant_params = np.zeros(0, dtype=float)
+                constant_params: Vec = np.zeros(0, dtype=float)
             else:
                 constant_params = self._constant_params
 
-            full_params = np.concatenate((self._variable_parameters_values.copy(), constant_params))
+            full_params: Vec = np.concatenate((self._variable_parameters_values.copy(), constant_params))
             self._block_boundary_updater.update(float(t), x_snapshot, full_params)
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
+        else:
+            pass
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
+        """Apply one RMS target-boundary update to retained runtime modes.
+
+        :param t: Target solver-boundary time.
+        :param x: Accepted state and algebraic snapshot.
+        :param params: Mutable full parameter vector.
+        :return: None.
+        """
+        self._current_time = t
         self._update_dynamic_mode_defaults(t=t, x=x, params=params)
-        if self._procedural_logic_updater is not None:
-            self._procedural_logic_updater.update(t=t, x=x, params=params)
+        if self._block_boundary_updater is not None:
+            self._block_boundary_updater.update(t=t, x=x, params=params)
+        else:
+            pass
         self._variable_parameters_values[:] = params[: len(self._variable_parameters)]
 
-    def add_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block):
+    def _register_event_parameter_for_block(
+            self,
+            elm: ALL_DEV_TYPES,
+            mdl: Block,
+            parameter: Var,
+            declared_expression: Expr | Const,
+            equivalence_class_uid: int | None,
+            runtime_expression: Expr | Const | None = None,
+    ) -> None:
+        """Register one vectorized RMS runtime parameter through the shared contract.
+
+        The initial value source is resolved independently of the runtime role.
+        Global and equivalence-class layouts are then populated in the same
+        order so both compiler views refer to one physical parameter slot.
+
+        :param elm: Static device which owns the complete RMS model.
+        :param mdl: Block which declares the runtime parameter.
+        :param parameter: Runtime parameter to register.
+        :param declared_expression: Fallback declared by the block.
+        :param equivalence_class_uid: Vectorized model-class UID, if available.
+        :param runtime_expression: Optional expression retained for runtime use.
+        :return: None.
+        """
+        if parameter.uid in self._uid2idx_event_params:
+            raise ValueError(
+                f"Event parameter '{parameter.name}' (uid={parameter.uid}) is already registered in the system. "
+                + "Previous device may have created a duplicate event parameter."
+            )
+        else:
+            pass
+
+        mapped_initial_value: Const | None = get_api_parameter_initial_value_by_uid(
+            parameter=parameter,
+            problem_mapping=self._static_parameters_values_mapping,
+        )
+        effective_expression: Expr | Const = resolve_runtime_parameter_initial_expression(
+            device=elm,
+            simulation_mode=DynamicSimulationMode.RMS,
+            root_block=elm.rms_model,
+            owner_block=mdl,
+            parameter=parameter,
+            declared_expression=declared_expression,
+            problem_mapping=self._static_parameters_values_mapping,
+            allow_deferred_initialization=parameter.uid in self._discrete_event_parameter_uids,
+        )
+        if mapped_initial_value is None or mapped_initial_value.value is None:
+            pass
+        else:
+            self.event_params_init_dict[parameter.uid] = mapped_initial_value.value
+
+        if equivalence_class_uid is None:
+            pass
+        else:
+            class_index: int = self._class_n_event_params.get(equivalence_class_uid, 0)
+            self._compiler_names_dict_vect[equivalence_class_uid][parameter.uid] = (
+                f"{self.VARIABLE_PARAMS_NAME}[{class_index}]"
+            )
+            self._alias_names_dict_vect[equivalence_class_uid][parameter.uid] = (
+                f"{self.VARIABLE_PARAMS_NAME}_{class_index}"
+            )
+            self._uid2idx_event_params_vec[equivalence_class_uid][parameter.uid] = class_index
+            self._variable_parameters_equiv_class_dict[equivalence_class_uid].append(parameter)
+            self._class_n_event_params[equivalence_class_uid] = class_index + 1
+
+        self._compiler_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
+        self._alias_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
+        self._uid2idx_event_params[parameter.uid] = self._n_event_params
+        self._variable_parameters.append(parameter)
+        self._event_parameters_eqs0.append(effective_expression)
+        self._runtime_all_parameters_source.append(parameter)
+
+        if runtime_expression is None:
+            resolved_runtime_expression: Expr | Const = effective_expression
+        else:
+            resolved_runtime_expression = runtime_expression
+
+        if runtime_expression is None and parameter.uid in self._discrete_event_parameter_uids:
+            if isinstance(effective_expression, Const) and effective_expression.value is not None:
+                resolved_runtime_expression = Const(float(effective_expression.value))
+            else:
+                resolved_runtime_expression = Const(0.0)
+                self._mode_runtime_expression_by_uid[parameter.uid] = effective_expression
+        else:
+            pass
+
+        self._runtime_all_eqs_source.append(resolved_runtime_expression)
+        self._runtime_all_eqs_source0.append(resolved_runtime_expression)
+        self._n_event_params += 1
+
+    def add_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block) -> None:
+        """Register a complete RMS block hierarchy in vectorized storage.
+
+        :param elm: Static device which owns the complete RMS model.
+        :param mdl: Current block in the recursive hierarchy traversal.
+        :return: None.
+        """
 
         self.add_block_variables_to_compilation_dicts(elm, mdl)
         for child in mdl.children:
             self.add_variables_to_compilation_dicts(elm, child)
 
-    def add_block_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block):
+    def add_block_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block) -> None:
         """
         add variables and parameters info to the system block
 
@@ -2218,13 +2086,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             self._n_vars += 1
 
         for ep, const in mdl.parameters.items():
-            resolved_parameter_value: Const = _resolve_rms_constant_parameter_value(
+            resolved_parameter_value: Const = resolve_constant_parameter_initial_value(
                 device=elm,
+                simulation_mode=DynamicSimulationMode.RMS,
                 root_block=elm.rms_model,
                 owner_block=mdl,
                 parameter=ep,
                 declared_value=const,
-                static_parameter_values=self._static_parameters_values_mapping,
+                problem_mapping=self._static_parameters_values_mapping,
             )
 
             # if ep.name == "g":
@@ -2256,62 +2125,23 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # m is for variable parameters
         self._register_runtime_event_parameters(dev=elm, mdl=mdl)
 
-        # Todo: function inside a function, refactor this!
-        def _register_event_parameter(ep: Var, eq: Expr | Const, runtime_eq: Expr | Const | None = None) -> None:
-            declared_eq: Expr | Const = self._static_parameters_values_mapping.get(ep, eq)
-            if ep in self._static_parameters_values_mapping:
-                mapped_value = self._static_parameters_values_mapping[ep].value
-                if mapped_value is not None:
-                    self.event_params_init_dict[ep.uid] = float(mapped_value)
-
-            effective_eq: Expr | Const = _resolve_rms_runtime_parameter_expression(
-                device=elm,
-                owner_block=mdl,
+        for ep, eq in mdl.event_dict.items():
+            self._register_event_parameter_for_block(
+                elm=elm,
+                mdl=mdl,
                 parameter=ep,
-                declared_expression=declared_eq,
-                is_discrete_parameter=ep.uid in self._discrete_event_parameter_uids,
+                declared_expression=eq,
+                equivalence_class_uid=equiv_class_uid,
             )
 
-            if ep.uid in self._uid2idx_event_params:
-                raise ValueError(f"Event parameter '{ep.name}' (uid={ep.uid}) is already registered in the system. "
-                                 f"Previous device may have created a duplicate event parameter.")
-            if equiv_class_uid:
-
-                class_idx = self._class_n_event_params.get(equiv_class_uid, 0)
-                self._compiler_names_dict_vect[equiv_class_uid][ep.uid] = f"{self.VARIABLE_PARAMS_NAME}[{class_idx}]"
-                self._alias_names_dict_vect[equiv_class_uid][ep.uid] = f"{self.VARIABLE_PARAMS_NAME}_{class_idx}"
-                self._uid2idx_event_params_vec[equiv_class_uid][ep.uid] = class_idx
-                self._variable_parameters_equiv_class_dict[equiv_class_uid].append(ep)
-                self._class_n_event_params[equiv_class_uid] = class_idx + 1
-
-            self._compiler_names_dict[ep.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-            self._alias_names_dict[ep.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-            self._uid2idx_event_params[ep.uid] = self._n_event_params
-
-            self._variable_parameters.append(ep)
-            self._event_parameters_eqs0.append(effective_eq)
-            self._runtime_all_parameters_source.append(ep)
-
-
-            runtime_expression: Expr | Const = effective_eq if runtime_eq is None else runtime_eq
-
-            if runtime_eq is None and ep.uid in self._discrete_event_parameter_uids:
-                if isinstance(effective_eq, Const) and effective_eq.value is not None:
-                    runtime_expression = Const(float(effective_eq.value))
-                else:
-                    runtime_expression = Const(0.0)
-                    self._mode_runtime_expression_by_uid[ep.uid] = effective_eq
-
-            self._runtime_all_eqs_source.append(runtime_expression)
-            self._runtime_all_eqs_source0.append(runtime_expression)
-
-            self._n_event_params += 1
-
-        for ep, eq in mdl.event_dict.items():
-            _register_event_parameter(ep, eq)
-
         for ep, eq in mdl.mode_dict.items():
-            _register_event_parameter(ep, eq)
+            self._register_event_parameter_for_block(
+                elm=elm,
+                mdl=mdl,
+                parameter=ep,
+                declared_expression=eq,
+                equivalence_class_uid=equiv_class_uid,
+            )
 
         # l is for differential vars
         for v in mdl.diff_vars:
@@ -2594,6 +2424,17 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         """
         x = np.zeros(len(self._variable_parameters))
 
+        # Registered baseline constants, including the branch activity u=1,
+        # are known startup data even when explicit initialization did not
+        # add them to its sparse seed map. Never substitute structural zero.
+        parameter_index: int
+        parameter_expression: Expr | Const
+        for parameter_index, parameter_expression in enumerate(self._event_parameters_eqs0):
+            if isinstance(parameter_expression, Const) and parameter_expression.value is not None:
+                x[parameter_index] = float(parameter_expression.value)
+            else:
+                pass
+
         for uid, val in self.event_params_init_dict.items():
             i = self._uid2idx_event_params[uid]
             x[i] = val
@@ -2711,7 +2552,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         """
 
         if len(self._fmu_me_adapters) > 0:
-            return _prepare_rms_fmu_me_state_event_retry(
+            return prepare_rms_fmu_me_state_event_retry(
                 problem=self,
                 state_event_time_tolerance=self.options.fmi_state_event_time_tolerance,
                 state_event_max_iterations=self.options.fmi_state_event_max_iterations,
@@ -2748,6 +2589,20 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 var_equiv[eq_list[0]] = eq_list
 
             n_inst = len(self.equivalence_dict.get(model_type, [])) + 1
+            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
+            for equations, starts, target in (
+                (self._state_eqs_equiv_class_dict, self._model_state_eq_start_idx,
+                 self._rhs_state_scatter_idx),
+                (self._algebraic_eqs_equiv_class_dict, self._model_algebraic_eq_start_idx,
+                 self._rhs_algeb_scatter_idx),
+            ):
+                n_eqs = len(equations.get(model_type, ()))
+                target[model_type] = (
+                    np.asarray(
+                        [np.arange(starts[uid], starts[uid] + n_eqs) for uid in model_uids],
+                        dtype=np.intp,
+                    ).T if n_eqs else np.empty((0, n_inst), dtype=np.intp)
+                )
 
             # x variables
             n_vars = len(self._uid2idx_vars_vec.get(model_type, {}))
@@ -2802,7 +2657,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             cp_gather = self._cp_gather_idx.get(model_type)
             if cp_gather is not None:
                 self._input_matrices_by_model[model_type][3] = self._constant_params[cp_gather]
-        self._prof_timings['total_gather_time'] = self._prof_timings.get('total_gather_time', 0.0) + time.time() - _t0
+        self._prof_timings.total_gather_time += time.time() - _t0
 
 
 
@@ -2818,18 +2673,15 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 rhs_state = rhs_state_fn(self._input_matrices_by_model[model_type][0],
                                          self._input_matrices_by_model[model_type][1],
                                          self._input_matrices_by_model[model_type][2],
-                                         self._input_matrices_by_model[model_type][3])
+                                         self._input_matrices_by_model[model_type][3],
+                                         self._current_time)
                 _t1 = time.time()
                 if rhs_state.ndim == 1:
                     rhs_state = rhs_state.reshape(-1, 1)
                 # fill complete_rhs_state
-                model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-                n_eqs = rhs_state.shape[0]
-                for inst_idx, uid in enumerate(model_uids):
-                    start = self._model_state_eq_start_idx[uid]
-                    complete_rhs_state[start:start + n_eqs] = rhs_state[:, inst_idx]
-                self._prof_timings['rhs_state_filler_total'] = self._prof_timings.get('rhs_state_filler_total', 0.0) + _t1 - _t0
-                self._prof_timings['rhs_state_scatter_total'] = self._prof_timings.get('rhs_state_scatter_total', 0.0) + time.time() - _t1
+                complete_rhs_state[self._rhs_state_scatter_idx[model_type]] = rhs_state
+                self._prof_timings.rhs_state_filler_total += _t1 - _t0
+                self._prof_timings.rhs_state_scatter_total += time.time() - _t1
 
         return complete_rhs_state
 
@@ -2845,17 +2697,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             rhs_algeb = rhs_algeb_fn(self._input_matrices_by_model[model_type][0],
                                      self._input_matrices_by_model[model_type][1],
                                      self._input_matrices_by_model[model_type][2],
-                                     self._input_matrices_by_model[model_type][3])
+                                     self._input_matrices_by_model[model_type][3],
+                                         self._current_time)
             _t1 = time.time()
             if rhs_algeb.ndim == 1:
                 rhs_algeb = rhs_algeb.reshape(-1, 1)
-            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-            n_eqs = rhs_algeb.shape[0]
-            for inst_idx, uid in enumerate(model_uids):
-                start = self._model_algebraic_eq_start_idx[uid]
-                complete_rhs_algeb[start:start + n_eqs] = rhs_algeb[:, inst_idx]
-            self._prof_timings['rhs_algeb_filler_total'] = self._prof_timings.get('rhs_algeb_filler_total', 0.0) + _t1 - _t0
-            self._prof_timings['rhs_algeb_scatter_total'] = self._prof_timings.get('rhs_algeb_scatter_total', 0.0) + time.time() - _t1
+            complete_rhs_algeb[self._rhs_algeb_scatter_idx[model_type]] = rhs_algeb
+            self._prof_timings.rhs_algeb_filler_total += _t1 - _t0
+            self._prof_timings.rhs_algeb_scatter_total += time.time() - _t1
 
         # energy balance equations
         if self._rhs_algeb_energy_balance_fn is None:
@@ -2865,15 +2714,31 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         return complete_rhs_algeb
 
-    def _fill_jacobian_block(self, block_name: str, fn_key: str, h: float) -> sp.csc_matrix:
-        csc_template, scatter_map = self._jac_global_data[block_name]
+    def _fill_jacobian_block(
+            self,
+            block_entry: GlobalJacobianBlock | None,
+            fn_dict: Dict[int, Any],
+            h: float,
+    ) -> Csc:
+        """Evaluate one global Jacobian block by scattering per-category partials into its CSC template.
+
+        :param block_entry: Prebuilt global CSC template and scatter map for this block.
+        :param fn_dict: Per-category compiled Jacobian evaluators for this block.
+        :param h: Integration step size.
+        :return: Populated global CSC Jacobian block.
+        """
+        if block_entry is None:
+            raise ValueError("Global Jacobian block not built")
+        else:
+            pass
+        csc_template: Csc = block_entry.template
+        scatter_map: Dict[int, np.ndarray] = block_entry.scatter_map
         if csc_template.nnz == 0:
             return csc_template
 
         csc_template.data[:] = 0.0
 
         _t0 = time.time()
-        fn_dict = getattr(self, fn_key)
         for model_type, fn in fn_dict.items():
             if fn is None:
                 continue
@@ -2883,6 +2748,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 self._input_matrices_by_model[model_type][2],
                 self._input_matrices_by_model[model_type][3],
                 h,
+                self._current_time,
             )
             if data_out.ndim == 1:
                 data_out = data_out.reshape(-1, 1)
@@ -2890,40 +2756,40 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             if smap is not None:
                 csc_template.data[smap] = data_out
         _t1 = time.time()
-        self._prof_timings['jac_filler_' + block_name] = self._prof_timings.get('jac_filler_' + block_name, 0.0) + _t1 - _t0
+        self._prof_timings.jac_filler_total += _t1 - _t0
 
         return csc_template
 
-    def _add_balance_jacobian(self, j_sub: sp.csc_matrix, balance_fn, x, dx, h, is_state_block: bool) -> sp.csc_matrix:
+    def _add_balance_jacobian(self, j_sub: Csc, balance_fn, x, dx, h, is_state_block: bool) -> Csc:
         if balance_fn is None or len(self._balance_equations) == 0:
             return j_sub
-        j_bal = balance_fn(x, dx, self._variable_parameters_values, self._constant_params, h)
+        j_bal = as_csc(balance_fn(x, dx, self._variable_parameters_values, self._constant_params, h))
         if j_bal.nnz == 0:
             return j_sub
         n_model_algeb = self._n_algebraic - len(self._balance_equations)
         n_cols = self.get_states_number() if is_state_block else self._n_algebraic
-        top = sp.csc_matrix((n_model_algeb, n_cols), dtype=np.float64)
-        return (j_sub + sp.vstack([top, j_bal])).tocsc()
+        top = csc_zeros(n_model_algeb, n_cols)
+        return j_sub + csc_vstack_numba([top, j_bal])
 
-    def get_j11_vec(self, h: float) -> sp.csc_matrix:
-        if not self._jac_global_data.get("j11"):
+    def get_j11_vec(self, h: float) -> Csc:
+        if self._jac_global_data.j11 is None:
             raise ValueError("J11 templates not built")
-        return self._fill_jacobian_block("j11", "_j11_fn_by_types", h)
+        return self._fill_jacobian_block(self._jac_global_data.j11, self._j11_fn_by_types, h)
 
-    def get_j12_vec(self, h: float) -> sp.csc_matrix:
-        if not self._jac_global_data.get("j12"):
+    def get_j12_vec(self, h: float) -> Csc:
+        if self._jac_global_data.j12 is None:
             raise ValueError("J12 templates not built")
-        return self._fill_jacobian_block("j12", "_j12_fn_by_types", h)
+        return self._fill_jacobian_block(self._jac_global_data.j12, self._j12_fn_by_types, h)
 
-    def get_j21_vec(self, h: float) -> sp.csc_matrix:
-        if not self._jac_global_data.get("j21"):
+    def get_j21_vec(self, h: float) -> Csc:
+        if self._jac_global_data.j21 is None:
             raise ValueError("J21 templates not built")
-        return self._fill_jacobian_block("j21", "_j21_fn_by_types", h)
+        return self._fill_jacobian_block(self._jac_global_data.j21, self._j21_fn_by_types, h)
 
-    def get_j22_vec(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
-        if not self._jac_global_data.get("j22"):
+    def get_j22_vec(self, x: Vec, dx: Vec, h: float) -> Csc:
+        if self._jac_global_data.j22 is None:
             raise ValueError("J22 templates not built")
-        j22 = self._fill_jacobian_block("j22", "_j22_fn_by_types", h)
+        j22 = self._fill_jacobian_block(self._jac_global_data.j22, self._j22_fn_by_types, h)
         return self._add_balance_jacobian(j22, self._jbalance_fn, x, dx, h, is_state_block=False)
 
     def rhs_algebraic(self, x: Vec, dx: Vec) -> Vec:
@@ -2942,7 +2808,49 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # Reuse the supported vectorized residual assembly without duplicating equations.
         return self.rhs_algebraic_vec(x=x, dx=dx)
 
-    def get_j22(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def evaluate_rhs(self, x: Vec, dx: Vec):
+        """Gather once for both vectorized RHS blocks."""
+        self.update_input_matrices_by_model(x, dx)
+        algebraic = self.rhs_algebraic_vec(x, dx)
+        state = self.rhs_state_vec() if self.get_states_number() else None
+        return state, algebraic
+
+    def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
+        """Gather once and evaluate the vectorized equation Jacobian blocks."""
+        self.update_input_matrices_by_model(x, dx)
+        if not self.get_states_number():
+            return None, None, None, self.get_j22_vec(x, dx, h)
+        return (self.get_j11_vec(h), self.get_j12_vec(h),
+                self.get_j21_vec(h), self.get_j22_vec(x, dx, h))
+
+    def supports_derivative_jacobian_partials(self) -> bool:
+        return True
+
+    def evaluate_jacobian_partials(self, x: Vec, dx: Vec,
+                                   derivative_base_indices: np.ndarray | None = None):
+        if not self.get_diff_var_number():
+            return super().evaluate_jacobian_partials(x, dx, derivative_base_indices)
+        self.update_input_matrices_by_model(x, dx)
+        blocks = [
+            self._fill_jacobian_block(self._jac_global_data.j11_raw, self._raw_partial_fns_by_type["j11_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j12_raw, self._raw_partial_fns_by_type["j12_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j13_raw, self._raw_partial_fns_by_type["j13_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j21_raw, self._raw_partial_fns_by_type["j21_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j22_raw, self._raw_partial_fns_by_type["j22_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j23_raw, self._raw_partial_fns_by_type["j23_raw"], 0.0).copy(),
+        ]
+        if self._raw_balance_fns is not None:
+            n_model_rows = self._n_algebraic - len(self._balance_equations)
+            for block_index, balance_fn in ((3, self._raw_balance_fns[0]),
+                                            (4, self._raw_balance_fns[1]),
+                                            (5, self._raw_balance_fns[2])):
+                balance = as_csc(balance_fn(x, dx, self._variable_parameters_values,
+                                            self._constant_params, 0.0))
+                top = csc_zeros(n_model_rows, blocks[block_index].shape[1])
+                blocks[block_index] = blocks[block_index] + csc_vstack_numba([top, balance])
+        return tuple(blocks)
+
+    def get_j22(self, x: Vec, dx: Vec, h: float) -> Csc:
         """Evaluate the algebraic Jacobian through the vectorized owner.
 
         :param x: Current state and algebraic variable values.
@@ -2955,12 +2863,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # Preserve the existing per-model and network-balance Jacobian assembly.
         return self.get_j22_vec(x=x, dx=dx, h=h)
 
-    def get_dt(self):
-        return self._dt
-
     def get_dt_value(self):
-        dt_value = self._variable_parameters_values[-2]
-        return dt_value
+        return self.options.time_step
 
     def get_compiler_names_dict(self):
         return self._compiler_names_dict
@@ -2989,7 +2893,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         )
 
         n_states = self.get_states_number()
-        n_diff = self.get_diff_var_number()
         vp = self._variable_parameters_values
         cp = self._constant_params
 
@@ -2997,7 +2900,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         E_value = np.zeros((n_vars, n_vars))
         E_partial = E_call(x, dx, vp, cp, h=0).toarray()
 
-        E_value[:, :n_diff] = E_partial
+        for j, dvar in enumerate(xdot):
+            col_idx = self._uid2idx_vars[dvar.base_var.uid]
+            E_value[:, col_idx] += E_partial[:, j]
         E_value[:n_states, :n_states] -= np.eye(n_states, dtype=E_value.dtype)
 
         return E_value

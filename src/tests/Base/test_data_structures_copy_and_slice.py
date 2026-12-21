@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import importlib
@@ -6,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.sparse import csc_matrix
 
 from VeraGridEngine.DataStructures.active_branch_data import ActiveBranchData
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -22,7 +27,7 @@ from VeraGridEngine.DataStructures.load_data import LoadData
 from VeraGridEngine.DataStructures.numerical_circuit import DataStructType, NumericalCircuit
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.Utils.Sparse.sparse_array import SparseObjectArray
 
 
@@ -66,6 +71,7 @@ def _fill_array(name: str, array: np.ndarray, obj) -> np.ndarray:
             "control2_bus_idx": getattr(obj, "nbus", 1),
             "control1_branch_idx": getattr(obj, "nelm", 1),
             "control2_branch_idx": getattr(obj, "nelm", 1),
+            "ipfc_master_idx": getattr(obj, "nelm", 1),
             "source_idx": max(getattr(obj, "nelm", 1), 1),
             "target_idx": max(getattr(obj, "nelm", 1), 1),
             "plant_idx": max(getattr(obj, "nelm", 1), 1),
@@ -106,11 +112,13 @@ def _customize_indices(obj) -> None:
     set_values("controllable_bus_idx", [-1, 4, 1, 3])
     set_values("tap_controlled_buses", [0, 4, 1, 0])
     set_values("F", [1, 3, 4, 1])
+    set_values("F_dcn", [4, 3, -1, 1])
     set_values("T", [3, 4, 1, 4])
     set_values("control1_bus_idx", [-1, 4, 1, 3])
     set_values("control2_bus_idx", [4, -1, 1, 3])
     set_values("control1_branch_idx", [-1, 2, 1, 0])
     set_values("control2_branch_idx", [3, -1, 0, 1])
+    set_values("ipfc_master_idx", [-1, 2, 0, 1])
     set_values("source_idx", [0, 1, 0, 1])
     set_values("target_idx", [1, 0, 1, 0])
     set_values("plant_idx", [0, 1, 0, 1])
@@ -213,7 +221,7 @@ def _copy_builders() -> dict[str, callable]:
         "NumericalCircuit": _build_numerical_circuit,
         "PassiveBranchData": lambda: _populate_data_object(PassiveBranchData(nelm=4, nbus=5)),
         "ShuntData": lambda: _populate_data_object(ShuntData(nelm=4, nbus=5)),
-        "VscData": lambda: _populate_data_object(VscData(nelm=4, nbus=5)),
+        "ConverterData": lambda: _populate_data_object(ConverterData(nelm=4, nbus=5)),
     }
 
 
@@ -228,7 +236,7 @@ def _slice_builders() -> dict[str, callable]:
         "LoadData": lambda: _populate_data_object(LoadData(nelm=4, nbus=5)),
         "PassiveBranchData": lambda: _populate_data_object(PassiveBranchData(nelm=4, nbus=5)),
         "ShuntData": lambda: _populate_data_object(ShuntData(nelm=4, nbus=5)),
-        "VscData": lambda: _populate_data_object(VscData(nelm=4, nbus=5)),
+        "ConverterData": lambda: _populate_data_object(ConverterData(nelm=4, nbus=5)),
     }
 
 
@@ -255,6 +263,13 @@ def _is_data_structure_instance(value) -> bool:
 
 
 def _assert_value_equal(expected, actual, name: str) -> None:
+    if isinstance(expected, csc_matrix):
+        assert isinstance(actual, csc_matrix), name
+        assert actual.shape == expected.shape, name
+        assert (actual != expected).nnz == 0, name
+        return
+    else:
+        pass
     if isinstance(expected, np.ndarray):
         assert isinstance(actual, np.ndarray), name
         assert np.array_equal(actual, expected), name
@@ -283,6 +298,8 @@ def _assert_deep_copy(source, copied) -> None:
 
         if isinstance(value, np.ndarray):
             assert copied_value is not value, name
+        elif isinstance(value, csc_matrix):
+            assert not np.shares_memory(copied_value.data, value.data), name
         elif isinstance(value, SparseObjectArray):
             assert copied_value is not value, name
             assert copied_value.get_map() is not value.get_map(), name
@@ -293,6 +310,19 @@ def _assert_deep_copy(source, copied) -> None:
 
 
 def _expected_slice_value(source, name: str, value, *, bus_only: bool):
+    if name == 'Ycoupling3':
+        terminal_indices: np.ndarray = (4 * TEST_ELM_IDX[:, None] + np.arange(4)).ravel()
+        terminal_indices = np.r_[terminal_indices, 4 * source.nelm + terminal_indices]
+        return value[terminal_indices, :][:, terminal_indices].tocsc()
+    else:
+        pass
+    if bus_only and name == "root_bus_idx":
+        if value is None:
+            return TEST_BUS_IDX
+        else:
+            return value[TEST_BUS_IDX]
+    else:
+        pass
     if isinstance(value, np.ndarray):
         if bus_only:
             if name == "original_idx":
@@ -307,10 +337,34 @@ def _expected_slice_value(source, name: str, value, *, bus_only: bool):
         if name in {"F", "T", "bus_idx"}:
             return TEST_BUS_MAP[value[TEST_ELM_IDX]]
 
-        if name in {"controllable_bus_idx", "control1_bus_idx", "control2_bus_idx"}:
+        if name in {"F_dcn", "controllable_bus_idx", "control1_bus_idx", "control2_bus_idx"}:
             expected = value[TEST_ELM_IDX].copy()
             mask = expected > -1
             expected[mask] = TEST_BUS_MAP[expected[mask]]
+            return expected
+
+        if isinstance(source, ConverterData) and name == "F_dcn":
+            expected = value[TEST_ELM_IDX].copy()
+            mask = expected >= 0
+            expected[mask] = TEST_BUS_MAP[expected[mask]]
+            return expected
+
+        if isinstance(source, ConverterData) and name in {"control1_branch_idx", "control2_branch_idx"}:
+            mapping = np.full(source.nelm, -1, dtype=int)
+            mapping[TEST_ELM_IDX] = np.arange(len(TEST_ELM_IDX))
+            expected = value[TEST_ELM_IDX].copy()
+            mask = expected >= 0
+            expected[mask] = mapping[expected[mask]]
+            return expected
+
+        if isinstance(source, ActiveBranchData) and name == "ipfc_master_idx":
+            expected = np.full(len(TEST_ELM_IDX), -1, dtype=int)
+            if np.any(source.is_ipfc[TEST_ELM_IDX] & (value[TEST_ELM_IDX] >= 0)):
+                mapping = np.full(source.nelm, -1, dtype=int)
+                mapping[TEST_ELM_IDX] = np.arange(len(TEST_ELM_IDX))
+                sliced_vals = value[TEST_ELM_IDX]
+                mask = sliced_vals >= 0
+                expected[mask] = mapping[sliced_vals[mask]]
             return expected
 
         if name == "tap_controlled_buses":

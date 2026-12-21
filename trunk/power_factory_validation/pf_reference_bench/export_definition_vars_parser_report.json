@@ -1,0 +1,245 @@
+{
+ "added": {
+  "BlkDef [DSL Model Type]": [],
+  "BlkDiv [Divisor]": [],
+  "BlkFrom [From]": [],
+  "BlkGoto [Goto]": [],
+  "BlkMul [Multiplier]": [],
+  "BlkRef [Block Reference]": [],
+  "BlkSig [Signal]": [],
+  "BlkSlot [Slot]": [],
+  "BlkSum [Summation Point]": [],
+  "ElmComp [Composite Model]": [],
+  "ElmCoup [Breaker/Switch]": [
+   "e:chr_name",
+   "e:for_name"
+  ],
+  "ElmDcibi [DC Current Source/two terminals]": [
+   "e:isetp",
+   "e:Gi",
+   "e:Ci"
+  ],
+  "ElmDsl [DSL Model]": [],
+  "ElmGenstat [Static Generator]": [
+   "e:uonthr",
+   "e:Tondelay",
+   "e:umin",
+   "e:bus1",
+   "e:nneutral",
+   "e:r0",
+   "e:x0",
+   "e:r2",
+   "e:x2"
+  ],
+  "ElmLne [Line]": [
+   "e:R1",
+   "e:X1",
+   "e:G1",
+   "e:B1",
+   "e:R0",
+   "e:X0",
+   "e:G0",
+   "e:B0",
+   "e:chr_name",
+   "e:pStoch",
+   "e:for_name",
+   "e:GPScoords"
+  ],
+  "ElmLod [General Load]": [
+   "e:chr_name",
+   "e:plinir",
+   "e:plinis",
+   "e:plinit",
+   "e:qlinir",
+   "e:qlinis",
+   "e:qlinit",
+   "e:i_sym",
+   "e:for_name",
+   "e:phtech"
+  ],
+  "ElmNet [Grid]": [
+   "e:for_name"
+  ],
+  "ElmScap [Series Capacitor]": [],
+  "ElmShnt [Shunt/Filter]": [
+   "e:cgnd"
+  ],
+  "ElmSind [Series Reactor]": [
+   "e:for_name",
+   "e:rrea",
+   "e:xrea"
+  ],
+  "ElmStactrl [Station Control]": [],
+  "ElmSubstat [Substation]": [
+   "e:Unom",
+   "e:pRA",
+   "e:for_name",
+   "e:cpArea"
+  ],
+  "ElmSvs [Static Var System]": [
+   "e:chr_name"
+  ],
+  "ElmSym [Synchronous Machine]": [
+   "e:chr_name",
+   "e:iv_mode",
+   "e:Pmin_uc",
+   "e:Pmax_uc",
+   "e:iqtype",
+   "e:for_name",
+   "e:ddroop",
+   "e:c_pmod",
+   "e:cgnd",
+   "e:iintgnd",
+   "e:resy",
+   "e:xesy",
+   "e:bus1n"
+  ],
+  "ElmTerm [Terminal]": [
+   "e:chr_name",
+   "e:cpArea",
+   "e:cpGrid",
+   "e:cpSite",
+   "e:phtech",
+   "e:for_name"
+  ],
+  "ElmTr2 [2-Winding Transformer]": [
+   "e:sernum",
+   "e:constr",
+   "e:chr_name",
+   "e:cgnd_h",
+   "e:cgnd_l",
+   "e:ratfac",
+   "e:for_name",
+   "e:mTaps",
+   "e:i_eahv",
+   "e:i_ealv"
+  ],
+  "ElmVac [AC Voltage Source]": [
+   "e:nphase"
+  ],
+  "ElmValve [DC Valve]": [
+   "e:swtch",
+   "e:iblock",
+   "e:igate",
+   "e:iopt_apdiode",
+   "e:iopt_snubber",
+   "e:Uf",
+   "e:Goff",
+   "e:Cp",
+   "e:Gp",
+   "e:inom"
+  ],
+  "ElmVsc [PWM Converter/2 DC-Connections]": [
+   "e:Cdc",
+   "e:phisetp",
+   "e:i_ctrl",
+   "e:i_mod",
+   "e:iVIsource",
+   "e:iVacMax",
+   "e:Pmmax",
+   "e:Kd",
+   "e:Td",
+   "e:Kq",
+   "e:Tq",
+   "e:i_det",
+   "e:p_pctrl",
+   "e:iQorient"
+  ],
+  "ElmZone [Zone]": [
+   "e:for_name"
+  ],
+  "IntFolder [Folder]": [
+   "e:iopt_typ"
+  ],
+  "IntGrf [Graphical Net Object]": [
+   "e:iIndLS"
+  ],
+  "IntGrfcon [Graphical Connection]": [
+   "e:iLinSt",
+   "e:rLinWd",
+   "e:points"
+  ],
+  "IntGrfnet [Graphic]": [
+   "e:iType",
+   "e:rScalFac",
+   "e:rXFak",
+   "e:rYFak",
+   "e:rRTopXc",
+   "e:rRTopYc",
+   "e:rLBotXc",
+   "e:rLBotYc"
+  ],
+  "IntMat [Matrix]": [],
+  "IntQlim [Capability Curve]": [],
+  "IntRef [Reference]": [],
+  "IntTemplate [Template Folder]": [],
+  "StaCubic [Cubicle]": [
+   "e:chr_name",
+   "e:for_name",
+   "e:cPhInfo"
+  ],
+  "StaImea [Current Measurement]": [
+   "e:chr_name"
+  ],
+  "StaPqmea [PQ Measurement]": [
+   "e:chr_name"
+  ],
+  "StaSwitch [Switch]": [
+   "e:iUse",
+   "e:for_name"
+  ],
+  "StaVmea [Voltage Measurement]": [
+   "e:chr_name"
+  ],
+  "TypLne [Line Type]": [
+   "e:aohl_",
+   "e:cline",
+   "e:cline0",
+   "e:chr_name",
+   "e:for_name"
+  ],
+  "TypLod [General Load Type]": [
+   "e:lodst",
+   "e:loddy",
+   "e:i_nln",
+   "e:t1",
+   "e:tpf",
+   "e:tqf",
+   "e:tpu",
+   "e:tqu",
+   "e:kpf",
+   "e:kqf",
+   "e:udmin",
+   "e:udmax",
+   "e:for_name"
+  ],
+  "TypSym [Synchronous Machine Type]": [
+   "e:Q_min",
+   "e:Q_max",
+   "e:q_min",
+   "e:q_max",
+   "e:for_name"
+  ],
+  "TypTr2 [2-Winding Transformer Type]": [
+   "e:chr_name",
+   "e:for_name"
+  ]
+ },
+ "excluded": {
+  "ElmShnt [Shunt/Filter]": [
+   "e:usetp"
+  ],
+  "IntGrfnet [Graphic]": [
+   "e:grid_on"
+  ]
+ },
+ "no_monitor": [
+  "General"
+ ],
+ "no_parser_class": [
+  "ElmGndswt",
+  "ElmMdl",
+  "ElmPhi__pll",
+  "TypMdl"
+ ]
+}

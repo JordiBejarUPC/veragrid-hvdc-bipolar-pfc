@@ -1,0 +1,151 @@
+{
+  "veragrid": [
+    {
+      "case": "baseline",
+      "atol": 1e-06,
+      "rtol": 0.001,
+      "maximum_step": 0.01,
+      "integration_s": 3.2938043089961866,
+      "slowdown": 1.0,
+      "accepted_steps": 525,
+      "rejected_steps": 0,
+      "saved_julia_rmse": 8.131458504508366e-05,
+      "tight_julia_rmse": 8.136489982547023e-05,
+      "tight_julia_max": 0.00025072206597598345,
+      "vera_finest_max": 6.899953078010057e-06
+    },
+    {
+      "case": "tolerance_only",
+      "atol": 1e-08,
+      "rtol": 1e-05,
+      "maximum_step": 0.01,
+      "integration_s": 4.094518715006416,
+      "slowdown": 1.2430971396276584,
+      "accepted_steps": 562,
+      "rejected_steps": 5,
+      "saved_julia_rmse": 8.129417225788723e-05,
+      "tight_julia_rmse": 8.134259435360954e-05,
+      "tight_julia_max": 0.0002506734193283844,
+      "vera_finest_max": 2.0764845776177765e-07
+    },
+    {
+      "case": "step_only",
+      "atol": 1e-06,
+      "rtol": 0.001,
+      "maximum_step": 0.0025,
+      "integration_s": 5.118356609993498,
+      "slowdown": 1.553934639047624,
+      "accepted_steps": 2017,
+      "rejected_steps": 0,
+      "saved_julia_rmse": 8.122003753682221e-05,
+      "tight_julia_rmse": 8.126844389417314e-05,
+      "tight_julia_max": 0.0002505204036753472,
+      "vera_finest_max": 3.102984663216901e-06
+    },
+    {
+      "case": "combined",
+      "atol": 1e-08,
+      "rtol": 1e-05,
+      "maximum_step": 0.0025,
+      "integration_s": 6.168560306003201,
+      "slowdown": 1.8727768037570875,
+      "accepted_steps": 2030,
+      "rejected_steps": 3,
+      "saved_julia_rmse": 8.123452379411273e-05,
+      "tight_julia_rmse": 8.128283906893925e-05,
+      "tight_julia_max": 0.00025054828601933643,
+      "vera_finest_max": 7.24124735729248e-08
+    },
+    {
+      "case": "tight",
+      "atol": 1e-10,
+      "rtol": 1e-07,
+      "maximum_step": 0.001,
+      "integration_s": 12.367676705005579,
+      "slowdown": 3.754830446734927,
+      "accepted_steps": 5037,
+      "rejected_steps": 5,
+      "saved_julia_rmse": 8.123682599059892e-05,
+      "tight_julia_rmse": 8.128514277059399e-05,
+      "tight_julia_max": 0.000250553412560528,
+      "vera_finest_max": 5.8848106387898724e-09
+    },
+    {
+      "case": "finest",
+      "atol": 1e-11,
+      "rtol": 1e-08,
+      "maximum_step": 0.0005,
+      "integration_s": 22.3499076290027,
+      "slowdown": 6.785438821595936,
+      "accepted_steps": 10047,
+      "rejected_steps": 4,
+      "saved_julia_rmse": 8.123490223892923e-05,
+      "tight_julia_rmse": 8.128321972035328e-05,
+      "tight_julia_max": 0.0002505489420352447,
+      "vera_finest_max": 0.0
+    }
+  ],
+  "julia_failures": [
+    {
+      "case": "julia_finest",
+      "atol": "1e-10",
+      "rtol": "1e-8",
+      "maximum_step": "0.001",
+      "status": "Unstable",
+      "integration_s": ""
+    },
+    {
+      "case": "julia_refined",
+      "atol": "1.0e-9",
+      "rtol": "1.0e-7",
+      "maximum_step": "0.001",
+      "status": "SIMULATION_FAILED",
+      "integration_s": "33.072605842"
+    },
+    {
+      "case": "julia_very_small_step",
+      "atol": "1.0e-8",
+      "rtol": "1.0e-6",
+      "maximum_step": "0.0005",
+      "status": "SIMULATION_FAILED",
+      "integration_s": "52.272701926"
+    }
+  ],
+  "original_julia_reference_error": {
+    "rmse": 1.2144602270211195e-06,
+    "maximum": 5.060164456338612e-06
+  },
+  "julia": [
+    {
+      "case": "julia_warmup",
+      "integration_s": 28.322190407,
+      "rmse_to_reference": 1.214328792541887e-06,
+      "max_to_reference": 5.060164456338612e-06
+    },
+    {
+      "case": "julia_baseline",
+      "integration_s": 18.88820035,
+      "rmse_to_reference": 1.214328792541887e-06,
+      "max_to_reference": 5.060164456338612e-06
+    },
+    {
+      "case": "julia_tight",
+      "integration_s": 33.292097195,
+      "rmse_to_reference": 3.15634584646802e-09,
+      "max_to_reference": 5.2315684451187394e-08
+    },
+    {
+      "case": "julia_small_step",
+      "integration_s": 84.282011288,
+      "rmse_to_reference": 0.0,
+      "max_to_reference": 0.0
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "baseline_reset_error": 0.0,
+    "engine_source_sha256": "c055d6d3e85d97b930691708fcc1b27c310c18025207f64ab28518ce274ea70e",
+    "runner_sha256": "f309a64d348631cab2078191ba2cc2b5fa8b2bdbe1420ddb25fdf494a75ae4b2"
+  },
+  "reference": "julia_small_step"
+}

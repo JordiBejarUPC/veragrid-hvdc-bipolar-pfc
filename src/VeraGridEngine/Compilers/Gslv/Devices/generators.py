@@ -16,30 +16,23 @@ from VeraGridEngine.Devices.Associations.technology import Technology
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.basic_structures import IntVec
+from VeraGridEngine.enumerations import GeneratorType
 
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 
 
-def generator_tpe(elm: Generator) -> str:
+def generator_tpe(elm: Generator) -> "pg.GeneratorType":
     """
-    Get the selected technology label for a VeraGrid generator.
+    Convert one VeraGrid generator machine type to pygslv.
 
     :param elm: VeraGrid generator.
-    :return: Name of the strongest technology association, or ``Other``.
+    :return: Equivalent pygslv generator type.
     """
-    best_name: str = "Other"
-    best_value: float = -1.0
-
-    for association in elm.technologies:
-        value: float = float(association.value)
-        if value > best_value:
-            best_value = value
-            best_name = str(association.api_object.name)
-        else:
-            pass
-
-    return best_name
+    if elm.tpe == GeneratorType.Asynchronous:
+        return pg.GeneratorType.Asynchronous
+    else:
+        return pg.GeneratorType.Synchronous
 
 
 def generator_control_mode(elm: Generator) -> "pg.GeneratorControlMode":
@@ -62,6 +55,7 @@ def convert_generator(k: int,
                       emission_gas_dict: Dict[EmissionGas, "pg.EmissionGas"],
                       n_time: int,
                       use_time_series: bool,
+                      scn_idx: int,
                       time_indices: IntVec | None = None,
                       opf_results: OptimalPowerFlowResults | None = None,
                       add_three_phase_data: bool = False) -> "pg.Generator":
@@ -168,8 +162,8 @@ def convert_generator(k: int,
         emission_gas_dict=emission_gas_dict,
     )
 
-    fill_profile(gen.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active)
-    fill_profile(gen.srap_enabled, elm.srap_enabled_prof, use_time_series, time_indices, n_time, elm.srap_enabled)
+    fill_profile(gen.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active, scn_idx=scn_idx)
+    fill_profile(gen.srap_enabled, elm.srap_enabled_prof, use_time_series, time_indices, n_time, elm.srap_enabled, scn_idx=scn_idx)
 
     gen.enabled_dispatch = fill_profile(
         gen.enabled_dispatch,
@@ -178,12 +172,13 @@ def convert_generator(k: int,
         time_indices,
         n_time,
         elm.enabled_dispatch,
+        scn_idx=scn_idx,
     )
 
-    gen.must_run = fill_profile(gen.must_run, elm.must_run_prof, use_time_series, time_indices, n_time, elm.must_run)
+    gen.must_run = fill_profile(gen.must_run, elm.must_run_prof, use_time_series, time_indices, n_time, elm.must_run, scn_idx=scn_idx)
 
     if opf_results is None:
-        fill_profile(gen.P, elm.P_prof, use_time_series, time_indices, n_time, elm.P)
+        fill_profile(gen.P, elm.P_prof, use_time_series, time_indices, n_time, elm.P, scn_idx=scn_idx)
     else:
         fill_profile_with_array(
             gslv_profile=gen.P,
@@ -196,18 +191,18 @@ def convert_generator(k: int,
 
     # The pre-solve NumericalCircuit keeps generator reactive injection at zero; Q is solved through controls/limits.
     gen.Q.fill(0.0)
-    fill_profile(gen.power_factor, elm.Pf_prof, use_time_series, time_indices, n_time, elm.Pf)
+    fill_profile(gen.power_factor, elm.Pf_prof, use_time_series, time_indices, n_time, elm.Pf, scn_idx=scn_idx)
 
-    gen.Pmin = fill_profile(gen.Pmin, elm.Pmin_prof, use_time_series, time_indices, n_time, elm.Pmin)
-    gen.Pmax = fill_profile(gen.Pmax, elm.Pmax_prof, use_time_series, time_indices, n_time, elm.Pmax)
-    gen.qmin_set = fill_profile(gen.qmin_set, elm.Qmin_prof, use_time_series, time_indices, n_time, elm.Qmin)
-    gen.qmax_set = fill_profile(gen.qmax_set, elm.Qmax_prof, use_time_series, time_indices, n_time, elm.Qmax)
+    gen.Pmin = fill_profile(gen.Pmin, elm.Pmin_prof, use_time_series, time_indices, n_time, elm.Pmin, scn_idx=scn_idx)
+    gen.Pmax = fill_profile(gen.Pmax, elm.Pmax_prof, use_time_series, time_indices, n_time, elm.Pmax, scn_idx=scn_idx)
+    gen.qmin_set = fill_profile(gen.qmin_set, elm.Qmin_prof, use_time_series, time_indices, n_time, elm.Qmin, scn_idx=scn_idx)
+    gen.qmax_set = fill_profile(gen.qmax_set, elm.Qmax_prof, use_time_series, time_indices, n_time, elm.Qmax, scn_idx=scn_idx)
 
-    fill_profile(gen.Vset, elm.Vset_prof, use_time_series, time_indices, n_time, elm.Vset)
-    fill_profile(gen.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost)
-    fill_profile(gen.Cost0, elm.Cost0_prof, use_time_series, time_indices, n_time, elm.Cost0)
-    fill_profile(gen.Cost2, elm.Cost2_prof, use_time_series, time_indices, n_time, elm.Cost2)
-    fill_profile(gen.control_mode, elm.control_mode_prof, use_time_series, time_indices, n_time, elm.control_mode)
+    fill_profile(gen.Vset, elm.Vset_prof, use_time_series, time_indices, n_time, elm.Vset, scn_idx=scn_idx)
+    fill_profile(gen.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
+    fill_profile(gen.Cost0, elm.Cost0_prof, use_time_series, time_indices, n_time, elm.Cost0, scn_idx=scn_idx)
+    fill_profile(gen.Cost2, elm.Cost2_prof, use_time_series, time_indices, n_time, elm.Cost2, scn_idx=scn_idx)
+    fill_profile(gen.control_mode, elm.control_mode_prof, use_time_series, time_indices, n_time, elm.control_mode, scn_idx=scn_idx)
 
     return gen
 
@@ -221,6 +216,7 @@ def add_generators(circuit: MultiCircuit,
                    fuel_dict: Dict[Fuel, "pg.Fuel"],
                    emission_gas_dict: Dict[EmissionGas, "pg.EmissionGas"],
                    time_series: bool,
+                   scn_idx: int,
                    n_time: int = 1,
                    time_indices: IntVec | None = None,
                    opf_results: OptimalPowerFlowResults | None = None,
@@ -260,5 +256,5 @@ def add_generators(circuit: MultiCircuit,
             time_indices=time_indices,
             opf_results=opf_results,
             add_three_phase_data=add_three_phase_data,
-        )
+            scn_idx=scn_idx)
         gslv_grid.add_generator(gen)

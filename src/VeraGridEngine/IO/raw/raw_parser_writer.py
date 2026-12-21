@@ -7,12 +7,18 @@ from __future__ import annotations
 
 import re
 import datetime
-from typing import List, AnyStr, Dict
+from pathlib import Path
+from typing import List, AnyStr, Dict, Sequence, Callable, TextIO
 
 from VeraGridEngine.IO.raw.raw_writer_comment_map import comment_version_map
 from VeraGridEngine.Utils.charatcter_detection import detect_character_encoding
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.raw.psse_circuit import PsseCircuit
+from VeraGridEngine.IO.raw.psse_object import RawObject
+from VeraGridEngine.IO.raw.psse_property import PsseProperty
+from VeraGridEngine.IO.raw.versioned.base.multi_terminal_dc import RawMultiTerminalDC, RawMultiTerminalDCConverter, RawMultiTerminalDCBus, RawMultiTerminalDCLink
+from VeraGridEngine.IO.raw.psse_auxiliary import BusInputMode
+from VeraGridEngine.IO.raw.versioned.base.seq import Sequence35Layout
 from VeraGridEngine.IO.raw.versioned.v29.area import RawAreaV29
 from VeraGridEngine.IO.raw.versioned.v29.zone import RawZoneV29
 from VeraGridEngine.IO.raw.versioned.v29.bus import RawBusV29
@@ -444,6 +450,82 @@ def format_lines(data1: List[List[float | int | str]], logger: Logger) -> List[L
     return data
 
 
+def parse_multi_terminal_dc_group(lines: List[List[float | int | str]], grid: PsseCircuit, logger: Logger) -> None:
+    """Parse count-delimited PSS/E multi-terminal DC groups.
+
+    :param lines: Tokenized records from the RAW section.
+    :param grid: Destination PSS/E circuit.
+    :param logger: Receives malformed or incomplete group diagnostics.
+    :return: None.
+    """
+    cursor: int = 0
+    while cursor < len(lines):
+        header: list[float | int | str] = lines[cursor]
+        if len(header) < 7:
+            logger.add_error("Incomplete multi-terminal DC header", value=cursor + 1)
+            return
+        else:
+            network: RawMultiTerminalDC = RawMultiTerminalDC()
+        try:
+            network.NAME = str(header[0]).strip(" '\"")
+            network.NCONV = int(header[1])
+            network.NDCBS = int(header[2])
+            network.NDCLN = int(header[3])
+            network.MDC = int(header[4])
+            network.VCONV = int(header[5])
+            network.VCMOD = float(header[6])
+            network.VCONVN = int(header[7]) if len(header) > 7 else 0
+        except (ValueError, TypeError) as error:
+            logger.add_error("Invalid multi-terminal DC header", value=str(error))
+            return
+        if (not network.NAME or min(network.NCONV, network.NDCBS, network.NDCLN) < 0
+                or cursor + 1 + network.NCONV + network.NDCBS + network.NDCLN > len(lines)):
+            logger.add_error("Invalid or truncated multi-terminal DC group", device=network.NAME)
+            return
+        else:
+            cursor += 1
+        converters: list[RawMultiTerminalDCConverter] = list()
+        buses: list[RawMultiTerminalDCBus] = list()
+        links: list[RawMultiTerminalDCLink] = list()
+        try:
+            for count, objects in ((network.NCONV, converters), (network.NDCBS, buses), (network.NDCLN, links)):
+                for index in range(count):
+                    if objects is converters:
+                        obj: RawObject = RawMultiTerminalDCConverter()
+                        minimum_width: int = 13
+                    elif objects is buses:
+                        obj = RawMultiTerminalDCBus()
+                        minimum_width = 1
+                    else:
+                        obj = RawMultiTerminalDCLink()
+                        minimum_width = 2
+                    obj.set_registered_property_value("NAME", network.NAME)
+                    properties: list[PsseProperty] = [prop for prop in obj.get_properties()
+                                                      if prop.property_name not in ("idtag", "NAME")]
+                    row: list[float | int | str] = lines[cursor]
+                    if len(row) < minimum_width or len(row) > len(properties):
+                        raise ValueError("Invalid multi-terminal DC record width")
+                    else:
+                        pass
+                    for prop, value in zip(properties, row):
+                        if prop.class_type is str:
+                            parsed: str | float | int = str(value).strip(" '\"")
+                        elif prop.class_type is int:
+                            parsed = int(value)
+                        else:
+                            parsed = float(value)
+                        obj.set_registered_property_value(prop.property_name, parsed)
+                    objects.append(obj)
+                    cursor += 1
+        except (ValueError, TypeError) as error:
+            logger.add_error("Invalid multi-terminal DC group", device=network.NAME, value=str(error))
+            return
+        grid.multi_terminal_dc_networks.append(network)
+        grid.multi_terminal_dc_converters.extend(converters)
+        grid.multi_terminal_dc_buses.extend(buses)
+        grid.multi_terminal_dc_links.extend(links)
+
+
 def parse_substation_data_group(
         lines: List[List[float | int | str]],
         version: int,
@@ -538,20 +620,26 @@ def parse_substation_data_group(
         )
 
 
-def read_raw(filename, text_func=None, progress_func=None, logger=Logger()) -> PsseCircuit:
+def read_raw(filename: str | Path,
+             text_func: Callable[[str], None] | None = None,
+             progress_func: Callable[[float], None] | None = None,
+             logger: Logger = Logger(),
+             auxiliary_files: Sequence[str | Path] | None = None,
+             layout_35: Sequence35Layout = Sequence35Layout.V35_2,
+             bus_mode: BusInputMode = BusInputMode.NUMBERS) -> PsseCircuit:
     """
 
     :param filename:
     :param text_func:
     :param progress_func:
     :param logger:
+    :param auxiliary_files: Explicitly selected auxiliary paths, read in supplied order after RAW.
+    :param layout_35: SEQ 35.0/35.1 versus 35.2 layout; applies only to circuit REV 35.
+    :param bus_mode: Initial bus-reference mode for the ordered auxiliary inputs.
     :return:
     """
     """
     Parser implemented according to:
-        - POM section 4.1.1 Power Flow Raw Data File Contents (v.29)
-        - POM section 5.2.1                                   (v.33)
-        - POM section 5.2.1                                   (v.32)
 
     Returns: MultiCircuit, List[str]
     """
@@ -828,7 +916,9 @@ def read_raw(filename, text_func=None, progress_func=None, logger=Logger()) -> P
 
     for key, lines in sections_dict.items():
 
-        if key == 'substation':
+        if key in ('multi-terminal dc', 'multi-terminal dc line', 'multi-terminal dc transmission line'):
+            parse_multi_terminal_dc_group(lines=lines, grid=grid, logger=logger)
+        elif key == 'substation':
             if version >= 34:
                 parse_substation_data_group(
                     lines=lines,
@@ -948,7 +1038,79 @@ def read_raw(filename, text_func=None, progress_func=None, logger=Logger()) -> P
     # check all primary keys
     grid.check_primary_keys(logger)
 
+    # Auxiliary versions are chosen only after the RAW header establishes REV.
+    if auxiliary_files is not None:
+        grid.auxiliary_bus_mode = bus_mode
+        for auxiliary_file in auxiliary_files:
+            grid.read_auxiliary_file(auxiliary_file, layout_35=layout_35)
+        logger += grid.auxiliary_logger
+    else:
+        pass
+
     return grid
+
+
+def validate_multi_terminal_dc_group(psse_model: PsseCircuit, logger: Logger) -> bool:
+    """Check grouped record ownership and counts before writing a RAW file.
+
+    :param psse_model: Source PSS/E circuit.
+    :param logger: Receives validation diagnostics.
+    :return: Whether the groups can be serialized without dropping records.
+    """
+    valid: bool = True
+    names: set[str] = set()
+    for network in psse_model.multi_terminal_dc_networks:
+        if not network.NAME or network.NAME in names:
+            logger.add_error("Missing or duplicate multi-terminal DC network name", device=network.NAME)
+            valid = False
+        else:
+            names.add(network.NAME)
+        counts: tuple[int, int, int] = (
+            sum(item.NAME == network.NAME for item in psse_model.multi_terminal_dc_converters),
+            sum(item.NAME == network.NAME for item in psse_model.multi_terminal_dc_buses),
+            sum(item.NAME == network.NAME for item in psse_model.multi_terminal_dc_links))
+        if counts != (network.NCONV, network.NDCBS, network.NDCLN):
+            logger.add_error("Multi-terminal DC group counts do not match its records", device=network.NAME,
+                             value=str(counts), expected_value=str((network.NCONV, network.NDCBS, network.NDCLN)))
+            valid = False
+        else:
+            pass
+    for records in (psse_model.multi_terminal_dc_converters, psse_model.multi_terminal_dc_buses,
+                    psse_model.multi_terminal_dc_links):
+        for record in records:
+            if record.NAME not in names:
+                logger.add_error("Multi-terminal DC record has no network", device=record.NAME)
+                valid = False
+            else:
+                pass
+    return valid
+
+
+def write_multi_terminal_dc_group(handle: TextIO, psse_model: PsseCircuit) -> None:
+    """Write each network followed by its converter, bus and link records.
+
+    :param handle: Open RAW file.
+    :param psse_model: Validated PSS/E circuit.
+    :return: None.
+    """
+    for network in psse_model.multi_terminal_dc_networks:
+        handle.write(network.format_raw_line(['NAME', 'NCONV', 'NDCBS', 'NDCLN', 'MDC', 'VCONV', 'VCMOD', 'VCONVN']) + "\n")
+        for item in psse_model.multi_terminal_dc_converters:
+            if item.NAME == network.NAME:
+                handle.write(item.format_raw_line(['IB', 'N', 'ANGMX', 'ANGMN', 'RC', 'XC', 'EBAS', 'TR', 'TAP',
+                                                   'TPMX', 'TPMN', 'TSTP', 'SETVL', 'DCPF', 'MARG', 'CNVCOD']) + "\n")
+            else:
+                pass
+        for item in psse_model.multi_terminal_dc_buses:
+            if item.NAME == network.NAME:
+                handle.write(item.format_raw_line(['IDC', 'IB', 'AREA', 'ZONE', 'DCNAME', 'IDC2', 'RGRND', 'OWNER']) + "\n")
+            else:
+                pass
+        for item in psse_model.multi_terminal_dc_links:
+            if item.NAME == network.NAME:
+                handle.write(item.format_raw_line(['IDC', 'JDC', 'CKT', 'MET', 'RDC', 'LDC']) + "\n")
+            else:
+                pass
 
 
 def write_substation_data_group(handle,
@@ -1014,16 +1176,14 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
     """
 
     version = normalize_psse_version(version)
+    logger = Logger()
+    if version < 33:
+        logger.add_error(msg="Version not supported", value=version)
+        return logger
+    else:
+        pass
 
-    if version == 29:
-        owner_t = RawOwnerV29
-    elif version == 30:
-        owner_t = RawOwnerV30
-    elif version == 31:
-        owner_t = RawOwnerV31
-    elif version == 32:
-        owner_t = RawOwnerV32
-    elif version == 33:
+    if version == 33:
         owner_t = RawOwnerV33
     elif version == 34:
         owner_t = RawOwnerV34
@@ -1038,7 +1198,11 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
         ow.OWNAME = "default"
         psse_model.owners.append(ow)
 
-    logger = Logger()
+    psse_model.warn_auxiliary_omission(logger)
+    if not validate_multi_terminal_dc_group(psse_model, logger):
+        return logger
+    else:
+        pass
     with open(file_name, "w", encoding="utf-8") as w:
 
         comment_map = None
@@ -1090,7 +1254,7 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
                 ("TWO-TERMINAL DC LINE", psse_model.two_terminal_dc_lines),
                 ("VSC DC LINE", psse_model.vsc_dc_lines),
                 ("IMPEDANCE CORRECTION", None),
-                ("MULTI-TERMINAL DC LINE", None),
+                ("MULTI-TERMINAL DC LINE", psse_model.multi_terminal_dc_networks),
                 ("MULTI-SECTION LINE GROUP", psse_model.multi_line_sections),
                 ("ZONE", psse_model.zones),
                 ("INTER-AREA TRANSFER", psse_model.inter_areas),
@@ -1113,7 +1277,7 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
                 ("TWO-TERMINAL DC LINE", psse_model.two_terminal_dc_lines),
                 ("VSC DC LINE", psse_model.vsc_dc_lines),
                 ("IMPEDANCE CORRECTION", None),
-                ("MULTI-TERMINAL DC LINE", None),
+                ("MULTI-TERMINAL DC LINE", psse_model.multi_terminal_dc_networks),
                 ("MULTI-SECTION LINE GROUP", psse_model.multi_line_sections),
                 ("ZONE", psse_model.zones),
                 ("INTER-AREA TRANSFER", psse_model.inter_areas),
@@ -1135,7 +1299,7 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
                 ("TWO-TERMINAL DC LINE", psse_model.two_terminal_dc_lines),
                 ("VSC DC LINE", psse_model.vsc_dc_lines),
                 ("IMPEDANCE CORRECTION", None),  # TODO implement impedance correction data
-                ("MULTI-TERMINAL DC LINE", None),  # todo: implement multi terminal dc line data
+                ("MULTI-TERMINAL DC LINE", psse_model.multi_terminal_dc_networks),
                 ("MULTI-SECTION LINE GROUP", psse_model.multi_line_sections),
                 ("ZONE", psse_model.zones),
                 ("INTER-AREA TRANSFER", psse_model.inter_areas),
@@ -1171,6 +1335,8 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
             if objects_list is not None:
                 if section_name == "SUBSTATION":
                     write_substation_data_group(handle=w, psse_model=psse_model, version=version)
+                elif section_name == "MULTI-TERMINAL DC LINE":
+                    write_multi_terminal_dc_group(handle=w, psse_model=psse_model)
                 else:
                     for obj in objects_list:
                         w.write(obj.get_raw_line(version=version) + "\n")

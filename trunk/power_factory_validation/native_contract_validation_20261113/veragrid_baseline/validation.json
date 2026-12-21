@@ -1,0 +1,255 @@
+[
+  {
+    "file": "trunk/power_factory_validation/native_contract_validation_20261113/native/asm_double_rotor.dgs",
+    "sha256": "39a74813f19f54c9d97d8e7d963da4d6f505e21a82202530895a97eeddb32ac2",
+    "source_asm": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Native asynchronous machine",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9704164738178253,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 2,
+    "trace": "trunk/power_factory_validation/native_contract_validation_20261113/veragrid_baseline/asm_double_rotor_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Native asynchronous machine",
+        "value": "DGS synchronous machine RMS shell: R1 -> R1; API=1e-20; template=0.3"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Native asynchronous machine",
+        "value": "DGS synchronous machine RMS shell: X1 -> X1; API=1e-20; template=0.86138701"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.004193800006760284"
+      }
+    ]
+  },
+  {
+    "file": "trunk/power_factory_validation/native_contract_validation_20261113/native/asm_generator.dgs",
+    "sha256": "8eabbcc0debc2fcf0117c0b0eac5f30e1dfc4434f91a00e157a14a465c527732",
+    "source_asm": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Native asynchronous machine",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9704164738178253,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 2,
+    "trace": "trunk/power_factory_validation/native_contract_validation_20261113/veragrid_baseline/asm_generator_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Native asynchronous machine",
+        "value": "DGS synchronous machine RMS shell: R1 -> R1; API=1e-20; template=0.3"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Native asynchronous machine",
+        "value": "DGS synchronous machine RMS shell: X1 -> X1; API=1e-20; template=0.86138701"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.002635334007209167"
+      }
+    ]
+  },
+  {
+    "file": "trunk/power_factory_validation/native_contract_validation_20261113/native/asm_motor.dgs",
+    "sha256": "b4f88f1396013c302fab1a9b72fc064d83fa5eafa8e6c0a7046690beab5831bc",
+    "source_asm": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Native asynchronous machine",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "error": "No sign change in interval.",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/pablo/Desktop/eroots/VeraGrid/trunk/power_factory_validation/native_contract_validation_20261113/validate_exports.py\", line 59, in validate_export\n    pf: Any = gce.power_flow(grid, options=gce.PowerFlowOptions(tolerance=1e-9, max_iter=100, use_stored_guess=False))\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/api.py\", line 173, in power_flow\n    driver.run()\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/power_flow_driver.py\", line 146, in run\n    self.results = multi_island_pf(multi_circuit=self.grid,\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/power_flow_worker.py\", line 1409, in multi_island_pf\n    res = multi_island_pf_nc(nc=nc, options=options, logger=logger)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/power_flow_worker.py\", line 1195, in multi_island_pf_nc\n    q0_gen = _get_generator_q_for_split(nc=nc, V=V_for_q)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/power_flow_worker.py\", line 48, in _get_generator_q_for_split\n    q_async = compute_asynchronous_generator_q(V=V,\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/NumericalMethods/common_functions.py\", line 204, in compute_asynchronous_generator_q\n    q[gen_idx] = asynchronous_gen_q(u=V[bus_idx],\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/NumericalMethods/common_functions.py\", line 138, in asynchronous_gen_q\n    slip: float = solve_slip(\n                  ^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/PowerFlow/NumericalMethods/common_functions.py\", line 95, in solve_slip\n    raise ValueError(\"No sign change in interval.\")\nValueError: No sign change in interval.\n",
+    "diagnostics": [
+      {
+        "message": "The asynchronous machine is not a generator, is a motor!",
+        "device": "Native asynchronous machine",
+        "value": "1"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      }
+    ]
+  },
+  {
+    "file": "trunk/power_factory_validation/native_contract_validation_20261113/native/asm_saturation.dgs",
+    "sha256": "c7bee789fe6232de4bc9ed9085ced41bede69d81eed4de81c2427e52e4c72b42",
+    "source_asm": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Native asynchronous machine",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9704164738178253,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 2,
+    "trace": "trunk/power_factory_validation/native_contract_validation_20261113/veragrid_baseline/asm_saturation_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Native asynchronous machine",
+        "value": "DGS synchronous machine RMS shell: R1 -> R1; API=1e-20; template=0.3"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Native asynchronous machine",
+        "value": "DGS synchronous machine RMS shell: X1 -> X1; API=1e-20; template=0.86138701"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.0031235939968610182"
+      }
+    ]
+  }
+]

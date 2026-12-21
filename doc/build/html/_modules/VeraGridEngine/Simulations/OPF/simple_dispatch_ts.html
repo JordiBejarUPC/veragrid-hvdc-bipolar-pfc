@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.OPF.simple_dispatch_ts &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>VeraGridEngine.Simulations.OPF.simple_dispatch_ts &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -116,6 +122,26 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tuple</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Profiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnyProfile</span>
+
+
+<div class="viewcode-block" id="get_profile_scenario_values">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.OPF.html#VeraGridEngine.Simulations.OPF.simple_dispatch_ts.get_profile_scenario_values">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_profile_scenario_values</span><span class="p">(</span><span class="n">profile</span><span class="p">:</span> <span class="n">AnyProfile</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Return one scenario column while preserving legacy one-column profile files.</span>
+
+<span class="sd">    :param profile: Typed VeraGrid profile to read.</span>
+<span class="sd">    :param scn_idx: Requested stochastic scenario column.</span>
+<span class="sd">    :return: One-dimensional profile values indexed by time.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">profile_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">profile</span><span class="o">.</span><span class="n">n_cols</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">profile_values</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">profile_values</span><span class="p">[:,</span> <span class="n">scn_idx</span><span class="p">]</span></div>
+
 
 
 <div class="viewcode-block" id="run_simple_dispatch">
@@ -166,7 +192,7 @@
 
 <div class="viewcode-block" id="greedy_dispatch">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.OPF.html#VeraGridEngine.Simulations.OPF.simple_dispatch_ts.greedy_dispatch">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">greedy_dispatch</span><span class="p">(</span>
         <span class="n">load_profile</span><span class="p">:</span> <span class="n">Mat</span><span class="p">,</span>
 
@@ -316,7 +342,7 @@
 
 <div class="viewcode-block" id="greedy_dispatch2">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.OPF.html#VeraGridEngine.Simulations.OPF.simple_dispatch_ts.greedy_dispatch2">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">greedy_dispatch2</span><span class="p">(</span>
         <span class="n">load_profile</span><span class="p">:</span> <span class="n">Mat</span><span class="p">,</span>
 
@@ -669,6 +695,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
+        <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
         <span class="n">time_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">(),</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -678,6 +705,7 @@
 <span class="sd">        :param grid: MultiCircuit instance</span>
 <span class="sd">        :param time_indices: Array of time indices (optional)</span>
 <span class="sd">        :param logger: Logger instance</span>
+<span class="sd">        :param scn_idx: Stochastic scenario column to read.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="n">time_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">time_indices</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">get_all_time_indices</span><span class="p">()</span>
@@ -695,8 +723,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">load_profile</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">nl</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">load_shedding_cost</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">nl</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">elm</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">loads</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">load_profile</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">P_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">load_shedding_cost</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Cost_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">load_profile</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">P_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">load_shedding_cost</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Cost_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
 
         <span class="c1"># generators</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gen_profile</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">ng</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
@@ -706,12 +734,13 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">gen_p_max</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">ng</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gen_p_min</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nt</span><span class="p">,</span> <span class="n">ng</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">elm</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">generators</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">gen_profile</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">P_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">gen_active</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">active_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">gen_cost</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Cost_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span> <span class="o">+</span> <span class="n">elm</span><span class="o">.</span><span class="n">opex</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">gen_p_max</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Pmax_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">gen_p_min</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Pmin_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">gen_dispatchable</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">enabled_dispatch_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gen_profile</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">P_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gen_active</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">active_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gen_cost</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Cost_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span> <span class="o">+</span> <span class="n">elm</span><span class="o">.</span><span class="n">opex</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gen_p_max</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Pmax_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gen_p_min</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Pmin_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gen_dispatchable</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span>
+                <span class="n">elm</span><span class="o">.</span><span class="n">enabled_dispatch_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">gen_profile</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gen_profile</span><span class="p">)</span>
 
@@ -726,11 +755,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">batt_soc0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbatt</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">batt_soc_min</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbatt</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.1</span>
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">elm</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">batteries</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">batt_active</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">active_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">batt_active</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">active_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">batt_p_max_charge</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Pmax</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">batt_p_max_discharge</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Pmax</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">batt_energy_max</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Enom</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">batt_cost</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">Cost_prof</span><span class="o">.</span><span class="n">toarray</span><span class="p">()[</span><span class="n">time_indices</span><span class="p">]</span> <span class="o">+</span> <span class="n">elm</span><span class="o">.</span><span class="n">opex</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">batt_cost</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_profile_scenario_values</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">Cost_prof</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)[</span><span class="n">time_indices</span><span class="p">]</span> <span class="o">+</span> <span class="n">elm</span><span class="o">.</span><span class="n">opex</span>
 
             <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">charge_efficiency</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">batt_eff_charge</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">elm</span><span class="o">.</span><span class="n">charge_efficiency</span>
@@ -851,6 +880,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">run_greedy_dispatch_ts</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                            <span class="n">time_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
                            <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">,</span>
+                           <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                            <span class="n">text_prog</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                            <span class="n">prog_func</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">GreedyDispatchInputs</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
@@ -860,6 +890,7 @@
 <span class="sd">    :param logger: Logger</span>
 <span class="sd">    :param text_prog: text report function (optional)</span>
 <span class="sd">    :param prog_func: progress report function (optional)</span>
+<span class="sd">    :param scn_idx: Stochastic scenario column to dispatch.</span>
 <span class="sd">    :return:</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">prog_func</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -868,7 +899,10 @@
     <span class="k">if</span> <span class="n">text_prog</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">text_prog</span><span class="p">(</span><span class="s2">&quot;Running greedy dispatch...&quot;</span><span class="p">)</span>
 
-    <span class="n">inpts</span> <span class="o">=</span> <span class="n">GreedyDispatchInputs</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">time_indices</span><span class="o">=</span><span class="n">time_indices</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+    <span class="n">inpts</span> <span class="o">=</span> <span class="n">GreedyDispatchInputs</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+                                 <span class="n">time_indices</span><span class="o">=</span><span class="n">time_indices</span><span class="p">,</span>
+                                 <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+                                 <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
 
     <span class="c1"># === Run dispatch ===</span>
     <span class="p">(</span><span class="n">gen_dispatch</span><span class="p">,</span> <span class="n">batt_dispatch</span><span class="p">,</span>

@@ -19,13 +19,13 @@ import matplotlib.pyplot as plt
 import VeraGridEngine.api as vge
 from VeraGridEngine.enumerations import ConverterControlType, VarPowerFlowReferenceType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
-from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms, build_trafo_vsc
-from VeraGridEngine.Templates.Rms.dc_voltage_source import DCCurrentSource
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.converters.vsc_gfl_dclinked import build_vsc_rms, build_trafo_vsc
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import DCCurrentSource
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.Utils.Symbolic.block import Block
 

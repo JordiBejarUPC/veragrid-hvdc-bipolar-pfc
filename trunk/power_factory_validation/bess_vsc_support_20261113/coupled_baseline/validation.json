@@ -1,0 +1,113 @@
+{
+  "step_s": 0.001,
+  "file": "trunk/power_factory_validation/bess_vsc_support_20261113/native/bess_coupled_hold.dgs",
+  "sha256": "c381e92f345e69f126ba2b1951400d3aa11503013e890fd6e81e86cb228db62c",
+  "source_synchronous_machines": 0,
+  "imported": true,
+  "devices": [
+    {
+      "name": "Dummy Load",
+      "active": false,
+      "rms_model": true
+    },
+    {
+      "name": "Grid system",
+      "active": true,
+      "rms_model": true
+    },
+    {
+      "name": "AC Shunt/Filter",
+      "active": true,
+      "rms_model": true
+    },
+    {
+      "name": "DC Shunt/Filter",
+      "active": true,
+      "rms_model": true
+    }
+  ],
+  "power_flow_converged": true,
+  "bus_voltage_pu": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "initialized": false,
+  "rms_converged": false,
+  "finite": true,
+  "samples": 1,
+  "final_time_s": 0.0,
+  "states": 17,
+  "largest_failed_residuals": [],
+  "error": "SVD did not converge in Linear Least Squares",
+  "traceback": "Traceback (most recent call last):\n  File \"trunk/power_factory_validation/dynamic_parity_20261113/validate_synchronous.py\", line 103, in validate_export\n    correction, residuals, rank, singular_values = np.linalg.lstsq(matrix, -residual, rcond=None)\n                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"site-packages/numpy/linalg/_linalg.py\", line 2563, in lstsq\n    x, resids, rank, s = _umath_linalg.lstsq(a, b, rcond,\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"site-packages/numpy/linalg/_linalg.py\", line 175, in _raise_linalgerror_lstsq\n    raise LinAlgError(\"SVD did not converge in Linear Least Squares\")\nnumpy.linalg.LinAlgError: SVD did not converge in Linear Least Squares\n",
+  "diagnostics": [
+    {
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmd"
+    },
+    {
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmq"
+    },
+    {
+      "message": "DGS native equipment constructed and assembled",
+      "device": "Onduleur NIDEC GF",
+      "value": "1015"
+    },
+    {
+      "message": "DGS dynamic template conversion completed",
+      "device": "",
+      "value": "templates=2, failed=0"
+    },
+    {
+      "message": "DGS dynamic device assignment completed",
+      "device": "",
+      "value": "activated=1, failed=0"
+    },
+    {
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Voltage",
+      "value": "['uar_uai', 'ubr_ubi', 'ucr_uci']"
+    },
+    {
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Current",
+      "value": "['iar_iai', 'ibr_ibi', 'icr_ici']"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "TR NIDEC",
+      "value": ": b -> b; API=-0.4144736842105263; template=0.0"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "Dummy Load",
+      "value": "DGS ElmLod Dummy Load: Pl0 -> P0; API=0.0; template=P"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "Dummy Load",
+      "value": "DGS ElmLod Dummy Load: Ql0 -> Q0; API=0.0; template=Q"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "AC Shunt/Filter",
+      "value": "DGS shunt RMS shell: b -> b; API=0.0031641500000000006; template=0.4"
+    },
+    {
+      "message": "Total time explicit initialization",
+      "device": "",
+      "value": "0.1770196219877107"
+    },
+    {
+      "message": "RMS algebraic initial projection did not converge",
+      "device": "BackEulerImplicitIntegration",
+      "value": "314.1592653589793"
+    }
+  ]
+}

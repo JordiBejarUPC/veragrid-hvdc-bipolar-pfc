@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Callable, List
 
-from PySide6 import QtCore
+from PySide6 import QtCore, QtGui
 
 from VeraGridEngine.Devices.Branches.underground_cable_type import UndergroundCableType
 from VeraGridEngine.Devices.Branches.underground_line_type import CableInSystem, UndergroundLineType
@@ -84,7 +84,7 @@ class UndergroundCableCatalogueModel(QtCore.QAbstractTableModel):
         """
         if index.isValid():
             flags: QtCore.Qt.ItemFlag = QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsSelectable
-            if self.properties[index.column()].editable:
+            if self.cables[index.row()].is_property_editable(self.properties[index.column()]):
                 return flags | QtCore.Qt.ItemFlag.ItemIsEditable
             else:
                 return flags
@@ -93,7 +93,7 @@ class UndergroundCableCatalogueModel(QtCore.QAbstractTableModel):
 
     def data(self,
              index: QtCore.QModelIndex,
-             role: int = QtCore.Qt.ItemDataRole.DisplayRole) -> str | None:
+             role: int = QtCore.Qt.ItemDataRole.DisplayRole) -> str | QtGui.QColor | None:
         """Return one scalar cable value or its description.
 
         :param index: Table cell.
@@ -104,9 +104,11 @@ class UndergroundCableCatalogueModel(QtCore.QAbstractTableModel):
             cable: UndergroundCableType = self.cables[index.row()]
             prop: GCProp = self.properties[index.column()]
             if role in (QtCore.Qt.ItemDataRole.DisplayRole, QtCore.Qt.ItemDataRole.EditRole):
-                return str(cable.get_value(prop=prop, t_idx=None))
+                return str(cable.get_value(prop=prop, t_idx=None, scn_idx=0))
             elif role == QtCore.Qt.ItemDataRole.ToolTipRole:
                 return prop.definition
+            elif role == QtCore.Qt.ItemDataRole.ForegroundRole and not cable.is_property_editable(prop):
+                return QtGui.QColor('gray')
             else:
                 return None
         else:
@@ -124,20 +126,23 @@ class UndergroundCableCatalogueModel(QtCore.QAbstractTableModel):
         :return: Whether the value was accepted.
         """
         if (index.isValid() and role == QtCore.Qt.ItemDataRole.EditRole
-                and self.properties[index.column()].editable):
+                and self.cables[index.row()].is_property_editable(self.properties[index.column()])):
             cable: UndergroundCableType = self.cables[index.row()]
             prop: GCProp = self.properties[index.column()]
             try:
-                if prop.tpe is str:
-                    cable.set_value(prop=prop, t_idx=None, value=str(value))
+                if isinstance(prop.tpe, type) and isinstance(value, (int, float, str, bool)):
+                    cable.set_value(prop=prop, t_idx=None, scn_idx=0, value=prop.tpe(value))
+                    accepted: bool = True
                 else:
-                    cable.set_value(prop=prop, t_idx=None, value=float(value))
-                accepted: bool = True
+                    accepted = False
             except (TypeError, ValueError):
                 accepted = False
 
             if accepted:
-                self.dataChanged.emit(index, index, [role])
+                self.dataChanged.emit(self.index(index.row(), 0),
+                                      self.index(index.row(), self.columnCount() - 1),
+                                      [QtCore.Qt.ItemDataRole.DisplayRole, role,
+                                       QtCore.Qt.ItemDataRole.ForegroundRole])
                 if self.edit_callback is not None:
                     self.edit_callback()
                 else:
@@ -221,7 +226,7 @@ class UndergroundCableSystemModel(QtCore.QAbstractTableModel):
 
     def data(self,
              index: QtCore.QModelIndex,
-             role: int = QtCore.Qt.ItemDataRole.DisplayRole) -> str | None:
+             role: int = QtCore.Qt.ItemDataRole.DisplayRole) -> str | QtGui.QColor | None:
         """Return one cable-composition value.
 
         :param index: Table cell.
@@ -264,12 +269,14 @@ class UndergroundCableSystemModel(QtCore.QAbstractTableModel):
         if index.isValid() and role == QtCore.Qt.ItemDataRole.EditRole and index.column() in (1, 2, 3):
             relation: CableInSystem = self.system.cables_in_system.data[index.row()]
             try:
-                if index.column() == 1:
+                if index.column() == 1 and isinstance(value, (int, float, str)):
                     relation.xpos = float(value)
-                elif index.column() == 2:
+                elif index.column() == 2 and isinstance(value, (int, float, str)):
                     relation.ypos = float(value)
-                else:
+                elif index.column() == 3 and isinstance(value, (int, float, str)):
                     relation.phase = int(value)
+                else:
+                    return False
                 accepted: bool = True
             except (TypeError, ValueError):
                 accepted = False

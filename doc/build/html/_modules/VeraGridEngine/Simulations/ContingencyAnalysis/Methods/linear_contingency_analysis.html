@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.ContingencyAnalysis.Methods.linear_contingency_analysis &mdash; VeraGrid 6.5.26 documentation</title>
+  <title>VeraGridEngine.Simulations.ContingencyAnalysis.Methods.linear_contingency_analysis &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=c62e3d9e"></script>
+      <script src="../../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -171,14 +177,24 @@
     <span class="p">)</span>
 
     <span class="c1"># run 0</span>
-    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">pf_options</span><span class="o">.</span><span class="n">solver_type</span> <span class="o">==</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">Linear</span><span class="p">:</span>
-        <span class="c1"># if linear, just re-use the linear analysis</span>
-        <span class="n">Sbus</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_power_injections</span><span class="p">()</span>  <span class="c1"># MW</span>
-        <span class="n">flows_n</span> <span class="o">=</span> <span class="n">linear_analysis</span><span class="o">.</span><span class="n">get_flows</span><span class="p">(</span><span class="n">Sbus</span><span class="o">=</span><span class="n">Sbus</span><span class="p">,</span> <span class="n">P_hvdc</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">Pset</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">base_pf_options</span><span class="o">.</span><span class="n">solver_type</span> <span class="o">==</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">Linear</span><span class="p">:</span>
+        <span class="c1"># Align DC base flows with LinearAnalysis (ZIP at 1.0 p.u., active HVDC, and VSCs)</span>
+        <span class="n">Sbus</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_linear_power_injections</span><span class="p">()</span>  <span class="c1"># MW</span>
+        <span class="k">if</span> <span class="n">nc</span><span class="o">.</span><span class="n">nhvdc</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">Pf_hvdc</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">get_power</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">theta</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">nbus</span><span class="p">))</span>
+            <span class="n">P_hvdc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="o">-</span><span class="n">Pf_hvdc</span> <span class="o">*</span> <span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">P_hvdc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">nc</span><span class="o">.</span><span class="n">nconv</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">vsc_base_res</span> <span class="o">=</span> <span class="n">multi_island_pf_nc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">base_pf_options</span><span class="p">)</span>
+            <span class="n">P_vsc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">vsc_base_res</span><span class="o">.</span><span class="n">Pfp_vsc</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">P_vsc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">flows_n</span> <span class="o">=</span> <span class="n">linear_analysis</span><span class="o">.</span><span class="n">get_flows</span><span class="p">(</span><span class="n">Sbus</span><span class="o">=</span><span class="n">Sbus</span><span class="p">,</span> <span class="n">P_hvdc</span><span class="o">=</span><span class="n">P_hvdc</span><span class="p">,</span> <span class="n">P_vsc</span><span class="o">=</span><span class="n">P_vsc</span><span class="p">)</span>
         <span class="n">results</span><span class="o">.</span><span class="n">Sf_base</span> <span class="o">=</span> <span class="n">flows_n</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Run a proper base power flow</span>
-        <span class="n">base_res</span> <span class="o">=</span> <span class="n">multi_island_pf_nc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">pf_options</span><span class="p">)</span>
+        <span class="n">base_res</span> <span class="o">=</span> <span class="n">multi_island_pf_nc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">base_pf_options</span><span class="p">)</span>
         <span class="n">flows_n</span> <span class="o">=</span> <span class="n">base_res</span><span class="o">.</span><span class="n">Sf</span><span class="o">.</span><span class="n">real</span>
         <span class="n">results</span><span class="o">.</span><span class="n">Sf_base</span> <span class="o">=</span> <span class="n">base_res</span><span class="o">.</span><span class="n">Sf</span>
 
@@ -307,21 +323,32 @@
 
     <span class="n">linear_analysis</span> <span class="o">=</span> <span class="n">LinearAnalysis</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span>
                                      <span class="n">distributed_slack</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">distribute_slack</span><span class="p">,</span>
-                                     <span class="n">correct_values</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">correct_values</span><span class="p">)</span>
+                                     <span class="n">correct_values</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">correct_values</span><span class="p">,</span>
+                                     <span class="n">use_jacobian_ptdf</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">use_jacobian_ptdf</span><span class="p">)</span>
 
     <span class="n">linear_multiple_contingencies</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">lin</span><span class="o">=</span><span class="n">linear_analysis</span><span class="p">,</span>
                                           <span class="n">ptdf_threshold</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">ptdf_threshold</span><span class="p">,</span>
                                           <span class="n">lodf_threshold</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">lin_options</span><span class="o">.</span><span class="n">lodf_threshold</span><span class="p">)</span>
 
     <span class="c1"># run 0</span>
-    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">pf_options</span><span class="o">.</span><span class="n">solver_type</span> <span class="o">==</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">Linear</span><span class="p">:</span>
-        <span class="c1"># if linear, just re-use the linear analysis</span>
-        <span class="n">Sbus</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_power_injections</span><span class="p">()</span>  <span class="c1"># MW</span>
-        <span class="n">flows_n</span> <span class="o">=</span> <span class="n">linear_analysis</span><span class="o">.</span><span class="n">get_flows</span><span class="p">(</span><span class="n">Sbus</span><span class="o">=</span><span class="n">Sbus</span><span class="p">,</span> <span class="n">P_hvdc</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">Pset</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">base_pf_options</span><span class="o">.</span><span class="n">solver_type</span> <span class="o">==</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">Linear</span><span class="p">:</span>
+        <span class="c1"># Align DC base flows with LinearAnalysis (ZIP at 1.0 p.u., active HVDC, and VSCs)</span>
+        <span class="n">Sbus</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_linear_power_injections</span><span class="p">()</span>  <span class="c1"># MW</span>
+        <span class="k">if</span> <span class="n">nc</span><span class="o">.</span><span class="n">nhvdc</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">Pf_hvdc</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">get_power</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">theta</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">nbus</span><span class="p">))</span>
+            <span class="n">P_hvdc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="o">-</span><span class="n">Pf_hvdc</span> <span class="o">*</span> <span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">P_hvdc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">nc</span><span class="o">.</span><span class="n">nconv</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">vsc_base_res</span> <span class="o">=</span> <span class="n">multi_island_pf_nc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">base_pf_options</span><span class="p">)</span>
+            <span class="n">P_vsc</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">vsc_base_res</span><span class="o">.</span><span class="n">Pfp_vsc</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">P_vsc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">flows_n</span> <span class="o">=</span> <span class="n">linear_analysis</span><span class="o">.</span><span class="n">get_flows</span><span class="p">(</span><span class="n">Sbus</span><span class="o">=</span><span class="n">Sbus</span><span class="p">,</span> <span class="n">P_hvdc</span><span class="o">=</span><span class="n">P_hvdc</span><span class="p">,</span> <span class="n">P_vsc</span><span class="o">=</span><span class="n">P_vsc</span><span class="p">)</span>
         <span class="n">results</span><span class="o">.</span><span class="n">Sf_base</span> <span class="o">=</span> <span class="n">flows_n</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="c1"># Run a proper base power flow</span>
-        <span class="n">base_res</span> <span class="o">=</span> <span class="n">multi_island_pf_nc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">pf_options</span><span class="p">)</span>
+        <span class="n">base_res</span> <span class="o">=</span> <span class="n">multi_island_pf_nc</span><span class="p">(</span><span class="n">nc</span><span class="o">=</span><span class="n">nc</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">base_pf_options</span><span class="p">)</span>
         <span class="n">flows_n</span> <span class="o">=</span> <span class="n">base_res</span><span class="o">.</span><span class="n">Sf</span><span class="o">.</span><span class="n">real</span>
         <span class="n">results</span><span class="o">.</span><span class="n">Sf_base</span> <span class="o">=</span> <span class="n">base_res</span><span class="o">.</span><span class="n">Sf</span>
 
@@ -404,7 +431,7 @@
 
 <div class="viewcode-block" id="linear_contingency_scan_numba">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.ContingencyAnalysis.Methods.html#VeraGridEngine.Simulations.ContingencyAnalysis.Methods.linear_contingency_analysis.linear_contingency_scan_numba">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">()</span>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">()</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">linear_contingency_scan_numba</span><span class="p">(</span><span class="n">nbr</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                                   <span class="n">n_con_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                                   <span class="n">Pbus</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>

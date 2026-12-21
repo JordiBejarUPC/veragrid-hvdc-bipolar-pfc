@@ -1,0 +1,933 @@
+{
+  "step_s": 0.001,
+  "files": [
+    {
+      "label": "typeless",
+      "file": "load_typeless.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.006187321007018909"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_typeless_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "static_typed",
+      "file": "load_static_typed.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.004018936000647955"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_static_typed_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "constant_power",
+      "file": "load_constant_power.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.0033751760056475177"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_constant_power_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "constant_current",
+      "file": "load_constant_current.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.0030174580024322495"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_constant_current_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "constant_impedance",
+      "file": "load_constant_impedance.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.002799421999952756"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_constant_impedance_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "mixed_zip",
+      "file": "load_mixed_zip.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.004872970006545074"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_mixed_zip_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "split_pq",
+      "file": "load_split_pq.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.0026470779994269833"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_split_pq_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "mixed_static_dynamic",
+      "file": "load_mixed_static_dynamic.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.0035742969921557233"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_mixed_static_dynamic_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "linear",
+      "file": "load_linear.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.004624647001037374"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_linear_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "linear_delay",
+      "file": "load_linear_delay.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 1,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.0027076810074504465"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_linear_delay_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "linear_lead_lag",
+      "file": "load_linear_lead_lag.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 1,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.003757950005820021"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_linear_lead_lag_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "nonlinear_delay",
+      "file": "load_nonlinear_delay.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 1,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.003042935990379192"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_nonlinear_delay_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "nonlinear_lead_lag",
+      "file": "load_nonlinear_lead_lag.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 1,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.0028751530044246465"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_nonlinear_lead_lag_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "nonlinear_frequency",
+      "file": "load_nonlinear_frequency.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 2,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.0037502250052057207"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_nonlinear_frequency_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "regulated",
+      "file": "load_regulated.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 1,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.005477657992742024"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_regulated_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    },
+    {
+      "label": "low_voltage",
+      "file": "load_low_voltage.dgs",
+      "initialized": true,
+      "converged": true,
+      "states": 0,
+      "diagnostics": [
+        {
+          "message": "DGS dynamic template conversion completed",
+          "device": "",
+          "value": "templates=0, failed=0"
+        },
+        {
+          "message": "DGS dynamic device assignment completed",
+          "device": "",
+          "value": "activated=0, failed=0"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "Line",
+          "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Pl0 -> P0; API=-0.1; template=P"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod bench",
+          "value": "DGS ElmLod ElmLod bench: Ql0 -> Q0; API=-0.03; template=Q"
+        },
+        {
+          "message": "API-object initial value overrides the model-template fallback.",
+          "device": "ElmLod fault",
+          "value": "ElmLod fault: b -> b; API=0.0; template=0.4"
+        },
+        {
+          "message": "Total time explicit initialization",
+          "device": "",
+          "value": "0.004912232994684018"
+        }
+      ],
+      "local_fault_completed": true,
+      "trace": "load_low_voltage_veragrid.csv",
+      "native_disturbance_effective": false,
+      "native_trajectory_compared": false
+    }
+  ]
+}

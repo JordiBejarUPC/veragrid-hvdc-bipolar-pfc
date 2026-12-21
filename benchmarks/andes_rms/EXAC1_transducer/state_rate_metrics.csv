@@ -1,0 +1,6 @@
+andes_state,veragrid_state,max_rate_error
+LG_y,avr.firstOrder.y,0.0
+LL_x,avr.leadLag.x_scaled[1],0.0
+LA_y,avr.limitedFirstOrder.I.y,2.220446049250313e-16
+INT_y,avr.integrator.y,0.0
+WF_x,avr.derivative.x,0.0

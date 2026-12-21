@@ -1,0 +1,77 @@
+Variables clamped at limits during initialization
+
+ Model  | Idx | Variable | Limit (param) | Limit Value | Unconstr. Value
+--------+-----+----------+---------------+-------------+----------------
+ REGCA1 | 1   | HVG_x    | 0             | 0           | -0.119
+
+
+Clamped variables may cause the equation mismatches below.
+** Equations with nonzero residuals **
+
+     Name       | Eqn. Mismatch |  Equation (0=)
+----------------+---------------+----------------
+ Pm WTDTA1 1    | 0.004         | Pe0 - Pm
+ theta WTARA1 1 | -0.500        | theta0r - theta
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/WTARA1_initial_pitch/ieee14_wt3.xlsx
+Variables clamped at limits during initialization
+
+ Model  | Idx | Variable | Limit (param) | Limit Value | Unconstr. Value
+--------+-----+----------+---------------+-------------+----------------
+ REGCA1 | 1   | HVG_x    | 0             | 0           | -0.119
+
+
+Clamped variables may cause the equation mismatches below.
+** Equations with nonzero residuals **
+
+     Name       | Eqn. Mismatch |  Equation (0=)
+----------------+---------------+----------------
+ Pm WTDTA1 1    | 0.017         | Pe0 - Pm
+ theta WTARA1 1 | -1            | theta0r - theta
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/WTARA1_initial_pitch/ieee14_wt3.xlsx
+Variables clamped at limits during initialization
+
+ Model  | Idx | Variable | Limit (param) | Limit Value | Unconstr. Value
+--------+-----+----------+---------------+-------------+----------------
+ REGCA1 | 1   | HVG_x    | 0             | 0           | -0.119
+
+
+Clamped variables may cause the equation mismatches below.
+** Equations with nonzero residuals **
+
+     Name       | Eqn. Mismatch |  Equation (0=)
+----------------+---------------+----------------
+ Pm WTDTA1 1    | 0.069         | Pe0 - Pm
+ theta WTARA1 1 | -2            | theta0r - theta
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/WTARA1_initial_pitch/ieee14_wt3.xlsx
+Variables clamped at limits during initialization
+
+ Model  | Idx | Variable | Limit (param) | Limit Value | Unconstr. Value
+--------+-----+----------+---------------+-------------+----------------
+ REGCA1 | 1   | HVG_x    | 0             | 0           | -0.119
+
+
+Clamped variables may cause the equation mismatches below.
+** Equations with nonzero residuals **
+
+     Name       | Eqn. Mismatch |  Equation (0=)
+----------------+---------------+----------------
+ Pm WTDTA1 1    | 0.429         | Pe0 - Pm
+ theta WTARA1 1 | -5            | theta0r - theta
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/WTARA1_initial_pitch/ieee14_wt3.xlsx
+ANDES initialization checks: [ True False False False False] pitch residuals: [ 0.  -0.5 -1.  -2.  -5. ] power residuals: [0.         0.00428717 0.01714868 0.0685947  0.42871688]

@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.enumerations import EmtSolverTypes
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -15,6 +16,7 @@ from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import St
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
+from VeraGridEngine.basic_structures import Logger
 from collections.abc import Callable
 from typing import Any
 
@@ -35,7 +37,8 @@ def build_emt_solver(options: EmtOptions,
                      method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeTrapezoidal,
                      newton_diag_config: NewtonDiagnosticsConfig | None = None,
                      progress_signal: DummySignal | None = None,
-                     cancel_checker: Callable[[], bool] | None = None) -> Any:
+                     cancel_checker: Callable[[], bool] | None = None,
+                     logger: Logger | None = None) -> Any:
     """
     Build the configured EMT solver.
 
@@ -57,6 +60,8 @@ def build_emt_solver(options: EmtOptions,
     :type progress_signal: DummySignal | None
     :param cancel_checker: Optional cancellation callback checked by the solver at safe boundaries.
     :type cancel_checker: Callable[[], bool] | None
+    :param logger: Optional logger receiving sparse solver selection warnings (RuntimeWarning when None).
+    :type logger: Logger | None
     :return: Configured EMT solver instance.
     :rtype: Any
     """
@@ -66,48 +71,42 @@ def build_emt_solver(options: EmtOptions,
     else:
         raise ValueError(f"Unsupported EMT solver type: {options.solver_type}")
 
-    if options.solver_type == EmtSolverTypes.StructuralCompiled:
+    sparse_backend_provider: SparseLinearSolverBackendProvider | None
+    if isinstance(problem, EmtProblemTemplate):
+        sparse_backend_provider = problem.get_sparse_solver_backend_provider(
+            options.sparse_solver, options.external_sparse_solver_plugin_name,
+            options.external_sparse_solver_directory, options.allow_internal_sparse_fallback)
+    else:
+        sparse_backend_provider = None
+    if sparse_backend_provider is None:
+        # Generic direct helper callers first supply their options at this factory.
         sparse_backend_provider = resolve_emt_sparse_solver_backend_provider(
             solver_type=options.sparse_solver,
             external_plugin_name=options.external_sparse_solver_plugin_name,
             external_plugin_directory=options.external_sparse_solver_directory,
             allow_internal_fallback=options.allow_internal_sparse_fallback,
+            logger=logger,
         )
-        return solver_cls(problem=problem,
-                          t0=t0,
-                          t_end=t_end,
-                          h=h,
-                          method=method,
+        if isinstance(problem, EmtProblemTemplate):
+            problem.set_sparse_solver_backend_provider(
+                sparse_backend_provider, options.sparse_solver, options.external_sparse_solver_plugin_name,
+                options.external_sparse_solver_directory, options.allow_internal_sparse_fallback)
+        else:
+            pass
+    else:
+        pass
+    if options.solver_type == EmtSolverTypes.StructuralCompiled:
+        return solver_cls(problem=problem, t0=t0, t_end=t_end, h=h, method=method,
                           newton_max_iter=options.init_newton_max_iter,
                           warmup_policy=options.compiled_warmup_policy,
                           sparse_solver_backend_provider=sparse_backend_provider,
                           newton_diag_config=newton_diag_config,
-                          progress_signal=progress_signal,
-                          cancel_checker=cancel_checker)
-    elif options.solver_type == EmtSolverTypes.StructuralAD:
-        sparse_backend_provider = resolve_emt_sparse_solver_backend_provider(
-            solver_type=options.sparse_solver,
-            external_plugin_name=options.external_sparse_solver_plugin_name,
-            external_plugin_directory=options.external_sparse_solver_directory,
-            allow_internal_fallback=options.allow_internal_sparse_fallback,
-        )
-        return solver_cls(problem=problem,
-                          t0=t0,
-                          t_end=t_end,
-                          h=h,
-                          method=method,
+                          progress_signal=progress_signal, cancel_checker=cancel_checker,
+                          newton_tolerance=options.tolerance)
+    else:
+        return solver_cls(problem=problem, t0=t0, t_end=t_end, h=h, method=method,
                           newton_max_iter=options.init_newton_max_iter,
                           sparse_solver_backend_provider=sparse_backend_provider,
                           newton_diag_config=newton_diag_config,
-                          progress_signal=progress_signal,
-                          cancel_checker=cancel_checker)
-    else:
-        return solver_cls(problem=problem,
-                          t0=t0,
-                          t_end=t_end,
-                          h=h,
-                          method=method,
-                          newton_max_iter=options.init_newton_max_iter,
-                          newton_diag_config=newton_diag_config,
-                          progress_signal=progress_signal,
-                          cancel_checker=cancel_checker)
+                          progress_signal=progress_signal, cancel_checker=cancel_checker,
+                          newton_tolerance=options.tolerance)

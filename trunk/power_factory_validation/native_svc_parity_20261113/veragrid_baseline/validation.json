@@ -1,0 +1,436 @@
+[
+  {
+    "file": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/native/svc_astable.dgs",
+    "sha256": "83e188059c7617151931169689db73e42c7ec18833147d043774452ff63e4d59",
+    "source_svs": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Native SVC",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9740248124152112,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 0,
+    "trace": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/veragrid_baseline/svc_astable_83e188059c76_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.0024994810082716867"
+      }
+    ]
+  },
+  {
+    "file": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/native/svc_bus_target.dgs",
+    "sha256": "63f47b047a04bb1a2a0f3165553117498a0b5c618509369a65871e900d259950",
+    "source_svs": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Native SVC",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9779999999999999,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 0,
+    "trace": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/veragrid_baseline/svc_bus_target_63f47b047a04_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.00419681599305477"
+      }
+    ]
+  },
+  {
+    "file": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/native/svc_ctrl_0.dgs",
+    "sha256": "30478d5cf512433b4c68787c69de60c69346afc81156add335f89c830fe7e3ea",
+    "source_svs": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Native SVC",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9740248124152112,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 0,
+    "trace": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/veragrid_baseline/svc_ctrl_0_30478d5cf512_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.004532221995759755"
+      }
+    ]
+  },
+  {
+    "file": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/native/svc_ctrl_1.dgs",
+    "sha256": "5b2cdd69d33a323c4276a3ec072362305be02ba93645409aad8fba588ada9e6b",
+    "source_svs": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Native SVC",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.975,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 0,
+    "trace": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/veragrid_baseline/svc_ctrl_1_5b2cdd69d33a_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.0035313749976921827"
+      }
+    ]
+  },
+  {
+    "file": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/native/svc_ctrl_2.dgs",
+    "sha256": "4183eab07b5e3adfa8ae1382d596a6b08f16b4ce73cab62adad34b73cc4f6caa",
+    "source_svs": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Native SVC",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9742413934458035,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 0,
+    "trace": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/veragrid_baseline/svc_ctrl_2_4183eab07b5e_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.002341286002774723"
+      }
+    ]
+  },
+  {
+    "file": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/native/svc_droop.dgs",
+    "sha256": "8a7a7798fe1de4da889daeb1f6920b9fdc0f730e18026e5ede4325e53e25c244",
+    "source_svs": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Native SVC",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9726557643080641,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 0,
+    "trace": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/veragrid_baseline/svc_droop_8a7a7798fe1d_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.001777694997144863"
+      }
+    ]
+  },
+  {
+    "file": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/native/svc_fixed_cap.dgs",
+    "sha256": "3714a6fdd09ad1bc5689aa98404fd25e5f04999ad7a98f91adc6bfce87235e30",
+    "source_svs": 1,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Voltage source",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "Native SVC",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.9764556905534227,
+      0.97
+    ],
+    "initialized": true,
+    "rms_converged": true,
+    "finite": true,
+    "samples": 401,
+    "final_time_s": 0.4,
+    "states": 0,
+    "trace": "/home/pablo/.codex/worktrees/dgs-unused-native-model/VeraGrid/trunk/power_factory_validation/native_svc_parity_20261113/veragrid_baseline/svc_fixed_cap_3714a6fdd09a_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=0, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: g -> g; API=1.198019801980203; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: b -> b; API=-11.980198019801971; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Line",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.001795759002561681"
+      }
+    ]
+  }
+]

@@ -3,6 +3,7 @@ import time
 import statistics
 from typing import Mapping
 
+
 import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
@@ -18,7 +19,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ifelse,
     lastvalue,
     picdro,
-    ProceduralLogicCodec,
+    procedural_logic_from_dict,
     reset,
     select,
 )
@@ -26,6 +27,8 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonTraceCollector
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, Expr, Var
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def _read_benchmark_float(
@@ -359,9 +362,8 @@ def _run_benchmark_simulation(
     solver: JitSymbolicSolver,
     logic_snapshot: list[dict[str, object]],
 ) -> dict[str, object]:
-    problem.sys_block.procedural_logic = Block.reconstruct_procedural_logic_entries(
-        data=logic_snapshot,
-        procedural_logic_codec=ProceduralLogicCodec(),
+    problem.sys_block.procedural_logic = procedural_logic_from_dict(
+        entries=logic_snapshot,
     )
     updater = build_boundary_updater_from_block(problem)
 
@@ -437,9 +439,8 @@ class TestProceduralLogicRuntime(unittest.TestCase):
         vf = VarFactory()
         block, _ = create_integrator_trip_system(vf)
 
-        restored = Block.parse(
-            data=block.to_dict(),
-            procedural_logic_codec=ProceduralLogicCodec(),
+        restored = roundtrip_block(
+            block,
         )
 
         self.assertEqual(len(restored.procedural_logic), 1)

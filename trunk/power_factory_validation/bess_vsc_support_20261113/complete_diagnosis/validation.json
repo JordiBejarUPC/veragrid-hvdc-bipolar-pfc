@@ -1,0 +1,228 @@
+{
+  "file": "trunk/power_factory_validation/bess_vsc_support_20261113/native_complete/bess_coupled_complete.dgs",
+  "power_flow_converged": true,
+  "converters": [
+    {
+      "name": "Onduleur NIDEC GF",
+      "active": true
+    }
+  ],
+  "initial_residuals": [
+    {
+      "index": 262,
+      "residual": -1.0,
+      "equation": "(Id_max) - (((limit_Ipos__proc_select_5) * (limit_Ipos__Id_max_0)) + (((1.0) - (limit_Ipos__proc_select_5)) * (((limit_Ipos__proc_select_4) * (limit_Ipos__Id_max_1)) + (((1.0) - (limit_Ipos__proc_select_4)) * (limit_Ipos__Id_max_2)))))"
+    },
+    {
+      "index": 183,
+      "residual": 1.0,
+      "equation": "(ImaxCapacitive) - (((-(yo)) * (heaviside((-(yo)) - (((MV_voltage_limit__i_cap) * (heaviside((yo) - (MV_voltage_limit__i_cap)))) + ((yo) * ((1) - (heaviside((yo) - (MV_voltage_limit__i_cap))))))))) + ((((MV_voltage_limit__i_cap) * (heaviside((yo) - (MV_voltage_limit__i_cap)))) + ((yo) * ((1) - (heaviside((yo) - (MV_voltage_limit__i_cap)))))) * ((1) - (heaviside((-(yo)) - (((MV_voltage_limit__i_cap) * (heaviside((yo) - (MV_voltage_limit__i_cap)))) + ((yo) * ((1) - (heaviside((yo) - (MV_voltage_limit__i_cap)))))))))))"
+    },
+    {
+      "index": 284,
+      "residual": 1.0,
+      "equation": "(q_rot) - (((yo) * (sin(yo))) + ((yo) * (cos(yo))))"
+    },
+    {
+      "index": 283,
+      "residual": 1.0,
+      "equation": "(d_rot) - (((yo) * (cos(yo))) - ((yo) * (sin(yo))))"
+    },
+    {
+      "index": 192,
+      "residual": 1.0,
+      "equation": "(Pos_Neg_Current_limits_Prioritization__idpos_) - (yo)"
+    },
+    {
+      "index": 193,
+      "residual": 1.0,
+      "equation": "(Pos_Neg_Current_limits_Prioritization__iqpos_) - (yo)"
+    },
+    {
+      "index": 221,
+      "residual": -1.0,
+      "equation": "(VMVhigh) - ((((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVlow))) * (heaviside(((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVlow))) - (0.0)))) + ((0.0) * ((1) - (heaviside(((V1pcc) - ((Power_VI_limit__Xtrafo_pu) * (iqMVlow))) - (0.0))))))"
+    },
+    {
+      "index": 277,
+      "residual": 1.0,
+      "equation": "(Qaw) - ((-(1.0)) * ((mag) * ((q_rot) - (yo))))"
+    },
+    {
+      "index": 278,
+      "residual": -1.0,
+      "equation": "(Paw) - ((mag) * ((d_rot) - (yo)))"
+    },
+    {
+      "index": 282,
+      "residual": 1.0012662963971253,
+      "equation": "(q_rot) - (((yo) * (sin(yo))) + ((yo) * (cos(yo))))"
+    },
+    {
+      "index": 137,
+      "residual": -313.1592653589793,
+      "equation": "(Dw3) - (((0.0) + ((1.0) * (w2))) + ((-1.0) * (yo)))"
+    },
+    {
+      "index": 131,
+      "residual": 314.1592653589793,
+      "equation": "(w2) - (1/2Hs__xw)"
+    }
+  ],
+  "initial_states": [
+    {
+      "name": "If_dc",
+      "value": 0.0
+    },
+    {
+      "name": "PCC Measurements__xw",
+      "value": 0.0
+    },
+    {
+      "name": "PCC Measurements__xt",
+      "value": 0.0
+    },
+    {
+      "name": "PCC Measurements__xw",
+      "value": 0.0
+    },
+    {
+      "name": "PCC Measurements__xt",
+      "value": 0.0
+    },
+    {
+      "name": "1/(1+sT) _bypass__x",
+      "value": 1.0
+    },
+    {
+      "name": "Integrator + res + x0__x",
+      "value": 0.9624666142545957
+    },
+    {
+      "name": "1/(1+sT) _bypass__x",
+      "value": 0.0
+    },
+    {
+      "name": "1/2Hs__xw",
+      "value": 0.0
+    },
+    {
+      "name": "w1/s__x",
+      "value": 0.002633018580912627
+    },
+    {
+      "name": "Virtual Admittance__x1d_va",
+      "value": 0.0004756356960390269
+    },
+    {
+      "name": "Virtual Admittance__x1q_va",
+      "value": 0.37537339331892255
+    },
+    {
+      "name": "Virtual Admittance__x2d_va",
+      "value": 0.0
+    },
+    {
+      "name": "Virtual Admittance__x2q_va",
+      "value": 0.0
+    },
+    {
+      "name": "First_Order_Response_out1__st_id_pos_ref_sat",
+      "value": 0.9987320980619299
+    },
+    {
+      "name": "First_Order_Response_out1__st_iq_pos_ref_sat",
+      "value": 1.0012662963971253
+    },
+    {
+      "name": "First_Order_Response_out1__st_id_neg_ref_sat",
+      "value": 1.0
+    },
+    {
+      "name": "First_Order_Response_out1__st_iq_neg_ref_sat",
+      "value": 1.0
+    }
+  ],
+  "initialized": false,
+  "converged": false,
+  "final_time_s": 0.0,
+  "finite": true,
+  "trace": "trunk/power_factory_validation/bess_vsc_support_20261113/complete_diagnosis/bess_coupled_complete_veragrid.csv",
+  "diagnostics": [
+    {
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmd"
+    },
+    {
+      "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+      "device": "Onduleur NIDEC GF",
+      "value": "Pmq"
+    },
+    {
+      "message": "DGS native equipment constructed and assembled",
+      "device": "Onduleur NIDEC GF",
+      "value": "1016"
+    },
+    {
+      "message": "DGS dynamic template conversion completed",
+      "device": "",
+      "value": "templates=2, failed=0"
+    },
+    {
+      "message": "DGS dynamic device assignment completed",
+      "device": "",
+      "value": "activated=1, failed=0"
+    },
+    {
+      "message": "DC line has no cable template; using the resistive fallback",
+      "device": "Battery impedance",
+      "value": "L=0, C=0"
+    },
+    {
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Voltage",
+      "value": "['uar_uai', 'ubr_ubi', 'ucr_uci']"
+    },
+    {
+      "message": "DGS native RMS meter has no matching control signal",
+      "device": "VSC Current",
+      "value": "['iar_iai', 'ibr_ibi', 'icr_ici']"
+    },
+    {
+      "message": "DC line has no cable template; using the resistive fallback",
+      "device": "Battery impedance",
+      "value": "L=0, C=0"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "TR NIDEC",
+      "value": ": b -> b; API=-0.4144736842105263; template=0.0"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "Dummy Load",
+      "value": "DGS ElmLod Dummy Load: Pl0 -> P0; API=0.0; template=P"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "Dummy Load",
+      "value": "DGS ElmLod Dummy Load: Ql0 -> Q0; API=0.0; template=Q"
+    },
+    {
+      "message": "API-object initial value overrides the model-template fallback.",
+      "device": "AC Shunt/Filter",
+      "value": "DGS shunt RMS shell: b -> b; API=0.0031641500000000006; template=0.4"
+    },
+    {
+      "message": "Total time explicit initialization",
+      "device": "",
+      "value": "0.17636839700571727"
+    },
+    {
+      "message": "RMS algebraic initial projection did not converge",
+      "device": "BackEulerImplicitIntegration",
+      "value": "314.1209158392822"
+    }
+  ]
+}

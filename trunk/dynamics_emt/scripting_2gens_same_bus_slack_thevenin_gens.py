@@ -51,10 +51,10 @@ from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver, PowerFlowOptions
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -294,7 +294,6 @@ def build_emt_problem(grid: MultiCircuit, power_flow_results: Any) -> EmtProblem
     problem: EmtProblemDae = EmtProblemDae(
         grid=grid,
         options=options,
-        pf_results_3Ph=None,
         pf_results_3ph=None,
         pf_results=power_flow_results,
     )
@@ -305,14 +304,20 @@ def compute_expected_balanced_phase_current(power_value: complex, voltage_value:
     """
     Convert one balanced phase power into the EMT instantaneous current initialization.
 
-    :param power_value: Per-phase complex power.
+    The phase power is stored on the total three-phase power base. Therefore,
+    the physical phase-current per-unit value requires restoring the factor of
+    three removed when the balanced bus power was split among phases.
+
+    :param power_value: Per-phase complex power on the three-phase system base.
     :param voltage_value: Per-phase voltage phasor.
     :return: Expected instantaneous current initialization.
     """
     current_value: complex
 
     if abs(voltage_value) > 1.0e-12:
-        current_value = np.conj(power_value / voltage_value)
+        # Convert S3ph/3 on Sbase3ph into phase current on the standard
+        # Ibase=Sbase3ph/(sqrt(3) * VbaseLL) before taking the t=0 sample.
+        current_value = 3.0 * np.conj(power_value / voltage_value)
     else:
         current_value = 0.0 + 0.0j
 
@@ -741,7 +746,7 @@ def main() -> None:
 
     The checks that matter are:
     1. each generator receives only its allocated share of the slack-bus residual,
-    2. the 1:3 Snom ratio is visible in the initial phase-A currents,
+    2. each initial phase-A current matches the individual PF dispatch,
     3. the sum of both initialized currents equals the total expected slack current,
     4. the EMT problem still simulates.
 
@@ -762,8 +767,6 @@ def main() -> None:
     load_block: Block
     power_flow_results: Any
     problem: EmtProblemDae
-    slack_bus_power: complex
-    slack_phase_power_total: complex
     slack_phase_power_1: complex
     slack_phase_power_2: complex
     bus_voltage_a: complex
@@ -782,12 +785,16 @@ def main() -> None:
 
     problem = build_emt_problem(grid, power_flow_results)
 
-    # The balanced PF provides one three-phase slack-bus power. The EMT seed logic
-    # must split it between the two generators according to their Snom values.
-    slack_bus_power = complex(power_flow_results.Sbus[0] / grid.Sbase)
-    slack_phase_power_total = slack_bus_power / 3.0
-    slack_phase_power_1 = slack_phase_power_total * (float(generator_1.Snom) / (float(generator_1.Snom) + float(generator_2.Snom)))
-    slack_phase_power_2 = slack_phase_power_total * (float(generator_2.Snom) / (float(generator_1.Snom) + float(generator_2.Snom)))
+    # PowerFlow owns the per-generator slack dispatch. EMT must consume these
+    # values directly instead of constructing an independent Snom-based split.
+    slack_phase_power_1 = complex(
+        power_flow_results.gen_p[0],
+        power_flow_results.gen_q[0],
+    ) / (3.0 * grid.Sbase)
+    slack_phase_power_2 = complex(
+        power_flow_results.gen_p[1],
+        power_flow_results.gen_q[1],
+    ) / (3.0 * grid.Sbase)
 
     bus_voltage_a = complex(power_flow_results.voltage[0])
     expected_current_1_a = compute_expected_balanced_phase_current(slack_phase_power_1, bus_voltage_a)
@@ -825,7 +832,7 @@ def main() -> None:
     assert_close(
         label="Slack current sharing ratio",
         value=initialized_current_2_a / initialized_current_1_a,
-        expected=float(generator_2.Snom) / float(generator_1.Snom),
+        expected=expected_current_2_a / expected_current_1_a,
         tolerance=1.0e-8,
     )
 

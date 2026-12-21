@@ -18,11 +18,11 @@ from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbol
 from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_zip_emt_template import get_load_ZIP_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     EmtInitializationMethod,
@@ -299,6 +299,25 @@ def solvers_zip(problem_and_context_zip):
         EmtSolverTypes.StructuralAD,
         EmtSolverTypes.StructuralCompiled
     )}
+
+
+def test_automatic_residual_kernels_are_compiled_during_backend_build(
+        solvers_shunt: Dict[EmtSolverTypes, Any],
+) -> None:
+    """Verify that AD residual kernels are specialized before simulation.
+
+    :param solvers_shunt: Prebuilt solvers for the real shunt-load EMT case.
+    :return: None.
+    """
+    solver: JitAdSolver = solvers_shunt[EmtSolverTypes.Automatic]
+    kernels: list[Any] = solver.jit_kernels_ad[solver.method]
+
+    # An explicitly signed Numba dispatcher owns its machine-code signature as
+    # soon as build_jit_ad returns; a lazy dispatcher has an empty collection.
+    assert len(kernels) > 0
+    kernel: Any
+    for kernel in kernels:
+        assert len(kernel.signatures) == 1
 
 
 def test_residual_snapshot_matches_across_all_backends(

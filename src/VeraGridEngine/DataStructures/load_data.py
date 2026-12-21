@@ -20,8 +20,12 @@ class LoadData:
         "names",
         "idtag",
         "active",
+        "fixed_voltage",
+        "grounds_neutral",
         "is_static_generator",
+        "q_droop", "q_droop_snom", "q_droop_vset", "q_droop_vmin", "q_droop_vmax",
         "S",
+        "is_positive_sequence",
         "I",
         "Y",
         "S3_delta",
@@ -42,6 +46,11 @@ class LoadData:
         "shift_key",
         "scalable",
         "original_idx",
+        "is_exponential",
+        "alpha",
+        "beta",
+        "zip_load_idx",
+        "exp_load_idx",
     )
 
     def __init__(self, nelm: int, nbus: int):
@@ -57,8 +66,19 @@ class LoadData:
         self.idtag: StrVec = np.empty(nelm, dtype=object)
 
         self.active: BoolVec = np.zeros(nelm, dtype=bool)
+        # Only ABC compilation needs to distinguish ideal external voltage sources.
+        self.fixed_voltage: BoolVec | None = None
+        self.grounds_neutral: BoolVec = np.zeros(nelm, dtype=bool)
         self.is_static_generator: BoolVec = np.zeros(nelm, dtype=bool)
+        # Zero droop marks ordinary fixed-power devices; only controlled static injections populate these arrays.
+        self.q_droop: Vec = np.zeros(nelm)
+        self.q_droop_snom: Vec = np.zeros(nelm)
+        self.q_droop_vset: Vec = np.ones(nelm)
+        self.q_droop_vmin: Vec = np.full(nelm, 0.9)
+        self.q_droop_vmax: Vec = np.full(nelm, 1.1)
         self.S: Vec = np.zeros(nelm, dtype=complex)
+        # Use S as a positive-sequence power source in ABC, retaining the load sign.
+        self.is_positive_sequence: BoolVec = np.zeros(nelm, dtype=bool)
         self.I: Vec = np.zeros(nelm, dtype=complex)
         self.Y: Vec = np.zeros(nelm, dtype=complex)
 
@@ -89,6 +109,11 @@ class LoadData:
         self.scalable: BoolVec = np.ones(nelm, dtype=bool)
 
         self.original_idx = np.zeros(nelm, dtype=int)
+        self.is_exponential: BoolVec = np.zeros(nelm, dtype=bool)
+        self.alpha: Vec = np.zeros(nelm, dtype=float)
+        self.beta: Vec = np.zeros(nelm, dtype=float)
+        self.zip_load_idx: IntVec = np.zeros(0, dtype=int)
+        self.exp_load_idx: IntVec = np.zeros(0, dtype=int)
 
     def size(self) -> int:
         """
@@ -113,8 +138,16 @@ class LoadData:
         data.idtag = self.idtag[elm_idx]
 
         data.active = self.active[elm_idx]
+        data.fixed_voltage = self.fixed_voltage[elm_idx] if self.fixed_voltage is not None else None
+        data.grounds_neutral = self.grounds_neutral[elm_idx]
         data.is_static_generator = self.is_static_generator[elm_idx]
+        data.q_droop = self.q_droop[elm_idx]
+        data.q_droop_snom = self.q_droop_snom[elm_idx]
+        data.q_droop_vset = self.q_droop_vset[elm_idx]
+        data.q_droop_vmin = self.q_droop_vmin[elm_idx]
+        data.q_droop_vmax = self.q_droop_vmax[elm_idx]
         data.S = self.S[elm_idx]
+        data.is_positive_sequence = self.is_positive_sequence[elm_idx]
         data.I = self.I[elm_idx]
         data.Y = self.Y[elm_idx]
 
@@ -137,6 +170,9 @@ class LoadData:
 
         data.mttf = self.mttf[elm_idx]
         data.mttr = self.mttr[elm_idx]
+        data.is_exponential = self.is_exponential[elm_idx]
+        data.alpha = self.alpha[elm_idx]
+        data.beta = self.beta[elm_idx]
 
         data.bus_idx = self.bus_idx[elm_idx]
 
@@ -153,6 +189,7 @@ class LoadData:
         data.scalable = self.scalable[elm_idx]
 
         data.original_idx = elm_idx
+        data.rebuild_model_indices()
 
         return data
 
@@ -178,8 +215,16 @@ class LoadData:
         data.idtag = self.idtag.copy()
 
         data.active = self.active.copy()
+        data.fixed_voltage = self.fixed_voltage.copy() if self.fixed_voltage is not None else None
+        data.grounds_neutral = self.grounds_neutral.copy()
         data.is_static_generator = self.is_static_generator.copy()
+        data.q_droop = self.q_droop.copy()
+        data.q_droop_snom = self.q_droop_snom.copy()
+        data.q_droop_vset = self.q_droop_vset.copy()
+        data.q_droop_vmin = self.q_droop_vmin.copy()
+        data.q_droop_vmax = self.q_droop_vmax.copy()
         data.S = self.S.copy()
+        data.is_positive_sequence = self.is_positive_sequence.copy()
         data.I = self.I.copy()
         data.Y = self.Y.copy()
 
@@ -208,15 +253,86 @@ class LoadData:
         data.original_idx = self.original_idx.copy()
         data.shift_key = self.shift_key.copy()
         data.scalable = self.scalable.copy()
+        data.is_exponential = self.is_exponential.copy()
+        data.alpha = self.alpha.copy()
+        data.beta = self.beta.copy()
+        data.zip_load_idx = self.zip_load_idx.copy()
+        data.exp_load_idx = self.exp_load_idx.copy()
 
         return data
 
+    def rebuild_model_indices(self) -> None:
+        """
+        Rebuild precomputed index arrays separating ZIP and exponential active loads.
+
+        :return: None.
+        """
+        if self.nelm == 0:
+            self.zip_load_idx = np.zeros(0, dtype=int)
+            self.exp_load_idx = np.zeros(0, dtype=int)
+        else:
+            valid_mask: BoolVec = self.active & (self.bus_idx >= 0)
+            self.zip_load_idx = np.flatnonzero(valid_mask & (~self.is_exponential))
+            self.exp_load_idx = np.flatnonzero(valid_mask & self.is_exponential)
+
     def get_effective_load(self) -> CxVec:
         """
-        Get effective load
-        :return:
+        Get effective constant-power load (excluding exponential loads).
+        :return: Complex load array in MVA.
         """
-        return self.S * self.active.astype(int)
+        return np.asarray(self.S * (self.active & (~self.is_exponential)).astype(int), dtype=np.complex128)
+
+    def get_exponential_power_injections_per_bus(self, Vm: Vec) -> CxVec:
+        """
+        Compute exponential load power injections per bus at voltage magnitudes Vm.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex bus power injections in MVA (negative for load).
+        """
+        if len(self.exp_load_idx) == 0:
+            return np.zeros(self.nbus, dtype=complex)
+        else:
+            exp_bus_idx: IntVec = self.bus_idx[self.exp_load_idx]
+            v_bus: Vec = np.maximum(Vm[exp_bus_idx], 1e-6)
+            p_exp: Vec = self.S.real[self.exp_load_idx] * np.power(v_bus, self.alpha[self.exp_load_idx])
+            q_exp: Vec = self.S.imag[self.exp_load_idx] * np.power(v_bus, self.beta[self.exp_load_idx])
+            return -tp.sum_per_bus_cx(self.nbus, exp_bus_idx, p_exp + 1j * q_exp)
+
+    def get_exponential_power_d2S_dVm2_per_bus(self, Vm: Vec) -> CxVec:
+        """Return the second voltage derivative of exponential injections.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex second derivative in MVA/p.u. squared.
+        """
+        if len(self.exp_load_idx) == 0:
+            return np.zeros(self.nbus, dtype=complex)
+        else:
+            idx: IntVec = self.exp_load_idx
+            buses: IntVec = self.bus_idx[idx]
+            voltage: Vec = np.maximum(Vm[buses], 1e-6)
+            active_derivative: Vec = (Vm[buses] > 1e-6).astype(float)
+            p_second: Vec = (self.S.real[idx] * self.alpha[idx] * (self.alpha[idx] - 1.0)
+                             * np.power(voltage, self.alpha[idx] - 2.0) * active_derivative)
+            q_second: Vec = (self.S.imag[idx] * self.beta[idx] * (self.beta[idx] - 1.0)
+                             * np.power(voltage, self.beta[idx] - 2.0) * active_derivative)
+            return -tp.sum_per_bus_cx(self.nbus, buses, p_second + 1j * q_second)
+
+    def get_exponential_power_dS_dVm_per_bus(self, Vm: Vec) -> CxVec:
+        """
+        Compute derivative of exponential load power injections with respect to Vm.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex dS/dVm per bus in MVA/p.u. (negative for load).
+        """
+        if len(self.exp_load_idx) == 0:
+            return np.zeros(self.nbus, dtype=complex)
+        else:
+            exp_bus_idx: IntVec = self.bus_idx[self.exp_load_idx]
+            v_bus: Vec = np.maximum(Vm[exp_bus_idx], 1e-6)
+            active_derivative: Vec = (Vm[exp_bus_idx] > 1e-6).astype(float)
+            dp_dv: Vec = self.S.real[self.exp_load_idx] * self.alpha[self.exp_load_idx] * np.power(v_bus, self.alpha[self.exp_load_idx] - 1.0) * active_derivative
+            dq_dv: Vec = self.S.imag[self.exp_load_idx] * self.beta[self.exp_load_idx] * np.power(v_bus, self.beta[self.exp_load_idx] - 1.0) * active_derivative
+            return -tp.sum_per_bus_cx(self.nbus, exp_bus_idx, dp_dv + 1j * dq_dv)
 
     def get_linear_effective_load(self) -> Vec:
         """
@@ -230,7 +346,11 @@ class LoadData:
         Get Injections per bus with sign
         :return:
         """
-        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx, self.get_effective_load())
+        if len(self.zip_load_idx) == 0:
+            return np.zeros(self.nbus, dtype=complex)
+        else:
+            return -tp.sum_per_bus_cx(self.nbus, self.bus_idx[self.zip_load_idx],
+                                      np.asarray(self.S[self.zip_load_idx], dtype=np.complex128))
 
     def get_static_generator_injections_per_bus(self) -> CxVec:
         """
@@ -288,14 +408,16 @@ class LoadData:
         Get current Injections per bus with sign
         :return:
         """
-        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx, self.I * self.active.astype(int))
+        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx,
+                                  np.asarray(self.I * self.active.astype(int), dtype=np.complex128))
 
     def get_admittance_injections_per_bus(self) -> CxVec:
         """
         Get admittance Injections per bus with sign
         :return:
         """
-        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx, self.Y * self.active.astype(int))
+        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx,
+                                  np.asarray(self.Y * self.active.astype(int), dtype=np.complex128))
 
     def __len__(self) -> int:
         return self.nelm
@@ -312,6 +434,12 @@ class LoadData:
         Compare load fields used by NumericalCircuit.compare().
         """
         compare_arr(self.active, other.active, tol, 'LoadData', 'active', logger)
+        compare_arr(self.grounds_neutral, other.grounds_neutral, tol, 'LoadData', 'grounds_neutral', logger)
         compare_arr(self.S, other.S, tol, 'LoadData', 'S', logger)
         compare_arr(self.I, other.I, tol, 'LoadData', 'I', logger)
         compare_arr(self.Y, other.Y, tol, 'LoadData', 'Y', logger)
+        compare_arr(self.q_droop, other.q_droop, tol, 'LoadData', 'q_droop', logger)
+        compare_arr(self.q_droop_snom, other.q_droop_snom, tol, 'LoadData', 'q_droop_snom', logger)
+        compare_arr(self.q_droop_vset, other.q_droop_vset, tol, 'LoadData', 'q_droop_vset', logger)
+        compare_arr(self.q_droop_vmin, other.q_droop_vmin, tol, 'LoadData', 'q_droop_vmin', logger)
+        compare_arr(self.q_droop_vmax, other.q_droop_vmax, tol, 'LoadData', 'q_droop_vmax', logger)

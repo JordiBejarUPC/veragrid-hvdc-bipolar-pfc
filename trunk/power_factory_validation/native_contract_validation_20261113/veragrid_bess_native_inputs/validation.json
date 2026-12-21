@@ -1,0 +1,249 @@
+[
+  {
+    "file": "trunk/power_factory_validation/native_contract_validation_20261113/native_unbalanced_bess/bess_source_0.dgs",
+    "sha256": "d518de2d34c18e3c0a2441c758faf658510af8fdd992cc9a50fc3deca7b9a1e5",
+    "source_asm": 0,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Dummy Load",
+        "active": false,
+        "rms_model": true
+      },
+      {
+        "name": "Grid system",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "AC Shunt/Filter",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "DC Shunt/Filter",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.0,
+      1.01376122804572,
+      1.0060220332260752,
+      1.0060220332260752,
+      1.0060220332260752,
+      1.0
+    ],
+    "error": "Failed to evaluate explicit init equation 'sqrt(((vqneg) * (vqneg)) + ((vdneg) * (vdneg)))' with unresolved vars: vqneg (uid=323195293518381356646837105541033018529), vdneg (uid=18553863262585098779392914489236164611)",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 538, in eval_uid\n    return uid_bindings[self.uid]\n           ~~~~~~~~~~~~^^^^^^^^^^\nKeyError: 323195293518381356646837105541033018529\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py\", line 326, in evaluate_explicit_init_equation\n    return eq.eval_uid(uid_bindings)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 1432, in eval_uid\n    return _evaluate_unary_function(self.op, self.arg.eval_uid(uid_bindings))\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 868, in eval_uid\n    return self.left.eval_uid(uid_bindings) + self.right.eval_uid(uid_bindings)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 872, in eval_uid\n    return self.left.eval_uid(uid_bindings) * self.right.eval_uid(uid_bindings)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py\", line 540, in eval_uid\n    raise ValueError(f\"No value for uid '{self.uid}'.\") from exc\nValueError: No value for uid '323195293518381356646837105541033018529'.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/pablo/Desktop/eroots/VeraGrid/trunk/power_factory_validation/native_contract_validation_20261113/validate_exports.py\", line 65, in validate_export\n    problem: RmsProblemDae = RmsProblemDae(grid=grid, options=options, pf_results=pf, logger=logger)\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/Rms/problems/rms_problem_dae.py\", line 1101, in __init__\n    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(\n                                                                   ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py\", line 1696, in init_explicit_common\n    result = evaluate_explicit_init_equation(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py\", line 330, in evaluate_explicit_init_equation\n    raise ValueError(\nValueError: Failed to evaluate explicit init equation 'sqrt(((vqneg) * (vqneg)) + ((vdneg) * (vdneg)))' with unresolved vars: vqneg (uid=323195293518381356646837105541033018529), vdneg (uid=18553863262585098779392914489236164611)\n",
+    "diagnostics": [
+      {
+        "message": "Native VSC control pair is not represented exactly; converter kept inactive",
+        "device": "Onduleur NIDEC GF",
+        "value": "i_acdc=0"
+      },
+      {
+        "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+        "device": "Onduleur NIDEC GF",
+        "value": "Pmd"
+      },
+      {
+        "message": "Native VSC modulation held at initialized value (integrated controller disabled)",
+        "device": "Onduleur NIDEC GF",
+        "value": "Pmq"
+      },
+      {
+        "message": "DGS native equipment constructed and assembled",
+        "device": "Onduleur NIDEC GF",
+        "value": "1015"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=2, failed=0"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=1, failed=0"
+      },
+      {
+        "message": "DGS native RMS meter has no matching control signal",
+        "device": "VSC Voltage",
+        "value": "['uar_uai', 'ubr_ubi', 'ucr_uci']"
+      },
+      {
+        "message": "DGS native RMS meter has no matching control signal",
+        "device": "VSC Current",
+        "value": "['iar_iai', 'ibr_ibi', 'icr_ici']"
+      },
+      {
+        "message": "DGS dynamic model inputs without source",
+        "device": "Onduleur NIDEC GF",
+        "value": "FRT_neg_flag, Pref, Qlim_cap, Qlim_ind, Qref_in, Vref, e2d, e2q, idneg, idpos, iqneg, iqpos, vPCC_pos_mag, vdneg, vdpos, vqneg, vqpos, wref"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "TR NIDEC",
+        "value": ": b -> b; API=-0.4144736842105263; template=0.0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Grid system impedance",
+        "value": "DGS passive branch RMS shell: g -> g; API=0.052736460550407045; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Grid system impedance",
+        "value": "DGS passive branch RMS shell: b -> b; API=-0.5273697643654596; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Grid system impedance",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      }
+    ]
+  },
+  {
+    "file": "trunk/power_factory_validation/native_contract_validation_20261113/native_unbalanced_bess/bess_source_1.dgs",
+    "sha256": "f720106f5fd76c12fadb77d671da643262a3e9b3862e028e0ac9e1bc46622808",
+    "source_asm": 0,
+    "imported": true,
+    "devices": [
+      {
+        "name": "Dummy Load",
+        "active": false,
+        "rms_model": true
+      },
+      {
+        "name": "Grid system",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "AC Shunt/Filter",
+        "active": true,
+        "rms_model": true
+      },
+      {
+        "name": "DC Shunt/Filter",
+        "active": true,
+        "rms_model": true
+      }
+    ],
+    "power_flow_converged": true,
+    "bus_voltage_pu": [
+      0.0,
+      1.01376122804572,
+      1.0060220332260752,
+      1.0060220332260752,
+      1.0060220332260752,
+      1.0
+    ],
+    "initialized": false,
+    "rms_converged": false,
+    "finite": true,
+    "samples": 1,
+    "final_time_s": 0.0,
+    "states": 0,
+    "trace": "trunk/power_factory_validation/native_contract_validation_20261113/veragrid_bess_native_inputs/bess_source_1_f720106f5fd7_veragrid.csv",
+    "diagnostics": [
+      {
+        "message": "Native VSC control pair is not represented exactly; converter kept inactive",
+        "device": "Onduleur NIDEC GF",
+        "value": "i_acdc=0"
+      },
+      {
+        "message": "DGS converter RMS selection unsupported; device kept inactive",
+        "device": "Onduleur NIDEC GF",
+        "value": "iVIsource=1 (independent AC/DC sources)"
+      },
+      {
+        "message": "DGS converter options require an unsupported RMS equipment model",
+        "device": "Onduleur NIDEC GF",
+        "value": "iVIsource=1 (independent AC/DC sources)"
+      },
+      {
+        "message": "DGS dynamic template conversion completed",
+        "device": "",
+        "value": "templates=2, failed=0"
+      },
+      {
+        "message": "DGS dynamic host retained without activation because exact resolution or its native physical contract is incomplete",
+        "device": "Onduleur NIDEC GF",
+        "value": "1015"
+      },
+      {
+        "message": "DGS dynamic device assignment completed",
+        "device": "",
+        "value": "activated=0, failed=1"
+      },
+      {
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "PCC Voltage",
+        "value": "1588"
+      },
+      {
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "PCC Current",
+        "value": "1578"
+      },
+      {
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "VSC Voltage",
+        "value": "1589"
+      },
+      {
+        "message": "DGS native RMS meter has no unique active host",
+        "device": "VSC Current",
+        "value": "1579"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "TR NIDEC",
+        "value": ": b -> b; API=-0.4144736842105263; template=0.0"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Grid system impedance",
+        "value": "DGS passive branch RMS shell: g -> g; API=0.052736460550407045; template=5"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Grid system impedance",
+        "value": "DGS passive branch RMS shell: b -> b; API=-0.5273697643654596; template=-12"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Grid system impedance",
+        "value": "DGS passive branch RMS shell: bsh -> bsh; API=0.0; template=0.03"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Dummy Load",
+        "value": "DGS ElmLod Dummy Load: Pl0 -> P0; API=0.0; template=P"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "Dummy Load",
+        "value": "DGS ElmLod Dummy Load: Ql0 -> Q0; API=0.0; template=Q"
+      },
+      {
+        "message": "API-object initial value overrides the model-template fallback.",
+        "device": "AC Shunt/Filter",
+        "value": "DGS shunt RMS shell: b -> b; API=0.0031641500000000006; template=0.4"
+      },
+      {
+        "message": "Total time explicit initialization",
+        "device": "",
+        "value": "0.004915448997053318"
+      },
+      {
+        "message": "RMS algebraic initial projection did not converge",
+        "device": "BackEulerImplicitIntegration",
+        "value": "0.0025000000103580673"
+      }
+    ]
+  }
+]

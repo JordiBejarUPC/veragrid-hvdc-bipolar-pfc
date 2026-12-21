@@ -1,9 +1,13 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import pytest
 from typing import cast
-from VeraGrid.Gui.Main.SubClasses import io as io_module
-from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Main import VeraGridMain as io_module
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType
 
@@ -96,7 +100,7 @@ class _CircuitStub:
 
 class _IoStub:
     """
-    Minimal object exposing the attributes used by `IoMain.add_default_catalogue`.
+    Minimal object exposing the attributes used by `VeraGridMainGUI.add_default_catalogue`.
     """
 
     __slots__ = ("circuit", "messages")
@@ -276,7 +280,7 @@ def test_load_custom_catalogue_refreshes_template_dependent_gui_views(override_a
     override_attrs.setattr(io_module.os.path, "exists", _custom_catalogue_exists_stub)
     override_attrs.setattr(io_module, "load_catalogue", load_catalogue_stub)
 
-    IoMain.load_custom_catalogue(stub)
+    VeraGridMainGUI.load_custom_catalogue(stub)
 
     assert stub.circuit.catalogues_added == list([loaded_catalogue])
     assert stub.setup_tree_calls == 1

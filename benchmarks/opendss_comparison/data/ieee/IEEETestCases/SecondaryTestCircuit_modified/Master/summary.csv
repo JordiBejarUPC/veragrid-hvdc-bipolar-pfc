@@ -1,0 +1,2 @@
+case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
+data/ieee/IEEETestCases/SecondaryTestCircuit_modified/Master.DSS,power_flow_not_converged,179,89,75,46,212,0,1.240419319998182,0.08181649600010132,2.1568263250010205,0.0,0,118,,,,,,,,,,,,

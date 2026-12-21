@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.transformer &mdash; VeraGrid 6.7.0 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.transformer &mdash; VeraGrid 7.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=9cce70e7"></script>
+      <script src="../../../../_static/documentation_options.js?v=7c65b01c"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -70,11 +75,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -112,12 +118,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tuple</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">IntVec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">WindingsConnection</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">,</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">BuildStatus</span><span class="p">,</span> <span class="n">TapPhaseControl</span><span class="p">,</span>
                                          <span class="n">TapModuleControl</span><span class="p">,</span> <span class="n">TapChangerTypes</span><span class="p">,</span> <span class="n">WindingType</span><span class="p">,</span> <span class="n">PrpCat</span><span class="p">,</span>
                                          <span class="n">ParamPowerFlowReferenceType</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.controllable_branch_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">ControllableBranchParent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.transformer_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformerType</span><span class="p">,</span> <span class="n">reverse_transformer_short_circuit_study</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.editable_device</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceType</span><span class="p">,</span> <span class="n">GCProp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">fortescue_012_to_abc</span>
 
 
 <div class="viewcode-block" id="Transformer2W">
@@ -131,7 +138,6 @@
         <span class="s1">&#39;_Pfe&#39;</span><span class="p">,</span>
         <span class="s1">&#39;_I0&#39;</span><span class="p">,</span>
         <span class="s1">&#39;_Vsc&#39;</span><span class="p">,</span>
-        <span class="s1">&#39;conn&#39;</span><span class="p">,</span>
         <span class="s1">&#39;template&#39;</span><span class="p">,</span>
         <span class="s1">&#39;possible_transformer_types&#39;</span><span class="p">,</span>
         <span class="s1">&#39;_conn_f&#39;</span><span class="p">,</span>
@@ -196,13 +202,6 @@
             <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Short-circuit voltage (optional)&#39;</span><span class="p">,</span>
             <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">],</span>
             <span class="n">dyn_ref</span><span class="o">=</span><span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">transformer_short_circuit_voltage_pct</span><span class="p">,</span>
-        <span class="p">),</span>
-        <span class="n">GCProp</span><span class="p">(</span>
-            <span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;conn&#39;</span><span class="p">,</span>
-            <span class="n">units</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span>
-            <span class="n">tpe</span><span class="o">=</span><span class="n">WindingsConnection</span><span class="p">,</span>
-            <span class="n">definition</span><span class="o">=</span><span class="s1">&#39;Windings connection (from, to):G: grounded starS: ungrounded starD: delta&#39;</span><span class="p">,</span>
-            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">],</span>
         <span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span>
             <span class="n">prop_name</span><span class="o">=</span><span class="s1">&#39;conn_f&#39;</span><span class="p">,</span>
@@ -289,7 +288,8 @@
                  <span class="n">x2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-20</span><span class="p">,</span>
                  <span class="n">g2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-20</span><span class="p">,</span>
                  <span class="n">b2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-20</span><span class="p">,</span>
-                 <span class="n">conn</span><span class="p">:</span> <span class="n">WindingsConnection</span> <span class="o">=</span> <span class="n">WindingsConnection</span><span class="o">.</span><span class="n">GG</span><span class="p">,</span>
+                 <span class="n">conn_f</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span>
+                 <span class="n">conn_t</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span>
                  <span class="n">capex</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
                  <span class="n">opex</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
                  <span class="n">build_status</span><span class="p">:</span> <span class="n">BuildStatus</span> <span class="o">=</span> <span class="n">BuildStatus</span><span class="o">.</span><span class="n">Commissioned</span><span class="p">,</span>
@@ -347,7 +347,8 @@
 <span class="sd">        :param x2: negative-sequence reactance (p.u.)</span>
 <span class="sd">        :param g2: negative-sequence conductance (p.u.)</span>
 <span class="sd">        :param b2: negative-sequence susceptance (p.u.)</span>
-<span class="sd">        :param conn: transformer connection type</span>
+<span class="sd">        :param conn_f: From-side winding connection</span>
+<span class="sd">        :param conn_t: To-side winding connection</span>
 <span class="sd">        :param capex: Cost of investment (e/MW)</span>
 <span class="sd">        :param opex: Cost of operation (e/MWh)</span>
 <span class="sd">        :param build_status: build status (now time)</span>
@@ -428,17 +429,14 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">Vsc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">short_circuit_voltage</span><span class="p">)</span>
 
-        <span class="c1"># connection type</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="p">:</span> <span class="n">WindingsConnection</span> <span class="o">=</span> <span class="n">conn</span>
-
         <span class="c1"># type template</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="p">:</span> <span class="n">TransformerType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">template</span>
 
         <span class="c1"># association with transformer templates</span>
         <span class="c1"># self.possible_transformer_types: Associations = Associations(device_type=DeviceType.TransformerTypeDevice)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_conn_f</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_conn_t</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn_f</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">conn_f</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn_t</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">=</span> <span class="n">conn_t</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_vector_group_number</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_phases</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
 
@@ -465,6 +463,84 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_conn_t</span> <span class="o">=</span> <span class="n">val</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">&quot;Conn_t is not a WindingType&quot;</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Transformer2W.set_legacy_connection">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.transformer.Transformer2W.set_legacy_connection">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_legacy_connection</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">connection</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply a retired two-character winding connection from a persisted file.</span>
+
+<span class="sd">        :param connection: Historical winding-pair value.</span>
+<span class="sd">        :return: True when the value maps to canonical winding sides.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">connection_text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;.&#39;</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">connection_map</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">WindingType</span><span class="p">,</span> <span class="n">WindingType</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;GG&#39;</span><span class="p">:</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">),</span>
+            <span class="s1">&#39;GS&#39;</span><span class="p">:</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">FloatingStar</span><span class="p">),</span>
+            <span class="s1">&#39;GD&#39;</span><span class="p">:</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">),</span>
+            <span class="s1">&#39;SS&#39;</span><span class="p">:</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">FloatingStar</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">FloatingStar</span><span class="p">),</span>
+            <span class="s1">&#39;SD&#39;</span><span class="p">:</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">FloatingStar</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">),</span>
+            <span class="s1">&#39;DD&#39;</span><span class="p">:</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="n">connections</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">WindingType</span><span class="p">,</span> <span class="n">WindingType</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">connection_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">connection_text</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">connections</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">=</span> <span class="n">connections</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">=</span> <span class="n">connections</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="Transformer2W.set_legacy_control_mode">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.transformer.Transformer2W.set_legacy_control_mode">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_legacy_control_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">control_mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply a retired combined tap-control field from a persisted file.</span>
+
+<span class="sd">        :param control_mode: Historical combined transformer control mode.</span>
+<span class="sd">        :param t_idx: Profile index, or None for the snapshot.</span>
+<span class="sd">        :return: True when the value maps to current control properties.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># The old mode could control phase and module simultaneously.</span>
+        <span class="n">phase_mode</span><span class="p">:</span> <span class="n">TapPhaseControl</span> <span class="o">=</span> <span class="n">TapPhaseControl</span><span class="o">.</span><span class="n">fixed</span>
+        <span class="n">module_mode</span><span class="p">:</span> <span class="n">TapModuleControl</span> <span class="o">=</span> <span class="n">TapModuleControl</span><span class="o">.</span><span class="n">fixed</span>
+        <span class="n">recognized</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="s1">&#39;Pf&#39;</span> <span class="ow">in</span> <span class="n">control_mode</span><span class="p">:</span>
+            <span class="n">phase_mode</span> <span class="o">=</span> <span class="n">TapPhaseControl</span><span class="o">.</span><span class="n">Pf</span>
+            <span class="n">recognized</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">elif</span> <span class="s1">&#39;Pt&#39;</span> <span class="ow">in</span> <span class="n">control_mode</span><span class="p">:</span>
+            <span class="n">phase_mode</span> <span class="o">=</span> <span class="n">TapPhaseControl</span><span class="o">.</span><span class="n">Pt</span>
+            <span class="n">recognized</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">if</span> <span class="s1">&#39;V&#39;</span> <span class="ow">in</span> <span class="n">control_mode</span><span class="p">:</span>
+            <span class="n">module_mode</span> <span class="o">=</span> <span class="n">TapModuleControl</span><span class="o">.</span><span class="n">Vm</span>
+            <span class="n">recognized</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">elif</span> <span class="s1">&#39;Qf&#39;</span> <span class="ow">in</span> <span class="n">control_mode</span><span class="p">:</span>
+            <span class="n">module_mode</span> <span class="o">=</span> <span class="n">TapModuleControl</span><span class="o">.</span><span class="n">Qf</span>
+            <span class="n">recognized</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">elif</span> <span class="s1">&#39;Qt&#39;</span> <span class="ow">in</span> <span class="n">control_mode</span><span class="p">:</span>
+            <span class="n">module_mode</span> <span class="o">=</span> <span class="n">TapModuleControl</span><span class="o">.</span><span class="n">Qt</span>
+            <span class="n">recognized</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">elif</span> <span class="s1">&#39;fixed&#39;</span> <span class="ow">in</span> <span class="n">control_mode</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+            <span class="n">recognized</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="c1"># Assign both controls so changing legacy modes cannot retain an old mode.</span>
+        <span class="k">if</span> <span class="n">recognized</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">t_idx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">tap_phase_control_mode</span> <span class="o">=</span> <span class="n">phase_mode</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">tap_module_control_mode</span> <span class="o">=</span> <span class="n">module_mode</span>
+                <span class="k">if</span> <span class="n">module_mode</span> <span class="o">==</span> <span class="n">TapModuleControl</span><span class="o">.</span><span class="n">Vm</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">regulation_bus</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">tap_phase_control_mode_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">phase_mode</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">tap_module_control_mode_prof</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">module_mode</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">return</span> <span class="n">recognized</span></div>
+
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">vector_group_number</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -516,6 +592,15 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">LV</span> <span class="o">=</span> <span class="n">LV</span></div>
 
 
+<div class="viewcode-block" id="Transformer2W.get_vector_group_phase_shift">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.transformer.Transformer2W.get_vector_group_phase_shift">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_vector_group_phase_shift</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the fixed positive-sequence clock shift in branch direction.&quot;&quot;&quot;</span>
+        <span class="n">clock</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vector_group_number</span> <span class="o">+</span> <span class="mi">6</span><span class="p">)</span> <span class="o">%</span> <span class="mi">12</span> <span class="o">-</span> <span class="mi">6</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">hv_at_from</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_from_to_nominal_voltages</span><span class="p">()</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="mf">30.0</span> <span class="o">*</span> <span class="n">clock</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="n">hv_at_from</span> <span class="k">else</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">))</span></div>
+
+
 <div class="viewcode-block" id="Transformer2W.get_from_to_nominal_voltages">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.transformer.Transformer2W.get_from_to_nominal_voltages">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_from_to_nominal_voltages</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
@@ -541,6 +626,20 @@
             <span class="n">hv_at_from</span> <span class="o">=</span> <span class="kc">False</span>
 
         <span class="k">return</span> <span class="n">tpe_f_v</span><span class="p">,</span> <span class="n">tpe_t_v</span><span class="p">,</span> <span class="n">hv_at_from</span></div>
+
+
+<div class="viewcode-block" id="Transformer2W.get_clock_phase">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.transformer.Transformer2W.get_clock_phase">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_clock_phase</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the fixed from-to clock displacement, independently of the tap.</span>
+
+<span class="sd">        :return: Clock angle in radians, positive for an HV-to-LV branch.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">hv_at_from</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_from_to_nominal_voltages</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">hv_at_from</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vector_group_number</span> <span class="o">*</span> <span class="mf">30.0</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">hv_at_from</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Transformer2W.get_virtual_taps">
@@ -606,6 +705,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">Vsc</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">Vsc</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">tap_changer</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_tap_changer</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">vector_group_number</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">vector_group_number</span>
 
             <span class="c1"># set the from and to connection types of the windings</span>
             <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">hv_at_from</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_from_to_nominal_voltages</span><span class="p">()</span>
@@ -836,41 +936,57 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">transformer_admittance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                                <span class="n">vtap_f</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                <span class="n">vtap_t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                               <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">]:</span>
+                               <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">,</span>
+                               <span class="n">conn_f</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                               <span class="n">conn_t</span><span class="p">:</span> <span class="n">WindingType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                               <span class="n">clock_phase</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                               <span class="n">frequency_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">Mat</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Get the transformer 3-phase primitives</span>
 <span class="sd">        :param vtap_f: virtual tap from</span>
 <span class="sd">        :param vtap_t: virtual tap to</span>
+<span class="sd">        :param logger: Calculation diagnostics.</span>
+<span class="sd">        :param conn_f: Optional connection used by a multi-winding equivalent.</span>
+<span class="sd">        :param conn_t: Optional connection used by a multi-winding equivalent.</span>
+<span class="sd">        :param clock_phase: Optional from-to clock angle in radians.</span>
+<span class="sd">        :param frequency_ratio: Frequency relative to the stored impedance base frequency.</span>
 <span class="sd">        :param logger: Logger</span>
-<span class="sd">        :return: 3x3 matrices -&gt; Yff, Yft, Ytf, Ytt</span>
+<span class="sd">        :return: NABC primitive matrices -&gt; Yff, Yft, Ytf, Ytt</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="n">conn_y_from</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">NeutralStar</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span>
-        <span class="n">conn_y_to</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">NeutralStar</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span>
-
-        <span class="c1"># phase_displacement = np.deg2rad(self.vector_group_number * 30.0)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span> <span class="ow">and</span> <span class="n">conn_y_to</span><span class="p">:</span>  <span class="c1"># Dy</span>
-            <span class="n">phase_displacement</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="mf">60.0</span><span class="p">)</span>
-
-        <span class="k">elif</span> <span class="n">conn_y_from</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">:</span>  <span class="c1"># Yd</span>
-            <span class="n">phase_displacement</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
-
+        <span class="n">conn_f</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="k">if</span> <span class="n">conn_f</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">conn_f</span>
+        <span class="n">conn_t</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="k">if</span> <span class="n">conn_t</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">conn_t</span>
+        <span class="c1"># The phase-domain primitive has one zig-zag model; grounding is represented</span>
+        <span class="c1"># by the network connection rather than by distinct primitive matrices.</span>
+        <span class="k">if</span> <span class="n">conn_f</span> <span class="ow">in</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">NeutralZigZag</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">FloatingZigZag</span><span class="p">):</span>
+            <span class="n">conn_f</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">phase_displacement</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">conn_t</span> <span class="ow">in</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">NeutralZigZag</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">FloatingZigZag</span><span class="p">):</span>
+            <span class="n">conn_t</span> <span class="o">=</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="n">conn_y_from</span> <span class="o">=</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">NeutralStar</span> <span class="ow">or</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span>
+        <span class="n">conn_y_to</span> <span class="o">=</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">NeutralStar</span> <span class="ow">or</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedStar</span>
 
-        <span class="n">ys</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">X</span> <span class="o">+</span> <span class="mf">1e-20</span><span class="p">)</span>
-        <span class="n">ysh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">frequency_ratio</span><span class="p">)</span> <span class="ow">or</span> <span class="n">frequency_ratio</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Transformer frequency ratio must be finite and positive.&#39;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="c1"># Leakage is inductive; the magnetizing shunt is modeled as a parallel inductance.</span>
+        <span class="n">ys</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">X</span> <span class="o">*</span> <span class="n">frequency_ratio</span> <span class="o">+</span> <span class="mf">1e-20</span><span class="p">)</span>
+        <span class="n">ysh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">/</span> <span class="n">frequency_ratio</span>
 
         <span class="n">yff</span> <span class="o">=</span> <span class="p">(</span><span class="n">ys</span> <span class="o">+</span> <span class="n">ysh</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span> <span class="o">*</span> <span class="n">vtap_f</span> <span class="o">*</span> <span class="n">vtap_f</span><span class="p">)</span>
-        <span class="n">yft</span> <span class="o">=</span> <span class="o">-</span><span class="n">ys</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="n">j</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tap_phase</span> <span class="o">+</span> <span class="n">phase_displacement</span><span class="p">))</span> <span class="o">*</span> <span class="n">vtap_f</span> <span class="o">*</span> <span class="n">vtap_t</span><span class="p">)</span>
-        <span class="n">ytf</span> <span class="o">=</span> <span class="o">-</span><span class="n">ys</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mf">1.0</span><span class="n">j</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tap_phase</span> <span class="o">+</span> <span class="n">phase_displacement</span><span class="p">))</span> <span class="o">*</span> <span class="n">vtap_t</span> <span class="o">*</span> <span class="n">vtap_f</span><span class="p">)</span>
+        <span class="n">yft</span> <span class="o">=</span> <span class="o">-</span><span class="n">ys</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">tap_phase</span><span class="p">)</span> <span class="o">*</span> <span class="n">vtap_f</span> <span class="o">*</span> <span class="n">vtap_t</span><span class="p">)</span>
+        <span class="n">ytf</span> <span class="o">=</span> <span class="o">-</span><span class="n">ys</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tap_module</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mf">1.0</span><span class="n">j</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">tap_phase</span><span class="p">)</span> <span class="o">*</span> <span class="n">vtap_t</span> <span class="o">*</span> <span class="n">vtap_f</span><span class="p">)</span>
         <span class="n">ytt</span> <span class="o">=</span> <span class="p">(</span><span class="n">ys</span> <span class="o">+</span> <span class="n">ysh</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">vtap_t</span> <span class="o">*</span> <span class="n">vtap_t</span><span class="p">)</span>
 
         <span class="c1"># Single-phase D-D and Y-Y transformers</span>
         <span class="n">single_phase_connections</span> <span class="o">=</span> <span class="p">(</span><span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">,</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">FloatingStar</span><span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">phases</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span>
-                <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="ow">in</span> <span class="n">single_phase_connections</span>
-                <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="ow">in</span> <span class="n">single_phase_connections</span><span class="p">):</span>
+                <span class="ow">and</span> <span class="n">conn_f</span> <span class="ow">in</span> <span class="n">single_phase_connections</span>
+                <span class="ow">and</span> <span class="n">conn_t</span> <span class="ow">in</span> <span class="n">single_phase_connections</span><span class="p">):</span>
             <span class="n">phase_1</span><span class="p">,</span> <span class="n">phase_2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">phases</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">phase_1</span> <span class="o">&lt;</span> <span class="n">phase_2</span> <span class="o">&lt;=</span> <span class="mi">3</span><span class="p">:</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">add_error</span><span class="p">(</span><span class="s2">&quot;transformer_admittance: Unknown phase pair&quot;</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
@@ -890,6 +1006,7 @@
             <span class="k">return</span> <span class="n">Yff</span><span class="p">,</span> <span class="n">Yft</span><span class="p">,</span> <span class="n">Ytf</span><span class="p">,</span> <span class="n">Ytt</span>
 
         <span class="c1"># Three Phase Transformer</span>
+        <span class="n">winding_phase</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
         <span class="k">if</span> <span class="n">conn_y_from</span> <span class="ow">and</span> <span class="n">conn_y_to</span><span class="p">:</span>  <span class="c1"># Yy</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
@@ -916,7 +1033,8 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ytt</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="n">conn_y_from</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">:</span>  <span class="c1"># &#39;Yd&#39;</span>
+        <span class="k">elif</span> <span class="n">conn_y_from</span> <span class="ow">and</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">:</span>  <span class="c1"># &#39;Yd&#39;</span>
+            <span class="n">winding_phase</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">6</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">yff</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
@@ -942,7 +1060,8 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="n">conn_y_from</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span><span class="p">:</span>  <span class="c1"># &#39;Yz&#39;</span>
+        <span class="k">elif</span> <span class="n">conn_y_from</span> <span class="ow">and</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span><span class="p">:</span>  <span class="c1"># &#39;Yz&#39;</span>
+            <span class="n">winding_phase</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">6</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="n">yff</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">yff</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
@@ -964,7 +1083,8 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ytt</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span> <span class="ow">and</span> <span class="n">conn_y_to</span><span class="p">:</span>  <span class="c1"># &#39;Dy&#39;</span>
+        <span class="k">elif</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span> <span class="ow">and</span> <span class="n">conn_y_to</span><span class="p">:</span>  <span class="c1"># &#39;Dy&#39;</span>
+            <span class="n">winding_phase</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">6</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">],</span>
@@ -990,7 +1110,7 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ytt</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">:</span>  <span class="c1"># &#39;Dd&#39;</span>
+        <span class="k">elif</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span> <span class="ow">and</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">:</span>  <span class="c1"># &#39;Dd&#39;</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">],</span>
@@ -1016,7 +1136,8 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span><span class="p">:</span>  <span class="c1"># &#39;Dz&#39;:</span>
+        <span class="k">elif</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span> <span class="ow">and</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span><span class="p">:</span>  <span class="c1"># &#39;Dz&#39;:</span>
+            <span class="n">winding_phase</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">yff</span> <span class="o">/</span> <span class="mi">3</span><span class="p">],</span>
@@ -1042,7 +1163,8 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ytt</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span> <span class="ow">and</span> <span class="n">conn_y_to</span><span class="p">:</span>  <span class="c1"># &#39;Zy&#39;:</span>
+        <span class="k">elif</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span> <span class="ow">and</span> <span class="n">conn_y_to</span><span class="p">:</span>  <span class="c1"># &#39;Zy&#39;:</span>
+            <span class="n">winding_phase</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">6</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">yff</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
@@ -1068,7 +1190,8 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ytt</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">:</span>  <span class="c1"># &#39;Zd&#39;:</span>
+        <span class="k">elif</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span> <span class="ow">and</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">Delta</span><span class="p">:</span>  <span class="c1"># &#39;Zd&#39;:</span>
+            <span class="n">winding_phase</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">yff</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
@@ -1094,7 +1217,7 @@
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ytt</span> <span class="o">/</span> <span class="mi">3</span><span class="p">]</span>
             <span class="p">])</span>
 
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span><span class="p">:</span>  <span class="c1"># &#39;Zz&#39;:</span>
+        <span class="k">elif</span> <span class="n">conn_f</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span> <span class="ow">and</span> <span class="n">conn_t</span> <span class="o">==</span> <span class="n">WindingType</span><span class="o">.</span><span class="n">GroundedZigZag</span><span class="p">:</span>  <span class="c1"># &#39;Zz&#39;:</span>
             <span class="n">Yff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">yff</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
@@ -1125,6 +1248,16 @@
             <span class="n">zeros</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">zeros</span><span class="p">,</span> <span class="n">zeros</span><span class="p">,</span> <span class="n">zeros</span><span class="p">,</span> <span class="n">zeros</span>
 
+        <span class="c1"># The clock specifies the total HV-to-LV lag, including the winding rotation.</span>
+        <span class="c1"># Rotate opposite sequences oppositely and leave the zero-sequence path intact.</span>
+        <span class="k">if</span> <span class="n">clock_phase</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">clock_phase</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_clock_phase</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="n">correction</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="p">(</span><span class="n">clock_phase</span> <span class="o">-</span> <span class="n">winding_phase</span><span class="p">))</span>
+        <span class="n">rotation</span><span class="p">:</span> <span class="n">Mat</span> <span class="o">=</span> <span class="n">fortescue_012_to_abc</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">correction</span><span class="p">,</span> <span class="n">correction</span><span class="o">.</span><span class="n">conjugate</span><span class="p">())</span><span class="o">.</span><span class="n">real</span>
+        <span class="n">Yft</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">:,</span> <span class="o">-</span><span class="mi">3</span><span class="p">:]</span> <span class="o">=</span> <span class="n">Yft</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">:,</span> <span class="o">-</span><span class="mi">3</span><span class="p">:]</span> <span class="o">@</span> <span class="n">rotation</span>
+        <span class="n">Ytf</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">:,</span> <span class="o">-</span><span class="mi">3</span><span class="p">:]</span> <span class="o">=</span> <span class="n">rotation</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">Ytf</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">:,</span> <span class="o">-</span><span class="mi">3</span><span class="p">:]</span>
         <span class="k">return</span> <span class="n">Yff</span><span class="p">,</span> <span class="n">Yft</span><span class="p">,</span> <span class="n">Ytf</span><span class="p">,</span> <span class="n">Ytt</span></div>
 
 

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # MIT License
 #
 # Copyright (c) 2018 Ross Wilson
@@ -32,7 +36,6 @@ class PyCacheBack(dict):
     """An LRU limited in-memory store fronting an unlimited on-disk store."""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
         # default maximum number of key/value pairs for pyCacheBack
         self.DefaultMaxLRU = 1000
 
@@ -42,6 +45,7 @@ class PyCacheBack(dict):
         self._lru_list = []
         self._max_lru = kwargs.pop('max_lru', self.DefaultMaxLRU)
         self._tiles_dir = kwargs.pop('tiles_dir', self.DefaultTilesDir)
+        super().__init__(*args, **kwargs)
 
     def __getitem__(self, key):
         if key in self:

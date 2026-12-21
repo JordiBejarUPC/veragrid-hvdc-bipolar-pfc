@@ -14,13 +14,12 @@ if SRC_DIR not in sys.path:
 
 import VeraGridEngine.api as gce
 import numpy as np
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
-from VeraGridEngine.Utils.Symbolic.block_helpers import to_explicit, to_implicit
+from VeraGridEngine.Utils.Symbolic.block_helpers import to_explicit
 from VeraGridEngine.enumerations import RmsInitializationMethod
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 

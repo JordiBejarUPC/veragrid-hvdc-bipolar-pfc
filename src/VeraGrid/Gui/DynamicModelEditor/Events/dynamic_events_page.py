@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import List
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_handler import DynamicEventParameterCandidate
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_handler import DynamicEventsHandler
@@ -23,7 +23,7 @@ from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.enumerations import DynamicEventTransitionType, DynamicSimulationMode
+from VeraGridEngine.enumerations import DynamicEventTransitionType, DynamicSimulationMode, VarPowerFlowReferenceType
 
 
 class DynamicEventsPage(QtWidgets.QWidget):
@@ -40,6 +40,8 @@ class DynamicEventsPage(QtWidgets.QWidget):
         "events_delegate",
         "_prepared_to_delete",
         "_event_column_widths",
+        "_initial_column_width_timer",
+        "_toolbar_leading_spacer",
     )
 
     def __init__(
@@ -62,6 +64,23 @@ class DynamicEventsPage(QtWidgets.QWidget):
         self._event_column_widths: List[int] = list()
         self.ui: Ui_DynamicEventsPage = Ui_DynamicEventsPage()
         self.ui.setupUi(self)
+
+        # The separator reserves a style-defined extent after the first button,
+        # with its line painted in the middle. Insert the same half-extent as a
+        # real toolbar item before the button so its exterior blank margins are
+        # symmetric. A widget item is required because QToolBar does not apply
+        # QWidget content margins to the internal action layout consistently.
+        toolbar_separator_extent: int = self.ui.eventsToolBar.style().pixelMetric(
+            QtWidgets.QStyle.PixelMetric.PM_ToolBarSeparatorExtent,
+            None,
+            self.ui.eventsToolBar,
+        )
+        toolbar_leading_space: int = toolbar_separator_extent // 2
+        self._toolbar_leading_spacer: QtWidgets.QWidget = QtWidgets.QWidget(self.ui.eventsToolBar)
+        self._toolbar_leading_spacer.setObjectName("eventsToolBarLeadingSpacer")
+        self._toolbar_leading_spacer.setFixedWidth(toolbar_leading_space)
+        self.ui.eventsToolBar.insertWidget(self.ui.actionNewGroup, self._toolbar_leading_spacer)
+
         self.toast_manager: ToastManager = ToastManager(parent=self, position_top=False)
         self.handler: DynamicEventsHandler = DynamicEventsHandler(
             circuit=circuit,
@@ -90,7 +109,10 @@ class DynamicEventsPage(QtWidgets.QWidget):
         self.ui.eventsSplitter.setStretchFactor(0, 0)
         self.ui.eventsSplitter.setStretchFactor(1, 1)
         self.ui.eventsSplitter.setSizes([180, 820])
-        QtCore.QTimer.singleShot(0, self._set_initial_event_column_widths)
+        self._initial_column_width_timer: QtCore.QTimer = QtCore.QTimer(self)
+        self._initial_column_width_timer.setSingleShot(True)
+        self._initial_column_width_timer.timeout.connect(self._set_initial_event_column_widths)
+        self._initial_column_width_timer.start(0)
         self.ui.parametersTreeView.collapseAll()
         self.ui.eventsTreeView.expandAll()
         self._apply_group_row_spans()
@@ -455,7 +477,7 @@ class DynamicEventsPage(QtWidgets.QWidget):
         candidates: List[DynamicEventParameterCandidate] = list()
         candidate: DynamicEventParameterCandidate
         for candidate in self.handler.candidates:
-            if candidate.is_mode_parameter and candidate.parameter.name.startswith("switch_closed_mode_"):
+            if candidate.is_mode_parameter and candidate.parameter.ref == VarPowerFlowReferenceType.switch_closed_mode:
                 candidates.append(candidate)
             else:
                 pass
@@ -562,6 +584,8 @@ class DynamicEventsPage(QtWidgets.QWidget):
         else:
             pass
         self._prepared_to_delete = True
+        self._initial_column_width_timer.stop()
+        self._toolbar_leading_spacer.deleteLater()
         selection_model: QtCore.QItemSelectionModel | None = self.ui.eventsTreeView.selectionModel()
         if selection_model is not None:
             try:
@@ -572,5 +596,5 @@ class DynamicEventsPage(QtWidgets.QWidget):
             pass
         self.ui.parametersTreeView.setModel(None)
         self.ui.eventsTreeView.setModel(None)
-        self.handler.parameters_proxy.setSourceModel(None)
-        self.handler.events_proxy.setSourceModel(None)
+        self.handler.parameters_proxy.setSourceModel(QtGui.QStandardItemModel())
+        self.handler.events_proxy.setSourceModel(QtGui.QStandardItemModel())

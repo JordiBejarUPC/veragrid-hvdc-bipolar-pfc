@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
@@ -8,7 +12,7 @@ from PySide6 import QtCore, QtWidgets
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_preparation import prepare_block_for_editing
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import resolve_navigation_content_block
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import create_generic_block
+from VeraGridEngine.Templates.device_template_materialization import create_generic_block
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
@@ -17,6 +21,7 @@ from VeraGridEngine.Devices.Branches.wire import Wire
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramSignalPair
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.EMT.emt_driver import EmtSimulationDriver
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
@@ -29,17 +34,16 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDa
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
-from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_zip_emt_template import get_load_ZIP_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, symbolic_to_string
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model, set_rms_model
 from VeraGridEngine.enumerations import BlockType, BranchImpedanceMode, DynamicIntegrationMethod, DynamicSimulationMode, DynEditorGraphicsModes, EmtInitializationMethod, EmtSolverTypes, RmsInitializationMethod, ShuntConnectionType, SolverType, VarPowerFlowReferenceType
 
@@ -135,7 +139,7 @@ def _build_emt_options() -> EmtOptions:
         tolerance=1e-6,
         solver_type=EmtSolverTypes.StructuralCompiled,
         integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
-        initialization_method=EmtInitializationMethod.PseudoTransient,
+        initialization_method=EmtInitializationMethod.ConsistentNewton,
         verbose=0,
     )
 
@@ -153,16 +157,16 @@ def _build_rms_options() -> RmsOptions:
         tolerance=1e-6,
         integration_method=DynamicIntegrationMethod.DaeBackEuler,
         initialization_method=RmsInitializationMethod.Explicit,
-        use_init_values=False,
         max_iter=1000,
         verbose=0,
     )
 
 
-def _build_two_bus_emt_grid() -> Tuple[MultiCircuit, Generator, Line, Load]:
+def _build_two_bus_emt_grid(balanced_line: bool = False) -> Tuple[MultiCircuit, Generator, Line, Load]:
     """
     Build one two-bus EMT benchmark grid.
 
+    :param balanced_line: Use symmetric sequence data for balanced-PF cases.
     :return: Grid and the three dynamic devices.
     :rtype: Tuple[MultiCircuit, Generator, Line, Load]
     """
@@ -182,12 +186,21 @@ def _build_two_bus_emt_grid() -> Tuple[MultiCircuit, Generator, Line, Load]:
     tower.add_wire_relationship(wire=wire, xpos=12.65, ypos=27.5, phase=3)
     tower.compute()
     line0.apply_template(tower, grid.Sbase, grid.fBase)
+    if balanced_line:
+        # These cases compare model assignment paths using a compatible balanced grid.
+        line0.template = None
+        line0.R2, line0.X2, line0.B2 = line0.R, line0.X, line0.B
+        line0.fill_3_phase_from_sequence()
+    else:
+        pass
 
     r_ph: float = 100.0
     v_ph: float = vnom / (3.0 ** 0.5)
     p_ph: float = (v_ph ** 2) / r_ph
     q_ph: float = 0.0
-    load: Load = Load(name="load", P1=p_ph, P2=p_ph, P3=p_ph, Q1=q_ph, Q2=q_ph, Q3=q_ph)
+    # Balanced PF reads the total P/Q fields; PF3 and EMT read phase fields.
+    load: Load = Load(name="load", P=3.0 * p_ph, Q=3.0 * q_ph,
+                      P1=p_ph, P2=p_ph, P3=p_ph, Q1=q_ph, Q2=q_ph, Q3=q_ph)
     load.conn = ShuntConnectionType.GroundedStar
 
     gen0: Generator = Generator(name="Gen0", vset=1.0, Snom=grid.Sbase, freq=50.0, r1=0.001, x1=1.7)
@@ -271,8 +284,8 @@ def _run_rms_driver(grid: MultiCircuit) -> Tuple[RmsResults, RmsProblemDae]:
     :return: RMS results and built problem.
     :rtype: Tuple[RmsResults, RmsProblemDae]
     """
-    pf_results: Any = MultiCircuit.power_flow(grid, options=_build_pf_options()) if False else None
-    pf_results = __import__("VeraGridEngine.api", fromlist=["power_flow"]).power_flow(grid, options=_build_pf_options())
+    pf_results: Any = MultiCircuit.power_flow(grid, options=_build_pf_options(), scn_idx=0) if False else None
+    pf_results = __import__("VeraGridEngine.api", fromlist=["power_flow"]).power_flow(grid, options=_build_pf_options(), scn_idx=0)
     driver: RmsSimulationDriver = RmsSimulationDriver(grid=grid, options=_build_rms_options(), pf_results=pf_results)
     driver.run()
     if driver.results is None:
@@ -394,7 +407,7 @@ def test_gui_editor_apply_changes_matches_scripting_for_emt_with_balanced_pf(
     script_gen: Generator
     script_line: Line
     script_load: Load
-    script_grid, script_gen, script_line, script_load = _build_two_bus_emt_grid()
+    script_grid, script_gen, script_line, script_load = _build_two_bus_emt_grid(balanced_line=True)
 
     bus_obj: Bus
     for bus_obj in script_grid.buses:
@@ -408,7 +421,7 @@ def test_gui_editor_apply_changes_matches_scripting_for_emt_with_balanced_pf(
     gui_gen: Generator
     gui_line: Line
     gui_load: Load
-    gui_grid, gui_gen, gui_line, gui_load = _build_two_bus_emt_grid()
+    gui_grid, gui_gen, gui_line, gui_load = _build_two_bus_emt_grid(balanced_line=True)
 
     gui_gen.emt_template = get_generator_thevenin_rl_emt_template_with_ref(vf=gui_grid.var_factory)
     gui_line.emt_template = get_pi_line_emt_template(vf=gui_grid.var_factory, phN=False, phA=True, phB=True, phC=True)
@@ -452,7 +465,7 @@ def test_native_emt_template_assignment_matches_set_emt_model_with_balanced_pf()
     script_gen: Generator
     script_line: Line
     script_load: Load
-    script_grid, script_gen, script_line, script_load = _build_two_bus_emt_grid()
+    script_grid, script_gen, script_line, script_load = _build_two_bus_emt_grid(balanced_line=True)
 
     bus_obj: Bus
     for bus_obj in script_grid.buses:
@@ -466,7 +479,7 @@ def test_native_emt_template_assignment_matches_set_emt_model_with_balanced_pf()
     template_gen: Generator
     template_line: Line
     template_load: Load
-    template_grid, template_gen, template_line, template_load = _build_two_bus_emt_grid()
+    template_grid, template_gen, template_line, template_load = _build_two_bus_emt_grid(balanced_line=True)
 
     for bus_obj in template_grid.buses:
         get_bus_emt_template(template_grid, bus_obj)
@@ -942,7 +955,7 @@ def test_nested_dc_line_editor_does_not_connect_the_rms_root_interface(
     qt_app.processEvents()
 
     assert [variable.name for variable in dc_line_block.out_vars] == ["Pf", "Pt"]
-    assert [variable.name for variable in root_block.out_vars] == ["net_conn_Pf", "net_conn_Pt"]
+    assert [variable.name for variable in root_block.out_vars] == ["Pf", "Pt"]
 
     nested_editor.prepare_to_delete()
     nested_editor.close()
@@ -984,17 +997,18 @@ def test_nested_dc_line_editor_does_not_connect_the_rms_root_interface(
 def test_empty_generic_nested_editor_contains_only_boundary_ports(
         qt_app: QtWidgets.QApplication,
 ) -> None:
-    """Keep an empty Generic nested view free from a duplicate central block.
-
-    Also exercise migration of a diagram saved by the former behaviour, where
-    the Generic persisted a node representing itself between its own boundary
-    ports.
+    """Show only boundary ports when first opening an empty Generic nested view.
 
     :param qt_app: Shared Qt application fixture.
     :return: None.
     """
     circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="Generic EMT bus", Vnom=10.0)
     generator: Generator = Generator(name="Generic owner")
+    circuit.add_bus(bus)
+    circuit.add_generator(bus=bus, api_obj=generator)
+    get_bus_emt_template(grid=circuit, bus=bus)
+
     generic_block: Block = create_generic_block(
         var_factory=circuit.var_factory,
         inputs=3,
@@ -1004,23 +1018,13 @@ def test_empty_generic_nested_editor_contains_only_boundary_ports(
     root_block: Block = Block(name="generic_root")
     root_block.add(generic_block)
 
-    # Reproduce a file saved by the regression. The constructor must discard
-    # this self node before it creates the legitimate boundary wrappers.
-    generic_block.diagram.add_node(
-        name=generic_block.name,
-        x=480.0,
-        y=260.0,
-        tpe=BlockType.GENERIC.name,
-        device_uid=generic_block.uid,
-    )
-
     editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
         var_factory=circuit.var_factory,
         root_block=root_block,
         current_block=generic_block,
         api_object=generator,
         circuit=circuit,
-        mode=DynamicSimulationMode.RMS,
+        mode=DynamicSimulationMode.EMT,
         current_theme=DynEditorGraphicsModes.LIGHT,
         templates_list=list(),
         is_root_editor=False,
@@ -1034,8 +1038,8 @@ def test_empty_generic_nested_editor_contains_only_boundary_ports(
     try:
         node_types: List[str] = [node.tpe for node in editor.diagram.node_data.values()]
         assert len(node_types) == 4
-        assert node_types.count(BlockType.INPUT_CONN.name) == 3
-        assert node_types.count(BlockType.OUTPUT_CONN.name) == 1
+        assert node_types.count(BlockType.BLOCK_INPUT.name) == 3
+        assert node_types.count(BlockType.BLOCK_OUTPUT.name) == 1
         assert BlockType.GENERIC.name not in node_types
         assert all(node.device_uid != generic_block.uid for node in editor.diagram.node_data.values())
     finally:
@@ -1193,7 +1197,10 @@ def test_canvas_copy_paste_duplicates_signal_pair_output_without_arrows(
         assert connection_count_before_copy == 1
 
         # The To tag is the duplicable half of a signal pair. It must be
-        # copyable without selecting its associated From tag.
+        # copyable without selecting its associated From tag or consulting the
+        # runtime paired-items cache.
+        signal_input_item.paired_items = None
+        signal_output_item.paired_items = None
         editor.scene.clearSelection()
         signal_output_item.setSelected(True)
         editor.copy_selected_blocks()
@@ -1220,6 +1227,16 @@ def test_canvas_copy_paste_duplicates_signal_pair_output_without_arrows(
         assert pasted_output_item.pos() == source_position + QtCore.QPointF(30.0, 30.0)
         assert pasted_output_item.outputs[0].connections is None
         assert len(editor.diagram.con_data) == connection_count_before_copy
+
+        persisted_pair: BlockDiagramSignalPair | None = editor.diagram.get_signal_pair(
+            signal_pair_uid=input_block_uid,
+        )
+        assert persisted_pair is not None
+        assert persisted_pair.get_from_block_uid() == input_block_uid
+        assert persisted_pair.get_to_block_uids() == (
+            output_block_uid,
+            pasted_output_item.subsys.uid,
+        )
     finally:
         editor.prepare_to_delete()
         editor.close()

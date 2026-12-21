@@ -1,0 +1,130 @@
+[stdout]
+Imported DFIG_RMS_v5_Export.pfd
+Activated project: DFIG_RMS_v5_Export
+PowerFactory installation: C:\Program Files\DIgSILENT\PowerFactory 2024 case activation: 1 active: <l3>\PC.IntUser\DFIG DGS export 563a65af\DFIG_RMS_v5_Export.IntPrj\Study Cases.IntPrjfolder\Study Case.IntCase</l3>
+Activated case: Study Case
+Result registration: bus2_pu 0
+Result registration: bus5_pu 0
+Result registration: gsc_mw 0
+Result registration: gsc_mvar 0
+Result registration: stator_mw 0
+Result registration: stator_mvar 0
+ComLdf 0
+info - Element 'AC Voltage Source' is local reference in separated area of 'BUS2'
+info - Calculating load flow...
+info - -------------------------------------------------------------------------------------
+info - Start Newton-Raphson Algorithm...
+info - Load flow iteration: 0
+info - Load flow iteration: 1
+info - Load flow iteration: 2
+info - Load flow iteration: 3
+info - Newton-Raphson converged with 3 iterations.
+info - Load flow calculation successful.
+info - -------------------------------------------------------------------------------------
+            Report of Control Condition for Relevant Controllers
+       -------------------------------------------------------------------------------------
+info - Control conditions for all controllers of interest are fulfilled.
+Initialization mode: rms
+ComInc 0
+info - Automatic compilation of dynamic model types...
+info - The automatic compilation of dynamic model types might take some time.
+info - The following dynamic model types have been compiled: (11 objects)
+warn - The following DSL Model Types could not be automatically compiled and will run interpreted: (1 objects)
+info - Automatic compilation of dynamic model types finished successfully.
+info - Element 'AC Voltage Source' is local reference in separated area of 'BUS2'
+info - Element 'AC Voltage Source' is reference in 60.0 Hz-system
+info - Grid\DFIG\RMS\Vdc controller.ElmDsl:
+       Output Igcd_ref is not correctly initialised (value at initialisation = 0.900000, value at first evaluation = 0.000000).
+info - Grid\DFIG\RMS\P->Ird_ref.ElmDsl:
+       Output Ird_ref is not correctly initialised (value at initialisation = 0.800000, value at first evaluation = 0.796552).
+info - Grid\DFIG\RMS\Rotor current limiter pos.ElmDsl:
+       Output Igcd_ref_out is not correctly initialised (value at initialisation = -0.140000, value at first evaluation = 0.000000).
+info - Grid\DFIG\RMS\ab->dq_Igsc.ElmDsl:
+       Derivative of state variable x6 is initialised to a non-negligible value (value of derivative at initialisation = -13333.333333, value at first evaluation = -13333.333333).
+info - Grid\DFIG\RMS\ab->dq_Istator.ElmDsl:
+       Derivative of state variable x6 is initialised to a non-negligible value (value of derivative at initialisation = -13333.333333, value at first evaluation = -13333.333333).
+info - Grid\DFIG\RMS\LV voltage regulator.ElmDsl:
+       Derivative of state variable x is initialised to a non-negligible value (value of derivative at initialisation = 1.000000, value at first evaluation = 1.000000).
+       Output Iqref is not correctly initialised (value at initialisation = -0.350000, value at first evaluation = -0.344828).
+info - Grid\DFIG\RMS\LV voltage regulator secondary.ElmDsl:
+       Derivative of state variable x is initialised to a non-negligible value (value of derivative at initialisation = 1.000000, value at first evaluation = 1.000000).
+info - Grid\DFIG\RMS\PLL_Uq.ElmDsl:
+       Output coswt is not correctly initialised (value at initialisation = 1.000000, value at first evaluation = 0.997348).
+       Output deta_Cita is not correctly initialised (value at initialisation = 0.000000, value at first evaluation = 0.072845).
+       Output sinwt is not correctly initialised (value at initialisation = 0.000000, value at first evaluation = 0.072780).
+info - Grid\DFIG\RMS\ab->dq_Vgsc.ElmDsl:
+       Derivative of state variable x6 is initialised to a non-negligible value (value of derivative at initialisation = -13333.333333, value at first evaluation = -13333.333333).
+info - Grid\DFIG\RMS\ab->dq_Vs.ElmDsl:
+       Derivative of state variable x6 is initialised to a non-negligible value (value of derivative at initialisation = -13333.333333, value at first evaluation = -13333.333333).
+info - Grid\DFIG\RMS\dq->ab_PLL_GSC.ElmDsl:
+       Output ui_Out is not correctly initialised (value at initialisation = 0.093592, value at first evaluation = 0.000000).
+       Output ur_Out is not correctly initialised (value at initialisation = 1.047336, value at first evaluation = 0.000000).
+info - Grid\DFIG\RMS\dq->ab_PLL_stator.ElmDsl:
+       Output ui_Out is not correctly initialised (value at initialisation = 0.114365, value at first evaluation = 0.000000).
+       Output ur_Out is not correctly initialised (value at initialisation = 1.047192, value at first evaluation = 0.000000).
+info - Grid\DFIG\RMS\GSC inner-loop and internal voltage.ElmDsl:
+       Derivative of state variable x is initialised to a non-negligible value (value of derivative at initialisation = -10.000000, value at first evaluation = -10.000000).
+       Derivative of state variable x2 is initialised to a non-negligible value (value of derivative at initialisation = -3.769911, value at first evaluation = -3.769911).
+       Derivative of state variable x3 is initialised to a non-negligible value (value of derivative at initialisation = -376.991118, value at first evaluation = -376.991118).
+       Output Pl0 is not correctly initialised (value at initialisation = -23420000.000000, value at first evaluation = 166666666.666667).
+info - Grid\DFIG\RMS\Rotor state and internal voltage.ElmDsl:
+       Derivative of state variable x1 is initialised to a non-negligible value (value of derivative at initialisation = 1.553522, value at first evaluation = 1.553522).
+       Derivative of state variable x2 is initialised to a non-negligible value (value of derivative at initialisation = -0.311111, value at first evaluation = -0.311111).
+       Derivative of state variable x3 is initialised to a non-negligible value (value of derivative at initialisation = 0.349542, value at first evaluation = 0.349542).
+       Derivative of state variable x4 is initialised to a non-negligible value (value of derivative at initialisation = -0.070000, value at first evaluation = -0.070000).
+       Output Es_dg0 is not correctly initialised (value at initialisation = 1.000000, value at first evaluation = 0.000000).
+       Output Es_qg0 is not correctly initialised (value at initialisation = 1.000000, value at first evaluation = 0.000000).
+       Output Ir_dg0 is not correctly initialised (value at initialisation = 0.800000, value at first evaluation = -0.947712).
+       Output Ir_qg0 is not correctly initialised (value at initialisation = -0.350000, value at first evaluation = 0.000000).
+       Output Pr0 is not correctly initialised (value at initialisation = -23420000.000000, value at first evaluation = 2395090.207470).
+info - (t=-01:000 s) Grid\DFIG\RMS\Rotor current limiter.ElmDsl:
+                       control applies internal event at time -1.000000 to set transition of 'lim(yi3, y_min, y_max)' from 'LIN' to 'MAX'.
+                       control applies internal event at time -1.000000 to set transition of 'lim(yi7, y_min1, y_max1)' from 'LIN' to 'MAX'.
+                       control applies internal event at time -1.000000 to set transition of 'lim_const(yi6, -Imax_rotor_conv, Imax_rotor_conv)' from 'LIN' to 'MAX'.
+info - (t=-01:000 s) Grid\DFIG\RMS\Rotor current limiter.ElmDsl:
+                       control applies internal event at time -1.000000 to set transition of 'lim(yi7, y_min1, y_max1)' from 'NORMAL' to 'FROZEN'.
+                       control applies internal event at time -1.000000 to set transition of 'lim(yi7, y_min1, y_max1)' from 'MAX' to 'MIN'.
+info - (t=-01:000 s) Grid\DFIG\RMS\GSC inner-loop and internal voltage.ElmDsl:
+                     State variable x has a non-negligible derivative after initialisation (derivative value = -10.859625).
+                     State variable x1 has a non-negligible derivative after initialisation (derivative value = -25.170023).
+                     State variable x2 has a non-negligible derivative after initialisation (derivative value = 947.742776).
+                     State variable x3 has a non-negligible derivative after initialisation (derivative value = -419.017340).
+info - (t=-01:000 s) Grid\DFIG\RMS\LV voltage regulator.ElmDsl:
+                     State variable x has a non-negligible derivative after initialisation (derivative value = 1.000000).
+info - (t=-01:000 s) Grid\DFIG\RMS\LV voltage regulator secondary.ElmDsl:
+                     State variable x has a non-negligible derivative after initialisation (derivative value = 1.000000).
+info - (t=-01:000 s) Grid\DFIG\RMS\PLL_Uq.ElmDsl:
+                     State variable x has a non-negligible derivative after initialisation (derivative value = -55.837704).
+                     State variable x1 has a non-negligible derivative after initialisation (derivative value = -2.819804).
+                     State variable x2 has a non-negligible derivative after initialisation (derivative value = -139.594261).
+info - (t=-01:000 s) Grid\DFIG\RMS\Rotor state and internal voltage.ElmDsl:
+                     State variable x1 has a non-negligible derivative after initialisation (derivative value = 1.224763).
+                     State variable x2 has a non-negligible derivative after initialisation (derivative value = -1.143700).
+                     State variable x3 has a non-negligible derivative after initialisation (derivative value = 0.275407).
+                     State variable x4 has a non-negligible derivative after initialisation (derivative value = -0.257749).
+info - (t=-01:000 s) Grid\DFIG\RMS\Vdc calc.ElmDsl:
+                     State variable x has a non-negligible derivative after initialisation (derivative value = 158732.613323).
+info - (t=-01:000 s) Grid\DFIG\RMS\Vdc controller.ElmDsl:
+                     State variable x has a non-negligible derivative after initialisation (derivative value = -6.901418).
+info - (t=-01:000 s) Grid\DFIG\RMS\ab->dq_Igsc.ElmDsl:
+                     State variable x6 has a non-negligible derivative after initialisation (derivative value = -13444.366549).
+                     State variable x7 has a non-negligible derivative after initialisation (derivative value = 5034.004536).
+info - (t=-01:000 s) Grid\DFIG\RMS\ab->dq_Istator.ElmDsl:
+                     State variable x6 has a non-negligible derivative after initialisation (derivative value = -13330.513526).
+                     State variable x7 has a non-negligible derivative after initialisation (derivative value = -5108.580916).
+info - (t=-01:000 s) Grid\DFIG\RMS\ab->dq_Vgsc.ElmDsl:
+                     State variable x6 has a non-negligible derivative after initialisation (derivative value = -13275.004014).
+                     State variable x7 has a non-negligible derivative after initialisation (derivative value = -23.032137).
+info - (t=-01:000 s) Grid\DFIG\RMS\ab->dq_Vs.ElmDsl:
+                     State variable x6 has a non-negligible derivative after initialisation (derivative value = -11580.761981).
+                     State variable x7 has a non-negligible derivative after initialisation (derivative value = -139.594261).
+info - (t=-01:000 s) Initial conditions calculated.
+Original stop time: 10.0
+ComSim 0
+warn - (t=-999:000 ms) No convergence. Maximum number of inner-loop iterations for network model equations has been reached.
+info - (t=100:000 ms) Simulation successfully executed.
+Recorded samples: 1101
+
+[stderr]
+
+

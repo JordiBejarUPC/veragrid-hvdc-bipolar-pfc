@@ -1,0 +1,4 @@
+bus,phase,opendss_pu,veragrid_pu,absolute_error_pu
+sourcebus,1,0.0,1.0,1.0
+sourcebus,2,0.0,0.9999999999999998,0.9999999999999998
+sourcebus,3,0.0,0.9999999999999999,0.9999999999999999

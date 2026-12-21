@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Pure source diagnostics for the Dynamic Editor DAE language."""
 
@@ -14,7 +18,10 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     get_symbolic_parser_function_arity,
     get_symbolic_parser_function_names,
 )
-from VeraGridEngine.enumerations import ProceduralLogicType
+from VeraGridEngine.Templates.template_catalogue import ProceduralBlockTemplateDescriptor
+from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    get_dynamic_library_procedural_descriptors,
+)
 
 
 class DaeCodeDiagnostic:
@@ -153,7 +160,7 @@ def normalize_algebraic_equality_syntax(code: str) -> str:
                     bracket_depth += 1
                 elif source_token.type == tokenize.OP and token_text in (")", "]", "}"):
                     closes_algebraic_list: bool = (
-                        token_text == "]" and bracket_depth == algebraic_list_depth
+                            token_text == "]" and bracket_depth == algebraic_list_depth
                     )
                     bracket_depth = max(0, bracket_depth - 1)
                     if closes_algebraic_list:
@@ -298,9 +305,9 @@ def build_missing_algebraic_comma_diagnostic(
     algebraic_end: int = source_prefix.rfind("]")
     inside_algebraic_section: bool = algebraic_start >= 0 and algebraic_start > algebraic_end
     previous_entry_is_open: bool = (
-        len(previous_line) > 0
-        and not previous_line.endswith(",")
-        and not previous_line.endswith("[")
+            len(previous_line) > 0
+            and not previous_line.endswith(",")
+            and not previous_line.endswith("[")
     )
     reported_line_starts_equation: bool = "=" in current_line
     if (inside_algebraic_section
@@ -320,9 +327,9 @@ def build_missing_algebraic_comma_diagnostic(
     if following_line_number <= len(source_lines):
         following_line: str = source_lines[following_line_number - 1]
         current_entry_is_open: bool = (
-            len(current_line.rstrip()) > 0
-            and not current_line.rstrip().endswith(",")
-            and not current_line.rstrip().endswith("[")
+                len(current_line.rstrip()) > 0
+                and not current_line.rstrip().endswith(",")
+                and not current_line.rstrip().endswith("[")
         )
         following_line_starts_equation: bool = "=" in following_line
         if (inside_algebraic_section
@@ -377,12 +384,9 @@ def build_dae_code_diagnostics(code: str,
 
     callable_names: set[str] = set(get_symbolic_parser_function_names())
     procedural_callable_names: set[str] = set()
-    procedural_tpe: ProceduralLogicType
-    for procedural_tpe in ProceduralLogicType:
-        if procedural_tpe != ProceduralLogicType.Base:
-            procedural_callable_names.add(procedural_tpe.value)
-        else:
-            pass
+    descriptor: ProceduralBlockTemplateDescriptor
+    for descriptor in get_dynamic_library_procedural_descriptors():
+        procedural_callable_names.add(descriptor.logic_tpe.value)
     allowed_names: set[str] = set(namespace.keys())
     allowed_names.update(callable_names)
     allowed_names.update(procedural_callable_names)
@@ -412,9 +416,9 @@ def build_dae_code_diagnostics(code: str,
             procedural_function: bool = function_name in procedural_callable_names
             known_function: bool = function_name in callable_names
             valid_function_call: bool = (
-                known_function
-                and function_arity == len(ast_node.args)
-                and len(ast_node.keywords) == 0
+                    known_function
+                    and function_arity == len(ast_node.args)
+                    and len(ast_node.keywords) == 0
             )
             if procedural_function:
                 # Typed procedural signatures are validated by the model-code
@@ -424,9 +428,10 @@ def build_dae_code_diagnostics(code: str,
                 pass
             elif known_function and function_arity is not None:
                 argument_word: str = "argument" if function_arity == 1 else "arguments"
+                end_col_offset: int = ast_node.end_col_offset if ast_node.end_col_offset is not None else int(ast_node.col_offset)
                 call_length: int = max(
                     1,
-                    int(ast_node.end_col_offset) - int(ast_node.col_offset),
+                    int(end_col_offset) - int(ast_node.col_offset),
                 )
                 result.append(
                     DaeCodeDiagnostic(
@@ -456,9 +461,10 @@ def build_dae_code_diagnostics(code: str,
                 # Adjacent parenthesized entries are parsed as a call. Mark the
                 # called expression as the likely location of a missing comma.
                 called_argument: ast.AST = ast_node.args[0]
+                arg_end_col_offset: int = called_argument.end_col_offset if called_argument.end_col_offset is not None else int(called_argument.col_offset)
                 argument_length: int = max(
                     1,
-                    int(called_argument.end_col_offset) - int(called_argument.col_offset),
+                    int(arg_end_col_offset) - int(called_argument.col_offset),
                 )
                 result.append(
                     DaeCodeDiagnostic(

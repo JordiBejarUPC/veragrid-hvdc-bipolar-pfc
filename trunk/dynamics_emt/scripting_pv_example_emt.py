@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -28,20 +29,21 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOpti
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Templates.Emt.pv_emt_template import PvEmtModelLevel, get_pv_grid_following_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
-from VeraGridEngine.Templates.Emt.transformer_emt_template import get_transformer_emt_template
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.solar_pv_generation.pv_emt_template import PvEmtModelLevel, get_pv_grid_following_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import get_series_transformer_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.Symbolic.block import Block, find_name_in_block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import (
     BranchImpedanceMode,
-    ConverterControlType,
     DynamicEventTransitionType,
     DynamicIntegrationMethod,
     EmtInitializationMethod,
     EmtSolverTypes,
+    GeneratorControlMode,
     SolverType,
 )
 
@@ -134,7 +136,7 @@ class PvRunObjects:
     :param bus_pv: PV point of common coupling.
     :param generator: Thevenin source generator.
     :param transformer: Unity-ratio transformer between source and PV PCC.
-    :param pv_equivalent: Static PQ carrier used for PF and EMT attachment.
+    :param pv_equivalent: Static PV generator carrier used for PF and EMT attachment.
     """
 
     __slots__ = [
@@ -162,8 +164,8 @@ class PvRunObjects:
         bus_grid: gce.Bus,
         bus_pv: gce.Bus,
         generator: gce.Generator,
-        transformer: gce.Transformer2W,
-        pv_equivalent: gce.Load,
+        transformer: Any,
+        pv_equivalent: gce.Generator,
     ) -> None:
         self.run_name: str = run_name
         self.display_name: str = display_name
@@ -174,8 +176,8 @@ class PvRunObjects:
         self.bus_grid: gce.Bus = bus_grid
         self.bus_pv: gce.Bus = bus_pv
         self.generator: gce.Generator = generator
-        self.transformer: gce.Transformer2W = transformer
-        self.pv_equivalent: gce.Load = pv_equivalent
+        self.transformer: Any = transformer
+        self.pv_equivalent: gce.Generator = pv_equivalent
 
 
 class PvScenario(Enum):
@@ -335,8 +337,8 @@ def build_case_definition() -> PvCaseDefinition:
         irradiance_drop_w_m2=600.0,
         irradiance_rise_time_s=1.0,
         irradiance_rise_w_m2=900.0,
-        simulation_time_s=1.5,
-        time_step_s=2.0e-5,
+        simulation_time_s=float(os.environ.get("VERAGRID_PV_SIMULATION_TIME", "1.5")),
+        time_step_s=float(os.environ.get("VERAGRID_PV_TIME_STEP", "2.0e-5")),
     )
     return case
 
@@ -415,23 +417,6 @@ def get_mppt_model_description(pv_level: PvEmtModelLevel) -> str:
     raise ValueError(f"Unsupported PV model level: {pv_level}")
 
 
-def _converter_control_type_code(control: ConverterControlType) -> float:
-    """
-    Return the numeric code used internally by the pseudo-EMT converter template.
-
-    :param control: Converter control enum.
-    :return: Numeric control code.
-    """
-    if control == ConverterControlType.Vm_dc:
-        return 1.0
-    if control == ConverterControlType.Qac:
-        return 4.0
-    if control == ConverterControlType.Pac:
-        return 6.0
-    else:
-        return 0.0
-
-
 def build_grid(case: PvCaseDefinition, pv_level: PvEmtModelLevel, scenario: PvScenario) -> PvRunObjects:
     """
     Build an AC-only PF carrier network for the internal-DC PV EMT model.
@@ -442,8 +427,11 @@ def build_grid(case: PvCaseDefinition, pv_level: PvEmtModelLevel, scenario: PvSc
     :return: Static network objects used by the EMT run.
     """
     initial_pv_power_mw: float = get_expected_initial_available_power_mw(case)
-    run_name: str = build_run_name(case, pv_level, scenario)
-    display_name: str = build_display_name(case, pv_level, scenario)
+    branch_kind: str = os.environ.get("VERAGRID_PV_GRID_BRANCH", "transformer").strip().lower()
+    if branch_kind not in {"transformer", "line"}:
+        raise ValueError("VERAGRID_PV_GRID_BRANCH must be 'transformer' or 'line'.")
+    run_name: str = f"{build_run_name(case, pv_level, scenario)}_{branch_kind}"
+    display_name: str = f"{build_display_name(case, pv_level, scenario)} | {branch_kind}"
     pv_model_name: str = build_pv_model_name(case, pv_level, scenario)
     grid: gce.MultiCircuit = gce.MultiCircuit(
         name=f"Grid - AC Thevenin + PV EMT - {display_name}",
@@ -466,25 +454,50 @@ def build_grid(case: PvCaseDefinition, pv_level: PvEmtModelLevel, scenario: PvSc
     )
     grid.add_generator(bus_grid, generator)
 
-    transformer: gce.Transformer2W = gce.Transformer2W(
-        bus_from=bus_grid,
-        bus_to=bus_pv,
-        name=f"Transformer_GRID_PV_{run_name}",
-        rate=grid.Sbase,
-        r=1.0e-5,
-        x=1.0e-5,
-        tap_module=1.0,
-        tap_phase=0.0,
-    )
-    grid.add_transformer2w(transformer)
+    if branch_kind == "transformer":
+        transformer: Any = gce.Transformer2W(
+            bus_from=bus_grid,
+            bus_to=bus_pv,
+            name=f"Transformer_GRID_PV_{run_name}",
+            rate=grid.Sbase,
+            r=1.0e-5,
+            x=1.0e-5,
+            tap_module=1.0,
+            tap_phase=0.0,
+        )
+        grid.add_transformer2w(transformer)
+    else:
+        line_shunt_b_pu: float = float(os.environ.get("VERAGRID_PV_LINE_B", "0.01"))
+        line_r_pu: float = float(os.environ.get("VERAGRID_PV_LINE_R", "0.001"))
+        line_x_pu: float = float(os.environ.get("VERAGRID_PV_LINE_X", "0.01"))
+        if abs(line_shunt_b_pu) <= 0.0:
+            raise ValueError("The line validation variant requires VERAGRID_PV_LINE_B to be nonzero.")
+        transformer = gce.Line(
+            bus_from=bus_grid,
+            bus_to=bus_pv,
+            name=f"Line_GRID_PV_{run_name}",
+            rate=grid.Sbase,
+            r=line_r_pu,
+            x=line_x_pu,
+            b=line_shunt_b_pu,
+        )
+        grid.add_line(transformer)
+        display_name = (
+            f"{display_name} | R={line_r_pu:.6g}, X={line_x_pu:.6g}, "
+            f"B={line_shunt_b_pu:.6g} pu"
+        )
 
-    # A negative PQ load represents generation in the balanced power flow.
-    pv_equivalent: gce.Load = gce.Load(
+    # Use a generator as the static PF carrier for the PV plant. This lets the
+    # standard generator/VSC PF initialization contract populate the template's
+    # positive-sequence operating-point references without script-side seeds.
+    pv_equivalent: gce.Generator = gce.Generator(
         name=f"PV_PF_equivalent_{run_name}",
-        P=-initial_pv_power_mw,
-        Q=-case.reactive_power_mvar,
+        P=initial_pv_power_mw,
+        Q=case.reactive_power_mvar,
+        Snom=case.rated_power_mw,
+        control_mode=GeneratorControlMode.Q,
     )
-    grid.add_load(bus_pv, pv_equivalent)
+    grid.add_generator(bus_pv, pv_equivalent)
 
     objects: PvRunObjects = PvRunObjects(
         run_name=run_name,
@@ -512,7 +525,7 @@ def build_power_flow_options() -> PowerFlowOptions:
         solver_type=SolverType.NR,
         retry_with_other_methods=False,
         verbose=False,
-        tolerance=1e-8,
+        tolerance=float(os.environ.get("VERAGRID_PV_EMT_TOLERANCE", "1.0e-10")),
         max_iter=50,
         control_q=False,
         control_taps_modules=False,
@@ -545,7 +558,7 @@ def build_power_flow_options_3ph() -> PowerFlowOptions:
         retry_with_other_methods=False,
         verbose=0,
         initialize_with_existing_solution=True,
-        tolerance=1e-6,
+        tolerance=1e-8,
         max_iter=25,
         control_q=False,
         control_taps_modules=True,
@@ -578,87 +591,6 @@ def run_power_flow_3ph(grid: gce.MultiCircuit) -> PowerFlowResults3Ph:
     return results
 
 
-def apply_common_converter_parameters(
-    pv_mdl: Block,
-    pv_model_name: str,
-    grid_sbase_mva: float,
-    case: PvCaseDefinition,
-    initial_converter_power_schedule_mw: float,
-) -> None:
-    """
-    Apply the imported converter settings shared by both PV levels.
-
-    :param pv_mdl: Full PV EMT block.
-    :param pv_model_name: Symbolic PV model name.
-    :param grid_sbase_mva: System base power.
-    :param case: PV case definition.
-    :param initial_converter_power_schedule_mw: Initial Pac schedule.
-    :return: None.
-    """
-    pv_mdl.set_parameter_in_model(var_name=f"sbase_{pv_model_name}", new_value=grid_sbase_mva)
-    pv_mdl.set_parameter_in_model(
-        var_name=f"control1_{pv_model_name}",
-        new_value=_converter_control_type_code(ConverterControlType.Pac),
-    )
-    pv_mdl.set_parameter_in_model(
-        var_name=f"control2_{pv_model_name}",
-        new_value=_converter_control_type_code(ConverterControlType.Qac),
-    )
-    pv_mdl.set_parameter_in_model(var_name=f"control1_val_{pv_model_name}", new_value=initial_converter_power_schedule_mw)
-    pv_mdl.set_parameter_in_model(var_name=f"control2_val_{pv_model_name}", new_value=case.reactive_power_mvar)
-    pv_mdl.set_parameter_in_model(var_name=f"P0_{pv_model_name}", new_value=initial_converter_power_schedule_mw)
-    pv_mdl.set_parameter_in_model(var_name=f"Vdc_nom_{pv_model_name}", new_value=case.dc_voltage_reference_pu)
-
-    # These parameters are kept close to the BESS validation settings so the
-    # imported pseudo-EMT converter remains in a familiar and well-conditioned range.
-    pv_mdl.set_parameter_in_model(var_name=f"R_eq_{pv_model_name}", new_value=0.05)
-    pv_mdl.set_parameter_in_model(var_name=f"L_eq_{pv_model_name}", new_value=0.20)
-    pv_mdl.set_parameter_in_model(var_name=f"C_dc_{pv_model_name}", new_value=0.20)
-    pv_mdl.set_parameter_in_model(var_name=f"R_dc_{pv_model_name}", new_value=1e6)
-    pv_mdl.set_parameter_in_model(var_name=f"R_dc_term_{pv_model_name}", new_value=0.0001)
-    pv_mdl.set_parameter_in_model(var_name=f"pll_kp_{pv_model_name}", new_value=10.0)
-    pv_mdl.set_parameter_in_model(var_name=f"pll_ki_{pv_model_name}", new_value=100.0)
-    pv_mdl.set_parameter_in_model(var_name=f"i_kp_{pv_model_name}", new_value=0.3)
-    pv_mdl.set_parameter_in_model(var_name=f"i_ki_{pv_model_name}", new_value=20.0)
-    # The corrected dq/abc converter sign convention needs a much lighter Vdc
-    # loop here so the PV example starts close to the PF operating point instead
-    # of immediately over-correcting the DC-link energy balance.
-    pv_mdl.set_parameter_in_model(var_name=f"vdc_kp_{pv_model_name}", new_value=0.01)
-    pv_mdl.set_parameter_in_model(var_name=f"vdc_ki_{pv_model_name}", new_value=0.10)
-    pv_mdl.set_parameter_in_model(var_name=f"q_kp_{pv_model_name}", new_value=0.02)
-    pv_mdl.set_parameter_in_model(var_name=f"q_ki_{pv_model_name}", new_value=0.5)
-    pv_mdl.set_parameter_in_model(var_name=f"i_max_{pv_model_name}", new_value=1.3)
-    pv_mdl.set_parameter_in_model(var_name=f"m_max_{pv_model_name}", new_value=0.95)
-    pv_mdl.set_parameter_in_model(var_name=f"P_loss_i1_{pv_model_name}", new_value=0.01)
-    pv_mdl.set_parameter_in_model(var_name=f"P_loss_i2_{pv_model_name}", new_value=0.01)
-    pv_mdl.set_parameter_in_model(var_name=f"tau_meas_{pv_model_name}", new_value=0.02)
-    pv_mdl.set_parameter_in_model(var_name=f"aw_gain_{pv_model_name}", new_value=0.2)
-    pv_mdl.set_parameter_in_model(var_name=f"vdc_floor_{pv_model_name}", new_value=0.05)
-
-
-def apply_level1_pv_parameters(pv_mdl: Block, pv_model_name: str, case: PvCaseDefinition, rated_power_pu: float) -> None:
-    """
-    Apply the Level-1 PV-source parameters.
-
-    :param pv_mdl: Full PV EMT block.
-    :param pv_model_name: Symbolic PV model name.
-    :param case: PV case definition.
-    :param rated_power_pu: PV rating on the system base.
-    :return: None.
-    """
-    pv_mdl.set_parameter_in_model(var_name=f"p_rated_l1_{pv_model_name}", new_value=rated_power_pu)
-    pv_mdl.set_parameter_in_model(var_name=f"irradiance_l1_{pv_model_name}", new_value=case.initial_irradiance_w_m2)
-    pv_mdl.set_parameter_in_model(var_name=f"irradiance_ref_l1_{pv_model_name}", new_value=case.irradiance_reference_w_m2)
-    pv_mdl.set_parameter_in_model(var_name=f"t_cell_l1_{pv_model_name}", new_value=case.cell_temperature_c)
-    pv_mdl.set_parameter_in_model(var_name=f"t_ref_l1_{pv_model_name}", new_value=case.temperature_reference_c)
-    pv_mdl.set_parameter_in_model(var_name=f"temp_coeff_p_l1_{pv_model_name}", new_value=case.temperature_power_coefficient)
-    pv_mdl.set_parameter_in_model(var_name=f"t_mppt_l1_{pv_model_name}", new_value=0.05)
-    pv_mdl.set_parameter_in_model(var_name=f"v_dc_ref_l1_{pv_model_name}", new_value=case.dc_voltage_reference_pu)
-    pv_mdl.set_parameter_in_model(var_name=f"r_pv_l1_{pv_model_name}", new_value=0.02)
-    pv_mdl.set_parameter_in_model(var_name=f"k_pv_power_l1_{pv_model_name}", new_value=2.0)
-    pv_mdl.set_parameter_in_model(var_name=f"k_vdc_ctrl_l1_{pv_model_name}", new_value=5.0)
-
-
 def apply_level2_pv_parameters(
     pv_mdl: Block,
     pv_model_name: str,
@@ -676,20 +608,20 @@ def apply_level2_pv_parameters(
     :param grid_sbase_mva: System base power.
     :return: None.
     """
-    pv_mdl.set_parameter_in_model(var_name=f"p_rated_l2_{pv_model_name}", new_value=rated_power_pu)
-    pv_mdl.set_parameter_in_model(var_name=f"irradiance_l2_{pv_model_name}", new_value=case.initial_irradiance_w_m2)
-    pv_mdl.set_parameter_in_model(var_name=f"irradiance_ref_l2_{pv_model_name}", new_value=case.irradiance_reference_w_m2)
-    pv_mdl.set_parameter_in_model(var_name=f"t_cell_l2_{pv_model_name}", new_value=case.cell_temperature_c)
-    pv_mdl.set_parameter_in_model(var_name=f"t_ref_l2_{pv_model_name}", new_value=case.temperature_reference_c)
-    pv_mdl.set_parameter_in_model(var_name=f"v_mp_ref_l2_{pv_model_name}", new_value=get_level2_v_mp_ref_pu())
+    pv_mdl.set_parameter_in_model(var_name="p_rated_l2", new_value=rated_power_pu)
+    pv_mdl.set_parameter_in_model(var_name="irradiance_l2", new_value=case.initial_irradiance_w_m2)
+    pv_mdl.set_parameter_in_model(var_name="irradiance_ref_l2", new_value=case.irradiance_reference_w_m2)
+    pv_mdl.set_parameter_in_model(var_name="t_cell_l2", new_value=case.cell_temperature_c)
+    pv_mdl.set_parameter_in_model(var_name="t_ref_l2", new_value=case.temperature_reference_c)
+    pv_mdl.set_parameter_in_model(var_name="v_mp_ref_l2", new_value=get_level2_v_mp_ref_pu())
     pv_mdl.set_parameter_in_model(
-        var_name=f"i_mp_ref_l2_{pv_model_name}",
+        var_name="i_mp_ref_l2",
         new_value=get_level2_i_mp_ref_pu(case=case, sbase_mva=grid_sbase_mva),
     )
-    pv_mdl.set_parameter_in_model(var_name=f"v_dc_ref_l2_{pv_model_name}", new_value=case.dc_voltage_reference_pu)
-    pv_mdl.set_parameter_in_model(var_name=f"k_src_l2_{pv_model_name}", new_value=0.5)
-    pv_mdl.set_parameter_in_model(var_name=f"k_boost_power_l2_{pv_model_name}", new_value=0.5)
-    pv_mdl.set_parameter_in_model(var_name=f"k_vdc_ctrl_l2_{pv_model_name}", new_value=2.0)
+    pv_mdl.set_parameter_in_model(var_name="v_dc_ref_l2", new_value=case.dc_voltage_reference_pu)
+    pv_mdl.set_parameter_in_model(var_name="k_src_l2", new_value=0.5)
+    pv_mdl.set_parameter_in_model(var_name="k_boost_power_l2", new_value=0.5)
+    pv_mdl.set_parameter_in_model(var_name="k_vdc_ctrl_l2", new_value=2.0)
 
 
 def attach_emt_models(objects: PvRunObjects, case: PvCaseDefinition) -> PvEmtBlocks:
@@ -700,7 +632,6 @@ def attach_emt_models(objects: PvRunObjects, case: PvCaseDefinition) -> PvEmtBlo
     :param case: PV case definition.
     :return: Attached EMT blocks.
     """
-    initial_converter_power_schedule_mw: float = get_initial_converter_power_schedule_mw(case)
     rated_power_pu: float = case.rated_power_mw / objects.grid.Sbase
 
     bus: gce.Bus
@@ -711,34 +642,32 @@ def attach_emt_models(objects: PvRunObjects, case: PvCaseDefinition) -> PvEmtBlo
         vf=objects.grid.var_factory,
         name=f"gen_thev_{objects.run_name}",
     ).block
-    transformer_mdl: Block = get_transformer_emt_template(
-        vf=objects.grid.var_factory,
-        name=f"transformer_grid_pv_{objects.run_name}",
-    ).block
+    if isinstance(objects.transformer, gce.Transformer2W):
+        transformer_mdl: Block = get_series_transformer_emt_template(
+            vf=objects.grid.var_factory,
+            name=f"transformer_grid_pv_{objects.run_name}",
+        ).block
+    else:
+        transformer_mdl = get_pi_line_emt_template(
+            vf=objects.grid.var_factory,
+            phN=False,
+            phA=True,
+            phB=True,
+            phC=True,
+            name=f"line_grid_pv_{objects.run_name}",
+            numerical_damping_conductance=1.0e-5,
+        ).block
     pv_mdl: Block = get_pv_grid_following_emt_template(
         vf=objects.grid.var_factory,
         level=objects.pv_level,
         name=objects.pv_model_name,
     ).block
 
-    # Both PV levels are driven in Pac/Q mode. The converter follows the known
-    # export schedule while the PV-side source model performs the local DC-link
-    # regulation through its own internal Vdc feedback.
-    apply_common_converter_parameters(
-        pv_mdl=pv_mdl,
-        pv_model_name=objects.pv_model_name,
-        grid_sbase_mva=objects.grid.Sbase,
-        case=case,
-        initial_converter_power_schedule_mw=initial_converter_power_schedule_mw,
-    )
-
     if objects.pv_level == PvEmtModelLevel.LEVEL_1:
-        apply_level1_pv_parameters(
-            pv_mdl=pv_mdl,
-            pv_model_name=objects.pv_model_name,
-            case=case,
-            rated_power_pu=rated_power_pu,
-        )
+        # Level-1 operating-point parameters are owned by the reusable model:
+        # P/Q come from the solved PF seed, rating comes from Generator.Snom,
+        # and irradiance/Vdc are editable runtime parameters with model defaults.
+        pass
     elif objects.pv_level == PvEmtModelLevel.LEVEL_2:
         apply_level2_pv_parameters(
             pv_mdl=pv_mdl,
@@ -773,21 +702,28 @@ def find_event_parameter(block: Block, variable_name: str) -> Var | None:
         else:
             pass
 
+    child_block: Block
+    for child_block in block.children:
+        event_var = find_event_parameter(child_block, variable_name)
+        if event_var is not None:
+            return event_var
+        else:
+            pass
+
     return None
 
 
-def get_irradiance_parameter_name(pv_level: PvEmtModelLevel, pv_model_name: str) -> str:
+def get_irradiance_parameter_name(pv_level: PvEmtModelLevel) -> str:
     """
     Return the runtime irradiance parameter name for one PV level.
 
     :param pv_level: Selected PV model level.
-    :param pv_model_name: Symbolic PV model name.
     :return: Full irradiance parameter name.
     """
     if pv_level == PvEmtModelLevel.LEVEL_1:
-        return f"irradiance_l1_{pv_model_name}"
+        return "irradiance_l1"
     if pv_level == PvEmtModelLevel.LEVEL_2:
-        return f"irradiance_l2_{pv_model_name}"
+        return "irradiance_l2"
 
     raise ValueError(f"Unsupported PV model level: {pv_level}")
 
@@ -809,7 +745,7 @@ def add_irradiance_events(
     :param pv_model_name: Symbolic PV model name.
     :return: Created EMT events group, or None if the parameter was not found.
     """
-    irradiance_var_name: str = get_irradiance_parameter_name(pv_level=pv_level, pv_model_name=pv_model_name)
+    irradiance_var_name: str = get_irradiance_parameter_name(pv_level=pv_level)
     irradiance_var: Var | None = find_event_parameter(pv_block, irradiance_var_name)
 
     if irradiance_var is None:
@@ -845,14 +781,14 @@ def add_irradiance_events(
         # The Pac/Q example keeps the converter export schedule aligned with the
         # scripted irradiance profile, while the PV-side block regulates the DC
         # voltage internally using its own local feedback.
-        active_power_ref_var: Var | None = find_event_parameter(pv_block, f"control1_val_{pv_model_name}")
+        active_power_ref_var: Var | None = find_event_parameter(pv_block, "control1_val")
 
         if active_power_ref_var is not None:
             grid.add_emt_event(
                 EmtEvent(
                     parameter=active_power_ref_var,
                     time=case.irradiance_drop_time_s,
-                    value=get_expected_available_power_mw(case, case.irradiance_drop_w_m2),
+                    value=get_expected_available_power_mw(case, case.irradiance_drop_w_m2) / grid.Sbase,
                     group=event_group,
                     force_step_alignment=True,
                     transition_type=DynamicEventTransitionType.Step,
@@ -863,7 +799,7 @@ def add_irradiance_events(
                 EmtEvent(
                     parameter=active_power_ref_var,
                     time=case.irradiance_rise_time_s,
-                    value=get_expected_available_power_mw(case, case.irradiance_rise_w_m2),
+                    value=get_expected_available_power_mw(case, case.irradiance_rise_w_m2) / grid.Sbase,
                     group=event_group,
                     force_step_alignment=True,
                     transition_type=DynamicEventTransitionType.Step,
@@ -894,7 +830,7 @@ def build_problem(
     options: EmtOptions = EmtOptions(
         time_step=case.time_step_s,
         simulation_time=case.simulation_time_s,
-        tolerance=1e-6,
+        tolerance=2.0e-6,
         solver_type=EmtSolverTypes.StructuralCompiled,
         initialization_method=EmtInitializationMethod.Explicit,
         integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
@@ -929,8 +865,9 @@ def build_solver(problem: EmtProblemDae) -> StructuralCompiledSolver:
         h=problem.options.time_step,
         method=problem.options.integration_method,
         pred_method=DynamicIntegrationMethod.OdeEuler,
-        dense_threshold=0,
+        dense_threshold=int(os.environ.get("VERAGRID_PV_DENSE_THRESHOLD", "1000")),
         verbose=False,
+        newton_max_iter=25,
         auto_build=False,
     )
     solver._build_vectorized_backend(problem.options.integration_method)
@@ -959,6 +896,121 @@ def validate_initialization(problem: EmtProblemDae) -> None:
         print(f"  succeeded : {report.status.name in {'SUCCESS', 'RESOLVED'}}")
     else:
         print("  report    : not available")
+
+
+def print_first_step_residuals(
+    problem: EmtProblemDae,
+    solver: StructuralCompiledSolver,
+    time_values: np.ndarray,
+    y_values: np.ndarray,
+    dx_values: np.ndarray,
+) -> None:
+    """Report the initialization and first implicit-step residuals."""
+    print("\nEMT residual audit")
+    static_parameters: np.ndarray = np.asarray(
+        [float(value.value) for value in problem.get_parameters_values()],
+        dtype=np.float64,
+    )
+    residual: np.ndarray = np.zeros(y_values.shape[1], dtype=np.float64)
+
+    initial_runtime_parameters: np.ndarray = problem.def_event_params_fn(
+        problem.event_params_values.copy(), float(time_values[0])
+    )
+    initial_full_parameters: np.ndarray = np.concatenate((initial_runtime_parameters, static_parameters))
+    # For trapezoidal discretization, states == history and d_history == -dx0
+    # reconstructs the continuous derivative dx0 in the compiled residual.
+    solver._residual_assembler.evaluate(
+        y_values[0],
+        initial_full_parameters,
+        y_values[0],
+        -dx_values[0],
+        float(solver._h),
+        y_values[0],
+        residual,
+    )
+    initial_dae_residual: np.ndarray = residual.copy()
+    initialization_residual: float = float(np.max(np.abs(initial_dae_residual)))
+    print(f"  step 0 | t={time_values[0]:.9f} s | DAE residual_inf={initialization_residual:.6e}")
+
+    state_vars: list[Var] = problem.get_state_vars()
+    algebraic_vars: list[Var] = problem.get_algebraic_vars()
+
+    def residual_name(residual_index: int) -> str:
+        if residual_index < len(state_vars):
+            return f"d_{state_vars[residual_index].name} - rhs"
+        algebraic_index: int = residual_index - len(state_vars)
+        if algebraic_index < len(algebraic_vars):
+            return f"alg for {algebraic_vars[algebraic_index].name}"
+        return f"algebraic equation {algebraic_index}"
+
+    print("  largest step-0 DAE residuals:")
+    for residual_index in np.argsort(np.abs(initial_dae_residual))[-10:][::-1]:
+        print(f"    [{residual_index:4d}] {residual_name(int(residual_index)):<48} {initial_dae_residual[residual_index]: .6e}")
+        if residual_index >= len(state_vars):
+            algebraic_index = int(residual_index - len(state_vars))
+            if algebraic_index < len(problem.get_algebraic_eqs()):
+                print(f"           equation: {problem.get_algebraic_eqs()[algebraic_index]}")
+
+    if y_values.shape[0] < 2:
+        print("  step 1 | unavailable")
+        return
+
+    def evaluate_step(step_index: int) -> float:
+        step_runtime_parameters: np.ndarray = problem.def_event_params_fn(
+            problem.event_params_values.copy(), float(time_values[step_index])
+        )
+        step_full_parameters: np.ndarray = np.concatenate((step_runtime_parameters, static_parameters))
+        history2_index: int = max(step_index - 2, 0)
+        solver._residual_assembler.evaluate(
+            y_values[step_index],
+            step_full_parameters,
+            y_values[step_index - 1],
+            dx_values[step_index - 1],
+            float(time_values[step_index] - time_values[step_index - 1]),
+            y_values[history2_index],
+            residual,
+        )
+        return float(np.max(np.abs(residual)))
+
+    residual_norm: float = evaluate_step(1)
+    step_one_residual: np.ndarray = residual.copy()
+    print(f"  step 1 | t={time_values[1]:.9f} s | residual_inf={residual_norm:.6e}")
+
+    audit_tolerance: float = float(problem.options.tolerance)
+    first_failed_step: int | None = None
+    first_failed_residual: float | None = None
+    maximum_step_residual: float = residual_norm
+    maximum_step_index: int = 1
+    maximum_step_residual_vector: np.ndarray = step_one_residual.copy()
+    for step_index in range(2, y_values.shape[0]):
+        current_residual: float = evaluate_step(step_index)
+        if current_residual > maximum_step_residual:
+            maximum_step_residual = current_residual
+            maximum_step_index = step_index
+            maximum_step_residual_vector = residual.copy()
+        if first_failed_step is None and current_residual >= audit_tolerance:
+            first_failed_step = step_index
+            first_failed_residual = current_residual
+    print(
+        f"  maximum trajectory residual: step {maximum_step_index} | "
+        f"t={time_values[maximum_step_index]:.9f} s | residual_inf={maximum_step_residual:.6e}"
+    )
+    print("  largest maximum-step residuals:")
+    for residual_index in np.argsort(np.abs(maximum_step_residual_vector))[-5:][::-1]:
+        print(
+            f"    [{residual_index:4d}] {residual_name(int(residual_index)):<48} "
+            f"{maximum_step_residual_vector[residual_index]: .6e}"
+        )
+    if first_failed_step is not None:
+        print(
+            f"  first residual above tolerance: step {first_failed_step} | "
+            f"t={time_values[first_failed_step]:.9f} s | residual_inf={float(first_failed_residual):.6e}"
+        )
+
+    largest_indices: np.ndarray = np.argsort(np.abs(step_one_residual))[-10:][::-1]
+    print("  largest step-1 residuals:")
+    for residual_index in largest_indices:
+        print(f"    [{residual_index:4d}] {residual_name(int(residual_index)):<48} {step_one_residual[residual_index]: .6e}")
 
 
 def get_signal_or_none(
@@ -1021,7 +1073,6 @@ def get_runtime_parameter_trace(problem: EmtProblemDae, parameter: Var | None, t
 def populate_level1_plot_data(
     problem: EmtProblemDae,
     pv_block: Block,
-    pv_model_name: str,
     y_values: np.ndarray,
     data: dict[str, np.ndarray | None],
 ) -> None:
@@ -1030,17 +1081,16 @@ def populate_level1_plot_data(
 
     :param problem: EMT problem.
     :param pv_block: Full PV EMT block.
-    :param pv_model_name: Symbolic PV model name.
     :param y_values: EMT solution matrix.
     :param data: Output signal dictionary.
     :return: None.
     """
-    data["p_avail_pu"] = get_signal_or_none(problem, pv_block, f"p_avail_l1_{pv_model_name}", y_values, True)
-    data["p_mppt_pu"] = get_signal_or_none(problem, pv_block, f"p_mppt_l1_{pv_model_name}", y_values, False)
-    data["p_pv_internal_pu"] = get_signal_or_none(problem, pv_block, f"p_pv_l1_{pv_model_name}", y_values, True)
-    data["i_pv_internal"] = get_signal_or_none(problem, pv_block, f"i_pv_l1_{pv_model_name}", y_values, True)
-    data["v_dc_source_internal"] = get_signal_or_none(problem, pv_block, f"v_dc_bus_pv_l1_{pv_model_name}", y_values, False)
-    data["p_curt_internal_pu"] = get_signal_or_none(problem, pv_block, f"p_curt_l1_{pv_model_name}", y_values, False)
+    data["p_avail_pu"] = get_signal_or_none(problem, pv_block, "p_avail_l1", y_values, True)
+    data["p_mppt_pu"] = get_signal_or_none(problem, pv_block, "p_mppt_l1", y_values, False)
+    data["p_pv_internal_pu"] = get_signal_or_none(problem, pv_block, "p_pv_l1", y_values, True)
+    data["i_pv_internal"] = get_signal_or_none(problem, pv_block, "i_pv_l1", y_values, True)
+    data["v_dc_source_internal"] = get_signal_or_none(problem, pv_block, "v_dc_bus_pv_l1", y_values, False)
+    data["p_curt_internal_pu"] = get_signal_or_none(problem, pv_block, "p_curt_l1", y_values, False)
     data["p_to_vsc_pu"] = None
     data["v_pv_internal"] = None
     data["duty"] = None
@@ -1049,7 +1099,6 @@ def populate_level1_plot_data(
 def populate_level2_plot_data(
     problem: EmtProblemDae,
     pv_block: Block,
-    pv_model_name: str,
     y_values: np.ndarray,
     data: dict[str, np.ndarray | None],
 ) -> None:
@@ -1058,20 +1107,19 @@ def populate_level2_plot_data(
 
     :param problem: EMT problem.
     :param pv_block: Full PV EMT block.
-    :param pv_model_name: Symbolic PV model name.
     :param y_values: EMT solution matrix.
     :param data: Output signal dictionary.
     :return: None.
     """
-    data["p_avail_pu"] = get_signal_or_none(problem, pv_block, f"p_avail_l2_{pv_model_name}", y_values, True)
+    data["p_avail_pu"] = get_signal_or_none(problem, pv_block, "p_avail_l2", y_values, True)
     data["p_mppt_pu"] = None
-    data["p_pv_internal_pu"] = get_signal_or_none(problem, pv_block, f"p_src_l2_{pv_model_name}", y_values, True)
-    data["i_pv_internal"] = get_signal_or_none(problem, pv_block, f"i_pv_l2_{pv_model_name}", y_values, True)
-    data["v_dc_source_internal"] = get_signal_or_none(problem, pv_block, f"v_dc_bus_pv_l2_{pv_model_name}", y_values, False)
-    data["p_curt_internal_pu"] = get_signal_or_none(problem, pv_block, f"p_curt_l2_{pv_model_name}", y_values, False)
-    data["p_to_vsc_pu"] = get_signal_or_none(problem, pv_block, f"p_to_vsc_l2_{pv_model_name}", y_values, False)
-    data["v_pv_internal"] = get_signal_or_none(problem, pv_block, f"v_pv_l2_{pv_model_name}", y_values, False)
-    data["duty"] = get_signal_or_none(problem, pv_block, f"duty_l2_{pv_model_name}", y_values, False)
+    data["p_pv_internal_pu"] = get_signal_or_none(problem, pv_block, "p_src_l2", y_values, True)
+    data["i_pv_internal"] = get_signal_or_none(problem, pv_block, "i_pv_l2", y_values, True)
+    data["v_dc_source_internal"] = get_signal_or_none(problem, pv_block, "v_dc_bus_pv_l2", y_values, False)
+    data["p_curt_internal_pu"] = get_signal_or_none(problem, pv_block, "p_curt_l2", y_values, False)
+    data["p_to_vsc_pu"] = get_signal_or_none(problem, pv_block, "p_to_vsc_l2", y_values, False)
+    data["v_pv_internal"] = get_signal_or_none(problem, pv_block, "v_pv_l2", y_values, False)
+    data["duty"] = get_signal_or_none(problem, pv_block, "duty_l2", y_values, False)
 
 
 def build_plot_data(
@@ -1094,42 +1142,52 @@ def build_plot_data(
     :return: Named signal dictionary.
     """
     data: dict[str, np.ndarray | None] = dict()
-    pv_model_name: str = objects.pv_model_name
-
     data["v_ac_a"] = get_signal_or_none(
         problem,
         objects.bus_pv.emt_model,
-        f"v_A_{objects.bus_pv.name}_emt_template",
+        "v_A",
         y_values,
         True,
     )
     data["v_ac_b"] = get_signal_or_none(
         problem,
         objects.bus_pv.emt_model,
-        f"v_B_{objects.bus_pv.name}_emt_template",
+        "v_B",
         y_values,
         True,
     )
     data["v_ac_c"] = get_signal_or_none(
         problem,
         objects.bus_pv.emt_model,
-        f"v_C_{objects.bus_pv.name}_emt_template",
+        "v_C",
         y_values,
         True,
     )
+    data["v_grid_a"] = get_signal_or_none(problem, objects.bus_grid.emt_model, "v_A", y_values, True)
+    data["v_grid_b"] = get_signal_or_none(problem, objects.bus_grid.emt_model, "v_B", y_values, True)
+    data["v_grid_c"] = get_signal_or_none(problem, objects.bus_grid.emt_model, "v_C", y_values, True)
+    data["i_grid_a"] = get_signal_or_none(problem, blocks.gen_mdl, "i_A", y_values, True)
+    data["i_grid_b"] = get_signal_or_none(problem, blocks.gen_mdl, "i_B", y_values, True)
+    data["i_grid_c"] = get_signal_or_none(problem, blocks.gen_mdl, "i_C", y_values, True)
+    data["i_transformer_a"] = get_signal_or_none(problem, blocks.transformer_mdl, "it_A", y_values, True)
+    data["i_transformer_b"] = get_signal_or_none(problem, blocks.transformer_mdl, "it_B", y_values, True)
+    data["i_transformer_c"] = get_signal_or_none(problem, blocks.transformer_mdl, "it_C", y_values, True)
+    data["i_transformer_from_a"] = get_signal_or_none(problem, blocks.transformer_mdl, "if_A", y_values, True)
+    data["i_transformer_from_b"] = get_signal_or_none(problem, blocks.transformer_mdl, "if_B", y_values, True)
+    data["i_transformer_from_c"] = get_signal_or_none(problem, blocks.transformer_mdl, "if_C", y_values, True)
 
-    data["i_a"] = get_signal_or_none(problem, blocks.pv_mdl, f"i_A_{pv_model_name}", y_values, True)
-    data["i_b"] = get_signal_or_none(problem, blocks.pv_mdl, f"i_B_{pv_model_name}", y_values, True)
-    data["i_c"] = get_signal_or_none(problem, blocks.pv_mdl, f"i_C_{pv_model_name}", y_values, True)
-    data["p_ac_internal_pu"] = get_signal_or_none(problem, blocks.pv_mdl, f"P_{pv_model_name}", y_values, True)
-    data["q_ac_pu"] = get_signal_or_none(problem, blocks.pv_mdl, f"Q_{pv_model_name}", y_values, True)
-    data["v_dc_internal"] = get_signal_or_none(problem, blocks.pv_mdl, f"v_dc_{pv_model_name}", y_values, True)
-    data["i_dc"] = get_signal_or_none(problem, blocks.pv_mdl, f"i_dc_{pv_model_name}", y_values, True)
+    data["i_a"] = get_signal_or_none(problem, blocks.pv_mdl, "i_A", y_values, True)
+    data["i_b"] = get_signal_or_none(problem, blocks.pv_mdl, "i_B", y_values, True)
+    data["i_c"] = get_signal_or_none(problem, blocks.pv_mdl, "i_C", y_values, True)
+    data["p_ac_internal_pu"] = get_signal_or_none(problem, blocks.pv_mdl, "P", y_values, True)
+    data["q_ac_pu"] = get_signal_or_none(problem, blocks.pv_mdl, "Q", y_values, True)
+    data["v_dc_internal"] = get_signal_or_none(problem, blocks.pv_mdl, "v_dc", y_values, True)
+    data["i_dc"] = get_signal_or_none(problem, blocks.pv_mdl, "i_dc", y_values, True)
 
     if objects.pv_level == PvEmtModelLevel.LEVEL_1:
-        populate_level1_plot_data(problem, blocks.pv_mdl, pv_model_name, y_values, data)
+        populate_level1_plot_data(problem, blocks.pv_mdl, y_values, data)
     elif objects.pv_level == PvEmtModelLevel.LEVEL_2:
-        populate_level2_plot_data(problem, blocks.pv_mdl, pv_model_name, y_values, data)
+        populate_level2_plot_data(problem, blocks.pv_mdl, y_values, data)
     else:
         raise ValueError(f"Unsupported PV model level: {objects.pv_level}")
 
@@ -1155,7 +1213,7 @@ def build_plot_data(
 
     irradiance_parameter: Var | None = find_event_parameter(
         blocks.pv_mdl,
-        get_irradiance_parameter_name(pv_level=objects.pv_level, pv_model_name=pv_model_name),
+        get_irradiance_parameter_name(pv_level=objects.pv_level),
     )
     data["irradiance"] = get_runtime_parameter_trace(problem, irradiance_parameter, time_values)
 
@@ -1165,7 +1223,11 @@ def build_plot_data(
         data["p_grid_export_pu"] = None
 
     if data["v_ac_a"] is not None and data["v_ac_b"] is not None and data["v_ac_c"] is not None and data["i_a"] is not None and data["i_b"] is not None and data["i_c"] is not None:
-        data["p_abc_pu"] = data["v_ac_a"] * data["i_a"] + data["v_ac_b"] * data["i_b"] + data["v_ac_c"] * data["i_c"]
+        data["p_abc_pu"] = (
+            data["v_ac_a"] * data["i_a"]
+            + data["v_ac_b"] * data["i_b"]
+            + data["v_ac_c"] * data["i_c"]
+        ) / 3.0
     else:
         data["p_abc_pu"] = None
 
@@ -1287,7 +1349,7 @@ def print_power_flow_diagnostics(
     :param pf_results_3ph: 3-phase power-flow results.
     :return: None.
     """
-    initial_pv_power_mw: float = -float(objects.pv_equivalent.P)
+    initial_pv_power_mw: float = float(objects.pv_equivalent.P)
     expected_initial_available_power_mw: float = get_expected_initial_available_power_mw(case)
 
     print("\n" + "=" * 90)
@@ -1389,7 +1451,7 @@ def print_dynamic_diagnostics(
     print(f"PV EMT dynamic metrics | {objects.display_name}")
     print("=" * 90)
     print(f"  expected initial available power  : {get_expected_initial_available_power_mw(case):.6f} MW")
-    print(f"  PF initial active injection       : {-float(objects.pv_equivalent.P):.6f} MW")
+    print(f"  PF initial active injection       : {float(objects.pv_equivalent.P):.6f} MW")
 
     if initial_available_power_mw is not None:
         print(f"  EMT initial available PV power    : {initial_available_power_mw:.6f} MW")
@@ -1475,11 +1537,15 @@ def print_dynamic_diagnostics(
 
     if p_ac_signal is not None:
         print(f"  initial/final P AC internal       : {float(p_ac_signal[0] * power_scale_mw):.6f} / {float(p_ac_signal[-1] * power_scale_mw):.6f} MW")
+        print(f"  min/max P AC internal             : {float(np.min(p_ac_signal) * power_scale_mw):.9f} / {float(np.max(p_ac_signal) * power_scale_mw):.9f} MW")
     else:
         print("  initial/final P AC internal       : unavailable")
 
     if p_grid_export_signal is not None:
         print(f"  initial/final P grid export       : {float(p_grid_export_signal[0] * power_scale_mw):.6f} / {float(p_grid_export_signal[-1] * power_scale_mw):.6f} MW")
+        export_mw: np.ndarray = p_grid_export_signal * power_scale_mw
+        print(f"  min/max P grid export             : {float(np.min(export_mw)):.9f} / {float(np.max(export_mw)):.9f} MW")
+        print(f"  peak-to-peak P grid ripple        : {float(np.ptp(export_mw)):.9f} MW")
     else:
         print("  initial/final P grid export       : unavailable")
 
@@ -1494,7 +1560,8 @@ def print_dynamic_diagnostics(
         print("  min/max converter phase-A current : unavailable")
 
     if v_dc_signal is not None:
-        print(f"  min/max internal DC-link voltage  : {float(np.min(v_dc_signal)):.6f} / {float(np.max(v_dc_signal)):.6f} pu")
+        print(f"  min/max internal DC-link voltage  : {float(np.min(v_dc_signal)):.12f} / {float(np.max(v_dc_signal)):.12f} pu")
+        print(f"  peak-to-peak DC-link ripple       : {float(np.ptp(v_dc_signal)):.12e} pu")
     else:
         print("  min/max internal DC-link voltage  : unavailable")
 
@@ -1708,8 +1775,10 @@ def plot_results(
 
     show_legend: bool = False
     show_legend = plot_signal_if_available(axes[0], time_values, data.get("irradiance", None), "Irradiance", "tab:orange")
-    axes[0].axvline(case.irradiance_drop_time_s, color="black", linestyle="--", linewidth=1.0)
-    axes[0].axvline(case.irradiance_rise_time_s, color="black", linestyle=":", linewidth=1.0)
+    if case.irradiance_drop_time_s <= time_values[-1]:
+        axes[0].axvline(case.irradiance_drop_time_s, color="black", linestyle="--", linewidth=1.0)
+    if case.irradiance_rise_time_s <= time_values[-1]:
+        axes[0].axvline(case.irradiance_rise_time_s, color="black", linestyle=":", linewidth=1.0)
     finalize_axis(axes[0], "Irradiance versus time", "W/m^2", show_legend)
 
     show_legend = False
@@ -1808,6 +1877,7 @@ def plot_results(
         finalize_axis(axes[3], "DC-link and PV-side voltage versus time", "pu", show_legend)
     else:
         finalize_axis(axes[3], "DC-link voltage versus time", "pu", show_legend)
+    axes[3].ticklabel_format(axis="y", style="plain", useOffset=False)
 
     show_legend = False
     if plot_signal_if_available(axes[4], time_values, p_ac_internal_mw, "P AC internal", "tab:blue"):
@@ -1875,6 +1945,7 @@ def plot_results(
     else:
         show_legend = show_legend
     finalize_axis(axes[7], "Power-sign consistency check", "MW", show_legend)
+    axes[7].ticklabel_format(axis="y", style="plain", useOffset=False)
 
     show_legend = False
     if objects.pv_level == PvEmtModelLevel.LEVEL_1:
@@ -1899,7 +1970,161 @@ def plot_results(
     axes[8].set_xlabel("Time [s]")
 
     figure.tight_layout()
+    plot_directory = Path(os.environ.get(
+        "VERAGRID_PV_PLOT_DIR",
+        str(Path(__file__).with_name("pv_two_bus_plots")),
+    ))
+    plot_directory.mkdir(parents=True, exist_ok=True)
+    plot_file = plot_directory / f"{objects.run_name}_states.png"
+    figure.savefig(plot_file, dpi=180, bbox_inches="tight")
+    print(f"Saved PV plot: {plot_file.resolve()}")
     plt.show(block=False)
+
+
+def plot_grid_diagnostics(objects: PvRunObjects, time_values: np.ndarray, data: dict[str, np.ndarray | None]) -> None:
+    """Save source, transformer, and independently reconstructed grid powers."""
+    figure, axes = plt.subplots(5, 1, figsize=(14, 16), sharex=True)
+    figure.suptitle(f"Two-bus EMT grid diagnostics | {objects.display_name}")
+
+    for key, label, color in (("v_grid_a", "vA grid", "tab:blue"), ("v_grid_b", "vB grid", "tab:orange"), ("v_grid_c", "vC grid", "tab:green")):
+        plot_signal_if_available(axes[0], time_values, data.get(key), label, color)
+    finalize_axis(axes[0], "Thevenin/grid-bus voltages", "pu", True)
+
+    for key, label, color in (("i_grid_a", "iA source", "tab:blue"), ("i_grid_b", "iB source", "tab:orange"), ("i_grid_c", "iC source", "tab:green")):
+        plot_signal_if_available(axes[1], time_values, data.get(key), label, color)
+    finalize_axis(axes[1], "Thevenin source currents", "pu", True)
+
+    for key, label, color in (("i_transformer_a", "itA", "tab:blue"), ("i_transformer_b", "itB", "tab:orange"), ("i_transformer_c", "itC", "tab:green")):
+        plot_signal_if_available(axes[2], time_values, data.get(key), label, color)
+    finalize_axis(axes[2], "Branch PV-side currents", "pu", True)
+
+    power_scale_mw: float = objects.grid.Sbase
+    source_power_mw: np.ndarray | None = None
+    transformer_power_mw: np.ndarray | None = None
+    transformer_from_power_mw: np.ndarray | None = None
+    if all(data.get(key) is not None for key in ("v_grid_a", "v_grid_b", "v_grid_c", "i_grid_a", "i_grid_b", "i_grid_c")):
+        source_power_mw = power_scale_mw * sum(data[v_key] * data[i_key] for v_key, i_key in (("v_grid_a", "i_grid_a"), ("v_grid_b", "i_grid_b"), ("v_grid_c", "i_grid_c"))) / 3.0
+    if all(data.get(key) is not None for key in ("v_ac_a", "v_ac_b", "v_ac_c", "i_transformer_a", "i_transformer_b", "i_transformer_c")):
+        transformer_power_mw = power_scale_mw * sum(data[v_key] * data[i_key] for v_key, i_key in (("v_ac_a", "i_transformer_a"), ("v_ac_b", "i_transformer_b"), ("v_ac_c", "i_transformer_c"))) / 3.0
+    if all(data.get(key) is not None for key in ("v_grid_a", "v_grid_b", "v_grid_c", "i_transformer_from_a", "i_transformer_from_b", "i_transformer_from_c")):
+        transformer_from_power_mw = power_scale_mw * sum(data[v_key] * data[i_key] for v_key, i_key in (("v_grid_a", "i_transformer_from_a"), ("v_grid_b", "i_transformer_from_b"), ("v_grid_c", "i_transformer_from_c"))) / 3.0
+    grid_export_mw: np.ndarray | None = None if data.get("p_grid_export_pu") is None else data["p_grid_export_pu"] * power_scale_mw
+
+    def three_phase_q_mvar(voltage_keys: tuple[str, str, str], current_keys: tuple[str, str, str]) -> np.ndarray | None:
+        """Return conventional three-phase instantaneous reactive power."""
+        if not all(data.get(key) is not None for key in voltage_keys + current_keys):
+            return None
+        va, vb, vc = (data[key] for key in voltage_keys)
+        ia, ib, ic = (data[key] for key in current_keys)
+        return power_scale_mw * (
+            (va - vb) * ic + (vb - vc) * ia + (vc - va) * ib
+        ) / (3.0 * np.sqrt(3.0))
+
+    source_q_mvar: np.ndarray | None = three_phase_q_mvar(
+        ("v_grid_a", "v_grid_b", "v_grid_c"),
+        ("i_grid_a", "i_grid_b", "i_grid_c"),
+    )
+    branch_from_q_mvar: np.ndarray | None = three_phase_q_mvar(
+        ("v_grid_a", "v_grid_b", "v_grid_c"),
+        ("i_transformer_from_a", "i_transformer_from_b", "i_transformer_from_c"),
+    )
+    branch_to_q_mvar: np.ndarray | None = three_phase_q_mvar(
+        ("v_ac_a", "v_ac_b", "v_ac_c"),
+        ("i_transformer_a", "i_transformer_b", "i_transformer_c"),
+    )
+    # The Thevenin block current is positive from the source into the bus, while
+    # the transformer/PV export convention is positive towards the grid.  Flip
+    # only the diagnostic source trace so all three curves describe the same
+    # physical transfer direction and can share an honest, tightly autoscaled
+    # axis around +10 MW.
+    source_export_mw: np.ndarray | None = None if source_power_mw is None else -source_power_mw
+    plot_signal_if_available(axes[3], time_values, source_export_mw, "Source-side export (-Pabc)", "tab:blue")
+    transformer_grid_export_mw: np.ndarray | None = (
+        None if transformer_from_power_mw is None else -transformer_from_power_mw
+    )
+    plot_signal_if_available(axes[3], time_values, transformer_grid_export_mw, "Branch grid-side export (-Pabc)", "tab:red")
+    plot_signal_if_available(axes[3], time_values, transformer_power_mw, "Branch PV-side Pabc", "tab:orange")
+    plot_signal_if_available(axes[3], time_values, grid_export_mw, "PV grid export", "tab:green")
+    finalize_axis(axes[3], "Independent grid-side active-power checks", "MW", True)
+    axes[3].ticklabel_format(axis="y", style="plain", useOffset=False)
+    plot_signal_if_available(axes[4], time_values, source_q_mvar, "Source terminal Q", "tab:blue")
+    plot_signal_if_available(axes[4], time_values, branch_from_q_mvar, "Branch from-side Q", "tab:red")
+    plot_signal_if_available(axes[4], time_values, branch_to_q_mvar, "Branch to-side Q", "tab:orange")
+    finalize_axis(axes[4], "Independent terminal reactive-power checks", "MVAr", True)
+    axes[4].ticklabel_format(axis="y", style="plain", useOffset=False)
+    axes[4].set_xlabel("Time [s]")
+
+    print("\nGrid-side power ripple audit")
+    for label, signal in (
+        ("source-side export", source_export_mw),
+        ("branch grid-side export", transformer_grid_export_mw),
+        ("branch PV-side", transformer_power_mw),
+        ("PV grid export", grid_export_mw),
+    ):
+        if signal is None:
+            print(f"  {label:<22}: unavailable")
+        else:
+            print(
+                f"  {label:<22}: min={float(np.min(signal)):.9f} MW | "
+                f"max={float(np.max(signal)):.9f} MW | "
+                f"p-p={float(np.ptp(signal)):.9f} MW"
+            )
+            sample_count: int = min(6, signal.size)
+            first_samples: str = ", ".join(
+                f"t={float(time_values[index]):.8f}:{float(signal[index]):.12e}"
+                for index in range(sample_count)
+            )
+            print(f"    first samples        : {first_samples}")
+            if signal.size > 1:
+                print(f"    step-0 -> step-1 dP  : {float(signal[1] - signal[0]):.12e} MW")
+            if signal.size > 3:
+                centered_signal: np.ndarray = signal - float(np.mean(signal))
+                spectrum: np.ndarray = np.abs(np.fft.rfft(centered_signal))
+                frequencies: np.ndarray = np.fft.rfftfreq(
+                    signal.size,
+                    d=float(time_values[1] - time_values[0]),
+                )
+                spectrum[0] = 0.0
+                dominant_index: int = int(np.argmax(spectrum))
+                print(
+                    f"    ripple RMS/frequency : {float(np.sqrt(np.mean(centered_signal ** 2))):.12e} MW | "
+                    f"{float(frequencies[dominant_index]):.3f} Hz"
+                )
+
+    print("\nGrid-side reactive-power audit")
+    pv_internal_q_mvar: np.ndarray | None = (
+        None if data["q_ac_pu"] is None else np.asarray(data["q_ac_pu"], dtype=np.float64) * objects.grid.Sbase
+    )
+    for label, signal in (
+        ("source terminal", source_q_mvar),
+        ("branch from-side", branch_from_q_mvar),
+        ("branch to-side", branch_to_q_mvar),
+        ("PV internal Q", pv_internal_q_mvar),
+    ):
+        if signal is None:
+            print(f"  {label:<22}: unavailable")
+        else:
+            print(
+                f"  {label:<22}: initial={float(signal[0]):.9f} MVAr | "
+                f"mean={float(np.mean(signal)):.9f} MVAr | "
+                f"p-p={float(np.ptp(signal)):.9f} MVAr"
+            )
+            sample_count: int = min(6, signal.size)
+            first_samples: str = ", ".join(
+                f"t={float(time_values[index]):.8f}:{float(signal[index]):.12e}"
+                for index in range(sample_count)
+            )
+            print(f"    first samples        : {first_samples}")
+            if signal.size > 1:
+                print(f"    step-0 -> step-1 dQ  : {float(signal[1] - signal[0]):.12e} MVAr")
+
+    figure.tight_layout()
+    plot_directory = Path(os.environ.get("VERAGRID_PV_PLOT_DIR", str(Path(__file__).with_name("pv_two_bus_plots"))))
+    plot_directory.mkdir(parents=True, exist_ok=True)
+    plot_file = plot_directory / f"{objects.run_name}_grid_states.png"
+    figure.savefig(plot_file, dpi=180, bbox_inches="tight")
+    print(f"Saved grid diagnostic plot: {plot_file.resolve()}")
+    plt.close(figure)
 
 
 def run_pv_emt_case(case: PvCaseDefinition, pv_level: PvEmtModelLevel, scenario: PvScenario) -> None:
@@ -1942,23 +2167,26 @@ def run_pv_emt_case(case: PvCaseDefinition, pv_level: PvEmtModelLevel, scenario:
     solver: StructuralCompiledSolver = build_solver(problem)
     time_values: np.ndarray
     y_values: np.ndarray
-    _dx_values: np.ndarray
+    dx_values: np.ndarray
     well_initialized: bool
     converged: bool
-    time_values, y_values, _dx_values, well_initialized, converged = solver.simulate()
+    time_values, y_values, dx_values, well_initialized, converged = solver.simulate()
 
     print(f"well_initialized = {well_initialized}")
     print(f"converged = {converged}")
+    print_first_step_residuals(problem, solver, time_values, y_values, dx_values)
 
-    if converged:
+    if y_values.shape[0] > 0:
         data: dict[str, np.ndarray | None] = build_plot_data(problem, objects, blocks, y_values, time_values, case)
         print_dynamic_diagnostics(case, objects, time_values, data)
-        try:
-            validate_dynamic_response(case, objects, time_values, data)
-            print(f"Validation checks: passed | {objects.display_name}")
-        except RuntimeError as exc:
-            print(f"Validation checks: failed | {objects.display_name} -> {exc}")
+        if converged:
+            try:
+                validate_dynamic_response(case, objects, time_values, data)
+                print(f"Validation checks: passed | {objects.display_name}")
+            except RuntimeError as exc:
+                print(f"Validation checks: failed | {objects.display_name} -> {exc}")
         plot_results(case, objects, time_values, data)
+        plot_grid_diagnostics(objects, time_values, data)
     else:
         print(f"EMT simulation did not converge, so validation plots were not produced for {objects.display_name}.")
 
@@ -1994,7 +2222,13 @@ def main() -> None:
     :return: None.
     """
     case: PvCaseDefinition = build_case_definition()
-    run_selected_pv_examples(case=case, scenario=PvScenario.BOTH)
+    requested_level = os.environ.get("VERAGRID_PV_LEVEL", "both").strip().lower()
+    if requested_level == "1":
+        run_pv_emt_case(case=case, pv_level=PvEmtModelLevel.LEVEL_1, scenario=PvScenario.BOTH)
+    elif requested_level == "2":
+        run_pv_emt_case(case=case, pv_level=PvEmtModelLevel.LEVEL_2, scenario=PvScenario.BOTH)
+    else:
+        run_selected_pv_examples(case=case, scenario=PvScenario.BOTH)
 
 
 if __name__ == "__main__":

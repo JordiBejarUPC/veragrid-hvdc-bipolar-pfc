@@ -12,13 +12,13 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src')))
 
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Templates.Rms.load_zip_template import ZIPLoadBuild
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmBuild
-from VeraGridEngine.Templates.Rms.dc_voltage_source import DCVoltageSource
-from VeraGridEngine.Templates.Rms.genrow1_rms_template import get_genrow1_rms_template
-from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.load_characteristics.load_zip_template import ZIPLoadBuild
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.converters.vsc_gfm import VscGfmBuild
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import DCVoltageSource
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow1_rms_template import get_genrow1_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import get_complete_generator_template_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
@@ -118,7 +118,7 @@ grid.add_load(bus=bus2, api_obj=load1)
 print("Running generalized power flow...")
 nc = compile_numerical_circuit_at(circuit=grid)
 islands = nc.split_into_islands(consider_hvdc_as_island_links=True)
-print(f"Base: nbus {nc.nbus}, nbr: {nc.nbr}, nvsc: {nc.nvsc}, nhvdc: {nc.nhvdc}")
+print(f"Base: nbus {nc.nbus}, nbr: {nc.nbr}, nvsc: {nc.nconv}, nhvdc: {nc.nhvdc}")
 
 pf_options = gce.PowerFlowOptions(solver_type=gce.SolverType.NR, tolerance=1e-11, verbose=2)
 logger = Logger()
@@ -200,7 +200,7 @@ res = PowerFlowResults(
     n=nc.nbus,
     m=nc.nbr,
     n_hvdc=nc.nhvdc,
-    n_vsc=nc.nvsc,
+    n_vsc=nc.nconv,
     n_gen=len(grid.generators),
     n_batt=len(grid.batteries),
     n_sh=len(grid.shunts),
@@ -222,9 +222,9 @@ res.Sbus = Sbus
 
 # Calculate VSC power flow results from the generalized formulation solution
 # VSC power at the DC side (from bus) and AC side (to bus)
-res.Pfp_vsc = np.zeros(nc.nvsc, dtype=float)
-res.Pfn_vsc = np.zeros(nc.nvsc, dtype=float)
-res.St_vsc = np.zeros(nc.nvsc, dtype=complex)
+res.Pfp_vsc = np.zeros(nc.nconv, dtype=float)
+res.Pfn_vsc = np.zeros(nc.nconv, dtype=float)
+res.St_vsc = np.zeros(nc.nconv, dtype=complex)
 
 for i, vsc in enumerate(grid.vsc_devices):
     # Get bus indices

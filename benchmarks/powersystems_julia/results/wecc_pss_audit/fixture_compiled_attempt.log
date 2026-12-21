@@ -1,0 +1,85 @@
+Modified equations: 0
+starting to type models
+typing models done!
+
+
+
+
+
+
+
+
+
+
+
+
+
+Traceback (most recent call last):
+  File "/home/pablo/Desktop/eroots/VeraGrid/benchmarks/powersystems_julia/audit_wecc_pss.py", line 128, in <module>
+    main()
+  File "/home/pablo/Desktop/eroots/VeraGrid/benchmarks/powersystems_julia/audit_wecc_pss.py", line 105, in main
+    problem.set_events_group(events)
+  File "/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/Rms/problems/rms_problem_dae_full_vectorized_numba_comp.py", line 1814, in set_events_group
+    self._prepare_category_ad_jacobian()
+  File "/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/Rms/problems/rms_problem_dae_full_vectorized_numba_comp.py", line 1935, in _prepare_category_ad_jacobian
+    self._category_ad_jacobian = FullVecCategoryAdJacobian(
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/Rms/numerical/rms_category_ad_numba_comp.py", line 473, in __init__
+    self._plans: list[CategoryAdPlan] = list(CategoryAdPlan(spec, state_count) for spec in specifications)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/Rms/numerical/rms_category_ad_numba_comp.py", line 473, in <genexpr>
+    self._plans: list[CategoryAdPlan] = list(CategoryAdPlan(spec, state_count) for spec in specifications)
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Simulations/Rms/numerical/rms_category_ad_numba_comp.py", line 145, in __init__
+    self.compiler: RmsCategoryAdCompiler = RmsCategoryAdCompiler(
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/jit_compiler_rms_full_vectorized_numba_comp.py", line 257, in __init__
+    self.kernel: CPUDispatcher = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/decorators.py", line 234, in wrapper
+    disp.compile(sig)
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/dispatcher.py", line 908, in compile
+    cres = self._compiler.compile(args, return_type)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/dispatcher.py", line 80, in compile
+    status, retval = self._compile_cached(args, return_type)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/dispatcher.py", line 94, in _compile_cached
+    retval = self._compile_core(args, return_type)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/dispatcher.py", line 107, in _compile_core
+    cres = compiler.compile_extra(self.targetdescr.typing_context,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler.py", line 739, in compile_extra
+    return pipeline.compile_extra(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler.py", line 439, in compile_extra
+    return self._compile_bytecode()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler.py", line 505, in _compile_bytecode
+    return self._compile_core()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler.py", line 473, in _compile_core
+    pm.run(self.state)
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler_machinery.py", line 356, in run
+    self._runPass(idx, pass_inst, state)
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler_lock.py", line 35, in _acquire_compile_lock
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler_machinery.py", line 311, in _runPass
+    mutated |= check(pss.run_pass, internal_state)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/compiler_machinery.py", line 272, in check
+    mangled = func(compiler_state)
+              ^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/typed_passes.py", line 470, in run_pass
+    lower = self.lowering_class(targetctx, library, fndesc, interp,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/lowering.py", line 77, in __init__
+    self.init()
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/lowering.py", line 358, in init
+    self._find_singly_assigned_variable()
+  File "/home/pablo/Desktop/eroots/VeraGrid/.venv/lib/python3.12/site-packages/numba/core/lowering.py", line 402, in _find_singly_assigned_variable
+    assigns = [stmt for stmt in assign_stmts
+               ^^^^
+KeyboardInterrupt

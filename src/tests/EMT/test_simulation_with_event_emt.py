@@ -5,6 +5,8 @@
 
 import numpy as np
 from typing import Any, cast
+from types import SimpleNamespace
+import pytest
 import pandas as pd
 from pandas.testing import assert_frame_equal
 import os
@@ -16,10 +18,10 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerF
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.Events.emt_event import EmtEvent
 
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
@@ -37,11 +39,15 @@ def find_name_in_block(name: str, block: Block):
         if res is not None:
             return res
 
-def test_simulation_with_event_emt():
+def test_simulation_with_event_emt() -> None:
     """
-    This test creates a grid, adds rms models and events and rens simulation. Then it compares results with reference.
-    :return:
-    :rtype:
+    Compare the complete historical EMT resistance-event trajectory.
+
+    The reference starts with automatically sized phase resistances, followed
+    by events setting them to 3 pu and then 6 pu. Preserve the initial power
+    flow sizing so the complete trajectory remains comparable to the CSV.
+
+    :return: None; compare every state and derivative with the historical CSV.
     """
 
     #########
@@ -174,6 +180,9 @@ def test_simulation_with_event_emt():
     power_flow.run()
     res = power_flow.results
 
+    # A reference trajectory is only valid when its steady-state seed converged.
+    assert bool(res.converged)
+
     print(f"Converged: {res.converged}")
     print(res.get_bus_df())
     print(res.get_branch_df())
@@ -202,32 +211,55 @@ def test_simulation_with_event_emt():
                                  verbose = True)
 
     boundary_updater = cast(Any, problem)
-    t, y, dy, _, _ = solver.simulate(boundary_updater=boundary_updater)
+    t, y, dy, well_initialized, converged = solver.simulate(boundary_updater=boundary_updater)
+
+    # Never accept a golden trajectory from an invalid EMT initialization or run.
+    assert well_initialized
+    assert converged
 
     res = np.concatenate((y, dy), axis=1)
 
     cols_y = [f"y{i}" for i in range(y.shape[1])]
     cols_dy = [f"dy{i}" for i in range(dy.shape[1])]
     cols = cols_y + cols_dy
+
     results_df = pd.DataFrame(res, index=t, columns=cols)
     results_df.index.name = "time_s"
 
-    results_df = results_df[reference_df.columns]
-    runtime_df = results_df.iloc[1:].reset_index(drop=True)
-    reference_runtime_df = reference_df.iloc[1:].reset_index(drop=True)
-    y_columns = [col for col in runtime_df.columns if col.startswith("y")]
-    dy_columns = [col for col in runtime_df.columns if col.startswith("dy")]
+    # The EMT reference is a complete trajectory contract. Compare every state
+    # and derivative at every simulated instant, including the initialized point
+    # at t=0 and both event boundaries.
+    assert list(results_df.columns) == list(reference_df.columns)
+    assert_frame_equal(
+        results_df.reset_index(drop=True),
+        reference_df.reset_index(drop=True),
+        check_dtype=False,
+        check_index_type=False,
+        atol=1.0e-6,
+        rtol=1.0e-6,
+    )
 
-    # The non-flattened EMT build now follows the RMS-like canonical workflow,
-    # so the legacy CSV snapshot is no longer treated as a strict trajectory
-    # contract. The runtime result must still remain finite and eventful.
-    assert np.all(np.isfinite(runtime_df[y_columns].to_numpy(dtype=float)))
-    assert np.max(np.abs(runtime_df[y_columns].to_numpy(dtype=float))) > 1.0e-6
 
-    # The derivative traces are not treated as a strict snapshot contract here.
-    # They are still checked for numerical sanity so event handling cannot hide
-    # NaNs or infinities behind a passing state-trajectory comparison.
-    assert np.all(np.isfinite(runtime_df[dy_columns].to_numpy(dtype=float)))
+@pytest.mark.parametrize("event_time", (0.05, 16.016), ids=("early", "late_run"))
+def test_emt_mode_event_governs_from_the_event_instant(event_time: float) -> None:
+    """
+    A scheduled EMT mode event keeps its pre-event value in the step that ends at it.
+
+    The boundary update runs before the Newton solve of the step that ends at
+    t_curr; the new value acts from the next step (t_e+), as continuous events do.
+
+    :param event_time: Event instant, also late in a run where grid times carry round-off.
+    :return: None.
+    """
+    holder = SimpleNamespace(_scheduled_mode_events={7: [(event_time, 2.0, True)]}, _mode_event_cursor={7: 0},
+                             uid2idx_event_params={7: 0})
+    params: np.ndarray = np.array([1.0])
+    step_end: float = event_time + 2.0e-15 * max(1.0, event_time)
+
+    EmtProblemDae._apply_scheduled_mode_events(cast(Any, holder), step_end, params)
+    assert params[0] == 1.0
+    EmtProblemDae._apply_scheduled_mode_events(cast(Any, holder), event_time + 5.0e-6, params)
+    assert params[0] == 2.0
 
 
 if __name__ == "__main__":

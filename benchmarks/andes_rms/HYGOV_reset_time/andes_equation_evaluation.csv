@@ -1,0 +1,3 @@
+reset_time_s,andes_integrator_rate,andes_filter_rate,andes_gate_rate
+0.5,0.1,0.0,0.1
+5.0,0.1,0.0,0.1

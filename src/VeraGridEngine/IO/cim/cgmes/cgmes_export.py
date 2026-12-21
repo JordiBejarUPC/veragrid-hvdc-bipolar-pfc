@@ -17,6 +17,7 @@ import xml.dom.minidom
 from enum import Enum
 import json
 import os
+from VeraGridEngine.IO.cim.cgmes.base import Base
 
 from VeraGridEngine.IO.cim.cgmes.cgmes_circuit import CgmesCircuit
 from VeraGridEngine.IO.cim.cgmes.rdfs_serializations import RDFS_serialization_2_4_15, RDFS_serialization_3_0_0
@@ -256,6 +257,12 @@ class CimExporter:
                 else:
                     new_prof = json_dict['ProfileKeyword'][i].strip('[]').split(',')
                     self.class_filters[json_dict["Class Name"][i]][p_key]["Profile"].extend(new_prof)
+
+        # The 2.4.15 state-variable schema declares this attribute in SV, not OP.
+        if cgmes_circuit.cgmes_version == CGMESVersions.v2_4_15:
+            self.class_filters["SvStatus"]["inService"]["Profile"] = ["SV"]
+        else:
+            pass
 
     def export(self, file_name):
         fname = os.path.basename(file_name)
@@ -502,7 +509,10 @@ class CimExporter:
         for class_name, filters in self.class_filters.items():
             objects = self.cgmes_circuit.get_objects_list(elm_type=class_name)
             use_declared_property_fallback = False
-            if self.in_profile(filters, profile):
+            # EQ SubLoadArea references LoadArea even though its attributes belong to OP.
+            load_area_in_eq: bool = (self.cgmes_circuit.cgmes_version == CGMESVersions.v2_4_15
+                                     and profile == "EQ" and class_name == "LoadArea")
+            if self.in_profile(filters, profile) or load_area_in_eq:
                 pass
             else:
                 if len(filters) == 0 and profile not in core_profiles:
@@ -537,7 +547,7 @@ class CimExporter:
                         prop_text = "cim:" + class_name + "." + attr_name
                         if isinstance(attr_value, list):
                             attr_type = "Association"
-                        elif hasattr(attr_value, "rdfid"):
+                        elif isinstance(attr_value, Base):
                             attr_type = "Association"
                         elif isinstance(attr_value, Enum):
                             attr_type = "Enumeration"
@@ -561,7 +571,7 @@ class CimExporter:
                     if attr_type == "Association":
                         if isinstance(attr_value, list):
                             for v in attr_value:
-                                if v is not None and hasattr(v, "rdfid") and v.rdfid is not None:
+                                if isinstance(v, Base) and v.rdfid is not None:
                                     child = Et.Element(prop_text)
                                     child.attrib = {"rdf:resource": "#_" + v.rdfid}
                                     element.append(child)
@@ -570,7 +580,7 @@ class CimExporter:
                                     pass
                             continue
                         else:
-                            if attr_value is not None and hasattr(attr_value, "rdfid") and attr_value.rdfid is not None:
+                            if isinstance(attr_value, Base) and attr_value.rdfid is not None:
                                 child.attrib = {"rdf:resource": "#_" + attr_value.rdfid}
                             else:
                                 continue
@@ -603,6 +613,6 @@ class CimExporter:
                             child.text = str(attr_value)
                     element.append(child)
                     has_child = True
-                if has_child:
+                if has_child or load_area_in_eq:
                     other_elements.append(element)
         return other_elements

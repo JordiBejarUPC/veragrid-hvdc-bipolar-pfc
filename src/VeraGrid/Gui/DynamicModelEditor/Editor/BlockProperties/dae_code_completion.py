@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 # SPDX-License-Identifier: MPL-2.0
 """Context-aware completion for the Dynamic Editor DAE source language."""
 
@@ -14,6 +18,10 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     get_symbolic_parser_function_names,
 )
 from VeraGridEngine.enumerations import ProceduralFieldType, ProceduralLogicType
+from VeraGridEngine.Templates.template_catalogue import ProceduralBlockTemplateDescriptor
+from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    get_dynamic_library_procedural_descriptors,
+)
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_procedural_logic import (
     build_procedural_logic_call_lines,
     get_procedural_code_field_type,
@@ -453,50 +461,48 @@ def build_symbolic_function_entries() -> List[DaeCompletionEntry]:
 def build_procedural_function_entries(
         line_indentation: str,
 ) -> List[DaeCompletionEntry]:
-    """Build completion entries for every concrete procedural logic type.
+    """Build completion entries for every editable procedural logic type.
 
     :param line_indentation: Leading whitespace already present before the function name.
     :return: Ordered procedural call completions.
     """
     result: List[DaeCompletionEntry] = list()
-    logic_tpe: ProceduralLogicType
-    for logic_tpe in ProceduralLogicType:
-        if logic_tpe != ProceduralLogicType.Base:
-            relative_lines: List[str]
-            first_placeholder: str | None
-            relative_lines, first_placeholder = build_procedural_logic_call_lines(
-                logic_tpe
-            )
-            insertion_parts: List[str] = list((relative_lines[0],))
-            relative_line: str
-            for relative_line in relative_lines[1:]:
-                insertion_parts.append(f"\n{line_indentation}{relative_line}")
-            insertion_text: str = "".join(insertion_parts)
-            if first_placeholder is not None:
-                placeholder_start: int = insertion_text.find(first_placeholder)
-            else:
-                placeholder_start = -1
-            if placeholder_start >= 0 and first_placeholder is not None:
-                cursor_backtrack: int = (
+    descriptor: ProceduralBlockTemplateDescriptor
+    for descriptor in get_dynamic_library_procedural_descriptors():
+        logic_tpe: ProceduralLogicType = descriptor.logic_tpe
+        relative_lines: List[str]
+        first_placeholder: str | None
+        relative_lines, first_placeholder = build_procedural_logic_call_lines(
+            logic_tpe
+        )
+        insertion_parts: List[str] = list((relative_lines[0],))
+        relative_line: str
+        for relative_line in relative_lines[1:]:
+            insertion_parts.append(f"\n{line_indentation}{relative_line}")
+        insertion_text: str = "".join(insertion_parts)
+        if first_placeholder is not None:
+            placeholder_start: int = insertion_text.find(first_placeholder)
+        else:
+            placeholder_start = -1
+        if placeholder_start >= 0 and first_placeholder is not None:
+            cursor_backtrack: int = (
                     len(insertion_text)
                     - placeholder_start
                     - len(first_placeholder)
-                )
-                selection_length: int = len(first_placeholder)
-            else:
-                cursor_backtrack = 0
-                selection_length = 0
-            result.append(DaeCompletionEntry(
-                name=logic_tpe.value,
-                display_text=get_procedural_logic_signature(logic_tpe),
-                insertion_text=insertion_text,
-                description=get_procedural_logic_summary(logic_tpe),
-                cursor_backtrack=cursor_backtrack,
-                selection_length=selection_length,
-                tooltip=get_procedural_logic_help(logic_tpe),
-            ))
+            )
+            selection_length: int = len(first_placeholder)
         else:
-            pass
+            cursor_backtrack = 0
+            selection_length = 0
+        result.append(DaeCompletionEntry(
+            name=logic_tpe.value,
+            display_text=get_procedural_logic_signature(logic_tpe),
+            insertion_text=insertion_text,
+            description=get_procedural_logic_summary(logic_tpe),
+            cursor_backtrack=cursor_backtrack,
+            selection_length=selection_length,
+            tooltip=get_procedural_logic_help(logic_tpe),
+        ))
     return result
 
 
@@ -569,7 +575,7 @@ def cursor_is_in_dae_number(source: str, cursor_position: int) -> bool:
     cursor_line: int = source_prefix.count("\n") + 1
     last_newline_position: int = source_prefix.rfind("\n")
     cursor_column: int = bounded_position if last_newline_position < 0 else (
-        bounded_position - last_newline_position - 1
+            bounded_position - last_newline_position - 1
     )
     cursor_coordinates: tuple[int, int] = (cursor_line, cursor_column)
     result: bool = False
@@ -645,7 +651,7 @@ def get_dae_mapping_key_names(source: str, section_name: str) -> List[str]:
                 bracket_depth += 1
             elif source_token.type == tokenize.OP and token_text in (")", "]", "}"):
                 closes_dictionary: bool = (
-                    token_text == "}" and bracket_depth == dictionary_depth
+                        token_text == "}" and bracket_depth == dictionary_depth
                 )
                 bracket_depth = max(0, bracket_depth - 1)
                 if closes_dictionary:
@@ -720,12 +726,10 @@ def get_procedural_call_context(
         elif source_token.type == tokenize.OP and token_text == "(":
             bracket_depth += 1
             matched_tpe: ProceduralLogicType | None = None
-            logic_tpe: ProceduralLogicType
-            for logic_tpe in ProceduralLogicType:
-                if (
-                        logic_tpe != ProceduralLogicType.Base
-                        and logic_tpe.value == pending_name
-                ):
+            descriptor: ProceduralBlockTemplateDescriptor
+            for descriptor in get_dynamic_library_procedural_descriptors():
+                logic_tpe: ProceduralLogicType = descriptor.logic_tpe
+                if logic_tpe.value == pending_name:
                     matched_tpe = logic_tpe
                 else:
                     pass
@@ -740,9 +744,9 @@ def get_procedural_call_context(
             pending_name = None
         elif source_token.type == tokenize.OP and token_text in (")", "]", "}"):
             closes_active_call: bool = (
-                active_tpe is not None
-                and token_text == ")"
-                and bracket_depth == active_depth
+                    active_tpe is not None
+                    and token_text == ")"
+                    and bracket_depth == active_depth
             )
             bracket_depth = max(0, bracket_depth - 1)
             if closes_active_call:
@@ -789,8 +793,8 @@ def analyze_dae_completion_position(source: str,
     else:
         line_indentation = indentation_match.group(0)
     suppressed: bool = (
-        cursor_is_in_dae_non_code_text(source, bounded_position)
-        or cursor_is_in_dae_number(source, bounded_position)
+            cursor_is_in_dae_non_code_text(source, bounded_position)
+            or cursor_is_in_dae_number(source, bounded_position)
     )
     if suppressed:
         return DaeCompletionPosition(

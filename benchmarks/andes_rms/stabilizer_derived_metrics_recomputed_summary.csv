@@ -1,0 +1,3 @@
+scenario,entries,max_metric_difference,rmse_metric_difference
+IEEE39/base,20,0.0,0.0
+WECC179/event,20,0.0,0.0

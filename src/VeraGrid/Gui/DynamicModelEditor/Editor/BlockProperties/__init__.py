@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dae_code_completion import (
     DaeCompletionEntry,
     DaeCompletionPosition,
@@ -26,6 +30,10 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dae_code_linter impo
     build_unmatched_opening_bracket_diagnostic,
     find_text_diagnostic,
     normalize_algebraic_equality_syntax,
+)
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.add_symbol_dialog import (
+    AddSymbolDialog,
+    AddSymbolSelection,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_block_properties import (
     BlockCodeBuffer,

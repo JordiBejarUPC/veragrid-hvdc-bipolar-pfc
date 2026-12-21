@@ -9,19 +9,20 @@ import numpy as np
 import scipy.sparse as sp
 
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DynamicIntegrationMethod, RmsInitializationMethod
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Branches.line import Line
 
-from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 
-from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
-from VeraGridEngine.Templates.Rms.genrow1_rms_template import get_genrow1_rms_template
-from VeraGridEngine.Templates.Rms.genrow2_rms_template import get_genrow2_rms_template
-from VeraGridEngine.Templates.Rms.genrow3_rms_template import get_genrow3_rms_template
-from VeraGridEngine.Templates.Rms.genrow4_rms_template import get_genrow4_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow1_rms_template import get_genrow1_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow2_rms_template import get_genrow2_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow3_rms_template import get_genrow3_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow4_rms_template import get_genrow4_rms_template
 from VeraGridEngine.Utils.Symbolic import Block
-from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver import SmallSignalStabilityRmsDriver
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
@@ -40,7 +41,7 @@ def stability_kundur_no_shunt():
     # Build VeraGrid object
     ###########################################################################################################################
 
-    grid = gce.MultiCircuit()
+    grid = gce.MultiCircuit(fbase=60.0)
 
     # Buses
     bus1 = Bus(name="Bus1", Vnom=20)
@@ -489,7 +490,6 @@ def stability_kundur_no_shunt():
                              tolerance=1e-6,
                              integration_method=DynamicIntegrationMethod.DaeBackEuler,
                              initialization_method=RmsInitializationMethod.Explicit,
-                             use_init_values=False,
                              max_iter=1000,
                              verbose=0)
 
@@ -504,13 +504,14 @@ def stability_kundur_no_shunt():
                                                         sss_options=ss_options,
                                                         pf_results=power_flow.results)
 
+    assert small_signal_driver.problem.logger is small_signal_driver.logger
     initial_point: np.ndarray = small_signal_driver.problem.get_x0()
     initial_derivatives: np.ndarray = np.zeros_like(initial_point)
-    static_state_matrix: sp.csc_matrix = small_signal_driver.problem.get_static_state_matrix(
+    static_state_matrix: Csc | sp.csc_matrix = small_signal_driver.problem.get_static_state_matrix(
         x=initial_point,
         dx=initial_derivatives,
     )
-    assert sp.isspmatrix_csc(static_state_matrix)
+    assert isinstance(static_state_matrix, Csc) or sp.isspmatrix_csc(static_state_matrix)
 
     small_signal_driver.run()
     t_end_sss = time.perf_counter()

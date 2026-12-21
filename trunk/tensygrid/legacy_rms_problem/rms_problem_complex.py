@@ -18,13 +18,16 @@ from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializa
 from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
-from VeraGridEngine.Simulations.Rms.initialization import init_explicit, init_pseudo_transient
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
+    build_rms_single_equation_compiler,
+    init_explicit_common,
+)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
-from VeraGridEngine.Templates.Rms.bus_complex_rms_template import initialize_bus_complex_rms, polar_to_complex
-from VeraGridEngine.Templates.Rms.line_complex_rms_template import get_line_complex_rms_template
+from VeraGridEngine.Templates.Rms.buses.bus_complex_rms_template import initialize_bus_complex_rms, polar_to_complex
+from VeraGridEngine.Templates.Rms.line.line_complex_rms_template import get_line_complex_rms_template
 
 
 def _tic():
@@ -369,23 +372,32 @@ class RmsProblemComplex(RmsProblemTemplate):
 
                 # Find init values
                 if self.options.initialization_method == RmsInitializationMethod.Explicit:
-                    init_explicit(mdl=mdl,
-                                 sys_vars=self.sys_vars,
-                                 variable_parameters=self._variable_parameters,
-                                 event_parameters_eqs=self._event_parameters_eqs,
-                                 constant_parameters=self._constant_parameters,
-                                 init_guess=self.init_guess,
-                                 uid2idx_vars=self.uid2idx_vars,
-                                 uid2idx_params=self._uid2idx_params,
-                                 uid2idx_event_params=self._uid2idx_event_params,
-                                 compiler_names_dict=self._compiler_names_dict,
-                                 alias_names_dict=self._alias_names_dict,
-                                 VARIABLE_PARAMS_NAME=self.VARIABLE_PARAMS_NAME,
-                                 TIME_NAME=self.TIME_NAME,
-                                 VARS_NAME=self.VARS_NAME,
-                                 DIFF_NAME=self.DIFF_NAME,
-                                 CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME
-                                 )
+                    sys_diff_vars = {var.uid: var for var in self._diff_vars}
+                    init_compiler = RMSCompiler(
+                        variables=list(self.sys_vars.values()),
+                        diff_vars=list(sys_diff_vars.values()),
+                        v_params=self._variable_parameters,
+                        c_params=self._constant_parameters,
+                        dt_var=Var("dt"),
+                        compiler_names_dict=self._compiler_names_dict,
+                    )
+                    self.init_guess, _ = init_explicit_common(
+                        mdl=mdl,
+                        sys_vars=self.sys_vars,
+                        sys_diff_vars=sys_diff_vars,
+                        variable_parameters=self._variable_parameters,
+                        event_parameters_eqs=self._event_parameters_eqs,
+                        constant_parameters=self._constant_parameters,
+                        init_guess=self.init_guess,
+                        event_param_init_dict={},
+                        diff_init_guess={},
+                        uid2idx_vars=self._uid2idx_vars,
+                        uid2idx_diff=self._uid2idx_diff,
+                        uid2idx_params=self._uid2idx_params,
+                        uid2idx_event_params=self._uid2idx_event_params,
+                        params_array=self._parameters_values,
+                        compile_single_equation=build_rms_single_equation_compiler(init_compiler),
+                    )
                 elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.logger.add_warning("PseudoTransient initialization not fully implemented")
 

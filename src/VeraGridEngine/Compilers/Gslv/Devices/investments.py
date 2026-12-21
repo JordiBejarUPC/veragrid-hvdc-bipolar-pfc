@@ -53,10 +53,14 @@ def convert_investment(
                          code=str(elm.code),
                          name=elm.name,
                          device_idtag=elm.device_idtag,
-                         group=groups_dict[elm.group],
+                         group=None if elm.group is None else groups_dict[elm.group],
                          CAPEX=elm.CAPEX,
                          OPEX=0.0,
-                         status=elm.status, )
+                         status=elm.status,
+                         commissioning_date=float(elm.commissioning_date),
+                         decommissioning_date=float(elm.decommissioning_date),
+                         prop=str(elm.prop),
+                         value=float(elm.value))
 
 
 def add_investments(circuit: MultiCircuit,

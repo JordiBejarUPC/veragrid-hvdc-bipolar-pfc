@@ -231,6 +231,64 @@ class MeasurementsDialog(QtWidgets.QDialog):
             QtWidgets.QHeaderView.ResizeMode.Interactive,
         )
 
+    def _set_initial_measurement_column_widths(self) -> None:
+        """Fit the initial columns to all rows while keeping them user-resizable.
+
+        Every measurement group is expanded temporarily so Qt considers the
+        child reference labels when calculating the one-time content widths.
+        The original expansion state is then restored and any spare viewport
+        width is assigned to the comment column.
+
+        :return: None.
+        """
+        expanded_states: List[bool] = list()
+        top_index: int
+        parent_item: QtWidgets.QTreeWidgetItem | None
+
+        # Include collapsed child rows in the initial content measurement.
+        for top_index in range(self.ui.measurement_tree.topLevelItemCount()):
+            parent_item = self.ui.measurement_tree.topLevelItem(top_index)
+            if parent_item is not None:
+                expanded_states.append(parent_item.isExpanded())
+                parent_item.setExpanded(True)
+            else:
+                expanded_states.append(False)
+
+        column_index: int
+        for column_index in range(self.ui.measurement_tree.columnCount()):
+            self.ui.measurement_tree.resizeColumnToContents(column_index)
+
+        # Leave enough breathing room for the tree and check-box decorations.
+        name_width: int = self.ui.measurement_tree.columnWidth(0) + 12
+        io_width: int = self.ui.measurement_tree.columnWidth(1) + 24
+        self.ui.measurement_tree.setColumnWidth(0, name_width)
+        self.ui.measurement_tree.setColumnWidth(1, io_width)
+
+        # Restore the same collapsed/expanded presentation the user opened.
+        for top_index in range(self.ui.measurement_tree.topLevelItemCount()):
+            parent_item = self.ui.measurement_tree.topLevelItem(top_index)
+            if parent_item is not None:
+                parent_item.setExpanded(expanded_states[top_index])
+            else:
+                pass
+
+        # Extend only the initial comment width to the right edge. All three
+        # sections remain Interactive, so the user can resize them afterward.
+        viewport_width: int = self.ui.measurement_tree.viewport().width()
+        columns_width: int = (
+            self.ui.measurement_tree.columnWidth(0)
+            + self.ui.measurement_tree.columnWidth(1)
+            + self.ui.measurement_tree.columnWidth(2)
+        )
+        if columns_width < viewport_width:
+            comment_width: int = self.ui.measurement_tree.columnWidth(2)
+            self.ui.measurement_tree.setColumnWidth(
+                2,
+                comment_width + viewport_width - columns_width,
+            )
+        else:
+            pass
+
     def _set_measurement_configuration_enabled(self, enabled: bool) -> None:
         """Enable or shade all controls that depend on the selected bus.
 
@@ -345,6 +403,7 @@ class MeasurementsDialog(QtWidgets.QDialog):
             self._populate_measurement_tree()
         else:
             pass
+        self._set_initial_measurement_column_widths()
         self._set_measurement_configuration_enabled(True)
 
         self._updating_tree = False
@@ -406,32 +465,35 @@ class MeasurementsDialog(QtWidgets.QDialog):
             selected_item: QtWidgets.QTreeWidgetItem | None = None
             top_index: int
             for top_index in range(self.ui.measurement_tree.topLevelItemCount()):
-                parent_item: QtWidgets.QTreeWidgetItem = self.ui.measurement_tree.topLevelItem(top_index)
-                block_type_data: object = parent_item.data(0, QtCore.Qt.ItemDataRole.UserRole)
-                if isinstance(block_type_data, BlockType):
-                    group_has_selected_reference: bool = block_type_data is selected_block_type
-                    child_index: int
-                    for child_index in range(parent_item.childCount()):
-                        child_item: QtWidgets.QTreeWidgetItem = parent_item.child(child_index)
-                        reference_data: object = child_item.data(0, QtCore.Qt.ItemDataRole.UserRole)
-                        if reference_data in requested_references:
-                            group_has_selected_reference = True
-                        else:
-                            pass
+                parent_item_opt: QtWidgets.QTreeWidgetItem | None = self.ui.measurement_tree.topLevelItem(top_index)
+                if parent_item_opt is not None:
+                    block_type_data: object = parent_item_opt.data(0, QtCore.Qt.ItemDataRole.UserRole)
+                    if isinstance(block_type_data, BlockType):
+                        group_has_selected_reference: bool = block_type_data is selected_block_type
+                        child_index: int
+                        for child_index in range(parent_item_opt.childCount()):
+                            child_item: QtWidgets.QTreeWidgetItem = parent_item_opt.child(child_index)
+                            reference_data: object = child_item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+                            if reference_data in requested_references:
+                                group_has_selected_reference = True
+                            else:
+                                pass
 
-                    if group_has_selected_reference:
-                        parent_item.setCheckState(0, QtCore.Qt.CheckState.Checked)
-                        parent_item.setExpanded(True)
-                        self._set_parent_children_io(parent_item=parent_item, checked=True)
-                        if selected_item is None:
-                            selected_item = parent_item
+                        if group_has_selected_reference:
+                            parent_item_opt.setCheckState(0, QtCore.Qt.CheckState.Checked)
+                            parent_item_opt.setExpanded(True)
+                            self._set_parent_children_io(parent_item=parent_item_opt, checked=True)
+                            if selected_item is None:
+                                selected_item = parent_item_opt
+                            else:
+                                pass
                         else:
-                            pass
+                            parent_item_opt.setCheckState(0, QtCore.Qt.CheckState.Unchecked)
+                            self._set_parent_children_io(parent_item=parent_item_opt, checked=False)
                     else:
-                        parent_item.setCheckState(0, QtCore.Qt.CheckState.Unchecked)
-                        self._set_parent_children_io(parent_item=parent_item, checked=False)
+                        parent_item_opt.setCheckState(0, QtCore.Qt.CheckState.Unchecked)
                 else:
-                    parent_item.setCheckState(0, QtCore.Qt.CheckState.Unchecked)
+                    pass
             self._updating_tree = False
 
             if selected_item is not None:
@@ -585,28 +647,31 @@ class MeasurementsDialog(QtWidgets.QDialog):
         self._output_references = list()
         top_index: int
         for top_index in range(self.ui.measurement_tree.topLevelItemCount()):
-            parent_item: QtWidgets.QTreeWidgetItem = self.ui.measurement_tree.topLevelItem(top_index)
-            parent_type_data: object = parent_item.data(0, QtCore.Qt.ItemDataRole.UserRole)
-            if (
-                    isinstance(parent_type_data, BlockType)
-                    and parent_item.checkState(0) == QtCore.Qt.CheckState.Checked
-            ):
-                if self._selected_block_type is None:
-                    self._selected_block_type = parent_type_data
-                else:
-                    pass
-                child_index: int
-                for child_index in range(parent_item.childCount()):
-                    child_item: QtWidgets.QTreeWidgetItem = parent_item.child(child_index)
-                    reference_data: object = child_item.data(0, QtCore.Qt.ItemDataRole.UserRole)
-                    if isinstance(reference_data, VarPowerFlowReferenceType):
-                        self._refresh_reference_io_text(child_item)
-                        if is_measurement_reference_input(reference_data):
-                            self._input_references.append(reference_data)
-                        else:
-                            self._output_references.append(reference_data)
+            parent_item_opt2: QtWidgets.QTreeWidgetItem | None = self.ui.measurement_tree.topLevelItem(top_index)
+            if parent_item_opt2 is not None:
+                parent_type_data: object = parent_item_opt2.data(0, QtCore.Qt.ItemDataRole.UserRole)
+                if (
+                        isinstance(parent_type_data, BlockType)
+                        and parent_item_opt2.checkState(0) == QtCore.Qt.CheckState.Checked
+                ):
+                    if self._selected_block_type is None:
+                        self._selected_block_type = parent_type_data
                     else:
                         pass
+                    child_index: int
+                    for child_index in range(parent_item_opt2.childCount()):
+                        child_item: QtWidgets.QTreeWidgetItem = parent_item_opt2.child(child_index)
+                        reference_data: object = child_item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+                        if isinstance(reference_data, VarPowerFlowReferenceType):
+                            self._refresh_reference_io_text(child_item)
+                            if is_measurement_reference_input(reference_data):
+                                self._input_references.append(reference_data)
+                            else:
+                                self._output_references.append(reference_data)
+                        else:
+                            pass
+                else:
+                    pass
             else:
                 pass
 

@@ -1,5 +1,5 @@
 import numpy as np
-from typing import Tuple
+from typing import Dict, Tuple
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
@@ -8,13 +8,19 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDa
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_zip_emt_template import get_load_ZIP_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicVector
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
+    ExplicitInitializationResult,
+    SymbolicVectorSingleEquationCompiler,
+    build_symbolic_vector_single_equation_compiler,
+    init_explicit_common,
+)
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, EmtInitializationMethod, EmtSolverTypes, ShuntConnectionType
@@ -26,6 +32,65 @@ class GenericEmtProblem(EmtProblemTemplate):
     """
 
     __slots__ = []
+
+
+def run_common_explicit_initialization(
+        problem: EmtProblemTemplate,
+) -> ExplicitInitializationResult:
+    """Run the same common explicit initializer used by ``EmtProblemDae``.
+
+    This support helper adapts a standalone EMT problem to the production
+    common initializer and contains no independent initialization algorithm.
+
+    :param problem: Standalone EMT problem prepared by a demo or test fixture.
+    :type problem: EmtProblemTemplate
+    :return: Successful common explicit-initialization result.
+    :rtype: ExplicitInitializationResult
+    :raises RuntimeError: If the common initializer does not converge.
+    """
+    sys_vars: Dict[int, Var] = {
+        variable.uid: variable
+        for variable in problem.get_state_vars() + problem.get_algebraic_vars()
+    }
+    sys_diff_vars: Dict[int, Var] = {
+        variable.uid: variable
+        for variable in problem.get_diff_vars()
+    }
+    compile_single_equation: SymbolicVectorSingleEquationCompiler = (
+        build_symbolic_vector_single_equation_compiler(
+            compiler_names_dict=problem.get_compiler_names_dict(),
+            alias_names_dict=problem.get_alias_names_dict(),
+            vars_name=problem.VARS_NAME,
+            diff_name=problem.DIFF_NAME,
+            event_params_name=problem.VARIABLE_PARAMS_NAME,
+            params_name=problem.CONSTANT_PARAMS_NAME,
+        )
+    )
+    result: ExplicitInitializationResult = init_explicit_common(
+        mdl=problem.sys_block,
+        sys_vars=sys_vars,
+        sys_diff_vars=sys_diff_vars,
+        variable_parameters=problem.get_variable_parameters(),
+        event_parameters_eqs=problem.event_parameters_eqs,
+        constant_parameters=problem.get_constant_parameters(),
+        init_guess=problem.init_guess,
+        event_param_init_dict=problem.event_params_init_dict,
+        diff_init_guess=problem.diff_init_guess,
+        uid2idx_vars=problem.uid2idx_vars,
+        uid2idx_diff=problem.uid2idx_diff,
+        uid2idx_params=problem.uid2idx_params,
+        uid2idx_event_params=problem.uid2idx_event_params,
+        params_array=problem.get_parameters_values(),
+        compile_single_equation=compile_single_equation,
+        event_params_array_seed=problem.event_params_values,
+    )
+
+    if result.converged:
+        problem.rebuild_runtime_param_vectors()
+    else:
+        raise RuntimeError(result.message)
+
+    return result
 
 
 class SimpleInitializationContext:

@@ -11,37 +11,109 @@ from typing import Dict, List, Optional, Sequence
 
 from PySide6 import QtCore, QtGui
 
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, CATEGORY_ICONS_DICT
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import is_measurement_block_type
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor, \
-    get_editor_ready_basic_block_catalog_descriptors
-from VeraGridEngine.Templates.BasicBlockCatalog.catalog import build_basic_block_catalog_branch_skeleton
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.template_catalogue import (
+    BasicBlockTemplateDescriptor,
+    ExactMathematicalBlockDescriptor,
+    build_exact_mathematical_block_descriptors,
+)
+from VeraGridEngine.Templates.template_catalogue import (
     ProceduralBlockParameterSpec,
     ProceduralBlockTemplateDescriptor,
 )
-from VeraGridEngine.Templates.InternationalStandardsCatalog import (
+from VeraGridEngine.Templates.template_catalogue import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
+from VeraGridEngine.Templates.Rms import (
+    get_international_model_builders,
+)
+from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template_v2 import (
+    get_complete_generator_template_rms,
+    get_genqec_rms,
+)
+from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import get_bergeron_line_emt_template
+from VeraGridEngine.Templates.Emt.battery_energy_storage.bess_avm_emt_template import get_bess_avm_grid_following_emt_template
+from VeraGridEngine.Templates.Emt.line.constant_parameter_line_emt_template import get_constant_parameter_line_emt_template
+from VeraGridEngine.Templates.Emt.converters.converter_emt_template import get_emt_ideal_converter, get_full_pseudo_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Templates.Emt.dc_line.dc_line_emt_template import get_dc_line_with_power_input_emt_template
+from VeraGridEngine.Templates.Emt.dc_line.dc_load_emt_template import get_dc_load_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.generator_emt_type_template import get_complete_generator_template_emt
+from VeraGridEngine.Templates.Emt.line.frequency_dependent_line_emt_template import get_frequency_dependent_line_emt_template
+from VeraGridEngine.Templates.Emt.induction_machines.induction_motor_emt_template import get_induction_motor_double_cage_emt_template, get_induction_motor_single_cage_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_shunt_c_emt_template, get_shunt_l_emt_template, get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.load_characteristics.load_exponential_emt_template import get_exponential_load_emt
+from VeraGridEngine.Templates.Emt.load_characteristics.load_zip_emt_template import get_load_ZIP_emt_template
+from VeraGridEngine.Templates.Emt.line.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.solar_pv_generation.pv_emt_template import get_pv_avm_grid_following_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.sm1_emt_template import get_sm1_emt_template
+from VeraGridEngine.Templates.Emt.converters.statcom_gfl_emt_template import get_statcom_gfl_emt_template
+from VeraGridEngine.Templates.Emt.synchronous_machines.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
+from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import get_transformer_emt_template
+from VeraGridEngine.Templates.Emt.converters.upc_gfl_emt_template import get_upc_gfl_emt_template
+from VeraGridEngine.Templates.Emt.converters.upc_point_to_point_hvdc_emt_template import get_upc_point_to_point_hvdc_emt_template
+from VeraGridEngine.Templates.Emt.converters.vsc_gfm_emt import get_gfm_emt_template
+from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import get_xfmr_emt_template
+from VeraGridEngine.Templates.Rms.common.basic_devices import get_gfl_converter_rms
+from VeraGridEngine.Templates.Rms.transformers.cantilever_transformer_rms_template import get_cantilever_transformer_rms_template
+from VeraGridEngine.Templates.Rms.renewable_controls.colib_gfm_rms_templates import get_epri_gfm_rms_template, get_upc_gfm_rms_template
+from VeraGridEngine.Templates.Rms.dc_line.dc_line_rms_template_v2 import build_dc_line_rms_v2
+from VeraGridEngine.Templates.Rms.battery_energy_storage.esd1_rms_template import get_esd1_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.flywheel_rms_template import get_flywheel_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import get_gencls_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.converters.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
+from VeraGridEngine.Templates.Rms.wind_generation.iec_type3_wind_turbine_rms_template import get_iec_type3_wind_turbine_rms_template
+from VeraGridEngine.Templates.Rms.renewable_controls.l2ep_rms_gfl_template import get_l2ep_rms_gfl_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.line.pi_equivalent_line_rms_template import get_pi_equivalent_line_rms_template
+from VeraGridEngine.Templates.Rms.solar_pv_generation.pvd1_rms_template import get_pvd1_complete_rms_template, get_pvd1_dc_link_bess_rms_template, get_pvd1_dc_link_mppt_rms_template, get_pvd1_dc_mppt_rms_template, get_pvd1_rms_template
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.dc_line.rte_average_vsc_hvdc_rms_template import get_rte_average_vsc_hvdc_rms_template
+from VeraGridEngine.Templates.Rms.protection_relays.sfrm_ufls_rms_template import get_sfrm_ufls_rms_template
+from VeraGridEngine.Templates.Rms.induction_machines.single_cage_induction_motor_rms_template import get_single_cage_induction_motor_rms_template
+from VeraGridEngine.Templates.Rms.voltage_compensators.static_compensator_rms_template import get_static_compensator_rms_template
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Templates.Rms.renewable_controls.upc_full_phasor_gfl_rms_template import get_upc_full_phasor_gfl_rms_template
+from VeraGridEngine.Templates.Rms.renewable_controls.upc_phasor_gfl_rms_templates import (
+    get_upc_phasor_i0_gfl_rms_template,
+    get_upc_phasor_i1_gfl_rms_template,
+    get_upc_phasor_pq1_gfl_rms_template,
+)
+from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageSourceBuild
+from VeraGridEngine.Templates.Rms.induction_machines.wecc_rotor_flux_induction_motor_rms_template import get_wecc_rotor_flux_induction_motor_rms_template
 from VeraGridEngine.enumerations import (
     BlockType,
+    DerivativeInactiveBehavior,
+    DerivativeOrder,
+    DerivativeScalingMode,
     DynamicDeviceTemplateType,
+    ExactMathematicalBlockOperation,
+    IntegratorBoundSource,
+    IntegratorHoldMode,
+    IntegratorResetMode,
+    IntegratorSaturationMode,
+    IntegratorScalingMode,
     InternationalStandardModel,
     ProceduralLogicType,
 )
-from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_utilities import (
+from VeraGridEngine.Templates.device_template_materialization import (
     create_block_of_type,
     create_default_template_builder,
 )
-from VeraGridEngine.Templates.template_definition import TemplateDefinition
+from VeraGridEngine.Templates.template_catalogue import TemplateCatalogueEntry, TemplateDefinition
+from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCK_CATALOGUE, get_template_catalogue_entries
+from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Utils.Symbolic.block import Block
-import VeraGridEngine.Templates as tem
 
 
 def _new_uid() -> int:
@@ -71,6 +143,362 @@ class LibraryLeafSpec:
         self.search_text: str = search_text
 
 
+class IntegratorPresetDescriptor:
+    """Describe one preconfigured view of the canonical integrator builder."""
+
+    __slots__ = (
+        "_block_type",
+        "_scaling_mode",
+        "_hold_mode",
+        "_reset_mode",
+        "_saturation_mode",
+        "_bound_source",
+        "_scale_bounds_by_gain",
+        "_description",
+    )
+
+    def __init__(
+            self,
+            block_type: BlockType,
+            scaling_mode: IntegratorScalingMode,
+            hold_mode: IntegratorHoldMode,
+            reset_mode: IntegratorResetMode,
+            saturation_mode: IntegratorSaturationMode,
+            bound_source: IntegratorBoundSource,
+            scale_bounds_by_gain: bool,
+            description: str,
+    ) -> None:
+        """Store the structural defaults represented by one Library leaf.
+
+        Every preset materializes the same normal configurable integrator. The
+        descriptor only avoids repetitive clicks for common initial layouts.
+
+        :param block_type: Canonical integrator builder type.
+        :param scaling_mode: Input scaling selected by the preset.
+        :param hold_mode: External hold structure selected by the preset.
+        :param reset_mode: Reset structure selected by the preset.
+        :param saturation_mode: Output saturation selected by the preset.
+        :param bound_source: Source of enabled saturation bounds.
+        :param scale_bounds_by_gain: Whether one parameter scales the bounds.
+        :param description: Human-facing explanation shown in the Library.
+        :return: None.
+        """
+        self._block_type: BlockType = block_type
+        self._scaling_mode: IntegratorScalingMode = scaling_mode
+        self._hold_mode: IntegratorHoldMode = hold_mode
+        self._reset_mode: IntegratorResetMode = reset_mode
+        self._saturation_mode: IntegratorSaturationMode = saturation_mode
+        self._bound_source: IntegratorBoundSource = bound_source
+        self._scale_bounds_by_gain: bool = scale_bounds_by_gain
+        self._description: str = description
+
+    def get_block_type(self) -> BlockType:
+        """Return the canonical builder type.
+
+        :return: Integrator block type used to materialize the preset.
+        """
+        return self._block_type
+
+    def get_scaling_mode(self) -> IntegratorScalingMode:
+        """Return the preset input-scaling mode.
+
+        :return: Configured integrator scaling mode.
+        """
+        return self._scaling_mode
+
+    def get_hold_mode(self) -> IntegratorHoldMode:
+        """Return the preset hold mode.
+
+        :return: Configured integrator hold mode.
+        """
+        return self._hold_mode
+
+    def get_reset_mode(self) -> IntegratorResetMode:
+        """Return the preset reset mode.
+
+        :return: Configured integrator reset mode.
+        """
+        return self._reset_mode
+
+    def get_saturation_mode(self) -> IntegratorSaturationMode:
+        """Return the preset output-saturation mode.
+
+        :return: Configured integrator saturation mode.
+        """
+        return self._saturation_mode
+
+    def get_bound_source(self) -> IntegratorBoundSource:
+        """Return the source of enabled saturation bounds.
+
+        :return: Configured bound source.
+        """
+        return self._bound_source
+
+    def get_scale_bounds_by_gain(self) -> bool:
+        """Return whether the preset scales its bounds by a gain.
+
+        :return: ``True`` when enabled bounds share an extra gain parameter.
+        """
+        return self._scale_bounds_by_gain
+
+    def get_description(self) -> str:
+        """Return the Library explanation of the preset.
+
+        :return: Human-facing preset description.
+        """
+        return self._description
+
+    def apply_to_template_builder(self, builder: TemplateDefinition) -> None:
+        """Apply this preset to a canonical integrator template builder.
+
+        :param builder: Integrator builder whose initial structural values are
+            replaced by this preset.
+        :return: None.
+        """
+        builder.params_dict["scaling"].value = self._scaling_mode
+        builder.params_dict["hold_input"].value = self._hold_mode
+        builder.params_dict["reset"].value = self._reset_mode
+        builder.params_dict["output_saturation"].value = self._saturation_mode
+        builder.params_dict["bound_source"].value = self._bound_source
+        builder.params_dict["scale_bounds_by_gain"].value = self._scale_bounds_by_gain
+
+
+class DerivativePresetDescriptor:
+    """Describe one preconfigured view of the canonical derivative builder."""
+
+    __slots__ = (
+        "_derivative_order",
+        "_scaling_mode",
+        "_inactive_behavior",
+        "_description",
+    )
+
+    def __init__(
+            self,
+            derivative_order: DerivativeOrder,
+            scaling_mode: DerivativeScalingMode,
+            inactive_behavior: DerivativeInactiveBehavior,
+            description: str,
+    ) -> None:
+        """Store the structural defaults represented by one Library leaf.
+
+        :param derivative_order: First- or second-order filtered derivative.
+        :param scaling_mode: Numerator scaling selected by the preset.
+        :param inactive_behavior: Response to a non-positive denominator time.
+        :param description: Human-facing explanation shown in the Library.
+        :return: None.
+        """
+        self._derivative_order: DerivativeOrder = derivative_order
+        self._scaling_mode: DerivativeScalingMode = scaling_mode
+        self._inactive_behavior: DerivativeInactiveBehavior = inactive_behavior
+        self._description: str = description
+
+    def get_block_type(self) -> BlockType:
+        """Return the canonical builder type.
+
+        :return: Derivative block type used to materialize the preset.
+        """
+        return BlockType.DERIVATIVE
+
+    def get_derivative_order(self) -> DerivativeOrder:
+        """Return the preset derivative order.
+
+        :return: Configured first- or second-order selection.
+        """
+        return self._derivative_order
+
+    def get_scaling_mode(self) -> DerivativeScalingMode:
+        """Return the preset numerator-scaling mode.
+
+        :return: Configured derivative scaling mode.
+        """
+        return self._scaling_mode
+
+    def get_inactive_behavior(self) -> DerivativeInactiveBehavior:
+        """Return the preset non-positive-time behavior.
+
+        :return: Configured derivative inactive behavior.
+        """
+        return self._inactive_behavior
+
+    def get_description(self) -> str:
+        """Return the Library explanation of the preset.
+
+        :return: Human-facing preset description.
+        """
+        return self._description
+
+    def apply_to_template_builder(self, builder: TemplateDefinition) -> None:
+        """Apply this preset to a canonical derivative template builder.
+
+        :param builder: Derivative builder receiving the initial selections.
+        :return: None.
+        """
+        builder.params_dict["order"].value = self._derivative_order
+        builder.params_dict["scaling"].value = self._scaling_mode
+        builder.params_dict["non_positive_time"].value = self._inactive_behavior
+
+
+def build_integrator_preset_descriptors() -> tuple[tuple[str, IntegratorPresetDescriptor], ...]:
+    """Build the curated Library views of the configurable integrator.
+
+    The set intentionally covers independent common structures instead of the
+    full Cartesian product. Users can combine every option later in General
+    Structure without multiplying Library entries indefinitely.
+
+    :return: Ordered label and preset-descriptor pairs.
+    """
+    default_bound_source: IntegratorBoundSource = IntegratorBoundSource.PARAMETER
+    presets: tuple[tuple[str, IntegratorPresetDescriptor], ...] = (
+        ("Integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input as y = integral(u dt).",
+        )),
+        ("Gain integrator (K/s)", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.GAIN,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input with a configurable gain K: dy/dt = K u.",
+        )),
+        ("Time-constant integrator (1/(sT))", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.TIME_CONSTANT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input through a configurable time constant T: dy/dt = u/T.",
+        )),
+        ("Upper-limited integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.UPPER,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and clamps the exposed output at a configurable upper limit.",
+        )),
+        ("Lower-limited integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.LOWER,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and clamps the exposed output at a configurable lower limit.",
+        )),
+        ("Limited integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.BOTH,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description=(
+                "Integrates the input and clamps the exposed output between configurable lower and upper limits."
+            ),
+        )),
+        ("Holdable integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.SIGNAL,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and freezes its state while the external hold signal is active.",
+        )),
+        ("Resettable integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.INITIAL_STATE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and resets the state to its initialized value on a rising reset edge.",
+        )),
+        ("Integrator with startup freeze", IntegratorPresetDescriptor(
+            block_type=BlockType.STARTUP_FREEZE_INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description=(
+                "Keeps the state frozen for a configurable interval after startup and then integrates normally."
+            ),
+        )),
+    )
+    return presets
+
+
+def build_derivative_preset_descriptors() -> tuple[tuple[str, DerivativePresetDescriptor], ...]:
+    """Build the curated Library views of the configurable derivative.
+
+    The presets cover common transfer functions without exposing the full
+    Cartesian product. Every created block remains completely configurable in
+    General Structure.
+
+    :return: Ordered label and preset-descriptor pairs.
+    """
+    strict_behavior: DerivativeInactiveBehavior = DerivativeInactiveBehavior.STRICT
+    presets: tuple[tuple[str, DerivativePresetDescriptor], ...] = (
+        ("Filtered derivative s/(1+Ts)", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.UNIT,
+            inactive_behavior=strict_behavior,
+            description="Applies the first-order filtered derivative s/(1 + T s).",
+        )),
+        ("Gain filtered derivative", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.GAIN,
+            inactive_behavior=strict_behavior,
+            description="Applies the gain-scaled filtered derivative K s/(1 + T s).",
+        )),
+        ("Washout", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.TIME_CONSTANT,
+            inactive_behavior=strict_behavior,
+            description="Applies the washout transfer function T s/(1 + T s).",
+        )),
+        ("Gain washout", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.GAIN_TIME_CONSTANT,
+            inactive_behavior=strict_behavior,
+            description="Applies the gain-scaled washout K T s/(1 + T s).",
+        )),
+        ("Bypassable washout", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.TIME_CONSTANT,
+            inactive_behavior=DerivativeInactiveBehavior.BYPASS_INPUT,
+            description="Applies T s/(1 + T s), or passes the input through when T is non-positive.",
+        )),
+        ("Second-order filtered derivative", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.SECOND,
+            scaling_mode=DerivativeScalingMode.GAIN,
+            inactive_behavior=strict_behavior,
+            description="Applies the second-order filtered derivative K s²/(1 + T s)².",
+        )),
+    )
+    return presets
+
+
 class LibraryDeviceTemplateSpec:
     """Describe one complete reusable device model owned by the Library."""
 
@@ -80,7 +508,6 @@ class LibraryDeviceTemplateSpec:
         "mode",
         "device_type",
         "category_path",
-        "unique_key",
         "description",
         "search_text",
         "compatible_device_types",
@@ -93,7 +520,6 @@ class LibraryDeviceTemplateSpec:
             mode: DynamicSimulationMode,
             device_type: DeviceType,
             category_path: tuple[str, ...],
-            unique_key: str,
             description: str,
             search_text: str = "",
             compatible_device_types: tuple[DeviceType, ...] | None = None,
@@ -105,7 +531,6 @@ class LibraryDeviceTemplateSpec:
         :param mode: Dynamic simulation domain.
         :param device_type: Physical device type accepting the template.
         :param category_path: Path below the ``Devices`` branch.
-        :param unique_key: Stable key persisted by catalogue imports.
         :param description: Human-facing explanation of the model behavior.
         :param search_text: Optional additional filter terms.
         :param compatible_device_types: Physical device types that may use the
@@ -117,22 +542,12 @@ class LibraryDeviceTemplateSpec:
         self.mode: DynamicSimulationMode = mode
         self.device_type: DeviceType = device_type
         self.category_path: tuple[str, ...] = category_path
-        self.unique_key: str = unique_key
         self.description: str = description
         self.search_text: str = search_text
         if compatible_device_types is None:
             self.compatible_device_types: tuple[DeviceType, ...] = (device_type,)
         else:
             self.compatible_device_types = compatible_device_types
-
-    def is_compatible_with(self, device_type: DeviceType) -> bool:
-        """Check whether this drawing can model one physical device type.
-
-        :param device_type: Physical editor host under consideration.
-        :return: ``True`` when the registered drawing is compatible.
-        """
-        return device_type in self.compatible_device_types
-
 
 class DynamicsLibraryTreeModel(QtGui.QStandardItemModel):
     __slots__ = ("_block_role", "_mime_type", "_drag_token_role", "_drag_payloads")
@@ -284,7 +699,7 @@ class LibraryTreeFilterProxyModel(QtCore.QSortFilterProxyModel):
 
 
 class DynamicEditorLibrary:
-    """Build the mode- and device-specific dynamic block library."""
+    """Build the mode-specific dynamic block library."""
 
     __slots__ = (
         "api_object",
@@ -300,12 +715,15 @@ class DynamicEditorLibrary:
     def __init__(self,
                  api_object: ALL_DEV_TYPES,
                  mode: DynamicSimulationMode = DynamicSimulationMode.RMS,
-                 templates_list: Optional[List[RmsModelTemplate | EmtModelTemplate | FmuTemplate]] = None) -> None:
-        """Create a library definition for one device and simulation mode.
+                 templates_list: Optional[List[RmsModelTemplate | EmtModelTemplate | FmuTemplate]] = None,
+                 include_block_ports: bool = False) -> None:
+        """Create a library definition for one simulation mode.
 
-        :param api_object: Static device associated with the editor.
+        :param api_object: Static device associated with the editor workspace.
         :param mode: RMS or EMT editor mode.
         :param templates_list: Optional catalogue templates exposed as leaves.
+        :param include_block_ports: Whether to offer input and output ports,
+            which only exist inside a composite block.
         :return: None.
         """
 
@@ -316,26 +734,59 @@ class DynamicEditorLibrary:
         self.mime_type: str = "application/x-veragrid-dynamics-block"
         self.LIBRARY_SEARCH_TEXT_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 502
 
-        # Build one projection of the canonical mode library for the active
-        # physical device. The catalogue uses the same builders without this
-        # device filter, so availability cannot drift between the two views.
-        active_device_type: DeviceType = (
-            self.api_object.device_type if self.api_object is not None else DeviceType.NoDevice
-        )
+        # Build the complete canonical library for the active simulation mode.
+        # Every RMS or EMT editor exposes the same device templates, regardless
+        # of the physical device that owns the workspace.
         self.tree_structure: Dict[str, object] = build_dynamic_library_structure(
             mode=mode,
-            device_type=active_device_type,
         )
 
         self.tree_structure["Tools"] = list((
-            LibraryLeafSpec("Signal Pair", BlockType.FROM_GOTO),
+            LibraryLeafSpec("Signal pair", BlockType.FROM_GOTO),
             LibraryLeafSpec("Measurements", BlockType.INPUT_CONN),
-            LibraryLeafSpec("Generic Device", BlockType.GENERIC),
+            LibraryLeafSpec("Generic device", BlockType.GENERIC),
         ))
 
+        if include_block_ports:
+            self.tree_structure["Tools"].append(LibraryLeafSpec("Input port", BlockType.BLOCK_INPUT))
+            self.tree_structure["Tools"].append(LibraryLeafSpec("Output port", BlockType.BLOCK_OUTPUT))
+        else:
+            pass
+
+        # Both domains exchange signals between device models; each domain
+        # links only models of its own kind.
+        self.tree_structure["Tools"].append(
+            LibraryLeafSpec("Interconnection in", BlockType.INTERCONNECTION_IN)
+        )
+        self.tree_structure["Tools"].append(
+            LibraryLeafSpec("Interconnection out", BlockType.INTERCONNECTION)
+        )
+
         if self.templates_list:
-            self.tree_structure["Templates"] = dict((("Available", [LibraryLeafSpec(template.name, template, template.name) for template in
-                              self.templates_list]),))
+            available_templates: List[LibraryLeafSpec] = list()
+            user_templates: List[LibraryLeafSpec] = list()
+            template: RmsModelTemplate | EmtModelTemplate | FmuTemplate
+
+            # The circuit owns one template collection per simulation mode. The
+            # library projects that collection by provenance without duplicating it.
+            for template in self.templates_list:
+                template_leaf: LibraryLeafSpec = LibraryLeafSpec(template.name, template, template.name)
+                if isinstance(template, (RmsModelTemplate, EmtModelTemplate)):
+                    if template.is_user_defined:
+                        user_templates.append(template_leaf)
+                    else:
+                        available_templates.append(template_leaf)
+                elif isinstance(template, FmuTemplate):
+                    # FMUs keep their current catalogue classification because
+                    # user-template provenance currently belongs only to RMS/EMT.
+                    available_templates.append(template_leaf)
+                else:
+                    raise TypeError(f"Unsupported dynamic template type {type(template)!r}")
+
+            self.tree_structure["Templates"] = dict((
+                ("Available", available_templates),
+                ("User templates", user_templates),
+            ))
         else:
             pass
 
@@ -429,402 +880,22 @@ class DynamicEditorLibrary:
                 raise TypeError(f"Unsupported library branch data type {type(branch_data)!r}")
 
 
-def build_native_device_description(
-        source: DynamicDeviceTemplateType | BlockType,
-        label: str,
-) -> str:
-    """Return the functional description of one native device template.
 
-    Descriptions live beside the native-device registry rather than in the
-    tree rendering code. This keeps the same text available to the Library,
-    catalogue dialogue, tooltips, and search without materializing a model.
+def get_generator_technology_category(label: str) -> tuple[str, ...]:
+    """Classify one generator or source model by its known technology.
 
-    :param source: Typed native materialization source.
-    :param label: Human-facing template label used by related source variants.
-    :return: Functional description of the complete device template.
+    :param label: Registered user-facing device-model label.
+    :return: Technology category path for the shared Devices branch.
     """
-    if source == DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR:
-        description: str = (
-            "Complete synchronous-generator RMS model with GENQEC machine, exciter, governor, and stabilizer"
-        )
-    elif source == BlockType.GENQEC:
-        description = "Synchronous-generator GENQEC RMS model with quadratic magnetic saturation"
-    elif source == BlockType.GENRAW:
-        description = "Round-rotor synchronous-generator GENROU/GENROW RMS machine model"
-    elif source == BlockType.VOLTAGE_SOURCE_RMS:
-        description = "Ideal voltage-source RMS model for a generator or external-grid equivalent"
-    elif source == DynamicDeviceTemplateType.RMS_PVD1:
-        description = "PVD1 photovoltaic generator RMS model with inverter electrical controls"
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_COMPLETE:
-        description = "Complete PVD1 photovoltaic RMS model with inverter, plant, and DC-side controls"
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_MPPT:
-        description = "PVD1 photovoltaic RMS model with a DC source and maximum-power-point tracking"
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_MPPT:
-        description = "PVD1 photovoltaic RMS model with DC-link dynamics and maximum-power-point tracking"
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_BESS:
-        description = "PVD1 battery-storage RMS model with inverter and DC-link dynamics"
-    elif source == DynamicDeviceTemplateType.RMS_ESD1:
-        description = "ESD1 battery energy-storage RMS model with active and reactive power controls"
-    elif source == BlockType.LINE_RMS:
-        description = "AC transmission-line RMS model using a pi-equivalent network"
-    elif source == BlockType.DC_LINE_RMS:
-        description = "DC transmission-line RMS model using a series resistance-inductance branch"
-    elif source == BlockType.TRANSFORMER_2W_RMS:
-        description = "Ideal two-winding transformer RMS model"
-    elif source == BlockType.LOAD_RMS:
-        description = "Static constant-power load RMS model initialized from the solved operating point"
-    elif source == DynamicDeviceTemplateType.RMS_SHUNT:
-        description = "Constant-admittance shunt RMS model"
-    elif source == BlockType.GFL_CONVERTER_RMS:
-        description = "Grid-following voltage-source converter RMS model with PLL and current control"
-    elif source == BlockType.GFL_VSC_HVDC_RMS:
-        description = "Complete grid-following VSC-HVDC terminal RMS model with AC and DC controls"
-    elif source == DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR:
-        description = "Complete three-phase synchronous-generator EMT model with machine and controls"
-    elif source == BlockType.EMT_THEVENIN:
-        description = "Three-phase Thevenin generator EMT model behind a series resistance-inductance impedance"
-    elif source == DynamicDeviceTemplateType.EMT_IDEAL_CONVERTER:
-        description = "Averaged ideal voltage-source converter EMT model without semiconductor switching"
-    elif source == BlockType.COMPLETE_PSEUDO_VSC_EMT:
-        description = "Complete averaged voltage-source converter EMT model with pseudo-switching behavior"
-    elif source == DynamicDeviceTemplateType.EMT_SWITCHED_CONVERTER:
-        description = "Explicitly switched three-phase voltage-source converter EMT model"
-    elif source == DynamicDeviceTemplateType.EMT_GFM:
-        description = "Grid-forming voltage-source converter EMT model with voltage and frequency control"
-    elif source == BlockType.BESS_EMT:
-        description = "Battery energy-storage EMT model with averaged grid-following converter controls"
-    elif source == BlockType.PV_EMT:
-        description = "Photovoltaic plant EMT model with averaged grid-following converter controls"
-    elif source == BlockType.DC_LOAD_EMT:
-        description = "Dynamic DC load EMT model connected to a DC network"
-    elif source == BlockType.EXP_LOAD_EMT:
-        description = "Three-phase exponential load EMT model with voltage-dependent active and reactive power"
-    elif source == BlockType.ZIP_LOAD_EMT:
-        description = "Three-phase ZIP load EMT model combining constant impedance, current, and power"
-    elif source == DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR:
-        description = "Three-phase single-cage induction-motor EMT model"
-    elif source == DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR:
-        description = "Three-phase double-cage induction-motor EMT model"
-    elif source == BlockType.R_LOAD_EMT:
-        description = "Three-phase resistive shunt EMT model with independently selectable phases"
-    elif source == BlockType.L_LOAD_EMT:
-        description = "Three-phase inductive shunt EMT model with independently selectable phases"
-    elif source == BlockType.C_LOAD_EMT:
-        description = "Three-phase capacitive shunt EMT model with independently selectable phases"
-    elif source == BlockType.EMT_PI_LINE:
-        description = "Three-phase lumped-parameter pi-section transmission-line EMT model"
-    elif source == BlockType.EMT_BERGERON_LINE:
-        description = "Three-phase distributed-parameter Bergeron travelling-wave line EMT model"
-    elif source == BlockType.EMT_DC_LINE:
-        description = "DC transmission-line EMT model with electrical dynamics and power input"
-    elif source == BlockType.TRAFO_EMT:
-        description = "Three-phase two-winding transformer EMT model with winding electrical dynamics"
-    elif source == BlockType.XFMR_TRANSFORMER:
-        description = "XFMR three-phase transformer EMT model with configurable winding connections"
-    elif source == BlockType.EMT_GENERATOR:
-        description = "Simple three-phase synchronous-generator EMT model"
-    elif source == BlockType.VOLTAGE_SOURCE_EMT:
-        description = "Single-phase sinusoidal voltage-source EMT model"
-    elif source == BlockType.CURRENT_SOURCE_EMT:
-        description = "Single-phase sinusoidal current-source EMT model"
-    elif source == BlockType.CONTROLLED_VOLTAGE_SOURCE_EMT:
-        description = "Single-phase EMT voltage source driven by an external control signal"
-    elif source == BlockType.CONTROLLED_CURRENT_SOURCE_EMT:
-        description = "Single-phase EMT current source driven by an external control signal"
-    elif source == BlockType.BALANCED_3PH_VOLTAGE_SOURCE_EMT:
-        description = "Balanced three-phase sinusoidal voltage-source EMT model"
-    elif source == BlockType.BALANCED_3PH_CURRENT_SOURCE_EMT:
-        description = "Balanced three-phase sinusoidal current-source EMT model"
-    elif source == BlockType.CONTROLLED_BALANCED_3PH_VOLTAGE_SOURCE_EMT:
-        description = "Balanced three-phase EMT voltage source driven by external control signals"
-    elif source == BlockType.CONTROLLED_BALANCED_3PH_CURRENT_SOURCE_EMT:
-        description = "Balanced three-phase EMT current source driven by external control signals"
-    elif source == BlockType.ARBITRARY_WAVEFORM_VOLTAGE_SOURCE_EMT:
-        description = "EMT voltage source defined by an arbitrary time-domain waveform"
-    elif source == BlockType.ARBITRARY_WAVEFORM_CURRENT_SOURCE_EMT:
-        description = "EMT current source defined by an arbitrary time-domain waveform"
-    elif source == BlockType.STEP_VOLTAGE_SOURCE_EMT:
-        description = "EMT voltage source that applies a configurable step waveform"
-    elif source == BlockType.STEP_CURRENT_SOURCE_EMT:
-        description = "EMT current source that applies a configurable step waveform"
-    elif source == BlockType.RAMP_VOLTAGE_SOURCE_EMT:
-        description = "EMT voltage source that applies a configurable ramp waveform"
-    elif source == BlockType.RAMP_CURRENT_SOURCE_EMT:
-        description = "EMT current source that applies a configurable ramp waveform"
-    elif source == BlockType.DOUBLE_EXPONENTIAL_CURRENT_SOURCE_EMT:
-        description = "EMT impulse-current source using a double-exponential waveform"
-    elif source == BlockType.HEIDLER_CURRENT_SOURCE_EMT:
-        description = "EMT lightning-current source using the Heidler impulse function"
-    elif source == BlockType.CIGRE_SURGE_CURRENT_SOURCE_EMT:
-        description = "EMT lightning-current source using the CIGRE surge waveform"
-    elif source == BlockType.PV_POWER_PLANT_EMT:
-        description = "Three-phase photovoltaic power-plant EMT model with converter interface"
-    elif source == BlockType.BATTERY_EMT:
-        description = "Battery EMT model with state-of-charge and DC electrical dynamics"
-    elif source == BlockType.EMT_JMARTI_LINE:
-        description = "Frequency-dependent JMarti travelling-wave transmission-line EMT model"
-    elif source == BlockType.SWITCH_EMT:
-        description = "Controlled ideal electrical switch EMT model"
-    elif source == BlockType.GROUND_EMT:
-        description = "Electrical ground reference for an EMT network"
-    elif source == BlockType.GROUNDING_LINK_EMT:
-        description = "Configurable grounding connection between an EMT node and ground"
-    elif source == BlockType.NONLINEAR_RESISTOR_EMT:
-        description = "Nonlinear resistor EMT model defined by its voltage-current characteristic"
-    elif source == BlockType.RLC_COMBO_EMT:
-        description = "Configurable resistor-inductor-capacitor branch for an EMT network"
-    elif source == BlockType.DC_VOLTAGE_SOURCE_EMT:
-        description = "Ideal constant DC voltage-source EMT model"
-    elif source == BlockType.DC_CURRENT_SOURCE_EMT:
-        description = "Ideal constant DC current-source EMT model"
-    elif source == BlockType.CONTROLLED_DC_VOLTAGE_SOURCE_EMT:
-        description = "DC voltage-source EMT model driven by an external control signal"
-    elif source == BlockType.CONTROLLED_DC_CURRENT_SOURCE_EMT:
-        description = "DC current-source EMT model driven by an external control signal"
+    label_text: str = label.lower()
+    if "pvd" in label_text or "pv" in label_text:
+        return ("PV generators",)
+    elif "wind" in label_text or "turbine" in label_text:
+        return ("Wind turbines",)
+    elif "source" in label_text:
+        return ("Sources",)
     else:
-        description = f"{label} complete dynamic-device template"
-
-    return description
-
-
-def _build_native_device_spec(
-        label: str,
-        source: DynamicDeviceTemplateType | BlockType,
-        mode: DynamicSimulationMode,
-        device_type: DeviceType,
-        category_name: str,
-        unique_key: str,
-        compatible_device_types: tuple[DeviceType, ...] | None = None,
-) -> LibraryDeviceTemplateSpec:
-    """Build one native device registration with a canonical Library path.
-
-    :param label: Visible device-template label.
-    :param source: Typed native materialization source.
-    :param mode: Dynamic simulation domain.
-    :param device_type: Compatible physical device type.
-    :param category_name: Category below ``Devices/Native``.
-    :param unique_key: Stable catalogue identity.
-    :param compatible_device_types: Physical device types sharing this entry.
-    :return: Complete device-template specification.
-    """
-    return LibraryDeviceTemplateSpec(
-        label=label,
-        source=source,
-        mode=mode,
-        device_type=device_type,
-        category_path=("Native", category_name),
-        unique_key=unique_key,
-        description=build_native_device_description(source=source, label=label),
-        compatible_device_types=compatible_device_types,
-    )
-
-
-def build_rms_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
-    """Build every native RMS device entry in canonical Library order.
-
-    :return: Complete native RMS device specifications.
-    """
-    return list((
-        _build_native_device_spec("Complete generator", DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR.value),
-        _build_native_device_spec("Generator QEC", BlockType.GENQEC,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_GENQEC.value),
-        _build_native_device_spec("Generator basic", BlockType.GENRAW,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_GENROW.value),
-        _build_native_device_spec("Voltage source", BlockType.VOLTAGE_SOURCE_RMS,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_VOLTAGE_SOURCE.value),
-        _build_native_device_spec("PVD1", DynamicDeviceTemplateType.RMS_PVD1,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_PVD1.value),
-        _build_native_device_spec("PVD1 complete", DynamicDeviceTemplateType.RMS_PVD1_COMPLETE,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_PVD1_COMPLETE.value),
-        _build_native_device_spec("PVD1 DC MPPT", DynamicDeviceTemplateType.RMS_PVD1_DC_MPPT,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_PVD1_DC_MPPT.value),
-        _build_native_device_spec("PVD1 DC-link MPPT", DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_MPPT,
-                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_MPPT.value),
-        _build_native_device_spec("PVD1 DC-link BESS", DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_BESS,
-                                  DynamicSimulationMode.RMS, DeviceType.BatteryDevice,
-                                  "Batteries", DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_BESS.value),
-        _build_native_device_spec("ESD1", DynamicDeviceTemplateType.RMS_ESD1,
-                                  DynamicSimulationMode.RMS, DeviceType.BatteryDevice,
-                                  "Batteries", DynamicDeviceTemplateType.RMS_ESD1.value),
-        _build_native_device_spec("Line", BlockType.LINE_RMS,
-                                  DynamicSimulationMode.RMS, DeviceType.LineDevice,
-                                  "Lines", DynamicDeviceTemplateType.RMS_LINE.value),
-        _build_native_device_spec("DC line", BlockType.DC_LINE_RMS,
-                                  DynamicSimulationMode.RMS, DeviceType.DCLineDevice,
-                                  "DC lines", DynamicDeviceTemplateType.RMS_DC_LINE.value),
-        _build_native_device_spec("Transformer 2W", BlockType.TRANSFORMER_2W_RMS,
-                                  DynamicSimulationMode.RMS, DeviceType.Transformer2WDevice,
-                                  "Transformers", DynamicDeviceTemplateType.RMS_TRANSFORMER_2W.value),
-        _build_native_device_spec("Load", BlockType.LOAD_RMS,
-                                  DynamicSimulationMode.RMS, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.RMS_LOAD.value),
-        _build_native_device_spec("Shunt", DynamicDeviceTemplateType.RMS_SHUNT,
-                                  DynamicSimulationMode.RMS, DeviceType.ShuntDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.RMS_SHUNT.value),
-        _build_native_device_spec("GFL converter", BlockType.GFL_CONVERTER_RMS,
-                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
-                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_GFL_CONVERTER.value),
-        _build_native_device_spec("Complete GFL VSC HVDC", BlockType.GFL_VSC_HVDC_RMS,
-                                  DynamicSimulationMode.RMS, DeviceType.VscDevice,
-                                  "Converters and VSC", DynamicDeviceTemplateType.RMS_HVDC_VSC_GFL.value),
-    ))
-
-
-def build_emt_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
-    """Build every native EMT device entry in canonical Library order.
-
-    :return: Complete native EMT device specifications.
-    """
-    specs: List[LibraryDeviceTemplateSpec] = list((
-        _build_native_device_spec("Complete generator", DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR,
-                                  DynamicSimulationMode.EMT, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR.value),
-        _build_native_device_spec("Thevenin generator", BlockType.EMT_THEVENIN,
-                                  DynamicSimulationMode.EMT, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.EMT_THEVENIN_GENERATOR.value),
-        _build_native_device_spec("Ideal converter", DynamicDeviceTemplateType.EMT_IDEAL_CONVERTER,
-                                  DynamicSimulationMode.EMT, DeviceType.VscDevice,
-                                  "Converters and VSC", DynamicDeviceTemplateType.EMT_IDEAL_CONVERTER.value),
-        _build_native_device_spec("Full pseudo converter", BlockType.COMPLETE_PSEUDO_VSC_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.VscDevice,
-                                  "Converters and VSC", DynamicDeviceTemplateType.EMT_FULL_PSEUDO_CONVERTER.value),
-        _build_native_device_spec("Switched converter", DynamicDeviceTemplateType.EMT_SWITCHED_CONVERTER,
-                                  DynamicSimulationMode.EMT, DeviceType.VscDevice,
-                                  "Converters and VSC", DynamicDeviceTemplateType.EMT_SWITCHED_CONVERTER.value),
-        _build_native_device_spec("VSC Grid-Forming (GFM)", DynamicDeviceTemplateType.EMT_GFM,
-                                  DynamicSimulationMode.EMT, DeviceType.VscDevice,
-                                  "Converters and VSC", DynamicDeviceTemplateType.EMT_GFM.value),
-        _build_native_device_spec("BESS", BlockType.BESS_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.BatteryDevice,
-                                  "Batteries", DynamicDeviceTemplateType.EMT_BESS.value),
-        _build_native_device_spec("PV plant grid following", BlockType.PV_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.GeneratorDevice,
-                                  "Generators and sources", DynamicDeviceTemplateType.EMT_PV_GRID_FOLLOWING.value),
-        _build_native_device_spec("DC load", BlockType.DC_LOAD_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.EMT_DC_LOAD.value),
-        _build_native_device_spec("Exponential load (ABC)", BlockType.EXP_LOAD_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.EMT_EXPONENTIAL_LOAD_ABC.value),
-        _build_native_device_spec("ZIP load (ABC)", BlockType.ZIP_LOAD_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors", DynamicDeviceTemplateType.EMT_ZIP_LOAD_ABC.value),
-        _build_native_device_spec("Single cage induction motor",
-                                  DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors",
-                                  DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR.value),
-        _build_native_device_spec("Double cage induction motor",
-                                  DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and motors",
-                                  DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR.value),
-        _build_native_device_spec("Shunt R (ABC)", BlockType.R_LOAD_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.EMT_SHUNT_R_ABC.value),
-        _build_native_device_spec("Shunt L (ABC)", BlockType.L_LOAD_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.EMT_SHUNT_L_ABC.value),
-        _build_native_device_spec("Shunt C (ABC)", BlockType.C_LOAD_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.LoadDevice,
-                                  "Loads and shunts", DynamicDeviceTemplateType.EMT_SHUNT_C_ABC.value),
-        _build_native_device_spec("PI line (ABC)", BlockType.EMT_PI_LINE,
-                                  DynamicSimulationMode.EMT, DeviceType.LineDevice,
-                                  "Lines", DynamicDeviceTemplateType.EMT_PI_LINE_ABC.value),
-        _build_native_device_spec("Bergeron line (ABC)", BlockType.EMT_BERGERON_LINE,
-                                  DynamicSimulationMode.EMT, DeviceType.LineDevice,
-                                  "Lines", DynamicDeviceTemplateType.EMT_BERGERON_LINE_ABC.value),
-        _build_native_device_spec("DC line", BlockType.EMT_DC_LINE,
-                                  DynamicSimulationMode.EMT, DeviceType.DCLineDevice,
-                                  "DC lines", DynamicDeviceTemplateType.EMT_DC_LINE.value),
-        _build_native_device_spec("Transformer", BlockType.TRAFO_EMT,
-                                  DynamicSimulationMode.EMT, DeviceType.Transformer2WDevice,
-                                  "Transformers", DynamicDeviceTemplateType.EMT_TRANSFORMER.value,
-                                  (DeviceType.Transformer2WDevice, DeviceType.Transformer3WDevice,
-                                   DeviceType.TransformerTypeDevice)),
-        _build_native_device_spec("XFMR", BlockType.XFMR_TRANSFORMER,
-                                  DynamicSimulationMode.EMT, DeviceType.Transformer2WDevice,
-                                  "Transformers", DynamicDeviceTemplateType.EMT_XFMR.value,
-                                  (DeviceType.Transformer2WDevice, DeviceType.Transformer3WDevice,
-                                   DeviceType.TransformerTypeDevice)),
-    ))
-
-    block_entries: tuple[tuple[str, BlockType, DeviceType, str], ...] = (
-        ("Simple generator", BlockType.EMT_GENERATOR, DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Voltage source EMT", BlockType.VOLTAGE_SOURCE_EMT, DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Current source EMT", BlockType.CURRENT_SOURCE_EMT, DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Controlled voltage source EMT", BlockType.CONTROLLED_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Controlled current source EMT", BlockType.CONTROLLED_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Balanced 3-phase voltage source EMT", BlockType.BALANCED_3PH_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Balanced 3-phase current source EMT", BlockType.BALANCED_3PH_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Controlled balanced 3-phase voltage source EMT", BlockType.CONTROLLED_BALANCED_3PH_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Controlled balanced 3-phase current source EMT", BlockType.CONTROLLED_BALANCED_3PH_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Arbitrary waveform voltage source EMT", BlockType.ARBITRARY_WAVEFORM_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Arbitrary waveform current source EMT", BlockType.ARBITRARY_WAVEFORM_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Step voltage source EMT", BlockType.STEP_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Step current source EMT", BlockType.STEP_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Ramp voltage source EMT", BlockType.RAMP_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Ramp current source EMT", BlockType.RAMP_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Double exponential current source EMT", BlockType.DOUBLE_EXPONENTIAL_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Heidler current source EMT", BlockType.HEIDLER_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("CIGRE surge current source EMT", BlockType.CIGRE_SURGE_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("PV power plant", BlockType.PV_POWER_PLANT_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Battery", BlockType.BATTERY_EMT, DeviceType.BatteryDevice, "Batteries"),
-        ("JMarti line", BlockType.EMT_JMARTI_LINE, DeviceType.LineDevice, "Lines"),
-        ("Switch EMT", BlockType.SWITCH_EMT, DeviceType.SwitchDevice, "Switches"),
-        ("Ground EMT", BlockType.GROUND_EMT, DeviceType.LoadDevice, "Loads and shunts"),
-        ("Grounding link EMT", BlockType.GROUNDING_LINK_EMT, DeviceType.LoadDevice, "Loads and shunts"),
-        ("Nonlinear resistor EMT", BlockType.NONLINEAR_RESISTOR_EMT, DeviceType.LoadDevice, "Loads and shunts"),
-        ("RLC combo", BlockType.RLC_COMBO_EMT, DeviceType.LoadDevice, "Loads and shunts"),
-        ("DC voltage source EMT", BlockType.DC_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("DC current source EMT", BlockType.DC_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Controlled DC voltage source EMT", BlockType.CONTROLLED_DC_VOLTAGE_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-        ("Controlled DC current source EMT", BlockType.CONTROLLED_DC_CURRENT_SOURCE_EMT,
-         DeviceType.GeneratorDevice, "Generators and sources"),
-    )
-    entry: tuple[str, BlockType, DeviceType, str]
-    for entry in block_entries:
-        label: str = entry[0]
-        block_type: BlockType = entry[1]
-        device_type: DeviceType = entry[2]
-        category_name: str = entry[3]
-        specs.append(_build_native_device_spec(
-            label=label,
-            source=block_type,
-            mode=DynamicSimulationMode.EMT,
-            device_type=device_type,
-            category_name=category_name,
-            unique_key=f"emt:native:{block_type.name}",
-        ))
-    return specs
+        return ("Synchronous and other generators",)
 
 
 def _international_standard_label(model: InternationalStandardModel) -> str:
@@ -888,34 +959,106 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description: str = "GENSAL salient-pole synchronous-machine RMS model"
     elif model == InternationalStandardModel.GENROU:
         description = "GENROU round-rotor synchronous-machine RMS model"
+    elif model == InternationalStandardModel.GENTRA:
+        description = "Field-transient salient-pole synchronous machine without damper windings"
+    elif model == InternationalStandardModel.GENSAE:
+        description = "Salient-pole synchronous machine with five states and two-axis power-law saturation"
+    elif model == InternationalStandardModel.GENROE:
+        description = "Round-rotor synchronous machine with power-law magnetic saturation"
     elif model == InternationalStandardModel.CIMTR1:
         description = "CIMTR1 induction-generator RMS model"
+    elif model == InternationalStandardModel.CIMTR2:
+        description = "CIMTR2 induction-motor RMS model with speed-dependent torque"
+    elif model == InternationalStandardModel.CIMTR3:
+        description = "CIMTR3 induction-generator RMS model with rotor-angle deviation"
+    elif model == InternationalStandardModel.CIMTR4:
+        description = "CIMTR4 induction-motor RMS model with rotor-angle deviation and speed-dependent torque"
+    elif model == InternationalStandardModel.CIM5:
+        description = "PSS/E CIM5 saturated induction-motor load RMS model"
+    elif model == InternationalStandardModel.CIM6:
+        description = "PSS/E CIM6 induction-motor load RMS model with polynomial torque"
     elif model == InternationalStandardModel.CIMW:
-        description = "CIMW induction-motor RMS model for a dynamic load"
+        description = "PSS/E CIMW induction-motor load RMS model with initialized-speed torque"
+    elif model == InternationalStandardModel.GGOV1D:
+        description = "Tracked fuel-valve governor with asymmetric speed deadband and turbine dynamics"
+    elif model == InternationalStandardModel.GASTD:
+        description = "GASTD turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
+    elif model == InternationalStandardModel.IEESGOD:
+        description = "IEESGOD turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
+    elif model == InternationalStandardModel.HYGOV2:
+        description = 'Cascaded PI hydraulic governor with gate motion limits and inverse-response water dynamics.'
+    elif model == InternationalStandardModel.PIDGOV:
+        description = 'Hydraulic PID regulation with selectable droop feedback and calibrated gate/power characteristic.'
+    elif model == InternationalStandardModel.PIDGOVD:
+        description = 'Deadbanded hydraulic PID regulation with raw-speed mechanical damping.'
+    elif model == InternationalStandardModel.HYGOV2D:
+        description = 'Cascaded PI hydraulic governor with asymmetric excess-speed deadband.'
+    elif model == InternationalStandardModel.HYGOVD:
+        description = "HYGOVD turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
+    elif model == InternationalStandardModel.TGOV1D:
+        description = "TGOV1D turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
     elif model == InternationalStandardModel.GGOV1:
         description = "GGOV1 general-purpose turbine-governor model for synchronous generation"
+    elif model == InternationalStandardModel.BBGOV1:
+        description = "Brown-Boveri governor with step-gradient limiter and three steam turbine paths"
+    elif model == InternationalStandardModel.IEEEG3:
+        description = "Hydraulic governor with pilot-valve dynamics, transient droop and inverse water-column response"
+    elif model == InternationalStandardModel.IEEEG3D:
+        description = "Hydraulic governor with asymmetric speed deadband, pilot-valve dynamics and inverse water-column response"
+    elif model == InternationalStandardModel.GAST:
+        description = "Gas-turbine speed governor with fuel-valve dynamics and exhaust-temperature limiting"
+    elif model == InternationalStandardModel.GAST2A:
+        description = "Detailed gas-turbine governor with fuel-system, exhaust-temperature, and turbine dynamics"
+    elif model == InternationalStandardModel.IEESGO:
+        description = "Steam-turbine speed governor with chest, reheat and crossover power stages"
     elif model in tuple((InternationalStandardModel.GOVHYDRO4, InternationalStandardModel.HYGOV)):
         description = f"{label} hydro-turbine governor model for synchronous generation"
     elif model in tuple((InternationalStandardModel.GOVSTEAM1, InternationalStandardModel.GOVSTEAMEU)):
         description = f"{label} steam-turbine governor model for synchronous generation"
+    elif model in (InternationalStandardModel.DEGOV, InternationalStandardModel.DEGOV1, InternationalStandardModel.DEGOV1D):
+        description = 'Electronic engine-speed governor with bounded fuel throttle and combustion transport delay'
+    elif model == InternationalStandardModel.IVOGO:
+        description = 'Three-stage rational speed governor with balanced integral load memories and separate power/torque outputs.'
+    elif model == InternationalStandardModel.LCFB1:
+        description = "Outer measured-power control with frequency bias and bounded governor-reference correction"
+    elif model == InternationalStandardModel.IEEEG1D:
+        description = "Steam governor with asymmetric deadband, valve travel limits and four turbine stages"
     elif model in tuple((InternationalStandardModel.IEEEG1, InternationalStandardModel.IEEEG2)):
         description = f"{label} IEEE turbine-governor model for synchronous generation"
+    elif model == InternationalStandardModel.TGOV2:
+        description = "Steam turbine governor with reheat stages, damping and TI-relative fast valving"
+    elif model == InternationalStandardModel.TGOV4:
+        description = "Steam turbine governor with multivalve steam stages and boiler pressure dynamics"
     elif model in tuple((InternationalStandardModel.TGOV1, InternationalStandardModel.TGOV3)):
         description = f"{label} turbine-governor model for synchronous generation"
     elif model == InternationalStandardModel.IEEEVC_1981:
         description = "IEEEVC 1981 terminal-voltage compensation model for a synchronous generator"
+    elif model == InternationalStandardModel.COMP:
+        description = "Voltage sensing behind a signed reactive impedance using rectangular terminal phasors"
+    elif model == InternationalStandardModel.COMPCC:
+        description = "Cross-compound voltage sensing with shared and individual two-machine current corrections"
+    elif model == InternationalStandardModel.CCOMP4A:
+        description = "Four-unit reactive-current sharing with a bounded correction to terminal voltage"
+    elif model == InternationalStandardModel.CPAAUT:
+        description = "Bus-frequency washout and lag producing a bounded auxiliary power signal in MW"
+    elif model == InternationalStandardModel.WT12T1:
+        description = "Type 1/2 wind turbine one- or two-mass shaft driven by mechanical and electrical torque"
+    elif model == InternationalStandardModel.REMCMP:
+        description = "Remote bus voltage sensing without an artificial measurement delay"
     elif model == InternationalStandardModel.VRKUNDUR:
         description = "Kundur automatic voltage regulator model for a synchronous generator"
+    elif model == InternationalStandardModel.AC11C:
+        description = "IEEE AC11C filtered-PI excitation control with dual rectifier supplies and boost logic"
+    elif model == InternationalStandardModel.AC9C:
+        description = "IEEE AC9C PID excitation control with limiter routing, dual source and chopper selection"
     elif model in tuple((
             InternationalStandardModel.AC1A,
-            InternationalStandardModel.AC1C,
             InternationalStandardModel.AC6A,
             InternationalStandardModel.AC6C,
+            InternationalStandardModel.AC6C2,
             InternationalStandardModel.AC7B,
             InternationalStandardModel.AC7C,
-            InternationalStandardModel.AC8B,
             InternationalStandardModel.AC8C,
-            InternationalStandardModel.BBSEX1,
             InternationalStandardModel.DC1A,
             InternationalStandardModel.DC1C,
             InternationalStandardModel.ESDC2A,
@@ -926,16 +1069,12 @@ def build_international_standard_description(model: InternationalStandardModel) 
             InternationalStandardModel.SCRX,
             InternationalStandardModel.SEXS,
             InternationalStandardModel.ST1A,
-            InternationalStandardModel.ST1C,
-            InternationalStandardModel.ST4B,
-            InternationalStandardModel.ST4C,
-            InternationalStandardModel.ST5B,
             InternationalStandardModel.ST5C,
             InternationalStandardModel.ST6B,
             InternationalStandardModel.ST6C,
-            InternationalStandardModel.ST7B,
-            InternationalStandardModel.ST7C,
+            InternationalStandardModel.ST8C,
             InternationalStandardModel.ST9C,
+            InternationalStandardModel.ST10C,
     )):
         description = f"{label} automatic voltage regulator and excitation-system model for a synchronous generator"
     elif model == InternationalStandardModel.IEEL:
@@ -953,6 +1092,10 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "PSS1A power-system stabilizer using rotor-speed deviation as its input"
     elif model == InternationalStandardModel.PSS1APGEN:
         description = "PSS1A power-system stabilizer using generator active power as its input"
+    elif model == InternationalStandardModel.PSS2C:
+        description = 'Continuously enabled four-phase dual-input ramp tracking with limited measurements.'
+    elif model == InternationalStandardModel.PSS3B:
+        description = 'Dual-input damping with optional washouts and two quadratic phase compensators.'
     elif model in tuple((InternationalStandardModel.PSS2A, InternationalStandardModel.PSS2B,
                          InternationalStandardModel.PSS2C)):
         description = f"{label} dual-input power-system stabilizer for damping electromechanical oscillations"
@@ -961,6 +1104,124 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = f"{label} power-system stabilizer for damping generator electromechanical oscillations"
     elif model == InternationalStandardModel.PSSKUNDUR:
         description = "Kundur power-system stabilizer for damping generator electromechanical oscillations"
+    elif model == InternationalStandardModel.STAB1:
+        description = "Speed-sensitive stabilizer with washout and two phase-compensation stages"
+    elif model == InternationalStandardModel.STAB2A:
+        description = "Electrical-power stabilizer with triple washout and parallel-path filtering"
+    elif model == InternationalStandardModel.STAB3:
+        description = "Reference-subtracted power stabilizer with filtered derivative feedback"
+    elif model == InternationalStandardModel.STAB4:
+        description = "Power stabilizer with derivative reset, phase compensation and asymmetric voltage limits"
+    elif model == InternationalStandardModel.IVOST:
+        description = 'Electrical-power damping through three rational filters with distinct tracking and external output limits.'
+    elif model == InternationalStandardModel.STABNI:
+        description = "Power stabilizer with double reset and fourth-order shaping"
+    elif model == InternationalStandardModel.IEEEST:
+        description = "Single-input stabilizer with polynomial filtering and terminal-voltage supervision"
+    elif model == InternationalStandardModel.PSS1A:
+        description = "IEEE PSS1A single-input stabilizer using the documented IEEEST coefficient map"
+    elif model == InternationalStandardModel.PSS4B:
+        description = "IEEE dual-input stabilizer with independently limited low, intermediate and high frequency bands"
+    elif model == InternationalStandardModel.IEE2ST:
+        description = "Dual-input stabilizer with independent transducers and three phase-compensation stages"
+    elif model == InternationalStandardModel.BBSEX1:
+        description = 'Static excitation with bounded regulator feedback and voltage-dependent field capability.'
+    elif model == InternationalStandardModel.BUDCZT:
+        description = 'Parallel PI excitation with bounded integral memory and separate actuator/exciter dynamics.'
+    elif model == InternationalStandardModel.EXPIC1:
+        description = 'PI excitation with separate regulator/field limits, shaped rate feedback and compound supply.'
+    elif model == InternationalStandardModel.EXNI:
+        description = 'Bidirectional controlled-bridge excitation with external clipping and two-stage rate feedback.'
+    elif model == InternationalStandardModel.IEET1B:
+        description = 'Biased rotating excitation with clipped voltage error, two regulator stages and selectable rate feedback.'
+    elif model == InternationalStandardModel.ST4B:
+        description = 'Cascaded bounded voltage/field PI regulators with loaded compound-transformer supply.'
+    elif model == InternationalStandardModel.AC8B:
+        description = 'Bounded PID excitation with a saturated rotating winding, current-dependent ceiling and loaded diode bridge.'
+    elif model == InternationalStandardModel.ST4C:
+        description = 'Cascaded bounded PI excitation with selectable take-over gates, firing lag and filtered bridge feedback.'
+    elif model == InternationalStandardModel.ST5B:
+        description = 'Three live bounded lead-lag channels with take-over selection and terminal-dependent field capability.'
+    elif model in (InternationalStandardModel.ST7B,InternationalStandardModel.ST7C):
+        description = 'Static excitation with reference takeover, independent capability feedback and optional firing lag.'
+    elif model == InternationalStandardModel.ST1C:
+        description = 'Terminal-fed static excitation with three minimum/maximum limiter locations and two stabilizer summations.'
+    elif model == InternationalStandardModel.ESST1A:
+        description = 'Terminal-fed static excitation with selectable limiter/stabilizer routing and field-current limiting.'
+    elif model == InternationalStandardModel.IEEET3:
+        description = 'Compound-transformer excitation with capability on total field forcing.'
+    elif model == InternationalStandardModel.IEEEX3:
+        description = 'Compound-transformer excitation with capability on rectified transformer supply.'
+    elif model in (InternationalStandardModel.AC6C,InternationalStandardModel.AC6C2):
+        description = 'Two-stage brushless excitation with bounded regulator, clipped field-current feedback and selectable forcing limits.'
+    elif model == InternationalStandardModel.AC7C:
+        description = 'Cascaded PID/PI excitation with explicit takeover gates and compound or self-derived field power.'
+    elif model == InternationalStandardModel.AC7B:
+        description = 'Cascaded voltage PID and field PI with mixed field feedback, terminal supply and negative forcing capability.'
+    elif model == InternationalStandardModel.ST6C:
+        description = 'Current-limited PID field regulation with inner feedforward, bridge-command feedback and compound supply.'
+    elif model == InternationalStandardModel.ST8C:
+        description = 'Static excitation with voltage and field-current PI regulators, field-current feedback, and dual rectifier supplies.'
+    elif model == InternationalStandardModel.DC4C:
+        description = 'Compound-fed bounded PID regulation of a commutator exciter with loaded supply and field-rate feedback.'
+    elif model == InternationalStandardModel.DC4B:
+        description = 'Terminal-fed bounded PID excitation with selectable limiter routing and field-rate feedback.'
+    elif model == InternationalStandardModel.DC3A:
+        description = 'Rheostat excitation with range-normalized motor travel, fast contacts and lower field stop.'
+    elif model == InternationalStandardModel.DC2C:
+        description = 'Bounded rotating excitation with terminal-fed regulation and selectable limiter takeover.'
+    elif model == InternationalStandardModel.ESAC8B:
+        description = 'PID voltage regulator with saturated rotating excitation and nonnegative field output.'
+    elif model == InternationalStandardModel.ESAC5A:
+        description = "Brushless exciter with independent regulator supply and shaped exciter-field feedback"
+    elif model == InternationalStandardModel.EXAC4:
+        description = "Alternator-fed controlled bridge with external current-dependent output clipping"
+    elif model == InternationalStandardModel.AC5C:
+        description = 'Brushless excitation with shaped field-loss feedback and selectable excitation limiters.'
+    elif model in (InternationalStandardModel.AC1C,InternationalStandardModel.AC2C):
+        description = 'Brushless rotating excitation with selectable limiter insertion and a field-current ceiling.'
+    elif model == InternationalStandardModel.AC3C:
+        description = 'PID brushless excitation with independent over/under-excitation routing.'
+    elif model == InternationalStandardModel.AC4C:
+        description = 'Controlled bridge with selectable excitation gates and current-dependent capability'
+    elif model == InternationalStandardModel.ESAC4A:
+        description = "Alternator-fed controlled bridge with non-windup regulation and a minimum-excitation gate"
+    elif model == InternationalStandardModel.EXAC1A:
+        description = "Brushless exciter with rate feedback from rectified field voltage"
+    elif model == InternationalStandardModel.ESAC1A:
+        description = "Brushless exciter with separate amplifier/forcing limits and cascaded capability gates"
+    elif model == InternationalStandardModel.EXAC2:
+        description = "High-response brushless exciter with inner field-current feedback and a finite-gain current override"
+    elif model == InternationalStandardModel.EXAC3:
+        description = "Self-excited brushless exciter with nonlinear field-voltage rate feedback and minimum-voltage protection"
+    elif model == InternationalStandardModel.EXBAS:
+        description = "PI brushless excitation with shaped exciter-current rate feedback"
+    elif model == InternationalStandardModel.IEET1A:
+        description = "Field-controlled excitation with external output-voltage clipping and internal-memory rate feedback"
+    elif model == InternationalStandardModel.IEEET4:
+        description = "Deadband relay reset with parallel rapid forcing"
+    elif model == InternationalStandardModel.IEEET5:
+        description = "Continuous error reset with parallel rapid forcing"
+    elif model == InternationalStandardModel.IEEEX4:
+        description = "Range-normalized reset with parallel rapid forcing"
+    elif model == InternationalStandardModel.IEET5A:
+        description = "Lag or integral regulation with rapid forcing and an external field clip"
+    elif model == InternationalStandardModel.ESAC2A:
+        description = "High-response brushless excitation with takeover gates and an internal field-current stop"
+    elif model == InternationalStandardModel.ESAC3A:
+        description = "Self-excited brushless excitation with minimum-excitation takeover and internal field stops"
+    elif model == InternationalStandardModel.MNLEX1:
+        description = "Minimum-excitation limiter using active-current and field-current balance"
+    elif model == InternationalStandardModel.MNLEX2:
+        description = "Circular power-capability limiter with voltage scaling and internal rate feedback"
+    elif model == InternationalStandardModel.MNLEX3:
+        description = "Linear reactive-current capability limiter with field-voltage feedback"
+    elif model == InternationalStandardModel.EXST2A:
+        description = 'Multiplicative compound-source static exciter with field-voltage feedback.'
+    elif model == InternationalStandardModel.ESST2A:
+        description = 'Multiplicative compound-source static exciter with a minimum-excitation gate.'
+    elif model == InternationalStandardModel.EXST2:
+        description = "Static exciter with compound rectifier supply, commutation loading and bounded field voltage"
     elif model == InternationalStandardModel.REECB:
         description = "WECC REECB renewable-energy electrical control model"
     elif model == InternationalStandardModel.REECC:
@@ -997,6 +1258,10 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "FRQTPA frequency trip relay model for generator protection"
     elif model == InternationalStandardModel.VTGTPA:
         description = "VTGTPA voltage trip relay model for generator protection"
+    elif model == InternationalStandardModel.FRQTPAT:
+        description = "PSS/E FRQTPAT frequency pickup and generator trip relay stages"
+    elif model == InternationalStandardModel.VTGTPAT:
+        description = "PSS/E VTGTPAT voltage pickup and generator trip relay stages"
     else:
         description = f"{label} international-standard RMS dynamic model"
 
@@ -1037,7 +1302,9 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
     """
     descriptors: List[InternationalStandardTemplateDescriptor] = list()
     _append_international_standard_group(
-        descriptors, (InternationalStandardModel.GENSAL, InternationalStandardModel.GENROU),
+        descriptors, (InternationalStandardModel.GENSAL, InternationalStandardModel.GENROU,
+                      InternationalStandardModel.GENTRA, InternationalStandardModel.GENROE,
+                      InternationalStandardModel.GENSAE),
         "Synchronous machines", "synchronous_machines", DeviceType.GeneratorDevice)
 
     # Induction models have different physical hosts and are registered
@@ -1046,26 +1313,83 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
         InternationalStandardModel.CIMTR1, "CIMTR1", ("Induction machines",),
         "induction_machines", DeviceType.GeneratorDevice))
     descriptors.append(InternationalStandardTemplateDescriptor(
+        InternationalStandardModel.CIMTR2, "CIMTR2", ("Induction machines",),
+        "induction_machines", DeviceType.GeneratorDevice))
+    descriptors.append(InternationalStandardTemplateDescriptor(
+        InternationalStandardModel.CIMTR3, "CIMTR3", ("Induction machines",),
+        "induction_machines", DeviceType.GeneratorDevice))
+    descriptors.append(InternationalStandardTemplateDescriptor(
+        InternationalStandardModel.CIMTR4, "CIMTR4", ("Induction machines",),
+        "induction_machines", DeviceType.GeneratorDevice))
+    descriptors.append(InternationalStandardTemplateDescriptor(
         InternationalStandardModel.CIMW, "CIMW", ("Induction machines",),
+        "induction_machines", DeviceType.LoadDevice))
+    descriptors.append(InternationalStandardTemplateDescriptor(
+        InternationalStandardModel.CIM5, "CIM5", ("Induction machines",),
+        "induction_machines", DeviceType.LoadDevice))
+    descriptors.append(InternationalStandardTemplateDescriptor(
+        InternationalStandardModel.CIM6, "CIM6", ("Induction machines",),
         "induction_machines", DeviceType.LoadDevice))
 
     _append_international_standard_group(
         descriptors,
-        (InternationalStandardModel.GGOV1, InternationalStandardModel.GOVHYDRO4,
+        (InternationalStandardModel.GASTD, InternationalStandardModel.IEESGOD, InternationalStandardModel.HYGOVD,
+         InternationalStandardModel.HYGOVR1, InternationalStandardModel.HYGOV2,
+         InternationalStandardModel.HYGOV2D,
+         InternationalStandardModel.PIDGOV, InternationalStandardModel.PIDGOVD,
+         InternationalStandardModel.BBGOV1,
+         InternationalStandardModel.TGOV1D, InternationalStandardModel.GGOV1, InternationalStandardModel.GGOV1D, InternationalStandardModel.GOVHYDRO4,
          InternationalStandardModel.GOVSTEAM1, InternationalStandardModel.GOVSTEAMEU,
-         InternationalStandardModel.HYGOV, InternationalStandardModel.IEEEG1,
-         InternationalStandardModel.IEEEG2, InternationalStandardModel.TGOV1,
-         InternationalStandardModel.TGOV3),
+         InternationalStandardModel.IVOGO, InternationalStandardModel.DEGOV, InternationalStandardModel.DEGOV1, InternationalStandardModel.DEGOV1D,
+         InternationalStandardModel.HYGOV, InternationalStandardModel.IEEEG1, InternationalStandardModel.IEEEG1D, InternationalStandardModel.LCFB1,
+         InternationalStandardModel.IEEEG2, InternationalStandardModel.TGOV1, InternationalStandardModel.TGOV2,
+         InternationalStandardModel.TGOV3, InternationalStandardModel.TGOV4, InternationalStandardModel.GAST, InternationalStandardModel.GAST2A, InternationalStandardModel.IEEEG3, InternationalStandardModel.IEEEG3D,
+         InternationalStandardModel.IEESGO),
         "Governors", "governors", None)
     _append_international_standard_group(
         descriptors,
+        (InternationalStandardModel.COMP, InternationalStandardModel.COMPCC,
+         InternationalStandardModel.CCOMP4A, InternationalStandardModel.REMCMP),
+        "Voltage compensators", "voltage_compensators", None)
+    _append_international_standard_group(
+        descriptors,
+        (InternationalStandardModel.CPAAUT,),
+        "Auxiliary signals", "auxiliary_signals", None)
+    _append_international_standard_group(
+        descriptors,
         (InternationalStandardModel.AC1A, InternationalStandardModel.AC1C,
-         InternationalStandardModel.AC6A, InternationalStandardModel.AC6C,
+         InternationalStandardModel.AC3C,
+         InternationalStandardModel.AC6A, InternationalStandardModel.ESAC6A,
+         InternationalStandardModel.AC6C, InternationalStandardModel.AC6C2,
          InternationalStandardModel.AC7B, InternationalStandardModel.AC7C,
          InternationalStandardModel.AC8B, InternationalStandardModel.AC8C,
+         InternationalStandardModel.AC9C, InternationalStandardModel.AC11C,
          InternationalStandardModel.BBSEX1, InternationalStandardModel.DC1A,
          InternationalStandardModel.DC1C, InternationalStandardModel.ESDC2A,
-         InternationalStandardModel.EXAC1, InternationalStandardModel.IEEET1,
+         InternationalStandardModel.EXAC1, InternationalStandardModel.EXST2,
+         InternationalStandardModel.EXST2A, InternationalStandardModel.ESST2A, InternationalStandardModel.IEEET1,
+         InternationalStandardModel.IEEEX1, InternationalStandardModel.ESDC1A, InternationalStandardModel.EXDC2,
+         InternationalStandardModel.ESAC5A,
+         InternationalStandardModel.ESAC8B,
+         InternationalStandardModel.DC2C, InternationalStandardModel.DC3A, InternationalStandardModel.DC4B, InternationalStandardModel.DC4C,
+         InternationalStandardModel.IEEET3, InternationalStandardModel.IEEEX3,
+         InternationalStandardModel.ESST1A,
+         InternationalStandardModel.BUDCZT,
+         InternationalStandardModel.EXAC4, InternationalStandardModel.ESAC4A, InternationalStandardModel.AC4C,
+         InternationalStandardModel.AC2C, InternationalStandardModel.AC5C,
+         InternationalStandardModel.EXAC1A,
+         InternationalStandardModel.ESAC1A,
+         InternationalStandardModel.EXAC2,
+         InternationalStandardModel.EXAC3,
+         InternationalStandardModel.EXBAS,
+         InternationalStandardModel.IEET1A, InternationalStandardModel.IEET1B, InternationalStandardModel.EXNI, InternationalStandardModel.EXPIC1,
+         InternationalStandardModel.IEEET4,
+         InternationalStandardModel.IEEET5,
+         InternationalStandardModel.IEEEX4,
+         InternationalStandardModel.IEET5A,
+         InternationalStandardModel.ESAC2A,
+         InternationalStandardModel.ESAC3A,
+         InternationalStandardModel.IEEET2,
          InternationalStandardModel.IEEEX2, InternationalStandardModel.IEEX2A,
          InternationalStandardModel.SCRX, InternationalStandardModel.SEXS,
          InternationalStandardModel.ST1A, InternationalStandardModel.ST1C,
@@ -1073,12 +1397,14 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.ST5B, InternationalStandardModel.ST5C,
          InternationalStandardModel.ST6B, InternationalStandardModel.ST6C,
          InternationalStandardModel.ST7B, InternationalStandardModel.ST7C,
-         InternationalStandardModel.ST9C, InternationalStandardModel.VRKUNDUR,
+         InternationalStandardModel.ST8C, InternationalStandardModel.ST9C,
+         InternationalStandardModel.ST10C, InternationalStandardModel.VRKUNDUR,
          InternationalStandardModel.IEEEVC_1981),
         "Excitation systems", "excitation_systems", None)
     _append_international_standard_group(
         descriptors,
         (InternationalStandardModel.IEEL, InternationalStandardModel.MAXEX2,
+         InternationalStandardModel.MNLEX1, InternationalStandardModel.MNLEX2, InternationalStandardModel.MNLEX3,
          InternationalStandardModel.OEL2C, InternationalStandardModel.OEL3C,
          InternationalStandardModel.OEL4C, InternationalStandardModel.OEL5C,
          InternationalStandardModel.SCL1C, InternationalStandardModel.SCL2C,
@@ -1089,13 +1415,21 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
         (InternationalStandardModel.PSS1AOMEGA, InternationalStandardModel.PSS1APGEN,
          InternationalStandardModel.PSS2A, InternationalStandardModel.PSS2B,
          InternationalStandardModel.PSS2C, InternationalStandardModel.PSS3B,
+         InternationalStandardModel.PSS4B,
          InternationalStandardModel.PSS3C, InternationalStandardModel.PSS6C,
-         InternationalStandardModel.PSSKUNDUR),
+         InternationalStandardModel.PSS7C,
+         InternationalStandardModel.PSSKUNDUR, InternationalStandardModel.STAB1,
+         InternationalStandardModel.STAB2A, InternationalStandardModel.STAB3,
+         InternationalStandardModel.STAB4, InternationalStandardModel.STABNI, InternationalStandardModel.IVOST,
+         InternationalStandardModel.IEEEST, InternationalStandardModel.PSS1A,
+         InternationalStandardModel.IEE2ST, InternationalStandardModel.BEPSST,
+         InternationalStandardModel.OSTB2T, InternationalStandardModel.OSTB5T),
         "Power system stabilizers", "power_system_stabilizers", None)
     _append_international_standard_group(
         descriptors,
         (InternationalStandardModel.REECB, InternationalStandardModel.REECC,
-         InternationalStandardModel.REGCBCS, InternationalStandardModel.REPCA),
+         InternationalStandardModel.REGCBCS, InternationalStandardModel.REPCA,
+         InternationalStandardModel.WT12T1),
         "Renewable controls", "renewable_controls", None)
     _append_international_standard_group(
         descriptors,
@@ -1114,8 +1448,48 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
         descriptors, (InternationalStandardModel.BESSCBCURRENTSOURCENOPLANTCONTROL,),
         "Battery energy storage", "battery_energy_storage", DeviceType.BatteryDevice)
     _append_international_standard_group(
-        descriptors, (InternationalStandardModel.FRQTPA, InternationalStandardModel.VTGTPA),
+        descriptors, (InternationalStandardModel.FRQTPA, InternationalStandardModel.VTGTPA,
+                      InternationalStandardModel.FRQTPAT, InternationalStandardModel.VTGTPAT),
         "Protection relays", "protection_relays", None)
+    international_builders: dict[str, object] = get_international_model_builders()
+    family_labels: dict[str, str] = dict()
+    family_labels["common"] = "Common"
+    family_labels["converters"] = "Converter controls"
+    family_labels["excitation_limiters"] = "Excitation limiters"
+    family_labels["excitation_systems"] = "Excitation systems"
+    family_labels["governors"] = "Governors"
+    family_labels["induction_machines"] = "Induction machines"
+    family_labels["load_characteristics"] = "Load characteristics"
+    family_labels["power_system_stabilizers"] = "Power system stabilizers"
+    family_labels["protection_relays"] = "Protection relays"
+    family_labels["renewable_controls"] = "Renewable controls"
+    family_labels["solar_pv_generation"] = "Solar PV generation"
+    family_labels["synchronous_machines"] = "Synchronous machines"
+    family_labels["voltage_compensators"] = "Voltage compensators"
+    family_labels["wind_generation"] = "Wind generation"
+    device_types: dict[InternationalStandardModel, DeviceType] = dict()
+    entry: TemplateCatalogueEntry
+    for entry in get_template_catalogue_entries(mode=DynamicSimulationMode.RMS):
+        if isinstance(entry.source, InternationalStandardTemplateDescriptor):
+            device_types[entry.source.model] = entry.device_type
+        else:
+            pass
+    model_key: str
+    for model_key in sorted(international_builders):
+        builder: object = international_builders[model_key]
+        module_parts: list[str] = builder.__module__.split(".")
+        family_label: str | None = family_labels.get(module_parts[-2], None)
+        if family_label is None:
+            raise ValueError(f"Unsupported international model family: {module_parts[-2]}")
+        else:
+            descriptors.append(InternationalStandardTemplateDescriptor(
+                model=InternationalStandardModel[model_key],
+                display_label=model_key,
+                category_path=(family_label,),
+                module_folder=module_parts[-2],
+                module_name=module_parts[-1],
+                device_type=device_types.get(InternationalStandardModel[model_key], None),
+            ))
     return tuple(descriptors)
 
 
@@ -1136,6 +1510,15 @@ def get_dynamic_library_procedural_descriptors() -> Sequence[ProceduralBlockTemp
                                           ("Sampling and history",), ("u",), ("y",),
                                           (ProceduralBlockParameterSpec("delay", 0.0),
                                            ProceduralBlockParameterSpec("window", 0.01))),
+        ProceduralBlockTemplateDescriptor(ProceduralLogicType.DelayedStepControl,
+                                          "Delayed step control", ("Controls and switching",),
+                                          ("direction",), ("step",),
+                                          (ProceduralBlockParameterSpec("delay", 1.0),
+                                           ProceduralBlockParameterSpec("maximum_step", 1.0)), True),
+        ProceduralBlockTemplateDescriptor(ProceduralLogicType.WrappedDerivative, "Wrapped derivative",
+                                          ("Measurements and Units", "Frequency measurement"),
+                                          ("angle_rad",), ("rate_rad_per_s",),
+                                          (ProceduralBlockParameterSpec("maximum_rate", 5.0),)),
         ProceduralBlockTemplateDescriptor(ProceduralLogicType.HardSaturation, "Hard saturation",
                                           ("Limits and latches",), ("u",), ("y",),
                                           (ProceduralBlockParameterSpec("minimum", -1.0),
@@ -1152,6 +1535,9 @@ def get_dynamic_library_procedural_descriptors() -> Sequence[ProceduralBlockTemp
                                           ("Limits and latches",), ("condition",), ("y",),
                                           (ProceduralBlockParameterSpec("pickup_delay", 0.0),
                                            ProceduralBlockParameterSpec("dropoff_delay", 0.0))),
+        ProceduralBlockTemplateDescriptor(ProceduralLogicType.TimedPulse, "Timed pulse",
+                                          ("Limits and latches",), ("condition",), ("y",),
+                                          (ProceduralBlockParameterSpec("duration", 1.0),)),
         ProceduralBlockTemplateDescriptor(ProceduralLogicType.DelayedThresholdLatch,
                                           "Delayed threshold latch", ("Limits and latches",),
                                           ("monitored",), ("y",), tuple()),
@@ -1222,11 +1608,20 @@ def build_rms_control_library_branch() -> Dict[str, object]:
 
     standard_category_map: tuple[tuple[str, str], ...] = (
         ("Governors", "Governors"),
+        ("Voltage compensators", "Reactive power and voltage"),
+        ("Auxiliary signals", "Auxiliary signals"),
         ("Excitation systems", "Exciters"),
         ("Excitation limiters", "Limiters"),
         ("Power system stabilizers", "Stabilizers"),
         ("Renewable controls", "Renewable controls"),
         ("Protection relays", "Protection"),
+        ("Common", "Auxiliary signals"),
+        ("Converter controls", "Current control"),
+        ("Induction machines", "Machines and loads"),
+        ("Load characteristics", "Machines and loads"),
+        ("Synchronous machines", "Machines and loads"),
+        ("Wind generation", "Renewable controls"),
+        ("Solar PV generation", "Renewable controls"),
     )
     descriptor: InternationalStandardTemplateDescriptor
     for descriptor in get_dynamic_library_international_standard_descriptors():
@@ -1261,78 +1656,82 @@ def build_emt_control_library_branch() -> Dict[str, object]:
     ))
 
 
+def get_international_standard_device_category(
+        descriptor: InternationalStandardTemplateDescriptor,
+) -> tuple[str, ...]:
+    """Map a complete international model to the shared device categories.
+
+    :param descriptor: International-standard model registration.
+    :return: Device branch category shared with native models.
+    """
+    if descriptor.category_path[0] == "Induction machines":
+        return ("Induction machines",)
+    elif descriptor.device_type == DeviceType.GeneratorDevice:
+        if descriptor.category_path[0] == "Wind generation":
+            return ("Wind turbines",)
+        elif descriptor.category_path[0] == "Solar PV generation":
+            return ("PV generators",)
+        else:
+            return get_generator_technology_category(label=descriptor.display_label)
+    elif descriptor.device_type == DeviceType.BatteryDevice:
+        return ("Batteries",)
+    elif descriptor.device_type == DeviceType.LoadDevice:
+        return ("Loads",)
+    else:
+        return ("Other devices",)
+
+
 def build_device_library_branch(
         mode: DynamicSimulationMode,
-        device_type: DeviceType | None,
 ) -> Dict[str, object]:
-    """Build the complete or device-filtered canonical ``Devices`` branch.
+    """Build the complete canonical ``Devices`` branch for one domain.
 
     :param mode: Dynamic simulation domain.
-    :param device_type: Physical device filter, or ``None`` for all devices.
-    :return: Nested device branch used by both editor and catalogue.
+    :return: Nested device branch containing every template in the domain.
     """
     branch: Dict[str, object] = dict()
-    if mode == DynamicSimulationMode.RMS:
-        native_specs: List[LibraryDeviceTemplateSpec] = build_rms_native_device_specs()
-    elif mode == DynamicSimulationMode.EMT:
-        native_specs = build_emt_native_device_specs()
-    else:
-        native_specs = list()
-
-    spec: LibraryDeviceTemplateSpec
-    for spec in native_specs:
-        if device_type is None or spec.is_compatible_with(device_type=device_type):
-            insert_library_leaf(
-                branch, spec.category_path,
-                LibraryLeafSpec(spec.label, spec, spec.search_text))
-        else:
-            pass
-
-    if mode == DynamicSimulationMode.RMS:
-        descriptor: InternationalStandardTemplateDescriptor
-        for descriptor in get_dynamic_library_international_standard_descriptors():
-            if descriptor.device_type is not None:
-                if device_type is None or descriptor.device_type == device_type:
-                    standard_spec: LibraryDeviceTemplateSpec = LibraryDeviceTemplateSpec(
-                        label=descriptor.display_label,
-                        source=descriptor,
-                        mode=DynamicSimulationMode.RMS,
-                        device_type=descriptor.device_type,
-                        category_path=("International standards", str(descriptor.category_path[0])),
-                        unique_key=f"rms:international:{descriptor.template_key}",
-                        description=build_international_standard_description(model=descriptor.model),
-                        search_text=descriptor.search_text,
-                    )
-                    insert_library_leaf(
-                        branch, standard_spec.category_path,
-                        LibraryLeafSpec(standard_spec.label, standard_spec, standard_spec.search_text))
-                else:
-                    pass
-            else:
-                pass
-    else:
-        pass
+    entry: TemplateCatalogueEntry
+    for entry in get_template_catalogue_entries(mode=mode):
+        spec: LibraryDeviceTemplateSpec = LibraryDeviceTemplateSpec(
+            label=entry.label,
+            source=entry.source,
+            mode=entry.mode,
+            device_type=entry.device_type,
+            category_path=entry.category_path,
+            description=entry.description,
+            search_text=entry.search_text,
+            compatible_device_types=entry.compatible_device_types,
+        )
+        insert_library_leaf(branch, spec.category_path, LibraryLeafSpec(spec.label, spec, spec.search_text))
     return branch
 
 
 def build_dynamic_library_structure(
         mode: DynamicSimulationMode,
-        device_type: DeviceType,
 ) -> Dict[str, object]:
-    """Build one editor projection from the canonical Library registrations.
+    """Build one domain projection from the canonical Library registrations.
 
     :param mode: Dynamic simulation domain.
-    :param device_type: Physical device whose internal model is edited.
     :return: Ordered top-level Library tree structure.
     """
     structure: Dict[str, object] = dict()
     structure["Basic"] = build_basic_library_branch()
-    structure["Devices"] = build_device_library_branch(mode=mode, device_type=device_type)
+    if mode == DynamicSimulationMode.EMT:
+        # Fault insertion is a mode-wide composition tool rather than a full
+        # network-device drawing. Keep it near the top of the visible Library
+        # so the large device and control trees cannot obscure its presence.
+        structure["Faults"] = list((LibraryLeafSpec(
+            label="Fault EMT",
+            payload=BlockType.FAULT_EMT,
+            search_text="EMT fault short circuit LG LL LLG LLL LLLG ground",
+        ),))
+    else:
+        pass
+    structure["Devices"] = build_device_library_branch(mode=mode)
     if mode == DynamicSimulationMode.RMS:
         structure["Controls"] = build_rms_control_library_branch()
     elif mode == DynamicSimulationMode.EMT:
         structure["Controls"] = build_emt_control_library_branch()
-        structure["Faults"] = list((LibraryLeafSpec("Fault EMT", BlockType.FAULT_EMT),))
     else:
         pass
     structure["Procedural logic"] = build_procedural_library_branch()
@@ -1370,205 +1769,235 @@ def get_dynamic_library_device_specs(mode: DynamicSimulationMode) -> List[Librar
     :param mode: Dynamic simulation domain.
     :return: Device-template specifications in Library branch order.
     """
-    device_branch: Dict[str, object] = build_device_library_branch(mode=mode, device_type=None)
     specs: List[LibraryDeviceTemplateSpec] = list()
-    _collect_device_specs_from_branch(device_branch, specs)
+    entry: object
+    for entry in get_template_catalogue_entries(mode=mode):
+        specs.append(LibraryDeviceTemplateSpec(
+            label=entry.label,
+            source=entry.source,
+            mode=entry.mode,
+            device_type=entry.device_type,
+            category_path=entry.category_path,
+            description=entry.description,
+            search_text=entry.search_text,
+            compatible_device_types=entry.compatible_device_types,
+        ))
     return specs
 
 
-def build_dynamic_library_device_template(
-        spec: LibraryDeviceTemplateSpec,
-        var_factory: VarFactory,
-) -> RmsModelTemplate | EmtModelTemplate | None:
-    """Materialize one complete device template from its Library registration.
+def build_basic_branch_skeleton() -> Dict[str, object]:
+    """Return an empty Basic branch populated exclusively by engine catalogues.
 
-    :param spec: Canonical device-template specification.
-    :param var_factory: Factory allocating the symbolic variables.
-    :return: Fresh RMS or EMT template, or ``None`` when unsupported.
+    :return: Empty branch.
     """
-    source: DynamicDeviceTemplateType | BlockType | InternationalStandardTemplateDescriptor = spec.source
-    if isinstance(source, InternationalStandardTemplateDescriptor):
-        template: RmsModelTemplate | EmtModelTemplate | None = load_international_standard_template(
-            descriptor=source,
-            var_factory=var_factory,
-        )
-    elif isinstance(source, BlockType):
-        builder: TemplateDefinition | None = create_default_template_builder(
-            var_factory=var_factory,
-            block_type=source,
-            item_name=spec.label,
-            api_object=None,
-        )
-        built_object: object | None
-        if builder is not None:
-            built_object = builder.eval()
-        else:
-            built_object = create_block_of_type(
-                var_factory=var_factory,
-                block_type=source,
-                item_name=spec.label,
-                api_object=None,
-            )
-        if isinstance(built_object, (RmsModelTemplate, EmtModelTemplate)):
-            template = built_object
-        elif isinstance(built_object, Block):
-            if spec.mode == DynamicSimulationMode.RMS:
-                rms_template: RmsModelTemplate = RmsModelTemplate()
-                rms_template.name = spec.label
-                rms_template.tpe = spec.device_type
-                rms_template.block = built_object
-                template = rms_template
-            elif spec.mode == DynamicSimulationMode.EMT:
-                emt_template: EmtModelTemplate = EmtModelTemplate()
-                emt_template.name = spec.label
-                emt_template.tpe = spec.device_type
-                emt_template.block = built_object
-                template = emt_template
-            else:
-                template = None
-        else:
-            template = None
-    elif source == DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR:
-        template = tem.get_complete_generator_template_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_GENQEC:
-        template = tem.get_genqec_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_GENROW:
-        template = tem.get_genrow_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_LINE:
-        template = tem.get_line_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_DC_LINE:
-        template = tem.build_dc_line_rms_v2(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_LOAD:
-        template = tem.get_load_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_TRANSFORMER_2W:
-        template = tem.get_transformer2w_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_SHUNT:
-        template = tem.get_shunt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1:
-        template = tem.get_pvd1_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_COMPLETE:
-        template = tem.get_pvd1_complete_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_MPPT:
-        template = tem.get_pvd1_dc_mppt_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_MPPT:
-        template = tem.get_pvd1_dc_link_mppt_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_PVD1_DC_LINK_BESS:
-        template = tem.get_pvd1_dc_link_bess_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_ESD1:
-        template = tem.get_esd1_rms_template(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_VOLTAGE_SOURCE:
-        template = tem.VoltageSourceBuild(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_GFL_CONVERTER:
-        template = tem.get_gfl_converter_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.RMS_HVDC_VSC_GFL:
-        template = tem.build_hvdc_vsc_gfl_rms(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR:
-        template = tem.get_complete_generator_template_emt(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_THEVENIN_GENERATOR:
-        template = tem.get_generator_thevenin_rl_emt_template_with_ref(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_IDEAL_CONVERTER:
-        template = tem.get_emt_ideal_converter(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_FULL_PSEUDO_CONVERTER:
-        template = tem.get_full_pseudo_emt_converter(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_SWITCHED_CONVERTER:
-        template = tem.get_switched_emt_converter(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_DC_LOAD:
-        template = tem.get_dc_load_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_DC_LINE:
-        template = tem.get_dc_line_with_power_input_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_TRANSFORMER:
-        template = tem.get_transformer_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_XFMR:
-        template = tem.get_xfmr_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_SHUNT_C_ABC:
-        template = tem.get_shunt_c_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_SHUNT_L_ABC:
-        template = tem.get_shunt_l_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_SHUNT_R_ABC:
-        template = tem.get_shunt_r_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_EXPONENTIAL_LOAD_ABC:
-        template = tem.get_exponential_load_emt(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_ZIP_LOAD_ABC:
-        template = tem.get_load_ZIP_emt_template(var_factory, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_PI_LINE_ABC:
-        template = tem.get_pi_line_emt_template(var_factory, False, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_BERGERON_LINE_ABC:
-        template = tem.get_bergeron_line_emt_template(var_factory, False, True, True, True)
-    elif source == DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR:
-        template = tem.get_induction_motor_single_cage_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_DOUBLE_CAGE_INDUCTION_MOTOR:
-        template = tem.get_induction_motor_double_cage_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_BESS:
-        template = tem.get_bess_avm_grid_following_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_PV_GRID_FOLLOWING:
-        template = tem.get_pv_avm_grid_following_emt_template(var_factory)
-    elif source == DynamicDeviceTemplateType.EMT_GFM:
-        template = tem.get_gfm_emt_template(var_factory)
-    else:
-        template = None
+    return dict()
 
-    if template is not None:
-        # A device registration is authoritative for host compatibility even
-        # when the underlying block builder is also usable as a control block.
-        template.tpe = spec.device_type
-        template.code = spec.unique_key
+
+def get_basic_procedural_category_path(
+        descriptor: ProceduralBlockTemplateDescriptor,
+) -> tuple[str, ...] | None:
+    """Return the Basic path for a reusable procedural primitive.
+
+    Common sampling, memory, limit, latch, edge, and timer behaviors belong in
+    the semantic Basic taxonomy. Device-oriented switching and diagnostic
+    behaviors remain under the dedicated ``Procedural logic`` branch.
+
+    :param descriptor: Procedural descriptor being projected into the Library.
+    :return: Basic category path, or ``None`` for an advanced procedural block.
+    """
+    logic_tpe: ProceduralLogicType = descriptor.logic_tpe
+    if logic_tpe == ProceduralLogicType.FixedSample:
+        category_path: tuple[str, ...] | None = ("Memory and discrete-time", "Sample and hold")
+    elif logic_tpe == ProceduralLogicType.SampledValue:
+        category_path = ("Memory and discrete-time", "Previous value")
+    elif logic_tpe == ProceduralLogicType.TimeDelay:
+        category_path = ("Memory and discrete-time", "Exact time delay")
+    elif logic_tpe == ProceduralLogicType.MovingAverage:
+        category_path = ("Memory and discrete-time", "Moving average")
+    elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        category_path = None
+    elif logic_tpe == ProceduralLogicType.WrappedDerivative:
+        category_path = ("Measurements and conversions", "Electrical measurements")
+    elif logic_tpe == ProceduralLogicType.HardSaturation:
+        category_path = ("Limits and nonlinearities", "Saturation")
+    elif logic_tpe == ProceduralLogicType.GradientLimiter:
+        category_path = ("Limits and nonlinearities", "Rate limiter")
+    elif logic_tpe in (ProceduralLogicType.FlipFlop, ProceduralLogicType.AnalogFlipFlop):
+        category_path = ("Logic and events", "Latches and flip-flops")
+    elif logic_tpe in (ProceduralLogicType.PickupDropoff, ProceduralLogicType.TimedPulse,
+                      ProceduralLogicType.DelayedThresholdLatch):
+        category_path = ("Logic and events", "Timed comparator")
+    elif logic_tpe == ProceduralLogicType.ResetOnRisingEdge:
+        category_path = ("Logic and events", "Edge detector")
+    elif logic_tpe == ProceduralLogicType.StartupHandover:
+        category_path = ("Logic and events", "Timers")
+    elif logic_tpe in (
+            ProceduralLogicType.ConditionalDiagnostic,
+            ProceduralLogicType.DelayedSwitchEvent,
+            ProceduralLogicType.ValveState,
+            ProceduralLogicType.ThreePhaseCarrierPwm,
+            ProceduralLogicType.ThreePhaseCarrierSampledModulation,
+    ):
+        category_path = None
     else:
-        pass
-    return template
+        raise ValueError(f"Unclassified procedural Library type '{logic_tpe.name}'")
+    return category_path
+
+
+def build_non_empty_library_branch(branch: Dict[str, object]) -> Dict[str, object]:
+    """Copy a Library branch while removing empty categories recursively.
+
+    :param branch: Fully populated branch built from the canonical skeleton.
+    :return: Branch containing only categories with at least one visible leaf.
+    """
+    result: Dict[str, object] = dict()
+    label: str
+    child_data: object
+    for label, child_data in branch.items():
+        if isinstance(child_data, dict):
+            filtered_child: Dict[str, object] = build_non_empty_library_branch(branch=child_data)
+            if len(filtered_child) > 0:
+                result[label] = filtered_child
+            else:
+                pass
+        elif isinstance(child_data, list):
+            if len(child_data) > 0:
+                result[label] = child_data
+            else:
+                pass
+        else:
+            raise TypeError(f"Unsupported Library branch data type {type(child_data)!r}")
+    return result
 
 
 def build_basic_library_branch() -> Dict[str, object]:
-    """
-    Build the nested Basic branch used by both RMS and EMT editors.
+    """Build the complete categorized ``Basic`` library branch.
+
+    Structural blocks, canonical procedural primitives, and non-duplicate
+    catalog descriptors are inserted into one semantic hierarchy. Legacy
+    wrapper templates remain loadable even when their duplicate leaf is hidden.
 
     :return: Nested branch data consumed by :class:`DynamicEditorLibrary`.
     """
-    # build native branch
-    native_branch: Dict[str, object] = dict((("Arithmetic", list((LibraryLeafSpec("Const", BlockType.CONST),
-                                                                  LibraryLeafSpec("Gain", BlockType.GAIN),
-                                                                  LibraryLeafSpec("Sum", BlockType.SUM),
-                                                                  LibraryLeafSpec("Product", BlockType.PRODUCT),
-                                                                  LibraryLeafSpec("Abs", BlockType.ABS),))),
-                                             ("Arrays and matrices", list((LibraryLeafSpec("Inverse Lookup array (linear)", BlockType.INVERSE_LOOKUP_ARRAY),
-                                                                           LibraryLeafSpec("Lookup array (linear)", BlockType.LOOKUP_ARRAY_LINEAR),
-                                                                           LibraryLeafSpec("Lookup array (spline)", BlockType.LOOKUP_ARRAY_SPLINE),
-                                                                           LibraryLeafSpec("Lookup matrix (linear)", BlockType.LOOKUP_MATRIX_LINEAR),
-                                                                           LibraryLeafSpec("Lookup matrix (spline)", BlockType.LOOKUP_MATRIX_SPLINE),))),))
-
-    # build catalogue branch
-    branch: Dict[str, object] = build_basic_block_catalog_branch_skeleton()
-
-    descriptor: BasicBlockTemplateDescriptor
-    for descriptor in get_editor_ready_basic_block_catalog_descriptors():
-        category_path: tuple[str, ...] = descriptor.category_path[1:] if descriptor.category_path and \
-                                                                         descriptor.category_path[
-                                                                             0] == "Native" else descriptor.category_path
-        if len(category_path) == 0:
-            category_path = ("Miscellaneous", "Other")
-        else:
-            pass
-
+    basic_branch: Dict[str, object] = build_basic_branch_skeleton()
+    structural_blocks: tuple[tuple[tuple[str, ...], LibraryLeafSpec], ...] = (
+        (("Mathematical functions", "Constants"), LibraryLeafSpec("Configurable constant", BlockType.CONST)),
+        (("Mathematical functions", "Gain"), LibraryLeafSpec("Gain", BlockType.GAIN)),
+        (("Mathematical functions", "Sum"), LibraryLeafSpec("Sum", BlockType.SUM)),
+        (("Mathematical functions", "Product"), LibraryLeafSpec("Product", BlockType.PRODUCT)),
+        (("Mathematical functions", "Minimum/Maximum"), LibraryLeafSpec("MIN", BlockType.MIN)),
+        (("Mathematical functions", "Minimum/Maximum"), LibraryLeafSpec("MAX", BlockType.MAX)),
+        (("Mathematical functions", "Absolute value"), LibraryLeafSpec("Absolute value", BlockType.ABS)),
+        (("Lookup tables", "Inverse 1D lookup table"),
+         LibraryLeafSpec("Inverse linear lookup table", BlockType.INVERSE_LOOKUP_ARRAY)),
+        (("Lookup tables", "1D lookup table"),
+         LibraryLeafSpec("Linear lookup table", BlockType.LOOKUP_ARRAY_LINEAR)),
+        (("Lookup tables", "1D lookup table"),
+         LibraryLeafSpec("Spline lookup table", BlockType.LOOKUP_ARRAY_SPLINE)),
+        (("Lookup tables", "1D lookup table"),
+         LibraryLeafSpec("Dynamic linear lookup table", BlockType.LOOKUP_ARRAY_LINEAR_VARIABLE)),
+        (("Lookup tables", "2D lookup table"),
+         LibraryLeafSpec("Bilinear lookup table", BlockType.LOOKUP_MATRIX_LINEAR)),
+        (("Lookup tables", "2D lookup table"),
+         LibraryLeafSpec("2D spline lookup table", BlockType.LOOKUP_MATRIX_SPLINE)),
+    )
+    structural_entry: tuple[tuple[str, ...], LibraryLeafSpec]
+    for structural_entry in structural_blocks:
         insert_library_leaf(
-            branch=branch,
-            category_path=category_path,
+            branch=basic_branch,
+            category_path=structural_entry[0],
+            leaf=structural_entry[1],
+        )
+
+    # Presets are convenient initial views of one canonical configurable
+    # integrator, not separate block implementations. General Structure can
+    # still transform any created instance into every supported combination.
+    integrator_preset_entry: tuple[str, IntegratorPresetDescriptor]
+    for integrator_preset_entry in build_integrator_preset_descriptors():
+        insert_library_leaf(
+            branch=basic_branch,
+            category_path=("Continuous dynamics", "Integrators"),
             leaf=LibraryLeafSpec(
-                label=descriptor.display_label,
-                payload=descriptor,
-                search_text=descriptor.search_text,
+                label=integrator_preset_entry[0],
+                payload=integrator_preset_entry[1],
             ),
         )
 
-    if len(branch["Miscellaneous"]["Other"]) == 0:
-        del branch["Miscellaneous"]
-    else:
-        pass
-    native_branch.update(branch)
+    # Derivative presets are common starting configurations of one canonical
+    # builder. Less common combinations remain available through General
+    # Structure without expanding the Library with legacy duplicates.
+    derivative_preset_entry: tuple[str, DerivativePresetDescriptor]
+    for derivative_preset_entry in build_derivative_preset_descriptors():
+        insert_library_leaf(
+            branch=basic_branch,
+            category_path=("Continuous dynamics", "Derivatives"),
+            leaf=LibraryLeafSpec(
+                label=derivative_preset_entry[0],
+                payload=derivative_preset_entry[1],
+            ),
+        )
 
-    return dict((("Native", native_branch),))
+    # Exact named values are registered as two parallel normal block families:
+    # sources under Constants and multipliers under Gain. Imported equivalents
+    # remain available for legacy files but their duplicate leaves are hidden.
+    exact_descriptor: ExactMathematicalBlockDescriptor
+    for exact_descriptor in build_exact_mathematical_block_descriptors():
+        if exact_descriptor.operation == ExactMathematicalBlockOperation.CONSTANT:
+            exact_category_path: tuple[str, ...] = ("Mathematical functions", "Constants")
+        else:
+            exact_category_path = ("Mathematical functions", "Gain")
+        insert_library_leaf(
+            branch=basic_branch,
+            category_path=exact_category_path,
+            leaf=LibraryLeafSpec(
+                label=exact_descriptor.display_label,
+                payload=exact_descriptor,
+                search_text=exact_descriptor.search_text,
+            ),
+        )
+
+    # Reusable procedural primitives are shown in their semantic Basic category
+    # instead of being duplicated under the top-level procedural branch.
+    procedural_descriptor: ProceduralBlockTemplateDescriptor
+    for procedural_descriptor in get_dynamic_library_procedural_descriptors():
+        procedural_category_path: tuple[str, ...] | None = get_basic_procedural_category_path(
+            descriptor=procedural_descriptor,
+        )
+        if procedural_category_path is not None:
+            insert_library_leaf(
+                branch=basic_branch,
+                category_path=procedural_category_path,
+                leaf=LibraryLeafSpec(
+                    label=procedural_descriptor.display_label,
+                    payload=procedural_descriptor,
+                    search_text=procedural_descriptor.search_text,
+                ),
+            )
+        else:
+            pass
+
+    # The engine catalogue owns every Basic category and leaf placement.
+    descriptors: list[BasicBlockTemplateDescriptor]
+    descriptor: BasicBlockTemplateDescriptor
+    for descriptors in BASIC_BLOCK_CATALOGUE.values():
+        for descriptor in descriptors:
+            insert_library_leaf(
+                branch=basic_branch,
+                category_path=tuple(descriptor.category_path),
+                leaf=LibraryLeafSpec(
+                    label=descriptor.display_label,
+                    payload=descriptor,
+                    search_text=descriptor.search_text,
+                ),
+            )
+
+    # Planned categories without an implementation are intentionally omitted
+    # until a real block is available, avoiding dead ends in the visible tree.
+    return build_non_empty_library_branch(branch=basic_branch)
 
 
 def build_procedural_library_branch() -> Dict[str, object]:
-    """Build the complete native procedural-logic branch.
+    """Build the advanced procedural-logic branch.
 
     The descriptor inventory and its ordering are owned locally by this
     Library module. Engine code remains responsible only for materializing the
@@ -1579,15 +2008,18 @@ def build_procedural_library_branch() -> Dict[str, object]:
     branch: Dict[str, object] = dict()
     descriptor: ProceduralBlockTemplateDescriptor
     for descriptor in get_dynamic_library_procedural_descriptors():
-        insert_library_leaf(
-            branch=branch,
-            category_path=tuple(descriptor.category_path),
-            leaf=LibraryLeafSpec(
-                label=descriptor.display_label,
-                payload=descriptor,
-                search_text=descriptor.search_text,
-            ),
-        )
+        if get_basic_procedural_category_path(descriptor=descriptor) is None:
+            insert_library_leaf(
+                branch=branch,
+                category_path=tuple(descriptor.category_path),
+                leaf=LibraryLeafSpec(
+                    label=descriptor.display_label,
+                    payload=descriptor,
+                    search_text=descriptor.search_text,
+                ),
+            )
+        else:
+            pass
     return branch
 
 
@@ -1608,7 +2040,11 @@ def is_supported_library_payload(item_data: object) -> bool:
     :param item_data: Candidate payload object.
     :return: ``True`` when the payload can be materialized in the editor.
     """
-    if isinstance(item_data, BlockType):
+    if isinstance(item_data, (IntegratorPresetDescriptor, DerivativePresetDescriptor)):
+        return True
+    elif isinstance(item_data, BlockType):
+        return True
+    elif isinstance(item_data, ExactMathematicalBlockDescriptor):
         return True
     elif isinstance(item_data, BasicBlockTemplateDescriptor):
         return True
@@ -1655,26 +2091,41 @@ def build_library_item_description(payload: object) -> str:
     :param payload: Typed payload represented by one library leaf.
     :return: Human-readable description derived from existing block metadata.
     """
-    if isinstance(payload, BasicBlockTemplateDescriptor):
-        description: str = build_library_interface_description(
-            inputs=payload.inputs,
-            outputs=payload.outputs,
-            states=payload.states,
-            params=payload.params,
-        )
+    if isinstance(payload, IntegratorPresetDescriptor):
+        description: str = payload.get_description()
+    elif isinstance(payload, DerivativePresetDescriptor):
+        description = payload.get_description()
+    elif isinstance(payload, BasicBlockTemplateDescriptor):
+        if len(payload.description) > 0:
+            description: str = payload.description
+        else:
+            description = build_library_interface_description(
+                inputs=payload.inputs,
+                outputs=payload.outputs,
+                states=payload.states,
+                params=payload.params,
+            )
+    elif isinstance(payload, ExactMathematicalBlockDescriptor):
+        description = payload.description
     elif isinstance(payload, ProceduralBlockTemplateDescriptor):
-        description = build_library_interface_description(
-            inputs=payload.input_names,
-            outputs=payload.output_names,
-            states=tuple(),
-            params=tuple(parameter_spec.name for parameter_spec in payload.parameter_specs),
-        )
+        if len(payload.description) > 0:
+            description = payload.description
+        else:
+            description = build_library_interface_description(
+                inputs=payload.input_names,
+                outputs=payload.output_names,
+                states=tuple(),
+                params=tuple(parameter_spec.name for parameter_spec in payload.parameter_specs),
+            )
         if payload.requires_configuration:
-            description = f"{description}. Requires external configuration"
+            description = f"{description.rstrip('.')}. Requires external configuration"
         else:
             pass
     elif isinstance(payload, InternationalStandardTemplateDescriptor):
-        description = build_international_standard_description(model=payload.model)
+        if isinstance(payload.model, InternationalStandardModel):
+            description = build_international_standard_description(model=payload.model)
+        else:
+            description = f"{payload.display_label} international-standard RMS equation block"
     elif isinstance(payload, LibraryDeviceTemplateSpec):
         description = payload.description
     elif isinstance(payload, RmsModelTemplate):
@@ -1780,6 +2231,10 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Connects bus measurements or external device variables to the dynamic model"
     elif block_type == BlockType.OUTPUT_CONN:
         description = "Maps a dynamic-model signal to an external device variable"
+    elif block_type == BlockType.BLOCK_INPUT:
+        description = "Adds a new input to the block being edited"
+    elif block_type == BlockType.BLOCK_OUTPUT:
+        description = "Adds a new output to the block being edited"
     elif block_type == BlockType.GENERIC:
         description = "Empty dynamic-model template for building a custom device or control"
     elif block_type == BlockType.PLL_TRANSFORM_RMS:
@@ -1822,12 +2277,20 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Configurable EMT short-circuit fault with selectable phases and ground connection"
     elif block_type == BlockType.SWITCH_EMT:
         description = "Controlled ideal electrical switch for opening or closing an EMT branch"
-    elif block_type.name.startswith("MEASUREMENTS_"):
+    elif block_type == BlockType.INTERCONNECTION:
+        description = "Imports signals published by Interconnection in blocks in another dynamic model"
+    elif block_type == BlockType.INTERCONNECTION_IN:
+        description = "Publishes one or more local signals for use by other dynamic models"
+    elif is_measurement_block_type(block_type):
         description = f"Exposes the {block_type.value} network measurement as a dynamic-model signal"
     elif block_type == BlockType.CONST:
         description = "Produces a configurable constant signal"
     elif block_type == BlockType.GAIN:
         description = "Multiplies an input signal by a configurable gain"
+    elif block_type == BlockType.MIN:
+        description = "Outputs the smallest input signal; the number of inputs is configurable"
+    elif block_type == BlockType.MAX:
+        description = "Outputs the largest input signal; the number of inputs is configurable"
     elif block_type == BlockType.SUM:
         description = "Adds or subtracts a configurable set of input signals"
     elif block_type == BlockType.DIVIDE:
@@ -1837,7 +2300,20 @@ def build_block_type_description(block_type: BlockType) -> str:
     elif block_type == BlockType.ABS:
         description = "Returns the absolute value or magnitude of the input signal"
     elif block_type == BlockType.INTEGRATOR:
-        description = "Integrates the input signal over simulation time"
+        description = (
+            "Integrates the input with configurable scaling, hold, reset, "
+            "and output-saturation structure"
+        )
+    elif block_type == BlockType.STARTUP_FREEZE_INTEGRATOR:
+        description = (
+            "Integrates the input after a configurable startup freeze interval, "
+            "with optional scaling, hold, reset, and output saturation"
+        )
+    elif block_type == BlockType.DERIVATIVE:
+        description = (
+            "Applies a configurable first- or second-order filtered derivative "
+            "with selectable numerator scaling and non-positive-time behavior"
+        )
     elif block_type == BlockType.POWER:
         description = "Raises the input signal to a configurable power"
     elif block_type in tuple((BlockType.SIN, BlockType.COS, BlockType.TAN)):
@@ -1865,13 +2341,18 @@ def build_block_type_description(block_type: BlockType) -> str:
     elif block_type == BlockType.INVERSE_LOOKUP_ARRAY:
         description = "Computes the input corresponding to a tabulated output using linear interpolation"
     elif block_type == BlockType.LOOKUP_ARRAY_LINEAR:
-        description = "Interpolates a one-dimensional lookup table linearly"
+        description = "Interpolates a configurable one-dimensional table linearly, with clipping or extrapolation"
+    elif block_type == BlockType.LOOKUP_ARRAY_LINEAR_VARIABLE:
+        description = (
+            "Linearly interpolates a table whose ordered x/y points are signal inputs; "
+            "the point count and clipping rule are configurable"
+        )
     elif block_type == BlockType.LOOKUP_ARRAY_SPLINE:
-        description = "Interpolates a one-dimensional lookup table with a spline"
+        description = "Interpolates a configurable one-dimensional table with a clipped natural cubic spline"
     elif block_type == BlockType.LOOKUP_MATRIX_LINEAR:
-        description = "Interpolates a two-dimensional lookup table linearly"
+        description = "Interpolates a configurable two-dimensional table bilinearly"
     elif block_type == BlockType.LOOKUP_MATRIX_SPLINE:
-        description = "Interpolates a two-dimensional lookup table with a spline"
+        description = "Interpolates a configurable two-dimensional table with a clipped natural cubic spline"
     elif block_type.name.endswith("_RMS"):
         description = f"RMS dynamic-model component implementing {block_type.value} behavior"
     elif block_type.name.endswith("_EMT"):
@@ -1889,7 +2370,7 @@ def set_library_branch_icon(item: QtGui.QStandardItem, branch_label: str) -> Non
     :param branch_label: Branch text shown in the library tree.
     :return: None.
     """
-    icon_path: str | None = device_type_icons.get(branch_label, None)
+    icon_path: str | None = CATEGORY_ICONS_DICT.get(branch_label, None)
     if icon_path is None:
         if branch_label == "Basic":
             icon_path = ":/Icons/icons/Catalogue.png"
@@ -1923,26 +2404,60 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
     :return: None.
     """
 
-    if isinstance(payload, FmuTemplate):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.FmuTemplateDevice.value]))
+    if isinstance(payload, IntegratorPresetDescriptor):
+        # Every configurable-integrator preset belongs to the same Library
+        # family, so all variants intentionally share the user-provided base
+        # integrator artwork.
+        integrator_icon: QtGui.QIcon = QtGui.QIcon(":/Icons/icons/integrator.svg")
+        if integrator_icon.isNull():
+            item.setIcon(QtGui.QIcon(":/Icons/icons/dyn_gray.png"))
+        else:
+            item.setIcon(integrator_icon)
+    elif isinstance(payload, DerivativePresetDescriptor):
+        # All derivative presets intentionally share one family icon, just as
+        # the integrator presets do. The generic dynamic-block icon remains a
+        # defensive fallback if the compiled Qt resource is unavailable.
+        derivative_icon: QtGui.QIcon = QtGui.QIcon(":/Icons/icons/derivative.svg")
+        if derivative_icon.isNull():
+            item.setIcon(QtGui.QIcon(":/Icons/icons/dyn_gray.png"))
+        else:
+            item.setIcon(derivative_icon)
+    elif isinstance(payload, FmuTemplate):
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.FmuTemplateDevice]))
     elif isinstance(payload, RmsModelTemplate):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.RmsModelTemplateDevice]))
     elif isinstance(payload, InternationalStandardTemplateDescriptor):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.RmsModelTemplateDevice]))
     elif isinstance(payload, LibraryDeviceTemplateSpec):
-        icon_path: str | None = device_type_icons.get(payload.device_type.value, None)
+        icon_path: str | None = DEV_ICONS_DICT.get(payload.device_type, None)
         if icon_path is not None:
             item.setIcon(QtGui.QIcon(icon_path))
         elif payload.mode == DynamicSimulationMode.RMS:
-            item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))
+            item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.RmsModelTemplateDevice]))
         else:
-            item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.EmtModelTemplateDevice.value]))
-    elif isinstance(payload, (EmtModelTemplate, BasicBlockTemplateDescriptor, ProceduralBlockTemplateDescriptor)):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.EmtModelTemplateDevice.value]))
+            item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.EmtModelTemplateDevice]))
+    elif isinstance(
+            payload,
+            (
+                EmtModelTemplate,
+                BasicBlockTemplateDescriptor,
+                ExactMathematicalBlockDescriptor,
+                ProceduralBlockTemplateDescriptor,
+            ),
+    ):
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.EmtModelTemplateDevice]))
     elif isinstance(payload, BlockType):
         if payload == BlockType.FROM_GOTO:
             item.setIcon(QtGui.QIcon(":/Icons/icons/tree.png"))
-        elif payload == BlockType.INPUT_CONN or payload.name.startswith("MEASUREMENTS_"):
+        elif payload in (
+                BlockType.INPUT_CONN,
+                BlockType.INTERCONNECTION,
+                BlockType.INTERCONNECTION_IN,
+                BlockType.BLOCK_INPUT,
+                BlockType.BLOCK_OUTPUT,
+        ) or is_measurement_block_type(payload):
+            # Every connection-like entry shares the measurement artwork, so
+            # the library separates signal connections from equation blocks.
             item.setIcon(QtGui.QIcon(":/Icons/icons/measurement.png"))
         elif payload == BlockType.SUM:
             item.setIcon(QtGui.QIcon(":/Icons/icons/plus.png"))

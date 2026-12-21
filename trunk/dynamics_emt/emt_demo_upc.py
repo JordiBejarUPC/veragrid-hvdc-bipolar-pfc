@@ -23,10 +23,10 @@ for import_root in (SRC_ROOT, REPO_ROOT):
     else:
         pass
 
-from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter
+from VeraGridEngine.Templates.Emt.converters.converter_switched_emt_template import get_switched_emt_converter
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import converter_control_code
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import converter_control_code
 from VeraGridEngine.enumerations import (
     ConverterControlType,
     DynamicIntegrationMethod,

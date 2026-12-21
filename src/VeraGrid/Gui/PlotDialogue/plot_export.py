@@ -5,12 +5,16 @@
 
 """Native Qt image export for :class:`GraphsWidget`."""
 
+from __future__ import annotations
+
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PySide6 import QtCore, QtGui
 from PySide6.QtSvg import QSvgGenerator
 
-from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
+if TYPE_CHECKING:
+    from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 
 
 def save_chart_image(chart: GraphsWidget, file_name: str) -> bool:
@@ -28,9 +32,11 @@ def save_chart_image(chart: GraphsWidget, file_name: str) -> bool:
             image: QtGui.QImage = QtGui.QImage(image_size, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
             image.fill(QtCore.Qt.GlobalColor.transparent)
             painter: QtGui.QPainter = QtGui.QPainter(image)
-            chart.paint_to_painter(painter=painter)
-            painter.end()
-            saved: bool = image.save(str(output_path), 'PNG')
+            try:
+                chart.paint_to_painter(painter=painter)
+            finally:
+                painter.end()
+            saved: bool = image.save(str(output_path))
         elif suffix == '.svg':
             generator: QSvgGenerator = QSvgGenerator()
             generator.setFileName(str(output_path))
@@ -39,8 +45,10 @@ def save_chart_image(chart: GraphsWidget, file_name: str) -> bool:
             generator.setTitle(chart.windowTitle())
             generator.setDescription('A chart exported by VeraGrid')
             painter = QtGui.QPainter(generator)
-            chart.paint_to_painter(painter=painter)
-            painter.end()
+            try:
+                chart.paint_to_painter(painter=painter)
+            finally:
+                painter.end()
             saved = output_path.is_file() and output_path.stat().st_size > 0
         else:
             saved = False
