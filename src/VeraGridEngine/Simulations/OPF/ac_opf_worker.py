@@ -116,7 +116,7 @@ def _solve_compiled_islands(
                     or split_islands[0].nbr != nc.nbr
                     or split_islands[0].nshunt != nc.nshunt
                     or split_islands[0].nhvdc != nc.nhvdc
-                    or split_islands[0].vsc_data.nelm != nc.vsc_data.nelm
+                    or split_islands[0].converter_data.nelm != nc.converter_data.nelm
             )
     )
 
@@ -172,29 +172,19 @@ def _solve_compiled_islands(
             capacity_nodes_idx_org = None
             capacity_nodes_idx_isl = None
 
-        problem = NonLinearOptimalPfProblem(nc=island,
-                                            options=opf_options,
-                                            pf_init=use_pf_state_init,
-                                            Sbus_pf=Sbus_pf[island.bus_data.original_idx],
-                                            voltage_pf=voltage_pf[island.bus_data.original_idx],
-                                            optimize_nodal_capacity=optimize_nodal_capacity,
-                                            nodal_capacity_sign=nodal_capacity_sign,
-                                            capacity_nodes_idx=capacity_nodes_idx_isl,
-                                            logger=logger
-                                            )
-            # Islands with bipolar VSCs (with negative DC bus) use the formulation with negative poles
-            is_bipolar = np.any(island.vsc_data.F_dcn > -1)
-            problem_class = NonlinearBipolarOPFProblem if is_bipolar else NonLinearOptimalPfProblem
+        # Islands with bipolar VSCs (with negative DC bus) use the formulation with negative poles
+        is_bipolar = np.any(island.converter_data.F_dcn > -1)
+        problem_class = NonlinearBipolarOPFProblem if is_bipolar else NonLinearOptimalPfProblem
 
-            problem = problem_class(nc=island,
-                                    options=opf_options,
-                                    pf_init=use_pf_state_init,
-                                    Sbus_pf=Sbus_pf[island.bus_data.original_idx],
-                                    voltage_pf=voltage_pf[island.bus_data.original_idx],
-                                    optimize_nodal_capacity=optimize_nodal_capacity,
-                                    nodal_capacity_sign=nodal_capacity_sign,
-                                    capacity_nodes_idx=capacity_nodes_idx_isl,
-                                    logger=logger)
+        problem = problem_class(nc=island,
+                                options=opf_options,
+                                pf_init=use_pf_state_init,
+                                Sbus_pf=Sbus_pf[island.bus_data.original_idx],
+                                voltage_pf=voltage_pf[island.bus_data.original_idx],
+                                optimize_nodal_capacity=optimize_nodal_capacity,
+                                nodal_capacity_sign=nodal_capacity_sign,
+                                capacity_nodes_idx=capacity_nodes_idx_isl,
+                                logger=logger)
 
         use_pf_multiplier_init: bool = bool(
             problem.nvsc) and opf_options.ips_init_with_pf and opf_options.acopf_pf_converged

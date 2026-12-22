@@ -368,7 +368,7 @@ class PfBasicFormulation(PfFormulationTemplate):
                                        It_vsc=np.zeros(self.nc.nconv, dtype=complex),
                                        losses_vsc=np.zeros(self.nc.nconv, dtype=float),
                                        loading_vsc=np.zeros(self.nc.nconv, dtype=float),
-                                       Iq_pfc =np.zeros(self.nc.npfc, dtype=float),
+                                       Iq_pfc=np.zeros(self.nc.npfc, dtype=float),
                                        Ir_pfc=np.zeros(self.nc.npfc, dtype=float),
                                        Is_pfc=np.zeros(self.nc.npfc, dtype=float),
                                        Pq_pfc=np.zeros(self.nc.npfc, dtype=float),

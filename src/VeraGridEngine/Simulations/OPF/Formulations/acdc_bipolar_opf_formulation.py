@@ -11,7 +11,7 @@ from scipy.sparse import csc_matrix as csc
 from scipy.sparse import lil_matrix
 
 from VeraGridEngine import ShuntControlMode
-from VeraGridEngine.Utils.Sparse.csc import diags
+from VeraGridEngine.Utils.Sparse.csc_numba import csc_diagonal_from_array, csc_diagonal_from_complex_array
 from VeraGridEngine.Compilers.circuit_to_data import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_power, polar_to_rect)
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
@@ -19,7 +19,24 @@ from VeraGridEngine.enumerations import AcOpfMode, BusMode, TapPhaseControl, Tap
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, Logger, csr_matrix, csc_matrix
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import get_Sf, get_St
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import IpsSolution
-from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonlinearOPFResults
+from VeraGridEngine.Simulations.OPF.Formulations.NonLinear.ac_opf_problem import NonlinearOPFResults
+
+
+def diags(array: Vec | CxVec) -> csc_matrix:
+    """
+    Build a scipy CSC diagonal matrix from an array, storing every diagonal entry (zeros included).
+    It reproduces the legacy ``VeraGridEngine.Utils.Sparse.csc.diags`` removed upstream, which this
+    formulation builds its scipy-based derivatives with.
+    :param array: real or complex diagonal values
+    :return: CSC matrix (len(array) x len(array))
+    """
+    m: int = len(array)
+
+    # keep the complex dtype when the diagonal is complex, otherwise build a real matrix
+    if array.dtype == complex:
+        return csc_matrix(csc_diagonal_from_complex_array(array), shape=(m, m))
+    else:
+        return csc_matrix(csc_diagonal_from_array(array), shape=(m, m))
 
 
 class NonlinearBipolarOPFProblem:
@@ -299,15 +316,15 @@ class NonlinearBipolarOPFProblem:
         # VSCs: bus_from (F) is the DC pole bus, bus_dc_n (Fn) the neutral bus (-1 if monopolar) and
         # bus_to (T) the AC bus. Controls are ignored; the converter is a free P/Q device bounded by its
         # loss equation and AC current limit. Per-VSC state: Pt, Qt (AC side), Ifp (pole current), It.
-        self.nvsc = int(nc.vsc_data.nelm)
+        self.nvsc = int(nc.converter_data.nelm)
         self.vsc_idx = np.arange(self.nvsc, dtype=int)
-        self.F_vsc = np.asarray(nc.vsc_data.F, dtype=int)
-        self.Fn_vsc = np.asarray(nc.vsc_data.F_dcn, dtype=int)
-        self.T_vsc = np.asarray(nc.vsc_data.T, dtype=int)
-        self.vsc_alpha1 = np.asarray(nc.vsc_data.alpha1, dtype=float)
-        self.vsc_alpha2 = np.asarray(nc.vsc_data.alpha2, dtype=float)
-        self.vsc_alpha3 = np.asarray(nc.vsc_data.alpha3, dtype=float)
-        self.vsc_rate_pu = np.asarray(nc.vsc_data.rates, dtype=float) / self.Sbase
+        self.F_vsc = np.asarray(nc.converter_data.F, dtype=int)
+        self.Fn_vsc = np.asarray(nc.converter_data.F_dcn, dtype=int)
+        self.T_vsc = np.asarray(nc.converter_data.T, dtype=int)
+        self.vsc_alpha1 = np.asarray(nc.converter_data.alpha1, dtype=float)
+        self.vsc_alpha2 = np.asarray(nc.converter_data.alpha2, dtype=float)
+        self.vsc_alpha3 = np.asarray(nc.converter_data.alpha3, dtype=float)
+        self.vsc_rate_pu = np.asarray(nc.converter_data.rates, dtype=float) / self.Sbase
         self.vsc_lim_idx = np.flatnonzero(self.vsc_rate_pu > 0.0)
         self.n_vsc_lim = len(self.vsc_lim_idx)
         # In ACOPFslacks mode the VSC current limit gets a soft slack
@@ -572,11 +589,11 @@ class NonlinearBipolarOPFProblem:
         # VSCs at the PF operating point. From zero flow, a pole can get trapped at It = Pt = Qt = 0 (the curdef
         # gradient vanishes). A strictly-positive It (>= 0.1) keeps the subblock Jacobian away from singularity
         if pf_init and options.acopf_St_vsc0 is not None and options.acopf_If_vsc0 is not None:
-            St0 = options.acopf_St_vsc0[nc.vsc_data.original_idx] / self.Sbase
+            St0 = options.acopf_St_vsc0[nc.converter_data.original_idx] / self.Sbase
             self.Pt_vsc = St0.real
             self.Qt_vsc = St0.imag
             self.It_vsc = np.maximum(np.abs(St0) / self.Vm[self.T_vsc], 0.1)
-            self.Ifp_vsc = options.acopf_If_vsc0[nc.vsc_data.original_idx]
+            self.Ifp_vsc = options.acopf_If_vsc0[nc.converter_data.original_idx]
 
         # sl_vsc only exists in ACOPFslacks mode (mirrors the sl_sf/... block above)
         if options.acopf_mode == AcOpfMode.ACOPFslacks:

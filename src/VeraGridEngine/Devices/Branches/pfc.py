@@ -247,12 +247,13 @@ class PFC(BranchParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a profile')
 
-    def get_control1_at(self, t: int | None) -> PfcControlType:
+    def get_control1_at(self, t: int | None, scn_idx: int) -> PfcControlType:
         """
         :param t:
+        :param scn_idx: Stochastic scenario-column index
         :return:
         """
-        return get_at(self.control1, self.control1_prof, t)
+        return get_at(self.control1, self.control1_prof, t, scn_idx)
 
     @property
     def control1_val(self):
@@ -284,12 +285,13 @@ class PFC(BranchParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a profile')
 
-    def get_control1_val_at(self, t: int | None) -> float:
+    def get_control1_val_at(self, t: int | None, scn_idx: int) -> float:
         """
         :param t:
+        :param scn_idx: Stochastic scenario-column index
         :return:
         """
-        return get_at(self.control1_val, self.control1_val_prof, t)
+        return get_at(self.control1_val, self.control1_val_prof, t, scn_idx)
 
     @property
     def control1_val_min(self) -> float:
@@ -358,12 +360,13 @@ class PFC(BranchParent):
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a profile')
 
-    def get_control1_dev_at(self, t: int | None) -> Bus | BranchParent | None:
+    def get_control1_dev_at(self, t: int | None, scn_idx: int) -> Bus | BranchParent | None:
         """
         :param t:
+        :param scn_idx: Stochastic scenario-column index
         :return:
         """
-        return get_at(self.control1_dev, self.control1_dev_prof, t)
+        return get_at(self.control1_dev, self.control1_dev_prof, t, scn_idx)
 
     def get_coordinates(self) -> List[Tuple[float, float]]:
         """

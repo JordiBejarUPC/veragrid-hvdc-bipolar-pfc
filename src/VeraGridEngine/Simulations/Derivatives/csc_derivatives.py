@@ -2972,247 +2972,171 @@ def dLcc_dOverlap_csc(indices: IntVec, ac_bus: IntVec, voltage_base: Vec,
     res_indptr[count] = nnz
     return csc_resize((4 * count, count, res_indices, res_indptr, res_data), nnz)
 
-@njit()
-def dKCL_dIpfc_csc(n_pfc,u_pfc_I) -> CSC:
+@njit(cache=True)
+def dKCL_dIpfc_csc(n_pfc: int, u_pfc_I: IntVec) -> CscTuple:
     """
-    Compute dKCL_dIpfc in CSC format.
-    :param n_pfc: Indices for the rows corresponding to the number of PFC.
-    :param u_pfc_I: Column indices for the sparse matrix.
-    :return: Sparse matrix in CSC format.
+    Derivative of the PFC internal current balance (KCL = Iq + Ir + Is = 0)
+    with respect to one of the unknown PFC currents (Iq, Ir or Is).
+    :param n_pfc: Number of PFCs (rows).
+    :param u_pfc_I: PFC indices whose current is unknown (one column each).
+    :return: CscTuple block (n_pfc x len(u_pfc_I)).
     """
-    n_cols = len(u_pfc_I)  # Number of columns (length of u_vsc_pf).
-    n_rows = n_pfc  # Number of rows (equal to nbus).
-    max_nnz = len(u_pfc_I)  # Maximum number of non-zero entries.
+    n_cols: int = len(u_pfc_I)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
+    # each unknown current enters its own PFC KCL row with coefficient +1
+    for k in range(n_cols):
+        Tx[k] = 1.0
+        Ti[k] = u_pfc_I[k]
+        Tj[k] = k
 
-    nnz = 0  # Counter for non-zero entries
-
-    # my way below
-    for k, pfc in enumerate(u_pfc_I):
-
-        val = 1.0
-
-        # Populate COO format arrays
-        Tx[nnz] = val
-        Ti[nnz] = pfc # Populate COO format arrays
-        Tj[nnz] = k # Column index aligns with u_pfc_iq or u_pfc_ir or u_pfc_is, should be equal to k
-        nnz += 1
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_pfc, n_cols, Ti, Tj, Tx, n_cols)
 
 
-@njit()
-def dPB_dIrpfc_csc(npfc, u_pfc_ir,vr_pfc) -> CSC:
+@njit(cache=True)
+def dPB_dIrpfc_csc(npfc: int, u_pfc_ir: IntVec, vr_pfc: Vec) -> CscTuple:
     """
-    Compute dPB_dIrpfc in CSC format.
-    :param n_pfc: Indices for the rows corresponding to the number of PFC.
-    :param u_pfc_ir: Column indices for the sparse matrix.
-    :param vr_pfc: PFC Vr internal voltage of the PFC
-    :return: Sparse matrix in CSC format.
+    Derivative of the PFC power balance (PB = -Vr*Ir + Vs*Is) with respect to Ir.
+    :param npfc: Number of PFCs (rows).
+    :param u_pfc_ir: PFC indices whose Ir is unknown (one column each).
+    :param vr_pfc: PFC internal voltage Vr, per PFC.
+    :return: CscTuple block (npfc x len(u_pfc_ir)).
     """
-    n_cols = len(u_pfc_ir)  # Number of columns (length of u_vsc_pf).
-    n_rows = npfc  # Number of rows (equal to nbus).
-    max_nnz = len(u_pfc_ir)  # Maximum number of non-zero entries
+    n_cols: int = len(u_pfc_ir)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
+    # dPB/dIr = -Vr on the row of the same PFC
+    for k in range(n_cols):
+        pfc: int = u_pfc_ir[k]
+        Tx[k] = -vr_pfc[pfc]
+        Ti[k] = pfc
+        Tj[k] = k
 
-    nnz = 0  # Counter for non-zero entries
+    return triplets_to_csc(npfc, n_cols, Ti, Tj, Tx, n_cols)
 
-    for k, pfc in enumerate(u_pfc_ir):
-        val = -vr_pfc[pfc]  # PB = -Vr*Ir + Vs*Is
 
-        # Populate COO format arrays
-        Tx[nnz] = val
-        Ti[nnz] = pfc  # Row index aligns with the PFC index
-        Tj[nnz] = k  # Column index aligns with u_pfc_ir, should be equal to k
-        nnz += 1
-
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
-
-@njit()
-def dPB_dIspfc_csc(npfc, u_pfc_is, vs_pfc) -> CSC:
+@njit(cache=True)
+def dPB_dIspfc_csc(npfc: int, u_pfc_is: IntVec, vs_pfc: Vec) -> CscTuple:
     """
-    Compute dPB_dIspfc in CSC format.
-    :param n_pfc: Indices for the rows corresponding to the number of PFC.
-    :param u_pfc_is: Column indices for the sparse matrix.
-    :param vs_pfc: PFC Vr internal voltage of the PFC
-    :return: Sparse matrix in CSC format.
+    Derivative of the PFC power balance (PB = -Vr*Ir + Vs*Is) with respect to Is.
+    :param npfc: Number of PFCs (rows).
+    :param u_pfc_is: PFC indices whose Is is unknown (one column each).
+    :param vs_pfc: PFC internal voltage Vs, per PFC.
+    :return: CscTuple block (npfc x len(u_pfc_is)).
     """
-    n_cols = len(u_pfc_is)  # Number of columns (length of u_vsc_pf).
-    n_rows = npfc  # Number of rows (equal to nbus).
-    max_nnz = len(u_pfc_is)  # Maximum number of non-zero entries
+    n_cols: int = len(u_pfc_is)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
+    # dPB/dIs = +Vs on the row of the same PFC
+    for k in range(n_cols):
+        pfc: int = u_pfc_is[k]
+        Tx[k] = vs_pfc[pfc]
+        Ti[k] = pfc
+        Tj[k] = k
 
-    nnz = 0  # Counter for non-zero entries
+    return triplets_to_csc(npfc, n_cols, Ti, Tj, Tx, n_cols)
 
-    for k, pfc in enumerate(u_pfc_is):
-        val = vs_pfc[pfc]  # PB = -Vr*Ir + Vs*Is
 
-        # Populate COO format arrays
-        Tx[nnz] = val
-        Ti[nnz] = pfc  # Row index aligns with the PFC index
-        Tj[nnz] = k  # Column index aligns with u_pfc_ir, should be equal to k
-        nnz += 1
-
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
-
-@njit()
-def dPB_dVrpfc_csc(npfc, u_pfc_vr,ir_pfc) -> CSC:
+@njit(cache=True)
+def dPB_dVrpfc_csc(npfc: int, u_pfc_vr: IntVec, ir_pfc: Vec) -> CscTuple:
     """
-    Compute dPB_dVrpfc in CSC format.
-    :param n_pfc: Indices for the rows corresponding to the number of PFC.
-    :param u_pfc_vr: Column indices for the sparse matrix.
-    :param ir_pfc: PFC Vr internal voltage of the PFC
-    :return: Sparse matrix in CSC format.
+    Derivative of the PFC power balance (PB = -Vr*Ir + Vs*Is) with respect to Vr.
+    :param npfc: Number of PFCs (rows).
+    :param u_pfc_vr: PFC indices whose Vr is unknown (one column each).
+    :param ir_pfc: PFC current Ir, per PFC.
+    :return: CscTuple block (npfc x len(u_pfc_vr)).
     """
-    n_cols = len(u_pfc_vr)  # Number of columns (length of u_vsc_pf).
-    n_rows = npfc  # Number of rows (equal to nbus).
-    max_nnz = len(u_pfc_vr)  # Maximum number of non-zero entries
+    n_cols: int = len(u_pfc_vr)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
+    # dPB/dVr = -Ir on the row of the same PFC
+    for k in range(n_cols):
+        pfc: int = u_pfc_vr[k]
+        Tx[k] = -ir_pfc[pfc]
+        Ti[k] = pfc
+        Tj[k] = k
 
-    nnz = 0  # Counter for non-zero entries
+    return triplets_to_csc(npfc, n_cols, Ti, Tj, Tx, n_cols)
 
-    for k, pfc in enumerate(u_pfc_vr):
-        val = -ir_pfc[pfc]  # PB = -Vr*Ir + Vs*Is
 
-        # Populate COO format arrays
-        Tx[nnz] = val
-        Ti[nnz] = pfc  # Row index aligns with the PFC index
-        Tj[nnz] = k  # Column index aligns with u_pfc_ir, should be equal to k
-        nnz += 1
-
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
-
-@njit()
-def dPB_dVspfc_csc(npfc, u_pfc_vs,is_pfc) -> CSC:
+@njit(cache=True)
+def dPB_dVspfc_csc(npfc: int, u_pfc_vs: IntVec, is_pfc: Vec) -> CscTuple:
     """
-    Compute dPB_dVspfc in CSC format.
-    :param n_pfc: Indices for the rows corresponding to the number of PFC.
-    :param u_pfc_vs: Column indices for the sparse matrix.
-    :param is_pfc: PFC Vr internal voltage of the PFC
-    :return: Sparse matrix in CSC format.
+    Derivative of the PFC power balance (PB = -Vr*Ir + Vs*Is) with respect to Vs.
+    :param npfc: Number of PFCs (rows).
+    :param u_pfc_vs: PFC indices whose Vs is unknown (one column each).
+    :param is_pfc: PFC current Is, per PFC.
+    :return: CscTuple block (npfc x len(u_pfc_vs)).
     """
-    n_cols = len(u_pfc_vs)  # Number of columns (length of u_vsc_pf).
-    n_rows = npfc  # Number of rows (equal to nbus).
-    max_nnz = len(u_pfc_vs)  # Maximum number of non-zero entries
+    n_cols: int = len(u_pfc_vs)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
+    # dPB/dVs = +Is on the row of the same PFC
+    for k in range(n_cols):
+        pfc: int = u_pfc_vs[k]
+        Tx[k] = is_pfc[pfc]
+        Ti[k] = pfc
+        Tj[k] = k
 
-    nnz = 0  # Counter for non-zero entries
-
-    for k, pfc in enumerate(u_pfc_vs):
-        val = is_pfc[pfc]  # PB = -Vr*Ir + Vs*Is
-
-        # Populate COO format arrays
-        Tx[nnz] = val
-        Ti[nnz] = pfc  # Row index aligns with the PFC index
-        Tj[nnz] = k  # Column index aligns with u_pfc_ir, should be equal to k
-        nnz += 1
-
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(npfc, n_cols, Ti, Tj, Tx, n_cols)
 
 
-@njit()
-def dVqr_dVrpfc_csc(npfc, u_pfc_vr) -> CSC:
+@njit(cache=True)
+def dVqr_dVrpfc_csc(npfc: int, u_pfc_vr: IntVec) -> CscTuple:
     """
-    Compute dVqr_dVrpfc in CSC format.
-    :param n_pfc: Indices for the rows corresponding to the number of PFC.
-    :param u_pfc_vr: Column indices for the sparse matrix.
-    :return: Sparse matrix in CSC format.
+    Derivative of the PFC voltage loop Vqr = Vm[Q] - Vr - Vm[R] with respect to Vr.
+    :param npfc: Number of PFCs (rows).
+    :param u_pfc_vr: PFC indices whose Vr is unknown (one column each).
+    :return: CscTuple block (npfc x len(u_pfc_vr)).
     """
-    n_cols = len(u_pfc_vr)  # Number of columns (length of u_vsc_pf).
-    n_rows = npfc  # Number of rows (equal to nbus).
-    max_nnz = len(u_pfc_vr)  # Maximum number of non-zero entries
+    n_cols: int = len(u_pfc_vr)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
+    # Vr enters its own loop equation with coefficient -1
+    for k in range(n_cols):
+        Tx[k] = -1.0
+        Ti[k] = u_pfc_vr[k]
+        Tj[k] = k
 
-    nnz = 0  # Counter for non-zero entries
+    return triplets_to_csc(npfc, n_cols, Ti, Tj, Tx, n_cols)
 
-    for k, pfc in enumerate(u_pfc_vr):
-        val = -1
 
-        # Populate COO format arrays
-        Tx[nnz] = val
-        Ti[nnz] = pfc  # Row index aligns with the PFC index
-        Tj[nnz] = k  # Column index aligns with u_pfc_ir, should be equal to k
-        nnz += 1
-
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
-
-@njit()
-def dVqs_dVspfc_csc(npfc, u_pfc_vs) -> CSC:
+@njit(cache=True)
+def dVqs_dVspfc_csc(npfc: int, u_pfc_vs: IntVec) -> CscTuple:
     """
-    Compute dVqs_dVspfc in CSC format.
-    :param n_pfc: Indices for the rows corresponding to the number of PFC.
-    :param u_pfc_vs: Column indices for the sparse matrix.
-    :return: Sparse matrix in CSC format.
+    Derivative of the PFC voltage loop Vqs = Vm[Q] + Vs - Vm[S] with respect to Vs.
+    :param npfc: Number of PFCs (rows).
+    :param u_pfc_vs: PFC indices whose Vs is unknown (one column each).
+    :return: CscTuple block (npfc x len(u_pfc_vs)).
     """
-    n_cols = len(u_pfc_vs)  # Number of columns (length of u_vsc_pf).
-    n_rows = npfc  # Number of rows (equal to nbus).
-    max_nnz = len(u_pfc_vs)  # Maximum number of non-zero entries
+    n_cols: int = len(u_pfc_vs)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
+    # Vs enters its own loop equation with coefficient +1
+    for k in range(n_cols):
+        Tx[k] = 1.0
+        Ti[k] = u_pfc_vs[k]
+        Tj[k] = k
 
-    nnz = 0  # Counter for non-zero entries
-
-    for k, pfc in enumerate(u_pfc_vs):
-        val = 1.0
-
-        # Populate COO format arrays
-        Tx[nnz] = val
-        Ti[nnz] = pfc  # Row index aligns with the PFC index
-        Tj[nnz] = k  # Column index aligns with u_pfc_ir, should be equal to k
-        nnz += 1
-
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(npfc, n_cols, Ti, Tj, Tx, n_cols)
 
 
-@njit()
-def dVloop_pfc_dVm_csc(npfc: int, nbus: int, i_u_vm: IntVec, bus_pos: IntVec, bus_neg: IntVec) -> CSC:
+@njit(cache=True)
+def dVloop_pfc_dVm_csc(npfc: int, nbus: int, i_u_vm: IntVec, bus_pos: IntVec, bus_neg: IntVec) -> CscTuple:
     """
     d/dVm of the PFC voltage loop equations:
         Vqr = Vm[Q] - Vr - Vm[R]  -> bus_pos = Q_dc, bus_neg = R_dc
@@ -3222,34 +3146,39 @@ def dVloop_pfc_dVm_csc(npfc: int, nbus: int, i_u_vm: IntVec, bus_pos: IntVec, bu
     :param i_u_vm: buses with unknown Vm (columns)
     :param bus_pos: bus entering with +1, per PFC
     :param bus_neg: bus entering with -1, per PFC
-    :return: CSC block (npfc x len(i_u_vm))
+    :return: CscTuple block (npfc x len(i_u_vm))
     """
-    col_lookup = make_lookup(nbus, i_u_vm)
-    max_nnz = 2 * npfc
-    mat = CSC(npfc, len(i_u_vm), max_nnz, False)
-    Tx = np.empty(max_nnz, dtype=np.float64)
-    Ti = np.empty(max_nnz, dtype=np.int32)
-    Tj = np.empty(max_nnz, dtype=np.int32)
-    nnz = 0
+    col_lookup: IntVec = make_lookup(nbus, i_u_vm)
+    max_nnz: int = 2 * npfc
+    Tx: Vec = np.empty(max_nnz, dtype=np.float64)
+    Ti: IntVec = np.empty(max_nnz, dtype=np.int32)
+    Tj: IntVec = np.empty(max_nnz, dtype=np.int32)
+    nnz: int = 0
+
+    # each loop equation depends on two bus voltages; only the unknown ones produce entries
     for i in range(npfc):
-        cp = col_lookup[bus_pos[i]]
+        cp: int = col_lookup[bus_pos[i]]
         if cp >= 0:
             Tx[nnz] = 1.0
             Ti[nnz] = i
             Tj[nnz] = cp
             nnz += 1
-        cn = col_lookup[bus_neg[i]]
+        else:
+            pass
+        cn: int = col_lookup[bus_neg[i]]
         if cn >= 0:
             Tx[nnz] = -1.0
             Ti[nnz] = i
             Tj[nnz] = cn
             nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+        else:
+            pass
+
+    return triplets_to_csc(npfc, len(i_u_vm), Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dIdc_dIpfc_csc(nbus: int, dc_rows: IntVec, u_pfc_I: IntVec, bus_pfc: IntVec) -> CSC:
+@njit(cache=True)
+def dIdc_dIpfc_csc(nbus: int, dc_rows: IntVec, u_pfc_I: IntVec, bus_pfc: IntVec) -> CscTuple:
     """
     d/dI_pfc block of the DC bus current balance. Each PFC injects Iq at Q_dc, Ir at R_dc and Is at S_dc,
     so dr[bus_pfc[pfc]]/dI = +1
@@ -3257,21 +3186,24 @@ def dIdc_dIpfc_csc(nbus: int, dc_rows: IntVec, u_pfc_I: IntVec, bus_pfc: IntVec)
     :param dc_rows: non-grounded DC bus indices (rows)
     :param u_pfc_I: PFC indices whose current (Iq, Ir or Is) is unknown (columns)
     :param bus_pfc: bus where that current is injected, per PFC (Q_dc, R_dc or S_dc)
-    :return: CSC block (len(dc_rows) x len(u_pfc_I))
+    :return: CscTuple block (len(dc_rows) x len(u_pfc_I))
     """
-    row_lookup = make_lookup(nbus, dc_rows)
-    n_cols = len(u_pfc_I)
-    mat = CSC(len(dc_rows), n_cols, n_cols, False)
-    Tx = np.empty(n_cols, dtype=np.float64)
-    Ti = np.empty(n_cols, dtype=np.int32)
-    Tj = np.empty(n_cols, dtype=np.int32)
-    nnz = 0
+    row_lookup: IntVec = make_lookup(nbus, dc_rows)
+    n_cols: int = len(u_pfc_I)
+    Tx: Vec = np.empty(n_cols, dtype=np.float64)
+    Ti: IntVec = np.empty(n_cols, dtype=np.int32)
+    Tj: IntVec = np.empty(n_cols, dtype=np.int32)
+    nnz: int = 0
+
+    # the current only appears in the balance of its bus when that bus is not grounded
     for c in range(n_cols):
-        r = row_lookup[bus_pfc[u_pfc_I[c]]]
+        r: int = row_lookup[bus_pfc[u_pfc_I[c]]]
         if r >= 0:
             Tx[nnz] = 1.0
             Ti[nnz] = r
             Tj[nnz] = c
             nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+        else:
+            pass
+
+    return triplets_to_csc(len(dc_rows), n_cols, Ti, Tj, Tx, nnz)

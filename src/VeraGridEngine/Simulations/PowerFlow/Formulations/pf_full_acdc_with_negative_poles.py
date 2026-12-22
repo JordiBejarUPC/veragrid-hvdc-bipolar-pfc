@@ -412,11 +412,11 @@ def adv_jacobian(nbus: int,
     dP_dQthvdc = csc_zeros(nkp, nhvdc)  # fully empty
     dP_dm = cx_csc_real(deriv.dSbus_dm_csc(nbus, i_k_p, u_cbr_m, F, T, Ys, Bc, tap, tap_modules, V))
     dP_dtau = cx_csc_real(deriv.dSbus_dtau_csc(nbus, i_k_p, u_cbr_tau, F, T, Ys, tap, V))
-    dP_dIqpfc = CSC(nkp, n_iq_pfc, 0, False)  # fully empty
-    dP_dIrpfc = CSC(nkp, n_ir_pfc, 0, False)  # fully empty
-    dP_dIspfc = CSC(nkp, n_is_pfc, 0, False)  # fully empty
-    dP_dVrpfc = CSC(nkp, n_vr_pfc, 0, False)  # fully empty
-    dP_dVspfc = CSC(nkp, n_vs_pfc, 0, False)  # fully empty
+    dP_dIqpfc = csc_zeros(nkp, n_iq_pfc)  # fully empty
+    dP_dIrpfc = csc_zeros(nkp, n_ir_pfc)  # fully empty
+    dP_dIspfc = csc_zeros(nkp, n_is_pfc)  # fully empty
+    dP_dVrpfc = csc_zeros(nkp, n_vr_pfc)  # fully empty
+    dP_dVspfc = csc_zeros(nkp, n_vs_pfc)  # fully empty
 
     # -------- ROW 2 (Q) --------
     dQ_dVa = sp_slice(cx_csc_imag(dS_dVa), i_k_q, i_u_va)
@@ -468,11 +468,11 @@ def adv_jacobian(nbus: int,
                                     sharing_ratios)
     dQ_dtau = assemble_remote_q_block(dQ_dtau, ordinary_q_count, sharing_source_positions, sharing_reference_positions,
                                       sharing_ratios)
-    dQ_dIqpfc = CSC(nkq, n_iq_pfc, 0, False)  # fully empty
-    dQ_dIrpfc = CSC(nkq, n_ir_pfc, 0, False)  # fully empty
-    dQ_dIspfc = CSC(nkq, n_is_pfc, 0, False)  # fully empty
-    dQ_dVrpfc = CSC(nkq, n_vr_pfc, 0, False)  # fully empty
-    dQ_dVspfc = CSC(nkq, n_vs_pfc, 0, False)  # fully empty
+    dQ_dIqpfc = csc_zeros(nkq, n_iq_pfc)  # fully empty
+    dQ_dIrpfc = csc_zeros(nkq, n_ir_pfc)  # fully empty
+    dQ_dIspfc = csc_zeros(nkq, n_is_pfc)  # fully empty
+    dQ_dVrpfc = csc_zeros(nkq, n_vr_pfc)  # fully empty
+    dQ_dVspfc = csc_zeros(nkq, n_vs_pfc)  # fully empty
 
     # -------- ROW 3 (Losses VSCs) --------
     dLvsc_dVa = csc_zeros(nvsc, nva)  # fully empty
@@ -487,11 +487,11 @@ def adv_jacobian(nbus: int,
     dLvsc_dQthvdc = csc_zeros(nvsc, nhvdc)  # fully empty
     dLvsc_dm = csc_zeros(nvsc, nm)  # fully empty
     dLvsc_dtau = csc_zeros(nvsc, ntau)  # fully empty
-    dLvsc_dIqpfc = CSC(nvsc, n_iq_pfc, 0, False)  # fully empty
-    dLvsc_dIrpfc = CSC(nvsc, n_ir_pfc, 0, False)  # fully empty
-    dLvsc_dIspfc = CSC(nvsc, n_is_pfc, 0, False)  # fully empty
-    dLvsc_dVrpfc = CSC(nvsc, n_vr_pfc, 0, False)  # fully empty
-    dLvsc_dVspfc = CSC(nvsc, n_vs_pfc, 0, False)  # fully empty
+    dLvsc_dIqpfc = csc_zeros(nvsc, n_iq_pfc)  # fully empty
+    dLvsc_dIrpfc = csc_zeros(nvsc, n_ir_pfc)  # fully empty
+    dLvsc_dIspfc = csc_zeros(nvsc, n_is_pfc)  # fully empty
+    dLvsc_dVrpfc = csc_zeros(nvsc, n_vr_pfc)  # fully empty
+    dLvsc_dVspfc = csc_zeros(nvsc, n_vs_pfc)  # fully empty
 
     # -------- ROW 4 (max current VSCs) --------
     dImax_dVa = csc_zeros(nimax, nva)  # fully empty
@@ -505,11 +505,11 @@ def adv_jacobian(nbus: int,
     dImax_dQthvdc = csc_zeros(nimax, nhvdc)  # fully empty
     dImax_dm = csc_zeros(nimax, nm)  # fully empty
     dImax_dtau = csc_zeros(nimax, ntau)  # fully empty
-    dImax_dIqpfc = CSC(nimax, n_iq_pfc, 0, False)  # fully empty
-    dImax_dIrpfc = CSC(nimax, n_ir_pfc, 0, False)  # fully empty
-    dImax_dIspfc = CSC(nimax, n_is_pfc, 0, False)  # fully empty
-    dImax_dVrpfc = CSC(nimax, n_vr_pfc, 0, False)  # fully empty
-    dImax_dVspfc = CSC(nimax, n_vs_pfc, 0, False)  # fully empty
+    dImax_dIqpfc = csc_zeros(nimax, n_iq_pfc)  # fully empty
+    dImax_dIrpfc = csc_zeros(nimax, n_ir_pfc)  # fully empty
+    dImax_dIspfc = csc_zeros(nimax, n_is_pfc)  # fully empty
+    dImax_dVrpfc = csc_zeros(nimax, n_vr_pfc)  # fully empty
+    dImax_dVspfc = csc_zeros(nimax, n_vs_pfc)  # fully empty
 
     # -------- ROW 5 (Pdc voltage-droop equations: Udc * Ifp - droop(u) = 0) --------
     dDroop_dVa = csc_zeros(n_droop, nva)  # fully empty
@@ -524,12 +524,11 @@ def adv_jacobian(nbus: int,
     dDroop_dQthvdc = csc_zeros(n_droop, nhvdc)  # fully empty
     dDroop_dm = csc_zeros(n_droop, nm)  # fully empty
     dDroop_dtau = csc_zeros(n_droop, ntau)  # fully empty
-    dDroop_dIqpfc = CSC(n_droop, n_iq_pfc, 0, False)  # fully empty
-    dDroop_dIrpfc = CSC(n_droop, n_ir_pfc, 0, False)  # fully empty
-    dDroop_dIspfc = CSC(n_droop, n_is_pfc, 0, False)  # fully empty
-    dDroop_dVrpfc = CSC(n_droop, n_vr_pfc, 0, False)  # fully empty
-    dDroop_dVspfc = CSC(n_droop, n_vs_pfc, 0, False)  # fully empty
-
+    dDroop_dIqpfc = csc_zeros(n_droop, n_iq_pfc)  # fully empty
+    dDroop_dIrpfc = csc_zeros(n_droop, n_ir_pfc)  # fully empty
+    dDroop_dIspfc = csc_zeros(n_droop, n_is_pfc)  # fully empty
+    dDroop_dVrpfc = csc_zeros(n_droop, n_vr_pfc)  # fully empty
+    dDroop_dVspfc = csc_zeros(n_droop, n_vs_pfc)  # fully empty
 
     # -------- ROW 6 (fixed Pdc equations: Udc * Ifp - Pdc_set = 0) --------
     dPdc_dVa = csc_zeros(n_pdc, nva)  # fully empty (DC bus angles are not unknowns)
@@ -544,11 +543,11 @@ def adv_jacobian(nbus: int,
     dPdc_dQthvdc = csc_zeros(n_pdc, nhvdc)  # fully empty
     dPdc_dm = csc_zeros(n_pdc, nm)  # fully empty
     dPdc_dtau = csc_zeros(n_pdc, ntau)  # fully empty
-    dPdc_dIqpfc = CSC(n_pdc, n_iq_pfc, 0, False) # fully empty
-    dPdc_dIrpfc = CSC(n_pdc, n_ir_pfc, 0, False) # fully empty
-    dPdc_dIspfc = CSC(n_pdc, n_is_pfc, 0, False) # fully empty
-    dPdc_dVrpfc = CSC(n_pdc, n_vr_pfc, 0, False) # fully empty
-    dPdc_dVspfc = CSC(n_pdc, n_vs_pfc, 0, False) # fully empty
+    dPdc_dIqpfc = csc_zeros(n_pdc, n_iq_pfc)  # fully empty
+    dPdc_dIrpfc = csc_zeros(n_pdc, n_ir_pfc)  # fully empty
+    dPdc_dIspfc = csc_zeros(n_pdc, n_is_pfc)  # fully empty
+    dPdc_dVrpfc = csc_zeros(n_pdc, n_vr_pfc)  # fully empty
+    dPdc_dVspfc = csc_zeros(n_pdc, n_vs_pfc)  # fully empty
 
     # -------- ROW 7 (bipolar Vm_dc pole-to-pole: (V[F].real - V[F_dcn].real) - Udc_set = 0) --------
     dVmdcDiff_dVa = csc_zeros(n_vmdc, nva)  # fully empty (DC bus angles are not unknowns)
@@ -562,11 +561,11 @@ def adv_jacobian(nbus: int,
     dVmdcDiff_dQthvdc = csc_zeros(n_vmdc, nhvdc)  # fully empty
     dVmdcDiff_dm = csc_zeros(n_vmdc, nm)  # fully empty
     dVmdcDiff_dtau = csc_zeros(n_vmdc, ntau)  # fully empty
-    dVmdcDiff_dIqpfc = CSC(n_vmdc, n_iq_pfc, 0, False) # fully empty
-    dVmdcDiff_dIrpfc = CSC(n_vmdc, n_ir_pfc, 0, False) # fully empty
-    dVmdcDiff_dIspfc = CSC(n_vmdc, n_is_pfc, 0, False) # fully empty
-    dVmdcDiff_dVrpfc = CSC(n_vmdc, n_vr_pfc, 0, False) # fully empty
-    dVmdcDiff_dVspfc = CSC(n_vmdc, n_vs_pfc, 0, False) # fully empty
+    dVmdcDiff_dIqpfc = csc_zeros(n_vmdc, n_iq_pfc)  # fully empty
+    dVmdcDiff_dIrpfc = csc_zeros(n_vmdc, n_ir_pfc)  # fully empty
+    dVmdcDiff_dIspfc = csc_zeros(n_vmdc, n_is_pfc)  # fully empty
+    dVmdcDiff_dVrpfc = csc_zeros(n_vmdc, n_vr_pfc)  # fully empty
+    dVmdcDiff_dVspfc = csc_zeros(n_vmdc, n_vs_pfc)  # fully empty
 
     # -------- ROW 8 (DC bus current balance, replaces the DC power balance) --------
     dIdc_dVa = csc_zeros(n_idc, nva)  # fully empty (DC bus angles are not unknowns)
@@ -583,8 +582,8 @@ def adv_jacobian(nbus: int,
     dIdc_dIqpfc = deriv.dIdc_dIpfc_csc(nbus, dc_rows, u_pfc_iq, Q_dc_pfc)
     dIdc_dIrpfc = deriv.dIdc_dIpfc_csc(nbus, dc_rows, u_pfc_ir, R_dc_pfc)
     dIdc_dIspfc = deriv.dIdc_dIpfc_csc(nbus, dc_rows, u_pfc_is, S_dc_pfc)
-    dIdc_dVrpfc = CSC(n_idc, n_vr_pfc, 0, False) # fully empty
-    dIdc_dVspfc = CSC(n_idc, n_vs_pfc, 0, False) # fully empty
+    dIdc_dVrpfc = csc_zeros(n_idc, n_vr_pfc)  # fully empty
+    dIdc_dVspfc = csc_zeros(n_idc, n_vs_pfc)  # fully empty
 
     # -------- ROW 9 (loss HVDCs) --------
     dLhvdc_dVa = csc_zeros(nhvdc, nva)  # fully empty
@@ -598,11 +597,11 @@ def adv_jacobian(nbus: int,
     dLhvdc_dQthvdc = csc_zeros(nhvdc, nhvdc)  # fully empty
     dLhvdc_dm = csc_zeros(nhvdc, nm)  # fully empty
     dLhvdc_dtau = csc_zeros(nhvdc, ntau)  # fully empty
-    dLhvdc_dIqpfc = CSC(nhvdc, n_iq_pfc, 0, False) #fully empty
-    dLhvdc_dIrpfc = CSC(nhvdc, n_ir_pfc, 0, False) #fully empty
-    dLhvdc_dIspfc = CSC(nhvdc, n_is_pfc, 0, False) #fully empty
-    dLhvdc_dVrpfc = CSC(nhvdc, n_vr_pfc, 0, False) #fully empty
-    dLhvdc_dVspfc = CSC(nhvdc, n_vs_pfc, 0, False) #fully empty
+    dLhvdc_dIqpfc = csc_zeros(nhvdc, n_iq_pfc)  # fully empty
+    dLhvdc_dIrpfc = csc_zeros(nhvdc, n_ir_pfc)  # fully empty
+    dLhvdc_dIspfc = csc_zeros(nhvdc, n_is_pfc)  # fully empty
+    dLhvdc_dVrpfc = csc_zeros(nhvdc, n_vr_pfc)  # fully empty
+    dLhvdc_dVspfc = csc_zeros(nhvdc, n_vs_pfc)  # fully empty
 
     # -------- ROW 10 (inj HVDCs) --------
     dInjhvdc_dVa = csc_zeros(nhvdc, nva)  # fully empty
@@ -617,11 +616,11 @@ def adv_jacobian(nbus: int,
     dInjhvdc_dQthvdc = csc_zeros(nhvdc, nhvdc)  # fully empty
     dInjhvdc_dm = csc_zeros(nhvdc, nm)  # fully empty
     dInjhvdc_dtau = csc_zeros(nhvdc, ntau)  # fully empty
-    dInjhvdc_dIqpfc = CSC(nhvdc, n_iq_pfc, 0, False) #fully empty
-    dInjhvdc_dIrpfc = CSC(nhvdc, n_ir_pfc, 0, False) #fully empty
-    dInjhvdc_dIspfc = CSC(nhvdc, n_is_pfc, 0, False) #fully empty
-    dInjhvdc_dVrpfc = CSC(nhvdc, n_vr_pfc, 0, False) #fully empty
-    dInjhvdc_dVspfc = CSC(nhvdc, n_vs_pfc, 0, False) #fully empty
+    dInjhvdc_dIqpfc = csc_zeros(nhvdc, n_iq_pfc)  # fully empty
+    dInjhvdc_dIrpfc = csc_zeros(nhvdc, n_ir_pfc)  # fully empty
+    dInjhvdc_dIspfc = csc_zeros(nhvdc, n_is_pfc)  # fully empty
+    dInjhvdc_dVrpfc = csc_zeros(nhvdc, n_vr_pfc)  # fully empty
+    dInjhvdc_dVspfc = csc_zeros(nhvdc, n_vs_pfc)  # fully empty
 
     # -------- ROW 11 (Pf) --------
     dPf_dVa = cx_csc_real(deriv.dSf_dVa_csc(nbus, k_cbr_pf, i_u_va, yft_cbr, V, F, T))
@@ -635,11 +634,11 @@ def adv_jacobian(nbus: int,
     dPf_dQthvdc = csc_zeros(npq_f, nhvdc)  # fully empty
     dPf_dm = cx_csc_real(deriv.dSf_dm_csc(nbr, k_cbr_pf, u_cbr_m, F, T, Ys, Bc, tap, tap_modules, V))
     dPf_dtau = cx_csc_real(deriv.dSf_dtau_csc(nbr, k_cbr_pf, u_cbr_tau, F, T, Ys, tap, V))
-    dPf_dIqpfc = CSC(npq_f, n_iq_pfc, 0, False)  # fully empty
-    dPf_dIrpfc = CSC(npq_f, n_ir_pfc, 0, False)  # fully empty
-    dPf_dIspfc = CSC(npq_f, n_is_pfc, 0, False)  # fully empty
-    dPf_dVrpfc = CSC(npq_f, n_vr_pfc, 0, False)  # fully empty
-    dPf_dVspfc = CSC(npq_f, n_vs_pfc, 0, False)  # fully empty
+    dPf_dIqpfc = csc_zeros(npq_f, n_iq_pfc)  # fully empty
+    dPf_dIrpfc = csc_zeros(npq_f, n_ir_pfc)  # fully empty
+    dPf_dIspfc = csc_zeros(npq_f, n_is_pfc)  # fully empty
+    dPf_dVrpfc = csc_zeros(npq_f, n_vr_pfc)  # fully empty
+    dPf_dVspfc = csc_zeros(npq_f, n_vs_pfc)  # fully empty
 
     # -------- ROW 12 (Pt) --------
     dPt_dVa = cx_csc_real(deriv.dSt_dVa_csc(nbus, k_cbr_pt, i_u_va, ytf_cbr, V, F, T))
@@ -653,11 +652,11 @@ def adv_jacobian(nbus: int,
     dPt_dQthvdc = csc_zeros(npq_t, nhvdc)  # fully empty
     dPt_dm = cx_csc_real(deriv.dSt_dm_csc(nbr, k_cbr_pt, u_cbr_m, F, T, Ys, tap, tap_modules, V))
     dPt_dtau = cx_csc_real(deriv.dSt_dtau_csc(nbr, k_cbr_pt, u_cbr_tau, F, T, Ys, tap, V))
-    dPt_dIqpfc = CSC(npq_t, n_iq_pfc, 0, False) # fully empty
-    dPt_dIrpfc = CSC(npq_t, n_ir_pfc, 0, False) # fully empty
-    dPt_dIspfc = CSC(npq_t, n_is_pfc, 0, False) # fully empty
-    dPt_dVrpfc = CSC(npq_t, n_vr_pfc, 0, False) # fully empty
-    dPt_dVspfc = CSC(npq_t, n_vs_pfc, 0, False) # fully empty
+    dPt_dIqpfc = csc_zeros(npq_t, n_iq_pfc)  # fully empty
+    dPt_dIrpfc = csc_zeros(npq_t, n_ir_pfc)  # fully empty
+    dPt_dIspfc = csc_zeros(npq_t, n_is_pfc)  # fully empty
+    dPt_dVrpfc = csc_zeros(npq_t, n_vr_pfc)  # fully empty
+    dPt_dVspfc = csc_zeros(npq_t, n_vs_pfc)  # fully empty
 
     # -------- ROW 13 (Qf) --------
     dQf_dVa = cx_csc_imag(deriv.dSf_dVa_csc(nbus, k_cbr_qf, i_u_va, yft_cbr, V, F, T))
@@ -671,11 +670,11 @@ def adv_jacobian(nbus: int,
     dQf_dQthvdc = csc_zeros(nqq_f, nhvdc)  # fully empty
     dQf_dm = cx_csc_imag(deriv.dSf_dm_csc(nbr, k_cbr_qf, u_cbr_m, F, T, Ys, Bc, tap, tap_modules, V))
     dQf_dtau = cx_csc_imag(deriv.dSf_dtau_csc(nbr, k_cbr_qf, u_cbr_tau, F, T, Ys, tap, V))
-    dQf_dIqpfc = CSC(nqq_f, n_iq_pfc, 0, False) # fully empty
-    dQf_dIrpfc = CSC(nqq_f, n_ir_pfc, 0, False) # fully empty
-    dQf_dIspfc = CSC(nqq_f, n_is_pfc, 0, False) # fully empty
-    dQf_dVrpfc = CSC(nqq_f, n_vr_pfc, 0, False) # fully empty
-    dQf_dVspfc = CSC(nqq_f, n_vs_pfc, 0, False) # fully empty
+    dQf_dIqpfc = csc_zeros(nqq_f, n_iq_pfc)  # fully empty
+    dQf_dIrpfc = csc_zeros(nqq_f, n_ir_pfc)  # fully empty
+    dQf_dIspfc = csc_zeros(nqq_f, n_is_pfc)  # fully empty
+    dQf_dVrpfc = csc_zeros(nqq_f, n_vr_pfc)  # fully empty
+    dQf_dVspfc = csc_zeros(nqq_f, n_vs_pfc)  # fully empty
 
     # -------- ROW 14 (Qt) --------
     dQt_dVa = cx_csc_imag(deriv.dSt_dVa_csc(nbus, k_cbr_qt, i_u_va, ytf_cbr, V, F, T))
@@ -689,82 +688,82 @@ def adv_jacobian(nbus: int,
     dQt_dQthvdc = csc_zeros(nqq_t, nhvdc)  # fully empty
     dQt_dm = cx_csc_imag(deriv.dSt_dm_csc(nbr, k_cbr_qt, u_cbr_m, F, T, Ys, tap, tap_modules, V))
     dQt_dtau = cx_csc_imag(deriv.dSt_dtau_csc(nbr, k_cbr_qt, u_cbr_tau, F, T, Ys, tap, V))
-    dQt_dIqpfc = CSC(nqq_t, n_iq_pfc, 0, False) # fully empty
-    dQt_dIrpfc = CSC(nqq_t, n_ir_pfc, 0, False) # fully empty
-    dQt_dIspfc = CSC(nqq_t, n_is_pfc, 0, False) # fully empty
-    dQt_dVrpfc = CSC(nqq_t, n_vr_pfc, 0, False) # fully empty
-    dQt_dVspfc = CSC(nqq_t, n_vs_pfc, 0, False) # fully empty
+    dQt_dIqpfc = csc_zeros(nqq_t, n_iq_pfc)  # fully empty
+    dQt_dIrpfc = csc_zeros(nqq_t, n_ir_pfc)  # fully empty
+    dQt_dIspfc = csc_zeros(nqq_t, n_is_pfc)  # fully empty
+    dQt_dVrpfc = csc_zeros(nqq_t, n_vr_pfc)  # fully empty
+    dQt_dVspfc = csc_zeros(nqq_t, n_vs_pfc)  # fully empty
 
     # -------- ROW 15 (KCL_PFC) --------
-    dKCL_dVa = CSC(npfc, nva, 0, False)  # fully empty
-    dKCL_dVm = CSC(npfc, nvm, 0, False)  # fully empty
-    dKCL_dIfpvsc = CSC(npfc, nifp, 0, False) # fully empty
-    dKCL_dPtvsc = CSC(npfc, npt, 0, False)  # fully empty
-    dKCL_dQtvsc = CSC(npfc, nqt, 0, False)  # fully empty
-    dKCL_dPfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dKCL_dPthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dKCL_dQfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dKCL_dQthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dKCL_dm = CSC(npfc, nm, 0, False)  # fully empty
-    dKCL_dtau = CSC(npfc, ntau, 0, False)  # fully empty
+    dKCL_dVa = csc_zeros(npfc, nva)  # fully empty
+    dKCL_dVm = csc_zeros(npfc, nvm)  # fully empty
+    dKCL_dIfpvsc = csc_zeros(npfc, nifp)  # fully empty
+    dKCL_dPtvsc = csc_zeros(npfc, npt)  # fully empty
+    dKCL_dQtvsc = csc_zeros(npfc, nqt)  # fully empty
+    dKCL_dPfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dKCL_dPthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dKCL_dQfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dKCL_dQthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dKCL_dm = csc_zeros(npfc, nm)  # fully empty
+    dKCL_dtau = csc_zeros(npfc, ntau)  # fully empty
     dKCL_dIqpfc = deriv.dKCL_dIpfc_csc(npfc, u_pfc_iq)
     dKCL_dIrpfc = deriv.dKCL_dIpfc_csc(npfc, u_pfc_ir)
     dKCL_dIspfc = deriv.dKCL_dIpfc_csc(npfc, u_pfc_is)
-    dKCL_dVrpfc = CSC(npfc, n_vr_pfc, 0, False) # fully empty
-    dKCL_dVspfc = CSC(npfc, n_vs_pfc, 0, False) # fully empty
+    dKCL_dVrpfc = csc_zeros(npfc, n_vr_pfc)  # fully empty
+    dKCL_dVspfc = csc_zeros(npfc, n_vs_pfc)  # fully empty
 
     # -------- ROW 16 (PB_PFC) --------
-    dPB_dVa = CSC(npfc, nva, 0, False)  # fully empty
-    dPB_dVm = CSC(npfc, nvm, 0, False)  # fully empty
-    dPB_dIfpvsc = CSC(npfc, nifp, 0, False)  # fully empty
-    dPB_dPtvsc = CSC(npfc, npt, 0, False)  # fully empty
-    dPB_dQtvsc = CSC(npfc, nqt, 0, False)  # fully empty
-    dPB_dPfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dPB_dPthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dPB_dQfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dPB_dQthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dPB_dm = CSC(npfc, nm, 0, False)  # fully empty
-    dPB_dtau = CSC(npfc, ntau, 0, False)  # fully empty
-    dPB_dIqpfc = CSC(npfc, n_iq_pfc, 0, False)  # fully empty
+    dPB_dVa = csc_zeros(npfc, nva)  # fully empty
+    dPB_dVm = csc_zeros(npfc, nvm)  # fully empty
+    dPB_dIfpvsc = csc_zeros(npfc, nifp)  # fully empty
+    dPB_dPtvsc = csc_zeros(npfc, npt)  # fully empty
+    dPB_dQtvsc = csc_zeros(npfc, nqt)  # fully empty
+    dPB_dPfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dPB_dPthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dPB_dQfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dPB_dQthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dPB_dm = csc_zeros(npfc, nm)  # fully empty
+    dPB_dtau = csc_zeros(npfc, ntau)  # fully empty
+    dPB_dIqpfc = csc_zeros(npfc, n_iq_pfc)  # fully empty
     dPB_dIrpfc = deriv.dPB_dIrpfc_csc(npfc, u_pfc_ir, Vr_pfc)
     dPB_dIspfc = deriv.dPB_dIspfc_csc(npfc, u_pfc_is, Vs_pfc)
     dPB_dVrpfc = deriv.dPB_dVrpfc_csc(npfc, u_pfc_vr, Ir_pfc)
     dPB_dVspfc = deriv.dPB_dVspfc_csc(npfc, u_pfc_vs, Is_pfc)
 
     # -------- ROW 17 (Vqr_PFC) --------
-    dVqr_dVa = CSC(npfc, nva, 0, False)  # fully empty
+    dVqr_dVa = csc_zeros(npfc, nva)  # fully empty
     dVqr_dVm = deriv.dVloop_pfc_dVm_csc(npfc, nbus, i_u_vm, Q_dc_pfc, R_dc_pfc)  # Vm[Q] - Vm[R]
-    dVqr_dIfpvsc = CSC(npfc, nifp, 0, False)  # fully empty
-    dVqr_dPtvsc = CSC(npfc, npt, 0, False)  # fully empty
-    dVqr_dQtvsc = CSC(npfc, nqt, 0, False) # fully empty
-    dVqr_dPfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqr_dPthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqr_dQfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqr_dQthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqr_dm = CSC(npfc, nm, 0, False)  # fully empty
-    dVqr_dtau = CSC(npfc, ntau, 0, False)  # fully empty
-    dVqr_dIqpfc = CSC(npfc, n_iq_pfc, 0, False)  # fully empty
-    dVqr_dIrpfc = CSC(npfc, n_ir_pfc, 0, False) # fully empty
-    dVqr_dIspfc = CSC(npfc, n_is_pfc, 0, False) #fully empty
+    dVqr_dIfpvsc = csc_zeros(npfc, nifp)  # fully empty
+    dVqr_dPtvsc = csc_zeros(npfc, npt)  # fully empty
+    dVqr_dQtvsc = csc_zeros(npfc, nqt)  # fully empty
+    dVqr_dPfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqr_dPthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqr_dQfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqr_dQthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqr_dm = csc_zeros(npfc, nm)  # fully empty
+    dVqr_dtau = csc_zeros(npfc, ntau)  # fully empty
+    dVqr_dIqpfc = csc_zeros(npfc, n_iq_pfc)  # fully empty
+    dVqr_dIrpfc = csc_zeros(npfc, n_ir_pfc)  # fully empty
+    dVqr_dIspfc = csc_zeros(npfc, n_is_pfc)  # fully empty
     dVqr_dVrpfc = deriv.dVqr_dVrpfc_csc(npfc, u_pfc_vr)
-    dVqr_dVspfc = CSC(npfc, n_vs_pfc, 0, False) # fully empty
+    dVqr_dVspfc = csc_zeros(npfc, n_vs_pfc)  # fully empty
 
     # -------- ROW 18 (Vqs_PFC) --------
-    dVqs_dVa = CSC(npfc, nva, 0, False)  # fully empty
+    dVqs_dVa = csc_zeros(npfc, nva)  # fully empty
     dVqs_dVm = deriv.dVloop_pfc_dVm_csc(npfc, nbus, i_u_vm, Q_dc_pfc, S_dc_pfc)  # Vm[Q] - Vm[S]
-    dVqs_dIfpvsc = CSC(npfc, nifp, 0, False)  # fully empty
-    dVqs_dPtvsc = CSC(npfc, npt, 0, False)  # fully empty
-    dVqs_dQtvsc = CSC(npfc, nqt, 0, False)  # fully empty
-    dVqs_dPfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqs_dPthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqs_dQfhvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqs_dQthvdc = CSC(npfc, nhvdc, 0, False)  # fully empty
-    dVqs_dm = CSC(npfc, nm, 0, False)  # fully empty
-    dVqs_dtau = CSC(npfc, ntau, 0, False)  # fully empty
-    dVqs_dIqpfc = CSC(npfc, n_iq_pfc, 0, False)  # fully empty
-    dVqs_dIrpfc = CSC(npfc, n_ir_pfc, 0, False)  # fully empty
-    dVqs_dIspfc = CSC(npfc, n_is_pfc, 0, False)  # fully empty
-    dVqs_dVrpfc = CSC(npfc, n_vr_pfc, 0, False)  # fully empty
+    dVqs_dIfpvsc = csc_zeros(npfc, nifp)  # fully empty
+    dVqs_dPtvsc = csc_zeros(npfc, npt)  # fully empty
+    dVqs_dQtvsc = csc_zeros(npfc, nqt)  # fully empty
+    dVqs_dPfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqs_dPthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqs_dQfhvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqs_dQthvdc = csc_zeros(npfc, nhvdc)  # fully empty
+    dVqs_dm = csc_zeros(npfc, nm)  # fully empty
+    dVqs_dtau = csc_zeros(npfc, ntau)  # fully empty
+    dVqs_dIqpfc = csc_zeros(npfc, n_iq_pfc)  # fully empty
+    dVqs_dIrpfc = csc_zeros(npfc, n_ir_pfc)  # fully empty
+    dVqs_dIspfc = csc_zeros(npfc, n_is_pfc)  # fully empty
+    dVqs_dVrpfc = csc_zeros(npfc, n_vr_pfc)  # fully empty
     dVqs_dVspfc = deriv.dVqs_dVspfc_csc(npfc, u_pfc_vs)
 
     # compose the Jacobian: 18 block-rows x 16 block-columns
@@ -2028,7 +2027,6 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.Ps_pfc = np.zeros(nc.pfc_data.nelm)
         self.Vr_pfc = np.zeros(nc.pfc_data.nelm)
         self.Vs_pfc = np.zeros(nc.pfc_data.nelm)
-        self.Qt_vsc = np.zeros(nc.vsc_data.nelm)
         self.Pf_hvdc = np.zeros(nc.hvdc_data.nelm)
         self.Qf_hvdc = np.zeros(nc.hvdc_data.nelm)
         self.Pt_hvdc = np.zeros(nc.hvdc_data.nelm)
@@ -3815,11 +3813,15 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         i = h + self.nc.hvdc_data.nelm
         j = i + len(self.u_cbr_m)
         k = j + len(self.u_cbr_tau)
+        # the PFC unknowns follow tau, matching the column order of the analytic Jacobian (adv_jacobian)
         l = k + len(self.u_pfc_iq)
         m = l + len(self.u_pfc_ir)
         n = m + len(self.u_pfc_is)
         o = n + len(self.u_pfc_vr)
         p = o + len(self.u_pfc_vs)
+        # the LCC angles go after the PFC block, since their Jacobian columns are appended after adv_jacobian
+        q = p + len(self.lcc_indices)
+        r = q + len(self.lcc_indices)
 
         # update the vectors
         self.Va[self.i_u_va] = x[0:a]
@@ -3833,16 +3835,14 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.Qt_hvdc = x[h:i]
         self.m = x[i:j]
         self.tau = x[j:k]
-        l = k + len(self.lcc_indices)
-        self.lcc_alpha = x[k:l]
-        m_end: int = l + len(self.lcc_indices)
-        self.lcc_overlap = x[l:m_end]
-        self.x_ser = x[m_end:m_end + len(self.u_ser_x)]
         self.Iq_pfc[self.u_pfc_iq] = x[k:l]
         self.Ir_pfc[self.u_pfc_ir] = x[l:m]
         self.Is_pfc[self.u_pfc_is] = x[m:n]
         self.Vr_pfc[self.u_pfc_vr] = x[n:o]
         self.Vs_pfc[self.u_pfc_vs] = x[o:p]
+        self.lcc_alpha = x[p:q]
+        self.lcc_overlap = x[q:r]
+        self.x_ser = x[r:r + len(self.u_ser_x)]
 
     def var2x(self) -> Vec:
         """
@@ -3861,14 +3861,14 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             self.Qt_hvdc,
             self.m,
             self.tau,
-            self.lcc_alpha,
-            self.lcc_overlap,
-            self.x_ser,
             self.Iq_pfc[self.u_pfc_iq],
             self.Ir_pfc[self.u_pfc_ir],
             self.Is_pfc[self.u_pfc_is],
             self.Vr_pfc[self.u_pfc_vr],
-            self.Vs_pfc[self.u_pfc_vs]
+            self.Vs_pfc[self.u_pfc_vs],
+            self.lcc_alpha,
+            self.lcc_overlap,
+            self.x_ser
         ]
 
     def size(self) -> int:
@@ -3887,13 +3887,13 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 + self.nc.hvdc_data.nelm
                 + len(self.u_cbr_m)
                 + len(self.u_cbr_tau)
-                + 2 * len(self.lcc_indices)
-                + len(self.u_ser_x))
                 + len(self.u_pfc_iq)
                 + len(self.u_pfc_ir)
                 + len(self.u_pfc_is)
                 + len(self.u_pfc_vr)
-                + len(self.u_pfc_vs))
+                + len(self.u_pfc_vs)
+                + 2 * len(self.lcc_indices)
+                + len(self.u_ser_x))
 
     def _pfp_droop_values(self, V: CxVec) -> Vec:
         """
@@ -5826,12 +5826,6 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         cols += [f'dPt_vsc_{i}' for i in self.u_vsc_pt]
         cols += [f'dQt_vsc_{i}' for i in self.u_vsc_qt]
 
-        cols += [f'dIq_pfc_{i}' for i in self.u_pfc_iq]
-        cols += [f'dIr_pfc_{i}' for i in self.u_pfc_ir]
-        cols += [f'dIs_pfc_{i}' for i in self.u_pfc_is]
-        cols += [f'dVr_pfc_{i}' for i in self.u_pfc_vr]
-        cols += [f'dVs_pfc_{i}' for i in self.u_pfc_vs]
-
         cols += [f'dPf_hvdc_{i}' for i in range(self.nc.hvdc_data.nelm)]
         cols += [f'dPt_hvdc_{i}' for i in range(self.nc.hvdc_data.nelm)]
         cols += [f'dQf_hvdc_{i}' for i in range(self.nc.hvdc_data.nelm)]
@@ -5839,6 +5833,13 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         cols += [f'dm_{i}' for i in self.u_cbr_m]
         cols += [f'dtau_{i}' for i in self.u_cbr_tau]
+
+        cols += [f'dIq_pfc_{i}' for i in self.u_pfc_iq]
+        cols += [f'dIr_pfc_{i}' for i in self.u_pfc_ir]
+        cols += [f'dIs_pfc_{i}' for i in self.u_pfc_is]
+        cols += [f'dVr_pfc_{i}' for i in self.u_pfc_vr]
+        cols += [f'dVs_pfc_{i}' for i in self.u_pfc_vs]
+
         cols += [f'dalpha_lcc_{i}' for i in self.lcc_indices]
         cols += [f'doverlap_lcc_{i}' for i in self.lcc_indices]
 

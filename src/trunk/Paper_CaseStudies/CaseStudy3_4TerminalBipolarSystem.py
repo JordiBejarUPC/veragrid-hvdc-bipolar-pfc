@@ -248,6 +248,8 @@ def attach_external_ac_network(poi_bus: gce.Bus, network_name: str) -> None:
         obj.action = gce.ActionType.Add
 
     grid.add_circuit(external_grid, re_id_new_grid=True)
+    # add_circuit inserts copies of the external devices (same idtag), so connect to the copied POI bus
+    external_poi = next(bus for bus in grid.buses if bus.idtag == external_poi.idtag)
     grid.add_transformer2w(gce.Transformer2W(
         name=f"{network_name}_POI_transformer",
         bus_from=poi_bus,

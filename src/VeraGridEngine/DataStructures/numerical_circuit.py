@@ -1428,7 +1428,7 @@ class NumericalCircuit:
                 bus_active=self.bus_data.active,
                 F1=self.passive_branch_data.F, T1=self.passive_branch_data.T, active1=self.passive_branch_data.active,
                 F2=self.converter_data.F, T2=self.converter_data.T, FN2=self.converter_data.F_dcn, active2=self.converter_data.active,
-                Q=self.pfc_data.Q_dc, R=self.pfc_data.R_dc,S=self.pfc_data.S_dc, active3=self.pfc_data.active
+                Q=self.pfc_data.Q_dc, R=self.pfc_data.R_dc, S=self.pfc_data.S_dc, active3=self.pfc_data.active
             )
 
         C = sp.coo_matrix((data, (i, j)), shape=(n_elm, self.bus_data.nbus), dtype=np.int_)
